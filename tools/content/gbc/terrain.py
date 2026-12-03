@@ -27,10 +27,34 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 GAME = os.environ.get("TYR3D_GAME_DIR") or os.path.join(ROOT, "build", "game")  # (the game's folder to run)
 EXE = os.path.join(GAME, "tyrian3d.exe" if os.name == "nt" else "tyrian3d")
 SETTINGS = os.path.join(ROOT, "tools", "terrain", "levels.json")
+# (values set by hand, which carrying the settings over must not lose: put over them last, save_settings)
+HAND = os.path.join(ROOT, "tools", "terrain", "levels_hand.json")
 MAPS = os.path.join(ROOT, "export", "maps")
 EPISODE = os.path.join(ROOT, "data", "gbc", "episode7", "episode.json")
 sys.path.insert(0, os.path.join(ROOT, "tools", "terrain"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "lib"))
+import jsonio  # noqa: E402
 TAG = "gbc"  # settings entries of episode 7's maps carry "episode": 7
+
+
+def hand_over(s, hand):
+    """s with the hand-set values over it (dicts merged key by key)."""
+    out = dict(s)
+    for k, v in hand.items():
+        out[k] = hand_over(out.get(k) or {}, v) if isinstance(v, dict) else v
+    return out
+
+
+def save_settings(settings):
+    """levels.json written (LF, as it is committed), the hand-set values (levels_hand.json: by the map's level, and
+    "background N" for an upper layer's) put over the episode's maps' last (the project review, 2026-12-03: making
+    a level's terrain again lost DESERT's "#715d47": 0 and TUNNEL's slivers 21 every time)."""
+    hand = {k: v for k, v in jsonio.load(HAND).items() if not k.startswith("_")} if os.path.exists(HAND) else {}
+    for h, s in settings.items():
+        key = s.get("level", "") + (f" background {s['background']}" if s.get("background") else "")
+        if key in hand:
+            settings[h] = hand_over(s, hand[key])
+    jsonio.save(SETTINGS, settings)
 
 
 def sections():
@@ -152,7 +176,7 @@ def refresh():
         settings[h] = dict(shifted(carried_settings(settings, original_map(settings, pc), fallback), stages[name]),
                            level=s["level"], episode=7)
         built.append(h)
-    json.dump(settings, open(SETTINGS, "w"), indent=1)
+    save_settings(settings)
     subprocess.run([sys.executable, os.path.join(ROOT, "tools", "terrain", "make_terrain.py"), "build"] + built, check=True)
     ground = [h for h in built if not settings[h].get("background")]
     subprocess.run([sys.executable, os.path.join(ROOT, "tools", "terrain", "make_vegetation.py")] + ground, check=True)
@@ -201,7 +225,7 @@ def main(names):
             path = os.path.join(ROOT, "assets", "terrain", f"{h}.{ext}")
             if os.path.exists(path):
                 os.remove(path)
-    json.dump(settings, open(SETTINGS, "w"), indent=1)
+    save_settings(settings)
     if not built:
         return 0
     secs = [found[n] for n in names if n in found]

@@ -1,0 +1,11 @@
+{
+ "_": "Terrain settings set by hand for episode 7's maps (tools/terrain/levels.json), put over what tools/content/gbc/terrain.py carries over from the originals, last, so that making a level's terrain again keeps them. Keyed by the map's level, with ' background N' for an upper layer's.",
+ "DESERT (gbc)": {
+  "materials": {
+   "#715d47": 0
+  }
+ },
+ "TUNNEL (gbc) background 3": {
+  "slivers": 21
+ }
+}

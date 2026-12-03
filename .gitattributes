@@ -1,0 +1,37 @@
+# Line endings: LF in the checkout whatever core.autocrlf says (Git for Windows sets it true, which turned the shell
+# scripts and tools/fetch_data.sh's checksums CRLF and broke them); Windows' batch files and the code of others as
+# they are.
+*.c      text eol=lf
+*.h      text eol=lf
+*.py     text eol=lf
+*.sh     text eol=lf
+*.md     text eol=lf
+*.json   text eol=lf
+*.cmake  text eol=lf
+*.hlsl   text eol=lf
+*.glsl   text eol=lf
+CMakeLists.txt text eol=lf
+*.bat    -text
+*.cmd    -text
+external/** -text
+visualc/**  -text
+
+# Binary: never diffed or merged as text
+*.png binary
+*.jpg binary
+*.bmp binary
+*.glb binary
+*.bin binary
+*.ogg binary
+*.wav binary
+*.mid binary
+*.sf2 binary
+*.shp binary
+*.lvl binary
+*.dat binary
+*.gb  binary
+*.ter binary
+*.veg binary
+*.era binary
+*.std binary
+*.zst binary

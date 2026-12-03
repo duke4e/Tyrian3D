@@ -23,6 +23,8 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 GAME = os.environ.get("TYR3D_GAME_DIR") or os.path.join(ROOT, "build", "game")
 EXE = os.path.join(GAME, "tyrian3d.exe" if os.name == "nt" else "tyrian3d")
 SETTINGS = os.path.join(ROOT, "tools", "terrain", "levels.json")
+sys.path.insert(0, os.path.join(ROOT, "tools", "lib"))
+import jsonio  # noqa: E402
 sys.path.insert(0, HERE)
 import build  # noqa: E402
 
@@ -91,7 +93,7 @@ def main(names):
             path = os.path.join(ROOT, "assets", "terrain", f"{h}.{ext}")
             if os.path.exists(path):
                 os.remove(path)
-    json.dump(settings, open(SETTINGS, "w"), indent=1)
+    jsonio.save(SETTINGS, settings)  # (LF, as committed)
     if not built:
         return 0
     sections_ = " ".join(found[n] for n in names)
