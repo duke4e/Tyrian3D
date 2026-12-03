@@ -3,6 +3,7 @@
  */
 #include "secrets.h"
 
+#include "debugmode.h"
 #include "destruct.h"
 #include "episodes.h"
 #include "file.h"
@@ -115,7 +116,8 @@ static bool is_found(const char *id)
 	return false;
 }
 
-// Whether what the game reveals now counts: not in a demo, a rogue run, a custom episode or a dev run.
+// Whether what the game reveals now counts: not in a demo, a rogue run, a custom episode, a dev run, or a game the
+// debug keys helped (debugmode.h debug_assisted).
 static bool recording(void)
 {
 	const char *forced = SDL_getenv("TYR3D_SECRETS");
@@ -126,7 +128,7 @@ static bool recording(void)
 	for (size_t i = 0; i < COUNTOF(dev); ++i)
 		if (SDL_getenv(dev[i]) != NULL)
 			return false;
-	return !play_demo && !rogue_run && custom_episode == 0;
+	return !play_demo && !rogue_run && custom_episode == 0 && !debug_assisted();
 }
 
 static void found(const char *id)

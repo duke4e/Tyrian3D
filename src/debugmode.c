@@ -364,6 +364,23 @@ static void set_replay(bool on)
 #define INPUT_INVINCIBLE (1 << 4)  // (DebugInput.buttons: past the four buttons)
 static bool invincible = false;           // F9's
 static bool invincible_replayed = false;  // the recording's, while it plays back
+static bool assisted = false;             // the game helped by the keys (debug_assisted)
+
+bool debug_assisted(void)
+{
+	return assisted || debug_flight;
+}
+
+void debug_assisted_reset(void)
+{
+	assisted = false;
+}
+
+bool debug_dev_mode(void)
+{
+	const char *dev = SDL_getenv("TYR3D_DEV");
+	return (dev != NULL && SDL_atoi(dev) != 0) || settings3d.debug_keys;
+}
 
 bool debug_keys_on(void)
 {
@@ -398,6 +415,7 @@ const char *debug_keys_tick(void)
 	if (pressed(SDL_SCANCODE_F9))
 	{
 		invincible = !invincible;
+		assisted |= invincible;
 		say = invincible ? "Invincible" : "Invincible off";
 	}
 	const int was = speed;
@@ -407,6 +425,7 @@ const char *debug_keys_tick(void)
 		++speed;
 	if (speed != was)
 	{
+		assisted = true;
 		apply_speed();
 		if (speeds[speed] < 1.0f)
 			snprintf(said, sizeof(said), "Speed 1/%dx", (int)(1.0f / speeds[speed] + 0.5f));

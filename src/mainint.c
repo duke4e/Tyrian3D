@@ -1424,6 +1424,7 @@ void JE_initPlayerData(void)
 	player[1].items.sidekick_series = 0;          // None
 
 	gameHasRepeated = false;
+	debug_assisted_reset();
 	onePlayerAction = false;
 	superArcadeMode = SA_NONE;
 	superTyrian = false;
@@ -2894,6 +2895,10 @@ void JE_inGameHelp(void)
 
 void JE_highScoreCheck(void)
 {
+	// Tyrian3D: no high score for a game the debug keys helped (debug_assisted).
+	if (debug_assisted())
+		return;
+
 	if (shopSpriteSheet.data == NULL)
 		JE_loadCompShapes(&shopSpriteSheet, '1');  // need mouse pointer sprite
 

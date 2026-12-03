@@ -547,7 +547,6 @@ static bool gbc_pooled[100];  // pieces of the body (cleared as any enemy is mad
 // Tyrian3D: an original's boss in episode 7 is one body too (event 212: link d1's enemies, from then on, until the next
 // level), as the GBC's bosses are: the user, 2026-11-11, CAMANIS's "svaki dio bossa se po healthu tretira kao cijeli
 // boss", FLEET's boss whose bar came back up, TUNNEL's that couldn't be brought down.
-#define GBC_BODY 212
 static bool gbc_body[256];
 
 static bool gbc_body_link(int link)
@@ -674,7 +673,6 @@ bool gbc_pool_takes(unsigned int dying, unsigned int other)
 // Tyrian3D: episode 7's levels play the GBC's songs (tools/gbc/music.py; build.py writes music.txt: a line a level by
 // its number in the level file, its song and the sample its loop starts at, its boss song and its loop's, - for none):
 // its own from the start, its boss's from event 204. False where it has none (the PC song plays).
-#define GBC_SONG 204
 static bool gbc_song_plays = false;  // (one of them plays: it loops on its own; a boss without one keeps the level's)
 static bool gbc_music(bool boss)
 {
@@ -743,13 +741,11 @@ static JE_word shot_from[ENEMY_SHOT_MAX];
 // GBC enemy's hit points (Normal; 0 the PC enemy's own armour), on the GBC's difficulty scale (Easy half, Hard 1.5x:
 // the ROM's), shared among an object's PC parts by their armour (parts that can't be shot keep theirs, unless none
 // can); d3: how often its guns fire (ticks; 0 never, -1 the PC enemy's own).
-#define GBC_FIGHT 203
 
 // Tyrian3D: an episode 7 enemy anchored to the ground (event 211 at its tick, d1 events or fewer before the one that makes it,
 // tools/content/gbc/build.py): a PC enemy that never moves in the PC levels (a turret, a bunker, a pyramid) drawn for a
 // GBC one that does. It stays where the map puts it: no speed of its own, nor what its link is given (events 19, 20).
 // (The user, 2026-11-11: "ovaj protivnik s piramidom bi trebao biti fiksni na podu"; turrets that "se pomiču po levelu")
-#define GBC_ANCHOR 211  // (tyrian2.h: 208-210 taken)
 static bool gbc_anchored[100];
 static int gbc_shootable(int type)
 {
@@ -773,14 +769,14 @@ static void gbc_fire(struct JE_SingleEnemyType *en, int pace)
 static void gbc_fight(struct JE_SingleEnemyType *en, int head)
 {
 	int k = head - 1;
-	while (k >= 0 && eventRec[k].eventtype == 202 && eventRec[k].eventtime == eventRec[head].eventtime)
+	while (k >= 0 && eventRec[k].eventtype == GBC_LOOK && eventRec[k].eventtime == eventRec[head].eventtime)
 		--k;
 	if (k < 0 || eventRec[k].eventtype != GBC_FIGHT || eventRec[k].eventtime != eventRec[head].eventtime)
 		return;
 	const struct JE_EventRecType *f = &eventRec[k], *h = &eventRec[head];
 	const int own = gbc_shootable(en->enemytype);
 	int sum = 0;
-	if (h->eventtype == 201)
+	if (h->eventtype == GBC_OBJECT)
 		for (int j = head + 1; j <= head + h->eventdat && j < EVENT_MAXIMUM; ++j)
 			sum += gbc_shootable(eventRec[j].eventdat);
 	else if (h->eventtype == 12)
@@ -1277,8 +1273,8 @@ static bool prespawn_passes(int type)
 	{
 	case 0:  // (unknown: ignored)
 	case 1: case 8: case 9: case 16: case 21: case 22: case 28: case 29: case 34: case 35: case 37: case 42:
-	case 43: case 44: case 48: case 62: case 64: case 69: case 73: case 79: case 82: case 99: case 201: case 202: case 203: case 204: case GBC_ANCHOR: case GBC_BODY:
-	case 206: case CHECKPOINT_EVENT: case MARK_EVENT:
+	case 43: case 44: case 48: case 62: case 64: case 69: case 73: case 79: case 82: case 99: case GBC_OBJECT: case GBC_LOOK: case GBC_FIGHT: case GBC_SONG: case GBC_ANCHOR: case GBC_BODY:
+	case TOUGH_EVENT: case CHECKPOINT_EVENT: case MARK_EVENT:
 		return true;
 	default:
 		return false;
@@ -1650,7 +1646,7 @@ static void draw_coming_enemies(int enemy_offset)
 			const Uint32 key = COMING_KEY + (Uint32)(e * 4 + part) * 4 + (eDatI & 3);
 			// (Tyrian3D: an episode-7 boss's piece with a look, the events 202 right before it: its parts instead)
 			int look_from = e;
-			while (episodeNum == EPISODE_GBC && parts == 1 && look_from > 0 && eventRec[look_from - 1].eventtype == 202 &&
+			while (episodeNum == EPISODE_GBC && parts == 1 && look_from > 0 && eventRec[look_from - 1].eventtype == GBC_LOOK &&
 			       eventRec[look_from - 1].eventtime == ev->eventtime)
 				--look_from;
 			if (look_from < e)
@@ -6541,7 +6537,7 @@ void JE_createNewEventEnemy(JE_byte enemyTypeOfs, JE_word enemyOffset, Sint16 un
 		const int e = eventLoc - 1;
 		int head = e;
 		for (int k = e - 1; k >= 0 && k >= e - 32; --k)
-			if (eventRec[k].eventtype == 201)
+			if (eventRec[k].eventtype == GBC_OBJECT)
 			{
 				if (k + eventRec[k].eventdat >= e && eventRec[k].eventtime == eventRec[e].eventtime)
 					head = k;
@@ -6571,7 +6567,7 @@ void JE_createNewEventEnemy(JE_byte enemyTypeOfs, JE_word enemyOffset, Sint16 un
 	{
 		// (Tyrian3D: its parts of its boss's look, the events 202 right before its own)
 		const int e = eventLoc - 1;
-		for (int k = e - 1; k >= 0 && eventRec[k].eventtype == 202 && eventRec[k].eventtime == eventRec[e].eventtime; --k)
+		for (int k = e - 1; k >= 0 && eventRec[k].eventtype == GBC_LOOK && eventRec[k].eventtime == eventRec[e].eventtime; --k)
 		{
 			gbc_look_id[b-1] = eventRec[k].eventdat4;
 			if (eventRec[k].eventdat > 0 && gbc_look_parts[b-1] < GBC_LOOK_PARTS)
@@ -7721,10 +7717,10 @@ void JE_eventSystem(void)
 		randomExplosions = (eventRec[eventLoc-1].eventdat == 1);
 		break;
 
-	case 201:  // Tyrian3D: the next d1 events make one enemy (episode 7: its pieces; JE_createNewEventEnemy)
+	case GBC_OBJECT:  // Tyrian3D: the next d1 events make one enemy (episode 7: its pieces; JE_createNewEventEnemy)
 		break;
 
-	case 202:  // Tyrian3D: a part of the next enemy's look (episode 7's bosses: gbc_look; JE_createNewEventEnemy)
+	case GBC_LOOK:  // Tyrian3D: a part of the next enemy's look (episode 7's bosses: gbc_look; JE_createNewEventEnemy)
 		break;
 
 	case GBC_SONG:  // Tyrian3D: episode 7's boss song (gbc_music)
@@ -7734,7 +7730,7 @@ void JE_eventSystem(void)
 	case GBC_FIGHT:  // Tyrian3D: the next enemy's toughness and fire as the GBC's (episode 7: gbc_fight)
 		break;
 
-	case 200:  // Tyrian3D: the level seen from the side (d1 1) or from above again (0)
+	case SIDE_VIEW_EVENT:  // Tyrian3D: the level seen from the side (d1 1) or from above again (0)
 		l3d_sideways = eventRec[eventLoc-1].eventdat != 0;
 		l3d_side_decor = eventRec[eventLoc-1].eventdat2;
 		// (At least SIDE_AHEAD: enemies are made past the window's right edge rather than in the middle of it.)
@@ -7742,7 +7738,7 @@ void JE_eventSystem(void)
 		                  ? SDL_max(eventRec[eventLoc-1].eventdat3 * 10, SIDE_AHEAD) : l3d_field_wide ? WIDE_AHEAD : 0;
 		break;
 
-	case 205:  // Tyrian3D: the level seen from behind the ship (d1 1) or from above again (0)
+	case BEHIND_VIEW_EVENT:  // Tyrian3D: the level seen from behind the ship (d1 1) or from above again (0)
 		l3d_chase = eventRec[eventLoc-1].eventdat != 0;
 		break;
 
@@ -7754,7 +7750,7 @@ void JE_eventSystem(void)
 	case GBC_ANCHOR:  // Tyrian3D: the enemies the next d1 events make anchored to the ground (episode 7: gbc_anchored; JE_createNewEventEnemy)
 		break;
 
-	case 206:  // Tyrian3D: link d4's enemies d1 times as tough (tough_damage); d4 0: every link as it was
+	case TOUGH_EVENT:  // Tyrian3D: link d4's enemies d1 times as tough (tough_damage); d4 0: every link as it was
 		if (eventRec[eventLoc-1].eventdat4 == 0)
 			memset(link_toughness, 0, sizeof(link_toughness));
 		else
@@ -7765,7 +7761,7 @@ void JE_eventSystem(void)
 	case MARK_EVENT:        // Tyrian3D: nothing (what a jump made outside the events, a boss's death's, runs again)
 		break;
 
-	case 207:  // Tyrian3D: a jump to d1 once the screen is clear (or the boss long gone: clear_jump); 0: none
+	case CLEAR_JUMP_EVENT:  // Tyrian3D: a jump to d1 once the screen is clear (or the boss long gone: clear_jump); 0: none
 		clear_jump = (JE_word)SDL_max(0, eventRec[eventLoc-1].eventdat);
 		clear_jump_wait = 0;
 		break;

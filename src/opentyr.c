@@ -307,7 +307,7 @@ void setupMenu(void)
 	typedef struct
 	{
 		const char *header;
-		const MenuItem items[16];
+		MenuItem items[16];
 	} Menu;
 
 	static const Menu menus[] = {
@@ -389,6 +389,21 @@ void setupMenu(void)
 	// are the Extras tab.
 	static const MenuId setup_tabs[] = { MENU_GRAPHICS, MENU_3D, MENU_SOUND, MENU_EXTRAS };
 
+	// Tyrian3D: Debug Flight and Debug Keys only behind the developer's switch (debug_dev_mode: TYR3D_DEV=1, or while
+	// the debug keys are on, so they can be turned off), the project review, 2026-12-03.
+	Menu shown[COUNTOF(menus)];
+	for (size_t m = 0; m < COUNTOF(menus); ++m)
+	{
+		shown[m] = menus[m];
+		if (debug_dev_mode())
+			continue;
+		size_t n = 0;
+		for (size_t i = 0; menus[m].items[i].id != (MenuItemId)-1; ++i)
+			if (menus[m].items[i].id != MENU_ITEM_DEBUG && menus[m].items[i].id != MENU_ITEM_DEBUG_KEYS)
+				shown[m].items[n++] = menus[m].items[i];
+		shown[m].items[n].id = (MenuItemId)-1;
+	}
+
 	char buffer[100];
 
 	if (shopSpriteSheet.data == NULL)
@@ -438,7 +453,7 @@ void setupMenu(void)
 			if (setup_tabs[t] == currentMenu)
 				tab_index = (int)t;
 
-		const Menu *menu = &menus[currentMenu];
+		const Menu *menu = &shown[currentMenu];
 		yMenuItems = currentMenu == MENU_3D ? 26 : 37;
 		dyMenuItems = currentMenu == MENU_3D ? 12 : 21;
 
@@ -613,9 +628,9 @@ void setupMenu(void)
 				ui->paging.tabs_click = currentPicker == MENU_ITEM_NONE;
 				for (size_t t = 0; t < COUNTOF(setup_tabs); ++t)
 				{
-					SDL_strlcpy(ui->paging.tab[t], menus[setup_tabs[t]].header, sizeof(ui->paging.tab[t]));
+					SDL_strlcpy(ui->paging.tab[t], shown[setup_tabs[t]].header, sizeof(ui->paging.tab[t]));
 					size_t n = 0;
-					while (menus[setup_tabs[t]].items[n].id != (MenuItemId)-1)
+					while (shown[setup_tabs[t]].items[n].id != (MenuItemId)-1)
 						++n;
 					ui->rows = SDL_max(ui->rows, (int)n);
 				}

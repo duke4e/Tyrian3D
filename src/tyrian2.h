@@ -38,9 +38,24 @@ extern boss_bar_t boss_bar[2];
 
 extern char tempStr[31];
 extern JE_byte itemAvail[10][10], itemAvailMax[10];
-#define CHECKPOINT_EVENT 208  // Tyrian3D: a checkpoint at its clock
-#define MARK_EVENT 209        // Tyrian3D: nothing (before a jump's target: a jump made outside the events runs it again)
-#define SHEETS_EVENT 210      // Tyrian3D: enemy sprite sheets 5-8 (d1-d4), as event 5 loads the first four
+// Tyrian3D's own events, past the original's (tools/content/EVENTS.md; the level tools count 201's and 66's spans with
+// tools/lib/events.py).
+enum
+{
+	SIDE_VIEW_EVENT = 200,   // the level seen from the side (d1 1) or from above again (0)
+	GBC_OBJECT = 201,        // episode 7: the next d1 events make one enemy (its pieces)
+	GBC_LOOK = 202,          // episode 7: a part of the next enemy's look (gbc_look)
+	GBC_FIGHT = 203,         // episode 7: the next enemy's toughness and fire as the GBC's (gbc_fight)
+	GBC_SONG = 204,          // episode 7: its boss song (gbc_music)
+	BEHIND_VIEW_EVENT = 205, // the level seen from behind the ship (d1 1) or from above again (0)
+	TOUGH_EVENT = 206,       // link d4's enemies d1 times as tough (tough_damage); d4 0: every link as it was
+	CLEAR_JUMP_EVENT = 207,  // a jump to d1 once the screen is clear (clear_jump); 0: none
+	CHECKPOINT_EVENT = 208,  // a checkpoint at its clock
+	MARK_EVENT = 209,        // nothing (before a jump's target: a jump made outside the events runs it again)
+	SHEETS_EVENT = 210,      // enemy sprite sheets 5-8 (d1-d4), as event 5 loads the first four
+	GBC_ANCHOR = 211,        // episode 7: the enemies the next d1 events make anchored to the ground (gbc_anchored)
+	GBC_BODY = 212,          // episode 7: link d1's enemies one body (gbc_body)
+};
 int level_checkpoint_clocks(int *clocks, int most);  // Tyrian3D: the level's own checkpoints' clocks (event 208)
 int level_last_event_clock(void);  // Tyrian3D: the clock of the level's last event  // (the 10th list, Tyrian3D: the specials, ITEM_LIST_SPECIAL)
 
