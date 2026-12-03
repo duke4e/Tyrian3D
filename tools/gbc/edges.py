@@ -9,9 +9,12 @@ with its neighbours the map has, the change that leaves the fewest unbound rows,
 """
 import argparse
 import glob
-import json
 import os
+import sys
 from collections import defaultdict
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
+import jsonio  # noqa: E402
 
 LEVELS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'gbc', 'episode7', 'levels')
 WINDOW = 4  # (rows above and below an unbound one whose edge cells may change)
@@ -129,7 +132,7 @@ def main():
         n = int(os.path.basename(path)[4:6])
         if want and n not in want:
             continue
-        level = json.load(open(path, encoding='utf-8'))
+        level = jsonio.load(path)
         m = level['maps'][0]
         before = (unbound(m, False), unbound(m, True))
         if not before[0] and not before[1]:
@@ -138,8 +141,7 @@ def main():
         after = (unbound(m, False), unbound(m, True))
         print(f"L{n:02d} {level['name']}: unbound {before} -> {after}, {k} cells changed")
         if k and not a.dry:
-            with open(path, 'w', encoding='utf-8', newline='\n') as f:
-                json.dump(level, f)
+            jsonio.save_level(path, level)
 
 
 if __name__ == '__main__':

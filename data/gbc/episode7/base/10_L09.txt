@@ -1,0 +1,5 @@
+  68 pairs of tiles the originals never put together, 31 of them badly joined; 6384 regions off the plan
+ASTEROID2 z 171 rows from GBC, 22 signatures, 775 cells off theirs
+  521 GBC records -> 715 events, 22/28 types as PC enemies, sheets [17, 8, 20, 23, 9], boss ASTEROID1, 23 pieces of others' enemies, spawns left out (type: count) {'0b': 1, '03': 3, '04': 3, '05': 3, '06': 3, '21': 2}
+  ASTEROID2 z: 34 tiles, 23 signatures; on the GBC map 0 of 4389 neighbour pairs the originals never have, 506 cells' centres off the plan
+L09 ASTEROID2: clock x 7/6 up to 4635, then +772; pc_rows 171 -> 200; backgrounds 2, 3 at [1, 1] x layer 1 (5575 px before the boss or the end)

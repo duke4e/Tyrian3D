@@ -1,0 +1,2 @@
+FINALE 34 rows from GBC, open space (tile 29)
+  84 GBC records -> 209 events, 7/7 types as PC enemies, sheets [8, 37, 33], boss None, 0 pieces of others' enemies

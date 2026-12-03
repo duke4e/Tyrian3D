@@ -1,0 +1,12 @@
+  39 pairs of tiles the originals never put together, 11 of them badly joined; 1125 regions off the plan
+CAMANIS w 170 rows from GBC, 26 signatures, 403 cells off theirs
+  background 2 from CAMANIS's: 0.02 full (wanted 0.03), {'level 0': 599, 'redone': 12, 'level 1': 12}
+  802 GBC records -> 977 events, 8/14 types as PC enemies, sheets [6, 3, 15, 8], boss CAMANIS, 0 pieces of others' enemies, spawns left out (type: count) {'24': 1, '25': 1, '26': 1, '1e': 1, '1f': 1, '20': 1, '21': 1, '22': 1, '23': 1, '1b': 1, '1c': 1, '1d': 1, '18': 1, '19': 1, '1a': 1}
+  backgrounds 2, 3 at [2.0, 1.0] x layer 1 (originals' [2.0, 1.0]; layer 1 6585 px before the boss)
+  41 pairs of tiles the originals never put together, 1 of them badly joined; 1218 regions off the plan
+CAMANIS w 198 rows from GBC, 26 signatures, 342 cells off theirs
+L15 CAMANIS: clock x 7/6 up to 4412, then +735; pc_rows 170 -> 198; backgrounds 2, 3 at [2.0, 1] x layer 1 (7378 px before the boss or the end)
+L15 CAMANIS:
+  background 2: 596 tiles in pieces (0.071 full, wanted 0.07), 19 pieces to lay, 109402 places
+  background 3: 198 tiles in pieces (0.022 full, wanted 0.02), 11 pieces to lay, 77337 places
+  backgrounds 2, 3 at [2.0, 1.0] x layer 1 (7378 px before the boss or the end)

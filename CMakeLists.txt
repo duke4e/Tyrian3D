@@ -128,7 +128,7 @@ endif()
 set(TYR3D_EPISODE7_DIR "${CMAKE_SOURCE_DIR}/assets/content/episode7")
 if(Python3_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/data/gbc/episode7/episode.json")
     file(GLOB TYR3D_EPISODE7_SOURCES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/tools/content/gbc/*.py"
-         "${CMAKE_SOURCE_DIR}/data/gbc/episode7/levels/*.json")
+         "${CMAKE_SOURCE_DIR}/tools/lib/*.py" "${CMAKE_SOURCE_DIR}/data/gbc/episode7/levels/*.json")
     add_custom_command(
         OUTPUT "${TYR3D_EPISODE7_DIR}/tyrian7.lvl" "${TYR3D_EPISODE7_DIR}/levels7.dat" "${TYR3D_EPISODE7_DIR}/cubetxt7.dat"
                "${TYR3D_EPISODE7_DIR}/newshw.shp"

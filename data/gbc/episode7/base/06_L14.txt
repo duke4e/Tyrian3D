@@ -1,0 +1,5 @@
+  82 pairs of tiles the originals never put together, 0 of them badly joined; 1327 regions off the plan
+OASIS ) 171 rows from GBC, 19 signatures, 399 cells off theirs
+  444 GBC records -> 790 events, 12/12 types as PC enemies, sheets [23, 37, 31, 34], boss ASTEROID2, 12 pieces of others' enemies, spawns left out (type: count) {'25': 1}
+  OASIS ): 26 tiles, 23 signatures; on the GBC map 7 of 4389 neighbour pairs the originals never have, 28 cells' centres off the plan
+L14 OASIS: clock x 7/6 up to 2394, then +399; pc_rows 171 -> 200; backgrounds 2, 3 at [1, 1] x layer 1 (10218 px before the boss or the end); 220 decor events

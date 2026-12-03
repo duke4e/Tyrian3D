@@ -1,0 +1,9 @@
+  38 pairs of tiles the originals never put together, 32 of them badly joined; 1111 regions off the plan
+SAVARA II y 171 rows from GBC, 31 signatures, 384 cells off theirs
+  background 2 from SAVARA V's: 0.10 full (wanted 0.12), {'level 0': 586, 'level 1': 17, 'redone': 4}
+  background 3 from SAVARA V's: 0.07 full (wanted 0.10), {'level 0': 726, 'level 1': 50, 'redone': 77, 'relaxed': 29}
+  649 GBC records -> 753 events, 10/19 types as PC enemies, sheets [10, 33, 13], boss SAVARA, 0 pieces of others' enemies, spawns left out (type: count) {'16': 10, '12': 10, '24': 1, '1b': 1, '1f': 1, '20': 1, '25': 1, '21': 1, '1c': 1}
+  backgrounds 2, 3 at [2.0, 2.2140754616002143] x layer 1 (originals' [2.0, 3.0]; layer 1 7474 px before the boss)
+  0 pairs of tiles the originals never put together, 0 of them badly joined; 1514 regions off the plan
+SAVARA II y 200 rows from GBC, 31 signatures, 0 cells off theirs
+L20 SAVARA II: clock x 7/6 up to 3879, then +646; pc_rows 171 -> 200; backgrounds 2, 3 at [2.0, 2.0007254261878855] x layer 1 (8271 px before the boss or the end)

@@ -29,6 +29,8 @@ from build import ENEMY_D1, level_entries  # noqa: E402  (episode 6's: a level's
 
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import levels as lv  # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, "tools", "lib"))
+import events as EV  # noqa: E402
 
 SRC = os.path.join(ROOT, "data", "gbc", "episode7")
 OUT = os.path.join(ROOT, "assets", "content", "episode7")
@@ -660,8 +662,8 @@ def music(stages):
         out.write("\n".join(lines) + "\n")
 
 
-SPAWNS = {6, 7, 10, 12, 15, 17, 18, 23, 32, 56}  # (events that make enemies, d1 the enemy)
-ANCHOR = 211  # (tyrian2.c GBC_ANCHOR: the enemies the next d1 events make stay where the map puts them)
+SPAWNS = EV.SPAWNS  # (events that make enemies, d1 the enemy)
+ANCHOR = EV.ANCHOR  # (tyrian2.c GBC_ANCHOR: the enemies the next d1 events make stay where the map puts them)
 STREAM = 120  # (ticks: an anchored enemy made again at its place this soon is a stream's next, left out)
 
 
@@ -697,8 +699,8 @@ def anchor(events, static):
         h = min(a[3], b[3]) - max(a[2], b[2])
         return w > 0 and h > 0
 
-    out, i, n, count = [], 0, len(events), 0
-    placed, where, gone, begin = [], [], set(), {}
+    i, n, count = 0, len(events), 0
+    placed, new_of = [], {}
     while i < n:
         t, j = events[i]["t"], i
         while j < n and events[j]["type"] in (202, 203) and events[j]["t"] == t:
@@ -712,27 +714,17 @@ def anchor(events, static):
                 # (only a stream's: the same enemy made at the same place again a little later, over the one before)
                 key = tuple(sorted((e["ep"], e["d1"], e["type"], e["d2"], e["d5"]) for e in group))
                 if any(q[5] == key and 0 < t - q[4] <= STREAM and overlap(b, q[:4]) for b in boxes for q in placed):
-                    gone.update(range(i, last + 1))
-                    where += [len(out)] * (last + 1 - i)
+                    new_of.update({k: [] for k in range(i, last + 1)})
                     i = last + 1
                     continue
                 placed += [b + (t, key) for b in boxes]
-                out.append(dict(t=t, type=ANCHOR, d1=last - i + 1, d2=0, d3=0, d5=0, d6=0, d4=0))
+                new_of[i] = [dict(t=t, type=ANCHOR, d1=last - i + 1, d2=0, d3=0, d5=0, d6=0, d4=0), events[i]]
                 count += 1
-                begin[i] = len(out) - 1
-            where += [len(out) + k for k in range(last + 1 - i)]
-            out.extend(events[i:last + 1])
             i = last + 1
         else:
-            where.append(len(out))
-            out.append(events[i])
             i += 1
-    where.append(len(out))
     # (a difficulty skip counts the events its old ones are now: the 211s added among them, the left out gone)
-    for k, e in enumerate(events):
-        if e["type"] == 66 and k not in gone:
-            stop = min(n, k + 1 + e["d2"])
-            out[where[k]] = dict(out[where[k]], d2=begin.get(stop, where[stop]) - where[k] - 1)
+    out = EV.remap(events, new_of)
     return out, count
 
 

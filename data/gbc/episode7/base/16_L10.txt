@@ -1,0 +1,2 @@
+SPACE ATK 155 rows from GBC, open space (tile 21)
+  503 GBC records -> 1126 events, 13/14 types as PC enemies, sheets [5, 37, 28, 31, 8, 1], boss APPROACH, 0 pieces of others' enemies, spawns left out (type: count) {'22': 1}

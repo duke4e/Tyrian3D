@@ -1,0 +1,10 @@
+  268 pairs of tiles the originals never put together, 38 of them badly joined; 895 regions off the plan
+TYRIAN z 143 rows from GBC, 28 signatures, 111 cells off theirs
+  background 2 from TYRIAN's: 0.17 full (wanted 0.15), {'level 0': 565, 'level 1': 34}
+  background 3 from TYRIAN's: 0.30 full (wanted 0.27), {'level 0': 498, 'level 1': 903, 'redone': 594, 'relaxed': 156, 'level 2': 3}
+  548 GBC records -> 939 events, 22/27 types as PC enemies, sheets [2, 10, 1, 28], boss ASSASSIN, 8 pieces of others' enemies, spawns left out (type: count) {'06': 6, '2b': 7, '2a': 7, '21': 1, '1b': 1}
+  backgrounds 2, 3 at [2.0, 2.2850041425020713] x layer 1 (originals' [2.0, 3.0]; layer 1 7242 px before the boss)
+  TYRIAN z: 94 tiles, 63 signatures; on the GBC map 141 of 3663 neighbour pairs the originals never have, 82 cells' centres off the plan
+  TYRIAN: 102 cells mended, 23 odd pairs left (at locked tiles: paths meeting rims)
+  TYRIAN: 267 cells laid again as NOSE DRIP's, 0 as the nearest neighbourhood it has
+L23 TYRIAN: clock x 7/6 up to 2437, then +406; pc_rows 143 -> 167; backgrounds 2, 3 at [2.0, 2.0922999114932357] x layer 1 (7909 px before the boss or the end)

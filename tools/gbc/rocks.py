@@ -9,9 +9,12 @@ pošto ih orginal pc igra i ima". GBC ASTEROID has one rock; the PC game's rocks
 """
 import argparse
 import glob
-import json
 import os
+import sys
 from collections import Counter
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
+import jsonio  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LEVELS = os.path.join(HERE, '..', '..', 'data', 'gbc', 'episode7', 'levels')
@@ -27,7 +30,7 @@ def main():
     ap.add_argument('--dry', action='store_true')
     a = ap.parse_args()
     for path in sorted(glob.glob(os.path.join(LEVELS, '*.json'))):
-        level = json.load(open(path, encoding='utf-8'))
+        level = jsonio.load(path)
         if level['name'] not in ROCKS:
             continue
         ep, rock, turns = ROCKS[level['name']]
@@ -40,8 +43,7 @@ def main():
                 done[new] += 1
         print(f"{level['name']}: {dict(done)}")
         if done and not a.dry:
-            with open(path, 'w', encoding='utf-8', newline='\n') as f:
-                json.dump(level, f)
+            jsonio.save_level(path, level)
 
 
 if __name__ == '__main__':

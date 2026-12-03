@@ -1,0 +1,6 @@
+  101 pairs of tiles the originals never put together, 68 of them badly joined; 7927 regions off the plan
+JUNGLE x 171 rows from GBC, 31 signatures, 2104 cells off theirs
+  296 GBC records -> 535 events, 18/18 types as PC enemies, sheets [14, 11, 28, 18, 34], boss TORM, 4 pieces of others' enemies, spawns left out (type: count) {'2c': 1, '26': 1}
+  JUNGLE: river, cliffs and walkways in layers; 4 cells laid as the nearest neighbourhood TORM has, 0 cells of short walls grass, 0 guns
+  JUNGLE: 4 cells mended, 10 odd pairs left (at locked tiles: paths meeting rims)
+L04 JUNGLE: clock x 7/6 up to 3279, then +546; pc_rows 171 -> 199; backgrounds 2, 3 at [1, 1] x layer 1 (9531 px before the boss or the end)

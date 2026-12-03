@@ -1,0 +1,5 @@
+  8 pairs of tiles the originals never put together, 5 of them badly joined; 784 regions off the plan
+DESERT ) 171 rows from GBC, 18 signatures, 451 cells off theirs
+  777 GBC records -> 849 events, 17/21 types as PC enemies, sheets [32, 31, 15], boss SURFACE, 12 pieces of others' enemies, spawns left out (type: count) {'06': 22, '05': 3, '1b': 1, '1f': 1}
+  DESERT ): 36 tiles, 25 signatures; on the GBC map 22 of 4389 neighbour pairs the originals never have, 80 cells' centres off the plan
+L02 DESERT: clock x 7/6 up to 3444, then +574; pc_rows 171 -> 200; backgrounds 2, 3 at [1, 1] x layer 1 (9213 px before the boss or the end); 242 decor events

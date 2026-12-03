@@ -36,6 +36,9 @@ import episode as E  # noqa: E402
 import enemies as EN  # noqa: E402
 import script  # noqa: E402
 import waves  # noqa: E402
+sys.path.insert(0, os.path.join(HERE, '..', 'lib'))
+import events as EV  # noqa: E402
+import jsonio  # noqa: E402
 
 LINK_EVENTS = (19, 20, 55)  # (a link's speeds, made with its enemy: script.py spawn_events)
 
@@ -162,11 +165,7 @@ def carry(events, recs, order, want, put_of):
     piece of another's enemy, has none). put_of(rid, the unit's events) -> its new events ([]: left out; None: keep
     it). The new events (the difficulty skips that counted over a replaced enemy count its new events), how many were
     made anew, left out, and the places not matched."""
-    cover = [set() for _ in events]
-    for i, e in enumerate(events):
-        if e['type'] == 66:
-            for j in range(i + 1, min(len(events), i + 1 + e['d2'])):
-                cover[j].add(id(e))
+    cover = [{id(events[c]) for c in cs if events[c]['type'] == EV.SKIP} for cs in EV.covers(events)]
     tagged = [[e, c] for e, c in zip(events, cover)]
     done, gone, missed = 0, 0, []
 
@@ -218,7 +217,7 @@ def carry(events, recs, order, want, put_of):
 def retype(n, rev='HEAD', dry=False):
     spec = E.spec_of(n)
     path = glob.glob(os.path.join(E.OUT, 'levels', f'*_L{n:02d}.json'))[0]
-    level = json.load(open(path))
+    level = jsonio.load(path)
     old = {int(k[4:], 16): v for k, v in overrides_at(rev).items() if int(k[1:3]) == n}
     new = {int(k[4:], 16): v for k, v in json.load(open(E.OVERRIDES)).items() if int(k[1:3]) == n}
     changed = {t for t in set(old) | set(new) if old.get(t, 'none') != new.get(t, 'none') and t in new}
@@ -268,7 +267,7 @@ def retype(n, rev='HEAD', dry=False):
     if unloaded:
         print(f"   spawns whose sheets aren't loaded ({level['banks']}): {unloaded}")
     if not dry:
-        json.dump(level, open(path, 'w'))
+        jsonio.save_level(path, level)
 
 
 def committed_type(unit, cands):
@@ -293,7 +292,7 @@ def respawn(n, dry=False):
     y, which the script translated again with that PC enemy gives."""
     spec = E.spec_of(n)
     path = glob.glob(os.path.join(E.OUT, 'levels', f'*_L{n:02d}.json'))[0]
-    level = json.load(open(path))
+    level = jsonio.load(path)
     d = json.load(open(os.path.join(E.GBC, 'enemies', f'L{n:02d}.json')))
     over = {int(k[4:], 16): v for k, v in json.load(open(E.OVERRIDES)).items() if int(k[1:3]) == n}
 
@@ -400,7 +399,7 @@ def respawn(n, dry=False):
     for m in notes:
         print('   note:', m)
     if not dry and done:
-        json.dump(level, open(path, 'w'))
+        jsonio.save_level(path, level)
 
 
 def main():

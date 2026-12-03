@@ -27,6 +27,8 @@ import mapsynth  # noqa: E402
 import preview  # noqa: E402
 import sources  # noqa: E402
 import waves  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
+import jsonio  # noqa: E402
 
 GBC = os.path.join(ROOT, 'data', 'gbc')
 OUT = os.path.join(GBC, 'episode7')
@@ -1052,7 +1054,7 @@ def main():
             continue
         level, pv = make_level(spec)
         slug = f"{i:02d}_L{spec['gbc']:02d}"
-        json.dump(level, open(os.path.join(OUT, 'levels', slug + '.json'), 'w'))
+        jsonio.save_level(os.path.join(OUT, 'levels', slug + '.json'), level)
         pv.save(os.path.join(OUT, 'preview', slug + '.png'))
     # the story (tools/gbc/story.py): a shop shows what the GBC game tells after the level before it
     # (the opening in the first shop); the ending is the GBC one

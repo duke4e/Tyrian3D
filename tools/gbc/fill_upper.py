@@ -11,7 +11,6 @@ the source's layer and the level's own, turn by turn among the most common few s
 """
 import argparse
 import glob
-import json
 import os
 import sys
 from collections import Counter, defaultdict
@@ -23,6 +22,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'content'))
 import episode as E  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
+import jsonio  # noqa: E402
 
 LEVELS = os.path.join(HERE, '..', '..', 'data', 'gbc', 'episode7', 'levels')
 HOLE = 40
@@ -111,7 +112,7 @@ def main():
     ap.add_argument('--out')
     a = ap.parse_args()
     path = glob.glob(os.path.join(LEVELS, f'{a.level:02d}_*.json'))[0]
-    level = json.load(open(path, encoding='utf-8'))
+    level = jsonio.load(path)
     ep, name = level['upper']['source']
     src = [s for s in E.sources.original_levels() if (s['episode'], s['name']) == (ep, name)][0]
     k = a.layer - 1
@@ -121,8 +122,7 @@ def main():
         E.preview.picture([out], level['shapes']).save(a.out)
     if not a.dry:
         level['maps'][k] = out
-        with open(path, 'w', encoding='utf-8', newline='\n') as f:
-            json.dump(level, f)
+        jsonio.save_level(path, level)
 
 
 if __name__ == '__main__':

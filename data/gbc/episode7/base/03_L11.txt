@@ -1,0 +1,2 @@
+SPACE 119 rows from GBC, open space (tile 29)
+  389 GBC records -> 662 events, 9/9 types as PC enemies, sheets [32, 9, 31, 17, 33], boss ICE EXIT, 0 pieces of others' enemies

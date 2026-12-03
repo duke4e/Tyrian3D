@@ -9,33 +9,21 @@ avioni imaju krivi nos". Its overrides are null (tools/gbc/enemy_overrides.json)
 """
 import argparse
 import glob
-import json
 import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'lib'))
+import events as EV  # noqa: E402
+import jsonio  # noqa: E402
+
 LEVELS = os.path.join(HERE, '..', '..', 'data', 'gbc', 'episode7', 'levels')
-SPAWNS = {6, 7, 10, 12, 15, 17, 18, 23, 32, 56}
 
 
 def drop(events, enemies):
-    """The events without those spawns (an event 201 naming one counts one fewer)."""
-    gone = {i for i, e in enumerate(events) if e['type'] in SPAWNS and (e.get('ep'), e['d1']) in enemies}
-    out, where = [], []
-    for i, e in enumerate(events):
-        where.append(len(out))
-        if i in gone:
-            continue
-        if e['type'] == 201:
-            e = dict(e, d1=e['d1'] - len(gone & set(range(i + 1, i + 1 + e['d1']))))
-            if e['d1'] <= 0:
-                continue
-        out.append(e)
-    where.append(len(out))
-    for i, e in enumerate(events):
-        if e['type'] == 66 and i not in gone:
-            j = where[i]
-            out[j] = dict(out[j], d2=where[min(len(events), i + 1 + e['d2'])] - where[i + 1])
-    return out, len(gone)
+    """The events without those spawns (an event 201 naming one counts one fewer), and how many went."""
+    gone = {i for i, e in enumerate(events) if e['type'] in EV.SPAWNS and (e.get('ep'), e['d1']) in enemies}
+    return EV.drop_where(events, gone), len(gone)
 
 
 def main():
@@ -46,13 +34,12 @@ def main():
     a = ap.parse_args()
     enemies = {tuple(int(x) for x in s.split(':')) for s in a.enemies.split(',')}
     path = glob.glob(os.path.join(LEVELS, f'{a.level:02d}_*.json'))[0]
-    level = json.load(open(path, encoding='utf-8'))
+    level = jsonio.load(path)
     events, n = drop(level['events'], enemies)
     print(f"{level['name']}: {n} spawns out, events {len(level['events'])} -> {len(events)}")
     if n and not a.dry:
         level['events'] = events
-        with open(path, 'w', encoding='utf-8', newline='\n') as f:
-            json.dump(level, f)
+        jsonio.save_level(path, level)
 
 
 if __name__ == '__main__':

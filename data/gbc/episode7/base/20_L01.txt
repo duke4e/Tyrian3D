@@ -1,0 +1,12 @@
+  1 pairs of tiles the originals never put together, 0 of them badly joined; 9255 regions off the plan
+DELICORE ) 171 rows from GBC, 14 signatures, 4200 cells off theirs
+  background 2 from BRAINIAC's as it is
+  background 3 from BRAINIAC's as it is
+  670 GBC records -> 1235 events, 14/15 types as PC enemies, sheets [32, 7, 8, 23, 24], boss None, 14 pieces of others' enemies, spawns left out (type: count) {'05': 7}
+  backgrounds 2, 3 at [1.0, 1.0] x layer 1 (originals' [1.0, 1.0]; layer 1 7695 px before the boss)
+  layout: 0 pad cells left in a neighbourhood the original has under 2 times
+  DELICORE: 0 cells laid as the nearest neighbourhood the original has, 80 turned to their seams' tile, 0 seams left broken, 26 turret cells
+  DELICORE: 3 windows of odd pairs solved whole
+  DELICORE: 6 cells changed so that their pairs are the originals'
+  DELICORE ): 14 tiles, 14 signatures; on the GBC map 0 of 4389 neighbour pairs the originals never have, 2040 cells' centres off the plan
+L01 DELICORE: background 2 the GBC map as corners with BRAINIAC's tiles; clock x 7/6 up to 3632, then +605; pc_rows 171 -> 200; backgrounds 2, 3 at [1.0, 1] x layer 1 (8492 px before the boss or the end)

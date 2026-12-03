@@ -1,0 +1,11 @@
+  73 pairs of tiles the originals never put together, 37 of them badly joined; 1656 regions off the plan
+ICE EXIT w 165 rows from GBC, 24 signatures, 464 cells off theirs
+  background 2 from ICE EXIT's: 0.18 full (wanted 0.21), {'level 0': 545, 'redone': 25, 'level 1': 79}
+  297 GBC records -> 518 events, 11/16 types as PC enemies, sheets [34, 3, 5, 35], boss DREAD-NOT, 0 pieces of others' enemies, spawns left out (type: count) {'27': 1}
+  backgrounds 2, 3 at [1.0, 1.0] x layer 1 (originals' [1.0, 1.0]; layer 1 8865 px before the boss)
+  36 pairs of tiles the originals never put together, 18 of them badly joined; 1583 regions off the plan
+ICE EXIT w 193 rows from GBC, 24 signatures, 616 cells off theirs
+L18 ICE EXIT: clock x 7/6 up to 3450, then +575; pc_rows 165 -> 193; backgrounds 2, 3 at [2.0, 1] x layer 1 (9635 px before the boss or the end)
+L18 ICE EXIT:
+  background 2: 1430 tiles in pieces (0.170 full, wanted 0.17), 13 pieces to lay, 70132 places
+  backgrounds 2, 3 at [2.0, 1] x layer 1 (9635 px before the boss or the end)

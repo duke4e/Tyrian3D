@@ -10,7 +10,6 @@ with the boss; the difficulty skips (66) count what is left; the level's sheets 
 """
 import argparse
 import glob
-import json
 import os
 import sys
 
@@ -18,6 +17,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import episode as E  # noqa: E402
 import waves  # noqa: E402
+sys.path.insert(0, os.path.join(HERE, '..', 'lib'))
+import events as EV  # noqa: E402
+import jsonio  # noqa: E402
 
 
 def ev(t, type_, d1=0):
@@ -25,28 +27,15 @@ def ev(t, type_, d1=0):
 
 
 def keep_only(events, keep):
-    """The events kept (keep: a predicate on an index), the difficulty skips (66) counting those left of theirs."""
-    cover = [set() for _ in events]
-    for i, e in enumerate(events):
-        if e['type'] == 66:
-            for j in range(i + 1, min(len(events), i + 1 + e['d2'])):
-                cover[j].add(i)
-    kept = [(i, e) for i, e in enumerate(events) if keep(i)]
-    out = []
-    for i, e in kept:
-        if e['type'] == 66:
-            n = sum(1 for j, _ in kept if i in cover[j])
-            if n == 0:
-                continue
-            e = dict(e, d2=n)
-        out.append(e)
-    return out
+    """The events kept (keep: a predicate on an index), the difficulty skips (66) and objects (201) counting those left
+    of theirs."""
+    return EV.drop_where(events, {i for i in range(len(events)) if not keep(i)})
 
 
 def reboss(n, dry=False):
     spec = E.spec_of(n)
     path = glob.glob(os.path.join(E.OUT, 'levels', f'*_L{n:02d}.json'))[0]
-    level = json.load(open(path))
+    level = jsonio.load(path)
     events = level['events']
     note = None
     if spec.get('no_boss'):
@@ -98,7 +87,7 @@ def reboss(n, dry=False):
     level['events'] = events
     print(f"L{n:02d} {spec['name']}: {note}")
     if not dry:
-        json.dump(level, open(path, 'w'))
+        jsonio.save_level(path, level)
 
 
 def main():

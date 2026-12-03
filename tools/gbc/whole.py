@@ -15,14 +15,18 @@ its turret's two halves as two GBC types). The difficulty skips (event 66) count
 """
 import argparse
 import glob
-import json
 import os
+import sys
 from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LEVELS = os.path.join(HERE, '..', '..', 'data', 'gbc', 'episode7', 'levels')
-SPAWNS = {6, 7, 10, 15, 17, 18, 23, 32, 56}
-OBJECT = 201
+sys.path.insert(0, os.path.join(HERE, '..', 'lib'))
+import events as EV  # noqa: E402
+import jsonio  # noqa: E402
+
+SPAWNS = EV.SPAWNS
+OBJECT = EV.OBJECT
 NEAR = 6  # (pixels a part may lie off its place and still be the object's: ASTEROID2's tower top 24 above, not 28)
 
 # (episode, [(enemy, dx, dy), ...]): offsets from the object's top left, as the PC levels place them (d2, d5)
@@ -122,15 +126,7 @@ def fix(level):
             made[g['name']] += 1
     if not made:
         return ev, made
-    out, where = [], []    # where: the new index each old one starts at
-    for i, e in enumerate(ev):
-        where.append(len(out))
-        out.extend(new_of.get(i, [e]))
-    where.append(len(out))
-    for i, e in enumerate(ev):  # (a difficulty skip counts the events its old ones are now)
-        if e['type'] == 66 and i not in new_of:
-            j = where[i]
-            out[j] = dict(out[j], d2=where[min(len(ev), i + 1 + e['d2'])] - where[i + 1])
+    out = EV.remap(ev, new_of)  # (a difficulty skip counts the events its old ones are now)
     return out, made
 
 
@@ -144,14 +140,13 @@ def main():
         n = int(os.path.basename(path)[4:6])
         if want and n not in want:
             continue
-        level = json.load(open(path, encoding='utf-8'))
+        level = jsonio.load(path)
         events, made = fix(level)
         if made:
             print(f"L{n:02d} {level['name']}: {dict(made)}, events {len(level['events'])} -> {len(events)}")
             if not a.dry:
                 level['events'] = events
-                with open(path, 'w', encoding='utf-8', newline='\n') as f:
-                    json.dump(level, f)
+                jsonio.save_level(path, level)
 
 
 if __name__ == '__main__':

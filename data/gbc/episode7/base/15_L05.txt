@@ -1,0 +1,4 @@
+  125 pairs of tiles the originals never put together, 33 of them badly joined; 2072 regions off the plan
+AST.BONUS z 170 rows from GBC, 19 signatures, 600 cells off theirs
+  232 GBC records -> 327 events, 11/12 types as PC enemies, sheets [20, 8, 17, 1], boss None, 9 pieces of others' enemies, spawns left out (type: count) {'05': 9}
+L05 AST.BONUS: clock x 7/6 up to 4760, then +793; pc_rows 170 -> 198; backgrounds 2, 3 at [1, 1] x layer 1 (5758 px before the boss or the end)

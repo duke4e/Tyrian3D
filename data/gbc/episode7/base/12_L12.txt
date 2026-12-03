@@ -1,0 +1,4 @@
+  251 pairs of tiles the originals never put together, 2 of them badly joined; 1794 regions off the plan
+BUBBLES z 125 rows from GBC, 22 signatures, 719 cells off theirs
+  552 GBC records -> 1081 events, 9/9 types as PC enemies, sheets [9, 31], boss None, 0 pieces of others' enemies
+L12 BUBBLES: clock x 7/6 up to 1750, then +292; pc_rows 125 -> 146; backgrounds 2, 3 at [1, 1] x layer 1 (7648 px before the boss or the end)

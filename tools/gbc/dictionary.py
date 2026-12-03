@@ -20,6 +20,9 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import episode as E  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lib'))
+import events as EV  # noqa: E402
+import jsonio  # noqa: E402
 
 DICTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dictionaries.json')
 LEFT = 2      # the PC column of the GBC map's first
@@ -405,10 +408,7 @@ def decor(level, spec, layer1):
                         added += 1
     # (in clock order, the new ones after the old of their tick; none inside a difficulty skip's run)
     events.sort(key=lambda e: (e['t'], 'decor' in e))
-    covered = set()
-    for i, e in enumerate(events):
-        if e['type'] == 66:
-            covered.update(range(i + 1, i + 1 + e['d2']))
+    covered = EV.skipped(events)
     bad = [i for i in covered if i < len(events) and 'decor' in events[i]]
     if bad:
         raise SystemExit(f"{spec['name']}: {len(bad)} decor events inside difficulty skips")
@@ -416,7 +416,7 @@ def decor(level, spec, layer1):
     return added
 
 
-def apply(n, dry=False):
+def apply(n, dry=False, level=None):
     """The committed level's layer 1 made again by its spec's method (remake.py; by default laid from its dictionary,
     tools/gbc/dictionaries.json, every block); the first time
     (the level not 'aligned' yet) its clock stretched to the longer map (stretch); a level whose spec takes its tiles
@@ -429,9 +429,11 @@ def apply(n, dry=False):
         missing = sorted({b for row in gmap for b in row} - {int(b) for b in picks().get(str(n), {})})
         if missing:
             raise SystemExit(f"L{n:02d}: blocks without a tile in {DICTS}: {missing}")
-    path = glob.glob(os.path.join(E.OUT, 'levels', f'*_L{n:02d}.json'))[0]
-    with open(path, encoding='utf-8') as f:
-        level = json.load(f)
+    path = None
+    if level is None:  # (given: a level made in memory, tools/gbc/rebuild.py, not written)
+        path = glob.glob(os.path.join(E.OUT, 'levels', f'*_L{n:02d}.json'))[0]
+        with open(path, encoding='utf-8') as f:
+            level = json.load(f)
     notes = []
     ratios = None
     if level['shapes'] != letter:
@@ -486,31 +488,31 @@ def apply(n, dry=False):
     if spec.get('decor') or any('decor' in e for e in level['events']):
         notes.append(f"{decor(level, spec, level['maps'][0])} decor events")
     print(f"L{n:02d} {spec['name']}: " + '; '.join(notes or ['layer 1 laid again']))
-    if not dry:
-        with open(path, 'w', encoding='utf-8', newline='\n') as f:
-            json.dump(level, f)
+    if not dry and path:
+        jsonio.save_level(path, level)
     return level
 
 
-def upper_apply(n, dry=False):
+def upper_apply(n, dry=False, level=None):
     """The committed level's backgrounds 2 and 3 laid from whole pieces of the originals' (spec upper_pieces: upper.py),
     at their originals' pace (no faster than their maps last)."""
     import glob
     import upper
     import waves
     spec = E.spec_of(n)
-    path = glob.glob(os.path.join(E.OUT, 'levels', f'*_L{n:02d}.json'))[0]
-    with open(path, encoding='utf-8') as f:
-        level = json.load(f)
+    path = None
+    if level is None:
+        path = glob.glob(os.path.join(E.OUT, 'levels', f'*_L{n:02d}.json'))[0]
+        with open(path, encoding='utf-8') as f:
+            level = json.load(f)
     print(f"L{n:02d} {spec['name']}:")
     for k, st in sorted(spec.get('upper_pieces', {}).items()):
         level['maps'][k - 1] = upper.lay(level, spec, k, st, level['shapes'])
     ratios = E.layer_ratios(waves.Source(*spec.get('layers', spec['pc'])))
     pace, px = paces(level, ratios, spec.get('upper_pace'))
     print(f'  backgrounds 2, 3 at {pace} x layer 1 ({px} px before the boss or the end)')
-    if not dry:
-        with open(path, 'w', encoding='utf-8', newline='\n') as f:
-            json.dump(level, f)
+    if not dry and path:
+        jsonio.save_level(path, level)
     return level
 
 

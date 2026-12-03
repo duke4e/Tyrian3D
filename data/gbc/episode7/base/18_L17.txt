@@ -1,0 +1,10 @@
+  47 pairs of tiles the originals never put together, 4 of them badly joined; 2246 regions off the plan
+DELIANI z 171 rows from GBC, 19 signatures, 776 cells off theirs
+  background 2 from DELIANI's: 0.12 full (wanted 0.13), {'level 0': 551, 'level 1': 49, 'redone': 1}
+  background 3 from DELIANI's: 0.20 full (wanted 0.23), {'level 0': 516, 'level 1': 95, 'redone': 12}
+  338 GBC records -> 789 events, 10/12 types as PC enemies, sheets [7, 24, 25, 17, 32, 31], boss DELIANI, 2 pieces of others' enemies, spawns left out (type: count) {'1f': 1, '25': 1}
+  backgrounds 2, 3 at [2.0, 2.331689446244892] x layer 1 (originals' [2.0, 3.0]; layer 1 7097 px before the boss)
+  DELIANI: 0 windows of odd pairs solved whole
+  DELIANI: 2 cells changed so that their pairs are the originals'
+  DELIANI z: 21 tiles, 16 signatures; on the GBC map 0 of 4389 neighbour pairs the originals never have, 388 cells' centres off the plan
+L17 DELIANI: 290 tiles of the GBC map's structures in background 3; clock x 7/6 up to 3683, then +614; pc_rows 171 -> 200; backgrounds 2, 3 at [1, 1.0] x layer 1 (7895 px before the boss or the end)

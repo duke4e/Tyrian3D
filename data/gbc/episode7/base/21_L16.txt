@@ -1,0 +1,5 @@
+  0 pairs of tiles the originals never put together, 0 of them badly joined; 9731 regions off the plan
+DELI CORE ) 170 rows from GBC, 14 signatures, 4183 cells off theirs
+  752 GBC records -> 1277 events, 14/15 types as PC enemies, sheets [34, 32, 7, 8, 23, 24], boss DREAD-NOT, 18 pieces of others' enemies, spawns left out (type: count) {'05': 9, '1a': 1}
+  DELI CORE: 2 cells laid as the nearest neighbourhood the original has, 71 turned to their seams' tile, 56 seams left broken, 63 turret cells
+L16 DELI CORE: clock x 7/6 up to 4563, then +760; pc_rows 170 -> 198; backgrounds 2, 3 at [1, 1] x layer 1 (6626 px before the boss or the end)

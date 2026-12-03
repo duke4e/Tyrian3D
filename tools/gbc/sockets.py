@@ -13,7 +13,6 @@ socket's column times 24 and the offsets below.
 """
 import argparse
 import glob
-import json
 import os
 import sys
 
@@ -22,6 +21,9 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import upper  # noqa: E402
+sys.path.insert(0, os.path.join(HERE, '..', 'lib'))
+import events as EV  # noqa: E402
+import jsonio  # noqa: E402
 
 LEVELS = os.path.join(HERE, '..', '..', 'data', 'gbc', 'episode7', 'levels')
 TOP = 7  # (event 7: an enemy of the top layer, background 3)
@@ -59,33 +61,12 @@ def guns(level, table):
     return out, n
 
 
-def insert(events, new):
-    """The events with the new ones at their ticks (after that tick's others); the difficulty skips (event 66) counting
-    the events they did."""
-    out, where = [], []
-    new = sorted(new, key=lambda e: e['t'])
-    k = 0
-    for i, e in enumerate(events):
-        while k < len(new) and new[k]['t'] < e['t']:
-            out.append(new[k])
-            k += 1
-        where.append(len(out))
-        out.append(e)
-    out += new[k:]
-    where.append(len(out) - (len(new) - k))
-    for i, e in enumerate(events):
-        if e['type'] == 66:
-            j = where[i]
-            out[j] = dict(out[j], d2=where[min(len(events), i + 1 + e['d2'])] - where[i + 1])
-    return out
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dry', action='store_true')
     a = ap.parse_args()
     for path in sorted(glob.glob(os.path.join(LEVELS, '*.json'))):
-        level = json.load(open(path, encoding='utf-8'))
+        level = jsonio.load(path)
         if level['name'] not in SOCKETS:
             continue
         table = SOCKETS[level['name']]
@@ -97,9 +78,8 @@ def main():
         new, n = guns(level, table)
         print(f"{level['name']}: {n} socket rows, {len(new)} enemies at ticks {sorted({e['t'] for e in new})}")
         if new and not a.dry:
-            level['events'] = insert(level['events'], new)
-            with open(path, 'w', encoding='utf-8', newline='\n') as f:
-                json.dump(level, f)
+            level['events'] = EV.insert_at_ticks(level['events'], new)
+            jsonio.save_level(path, level)
 
 
 if __name__ == '__main__':
