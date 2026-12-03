@@ -192,9 +192,11 @@ A loadout change also changes the level's start, so a rewind keeps it.
 The tick in a snapshot's name finds the moment again: `TYR3D_START=<episode>:<section> TYR3D_DEBUG=1
 TYR3D_DEBUG_SEEK=<tick>` starts a debug flight there.
 
-**Debug keys.** On unless Setup → **Debug Keys: Off** turns them off (Extras with the modern menus, from the title
-screen; `[tyrian3d] debug_keys`; `TYR3D_DEBUG_KEYS=1` for a run either way; off by default until 2026-11-05, the user
-looking for them in a loaded game), they give any game but network games and demos two of the debug flight's tools: F9 makes
+**Debug keys.** Off unless Setup → **Debug Keys: On** turns them on (since 2026-12-03, the project review; on by
+default from 2026-11-05, the user looking for them in a loaded game). Setup shows Debug Flight and Debug Keys only behind
+the developer's switch: `TYR3D_DEV=1`, or while the keys are on (so they can be turned off). `[tyrian3d] debug_keys`;
+`TYR3D_DEBUG_KEYS=1` for a run either way. A game they helped (F9 turned invincibility on, or the speed changed), and a
+debug flight, gets no high score and finds no secrets (`debugmode.c` `debug_assisted`). They give any game but network games and demos two of the debug flight's tools: F9 makes
 the ship invincible or not, `-` / `=` slow the game down and speed it up (the same six speeds). Each change shows
 as a message ("Invincible", "Speed 2x"), and in the 3D view a line at the top says what is on ("INVINCIBLE 2x")
 until it is all off again. They work in the rail levels too. The invincibility is recorded with the input, so a
@@ -1061,7 +1063,8 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_DUMP_FROM=<frame>` | With `TYR3D_DUMP_DIR`: dump from that frame on |
 | `TYR3D_DEBUG=pick` | The debug flight's level list first, instead of the intro and title screen |
 | `TYR3D_DEBUG=1`, `TYR3D_DEBUG_SEEK=<tick>` | With `TYR3D_START`: a debug flight (see above), starting that many ticks in |
-| `TYR3D_DEBUG_KEYS=1` | The debug keys (F9 invincible, `-` / `=` speed) on for the run even if Setup → Debug Keys turned them off (see above) |
+| `TYR3D_DEBUG_KEYS=1` | The debug keys (F9 invincible, `-` / `=` speed) on for the run even if Setup → Debug Keys is off (see above) |
+| `TYR3D_DEV=1` | The developer's switch: Setup shows Debug Flight and Debug Keys |
 | `TYR3D_FONTS=0` | The game's texts in its pixel fonts, not in Oxanium, over the 3D view |
 | `TYR3D_ERASE=0` | The maps' clean ground is left out: the objects, wrecks and palms painted into the map stay in the ground under their models, and no stand-ins are drawn |
 | `TYR3D_RAIL_FROM=<tick>` | A level flown on the rail starts at that tick of its flight (70 a second), the waves before it skipped (the boss at 7980, the checkpoint at 3920) |
@@ -1606,6 +1609,11 @@ before downloading).
 | `tools/content/episode6/build.py`, `tools/content/tyrformat.py` | Episode 6 in the game's formats (the encrypted script and data cubes, the level file with the episode's item data); run at build time |
 | `tools/gbc/extract.py`, `songs.py`, `report.py`, `episode.py` | The GBC Tyrian ROM (`data/gbc/Tyrian.gb`, the user's) read in the tools' GBC emulator (`gbemu.c`, `gb.py`; `disasm.py` disassembles): its levels, music and an overview to `data/gbc`, and its levels as PC levels for episode 7 (see Episode 7) |
 | `tools/content/gbc/build.py` | Episode 7 in the game's formats from `data/gbc/episode7`; run at build time when those are there |
+| `tools/gbc/rebuild.py` | Episode 7's levels made again from the ROM without losing the work on them: each level's generated base in `data/gbc/episode7/base` (`episode.py` `make_level`, its map laid by `dictionary.py apply` and `upper_apply`), and `again` carries what was done on a level since (its fix tools' and hand edits: `rebuild.py diff <gbc level>` shows them) over to a new base by a three-way merge (`git merge-file`, a line a map row and event); `check` makes the bases again and says whether they are as committed (since 2026-12-03, the project review) |
+| `tools/lib/events.py`, `tools/lib/jsonio.py` | What the tools that edit a level's events share: `remap` (events added, dropped or replaced, the difficulty skips 66 and objects 201 counting what their events are now; until 2026-12-03 seven tools had their own copies), and JSON written UTF-8, LF, atomically and laid out a line a map row and event so diffs read; `python -m unittest discover -s tools/lib` tests them |
+| `tools/check.py` | The project's checks, here and before every push (no outside service): the tools' Python, `tools/lib`'s tests, the build of `build/dev`, short runs of the game (2D and 3D, episodes 1 and 7) with a picture of each against the last good one (`build/check/good`; `--accept` takes new ones); `--full` more runs and episode 7's bases (`rebuild.py check`); `--install-hook` runs it before each `git push` |
+| `tools/build_tree.bat` | Builds the game in a second tree (`build/dev` by default) with `build_windows.bat`'s flags, the installed vcpkg libraries as they are, for work while `build/game` runs |
+| `tools/terrain/levels_hand.json` | Terrain settings set by hand for episode 7's maps (DESERT's `#715d47`, TUNNEL's slivers), which `tools/content/gbc/terrain.py` puts over what it carries from the originals, last |
 | `tools/content/gbc/sheet.py` | Episode 7's own enemies' sprites (sheet W, `newshw.shp`) from their models' top views (needs PIL) |
 | `tools/content/tyrdata.py` | Reads the game's item data (weapons, ports, sidekicks, ships, enemies...) for the content tools |
 | `tools/blender/` | The model pipeline (see Models) |

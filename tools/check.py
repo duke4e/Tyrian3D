@@ -1,0 +1,178 @@
+"""The project's checks, run here on this computer before a push (the project review, 2026-12-03; the user: no outside
+service, "lokalno"): the tools' Python, their tests, the game's build, short runs of the game and its pictures against
+the last good ones.
+
+    python tools/check.py            quick: Python, tests, build, the smoke runs (a minute or two)
+    python tools/check.py --full     and more runs, and episode 7's bases made again from the ROM (tools/gbc/rebuild.py
+                                     check: a quarter of an hour)
+    python tools/check.py --accept   the runs' pictures taken as the good ones from now on (after a change meant to
+                                     change them, looked at first)
+    python tools/check.py --install-hook   run the quick checks before every git push (.git/hooks/pre-push)
+
+The game is built in build/dev (tools/build_tree.bat on Windows; on others the tree must be configured) and run from
+build/check/run (the game writes its settings where it runs). Each run's picture of frame SHOT is compared with the last
+accepted one in build/check/good: a run that differs more than a little (MAX_CHANGED of its pixels by more than
+PIXEL_STEP) fails, its picture and the difference left in build/check/new. Nothing goes to the repository.
+"""
+import argparse
+import compileall
+import glob
+import os
+import shutil
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TREE = os.path.join(ROOT, 'build', 'dev')
+EXE = os.path.join(TREE, 'tyrian3d.exe' if os.name == 'nt' else 'tyrian3d')
+CHECK = os.path.join(ROOT, 'build', 'check')
+FRAMES = 600         # each run's length (frames)
+SHOT = 450           # the frame compared
+PIXEL_STEP = 24      # a pixel counts as changed past this (0-255, any channel)
+MAX_CHANGED = 0.002  # a run fails past this share of its pixels changed
+
+# name: environment (each with TYR3D_START a level of an episode, the autopilot and no damage, as tools/sweep.sh)
+QUICK = {
+    'tyrian_3d': dict(TYR3D_START='1:3'),
+    'tyrian_2d': dict(TYR3D_START='1:3', TYR3D_2D='1'),
+    'ep7_tyrian_3d': dict(TYR3D_START='7:2'),
+}
+FULL = {
+    'ep6_digsite_3d': dict(TYR3D_START='6:2'),
+    'ep7_asteroid_2d': dict(TYR3D_START='7:4', TYR3D_2D='1'),
+    'savara_3d': dict(TYR3D_START='1:10'),
+    'twin_3d': dict(TYR3D_START='1:3', TYR3D_MODE='twin'),
+    'jukebox': dict(TYR3D_JUKEBOX='1'),
+}
+
+failed = []
+
+
+def step(name, ok, detail=''):
+    print(f"{'ok  ' if ok else 'FAIL'} {name}{': ' + detail if detail else ''}", flush=True)
+    if not ok:
+        failed.append(name)
+
+
+def python_tools():
+    """Every tool compiles (a syntax error anywhere fails)."""
+    quiet = compileall.compile_dir(os.path.join(ROOT, 'tools'), quiet=2, force=False,
+                                   rx=__import__('re').compile(r'[\\/](external|upscale|__pycache__)[\\/]'))
+    step('python tools compile', bool(quiet))
+    r = subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', os.path.join(ROOT, 'tools', 'lib')],
+                       capture_output=True, text=True)
+    step('tools/lib tests', r.returncode == 0, r.stderr.strip().splitlines()[-1] if r.stderr.strip() else '')
+    if r.returncode:
+        print(r.stderr)
+
+
+def build():
+    if os.name == 'nt':
+        cmd = ['cmd', '/c', os.path.join(ROOT, 'tools', 'build_tree.bat'), 'build/dev']
+    else:
+        cmd = ['cmake', '--build', TREE, '-j', str(os.cpu_count() or 4)]
+    t = time.time()
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    errors = [ln for ln in (r.stdout + r.stderr).splitlines() if ' error' in ln.lower() or 'FAILED' in ln]
+    step('build build/dev', r.returncode == 0, f'{time.time() - t:.0f} s' if r.returncode == 0 else '\n  '.join(errors[:15]))
+    return r.returncode == 0
+
+
+def run(name, extra):
+    """One run of the game: (ended as it should, its log's last lines, the picture of frame SHOT or None)."""
+    folder = os.path.join(CHECK, 'run', name)
+    shutil.rmtree(folder, ignore_errors=True)
+    shots = os.path.join(folder, 'shots')
+    os.makedirs(shots)
+    env = dict(os.environ, SDL_AUDIO_DRIVER='dummy', TYR3D_WINDOWED='1', TYR3D_WINDOW_SIZE='640x400',
+               TYR3D_AUTOPILOT='1', TYR3D_GODMODE='1', TYR3D_SEED='1', TYR3D_EXIT_AFTER=str(FRAMES),
+               TYR3D_DUMP_DIR=shots.replace('\\', '/'), TYR3D_DUMP_FROM=str(SHOT), TYR3D_DUMP_EVERY=str(SHOT))  # (a dump at each multiple of EVERY from FROM on: SHOT alone)
+    env.update(extra)
+    log = os.path.join(folder, 'log.txt')
+    with open(log, 'w') as f:
+        try:
+            r = subprocess.run([EXE], cwd=folder, env=env, stdout=f, stderr=subprocess.STDOUT, timeout=300)
+            code = r.returncode
+        except subprocess.TimeoutExpired:
+            code = 'timeout'
+    text = open(log, errors='ignore').read()
+    ok = code == 0 and 'exiting after' in text
+    pics = sorted(glob.glob(os.path.join(shots, 'frame_*.bmp')))
+    return ok, f'exit {code}' + ('' if ok else ': ' + ' | '.join(text.strip().splitlines()[-3:])), pics[0] if pics else None
+
+
+def compare(name, pic, accept):
+    """The picture against the last good one (none yet: it becomes the good one)."""
+    from PIL import Image, ImageChops
+    good = os.path.join(CHECK, 'good', name + '.png')
+    new = Image.open(pic).convert('RGB')
+    if accept or not os.path.exists(good):
+        os.makedirs(os.path.dirname(good), exist_ok=True)
+        new.save(good)
+        return True, 'taken as the good picture'
+    old = Image.open(good).convert('RGB')
+    if old.size != new.size:
+        return False, f'size {new.size} (good {old.size})'
+    diff = ImageChops.difference(old, new)
+    hist = diff.convert('L').point(lambda v: 255 if v > PIXEL_STEP else 0).histogram()
+    share = hist[255] / (new.size[0] * new.size[1])
+    if share <= MAX_CHANGED:
+        return True, f'{share:.2%} changed'
+    os.makedirs(os.path.join(CHECK, 'new'), exist_ok=True)
+    new.save(os.path.join(CHECK, 'new', name + '.png'))
+    diff.point(lambda v: min(255, v * 4)).save(os.path.join(CHECK, 'new', name + '_diff.png'))
+    return False, f'{share:.2%} of its pixels changed (build/check/new/{name}.png, _diff.png)'
+
+
+def runs(which, accept, jobs):
+    with ThreadPoolExecutor(jobs) as ex:
+        results = list(ex.map(lambda kv: (kv[0],) + run(*kv), which.items()))
+    for name, ok, detail, pic in results:
+        step(f'run {name}', ok, detail)
+        if ok and pic:
+            same, said = compare(name, pic, accept)
+            step(f'picture {name}', same, said)
+        elif ok:
+            step(f'picture {name}', False, 'no frame dumped')
+
+
+def episode7():
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'gbc', 'rebuild.py'), 'check', '--jobs', '8'],
+                       cwd=ROOT, capture_output=True, text=True)
+    lines = [ln for ln in r.stdout.splitlines() if 'NOT' in ln or 'not made' in ln]
+    step('episode 7 bases as the sources make them', r.returncode == 0, '; '.join(lines[:6]))
+
+
+def install_hook():
+    hook = os.path.join(ROOT, '.git', 'hooks', 'pre-push')
+    with open(hook, 'w', newline='\n') as f:
+        f.write('#!/bin/sh\n# tools/check.py --install-hook: the quick checks before a push (git push --no-verify skips '
+                'them)\nexec python tools/check.py\n')
+    os.chmod(hook, 0o755)
+    print(f'{hook}: the quick checks run before every push')
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    ap.add_argument('--full', action='store_true')
+    ap.add_argument('--accept', action='store_true')
+    ap.add_argument('--install-hook', action='store_true')
+    ap.add_argument('--jobs', type=int, default=3)
+    a = ap.parse_args()
+    if a.install_hook:
+        return install_hook()
+    t = time.time()
+    python_tools()
+    if build():
+        runs(dict(QUICK, **(FULL if a.full else {})), a.accept, a.jobs)
+    if a.full:
+        episode7()
+    print(f"\n{'all checks passed' if not failed else f'{len(failed)} failed: ' + ', '.join(failed)} "
+          f"({time.time() - t:.0f} s)")
+    return 1 if failed else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

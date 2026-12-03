@@ -5,3 +5,5 @@
 - Never commit the `external/btbh-renderer` submodule pointer (`git status` shows it as ` m`); leave it unstaged.
 - Branches made by side sessions are merged only when the user says so, and never pushed.
 - When simulating a playtest (the autopilot, or any scripted run that stands in for a player), move the ship by Fitts's law: the time to reach a target grows with log2(distance / target size + 1), so the simulated player aims and dodges at a human's speed instead of snapping to where it wants to be (the user, 2026-11-23).
+- Checks are local, no outside services (the user, 2026-12-03): `python tools/check.py` before committing (a pre-push hook runs it too), `--full` after changes to episode 7's tools or the renderer; a run's picture that changed on purpose is taken with `--accept` after looking at it.
+- Episode 7's levels are made again with `tools/gbc/rebuild.py again`, never by `episode.py` over them: it keeps the work done on them (see TYRIAN3D.md, Tools).
