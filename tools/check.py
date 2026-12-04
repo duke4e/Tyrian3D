@@ -25,8 +25,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TREE = os.path.join(ROOT, 'build', 'dev')
-EXE = os.path.join(TREE, 'tyrian3d.exe' if os.name == 'nt' else 'tyrian3d')
+TREE = os.path.join(ROOT, 'build', 'dev')  # (--tree: another)
 CHECK = os.path.join(ROOT, 'build', 'check')
 FRAMES = 600         # each run's length (frames)
 SHOT = 450           # the frame compared
@@ -46,6 +45,9 @@ FULL = {
     'twin_3d': dict(TYR3D_START='1:3', TYR3D_MODE='twin'),
     'jukebox': dict(TYR3D_JUKEBOX='1'),
 }
+# Runs whose pictures change from run to run by themselves (the jukebox's orrery turns with the clock: about 11% of
+# its pixels between two runs of one build): this share of their pixels may change, so only a broken screen fails.
+LOOSE = {'jukebox': 0.3}
 
 failed = []
 
@@ -68,15 +70,19 @@ def python_tools():
         print(r.stderr)
 
 
+def exe():
+    return os.path.join(TREE, 'tyrian3d.exe' if os.name == 'nt' else 'tyrian3d')
+
+
 def build():
     if os.name == 'nt':
-        cmd = ['cmd', '/c', os.path.join(ROOT, 'tools', 'build_tree.bat'), 'build/dev']
+        cmd = ['cmd', '/c', os.path.join(ROOT, 'tools', 'build_tree.bat'), os.path.relpath(TREE, ROOT).replace(os.sep, '/')]
     else:
         cmd = ['cmake', '--build', TREE, '-j', str(os.cpu_count() or 4)]
     t = time.time()
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     errors = [ln for ln in (r.stdout + r.stderr).splitlines() if ' error' in ln.lower() or 'FAILED' in ln]
-    step('build build/dev', r.returncode == 0, f'{time.time() - t:.0f} s' if r.returncode == 0 else '\n  '.join(errors[:15]))
+    step(f'build {os.path.relpath(TREE, ROOT)}', r.returncode == 0, f'{time.time() - t:.0f} s' if r.returncode == 0 else '\n  '.join(errors[:15]))
     return r.returncode == 0
 
 
@@ -93,7 +99,8 @@ def run(name, extra):
     log = os.path.join(folder, 'log.txt')
     with open(log, 'w') as f:
         try:
-            r = subprocess.run([EXE], cwd=folder, env=env, stdout=f, stderr=subprocess.STDOUT, timeout=300)
+            # (-x: no Christmas, whose question would stop each run at its first screen in December)
+            r = subprocess.run([exe(), '-x'], cwd=folder, env=env, stdout=f, stderr=subprocess.STDOUT, timeout=300)
             code = r.returncode
         except subprocess.TimeoutExpired:
             code = 'timeout'
@@ -103,11 +110,13 @@ def run(name, extra):
     return ok, f'exit {code}' + ('' if ok else ': ' + ' | '.join(text.strip().splitlines()[-3:])), pics[0] if pics else None
 
 
-def compare(name, pic, accept):
-    """The picture against the last good one (none yet: it becomes the good one)."""
+def compare(name, pic, accept, dry=False):
+    """The picture against the last good one (none yet: it becomes the good one); dry: nothing written."""
     from PIL import Image, ImageChops
     good = os.path.join(CHECK, 'good', name + '.png')
     new = Image.open(pic).convert('RGB')
+    if dry and not os.path.exists(good):
+        return True, ''
     if accept or not os.path.exists(good):
         os.makedirs(os.path.dirname(good), exist_ok=True)
         new.save(good)
@@ -118,8 +127,10 @@ def compare(name, pic, accept):
     diff = ImageChops.difference(old, new)
     hist = diff.convert('L').point(lambda v: 255 if v > PIXEL_STEP else 0).histogram()
     share = hist[255] / (new.size[0] * new.size[1])
-    if share <= MAX_CHANGED:
+    if share <= LOOSE.get(name, MAX_CHANGED):
         return True, f'{share:.2%} changed'
+    if dry:
+        return False, ''
     os.makedirs(os.path.join(CHECK, 'new'), exist_ok=True)
     new.save(os.path.join(CHECK, 'new', name + '.png'))
     diff.point(lambda v: min(255, v * 4)).save(os.path.join(CHECK, 'new', name + '_diff.png'))
@@ -130,6 +141,12 @@ def runs(which, accept, jobs):
     with ThreadPoolExecutor(jobs) as ex:
         results = list(ex.map(lambda kv: (kv[0],) + run(*kv), which.items()))
     for name, ok, detail, pic in results:
+        # (A run among others may go its own way: the game keeps to real time, and SAVARA's autopilot flew another
+        # course under the load of four at once, 2026-12-04. One that differs, or is about to be taken as the good one,
+        # is run again alone.)
+        if ok and pic and (accept or not compare(name, pic, False, dry=True)[0]):
+            ok, detail, pic = run(name, which[name])
+            detail += ' (run again alone)'
         step(f'run {name}', ok, detail)
         if ok and pic:
             same, said = compare(name, pic, accept)
@@ -139,9 +156,15 @@ def runs(which, accept, jobs):
 
 
 def episode7():
-    r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'gbc', 'rebuild.py'), 'check', '--jobs', '8'],
-                       cwd=ROOT, capture_output=True, text=True)
-    lines = [ln for ln in r.stdout.splitlines() if 'NOT' in ln or 'not made' in ln]
+    # (Once, 2026-12-04, it ended with an error and no level named, right after a full check's runs; alone it passed:
+    # a level that differs fails at once, an error is tried again with fewer processes, and its last lines are shown.)
+    for jobs in (8, 4):
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'gbc', 'rebuild.py'), 'check', '--jobs', str(jobs)],
+                           cwd=ROOT, capture_output=True, text=True)
+        lines = [ln for ln in r.stdout.splitlines() if 'NOT' in ln or 'not made' in ln]
+        if r.returncode == 0 or lines:
+            break
+        lines = (r.stderr.strip() or r.stdout.strip()).splitlines()[-4:]
     step('episode 7 bases as the sources make them', r.returncode == 0, '; '.join(lines[:6]))
 
 
@@ -160,7 +183,11 @@ def main():
     ap.add_argument('--accept', action='store_true')
     ap.add_argument('--install-hook', action='store_true')
     ap.add_argument('--jobs', type=int, default=3)
+    ap.add_argument('--tree', help='the build tree to build and run (default build/dev)')
     a = ap.parse_args()
+    global TREE
+    if a.tree:
+        TREE = os.path.join(ROOT, a.tree)
     if a.install_hook:
         return install_hook()
     t = time.time()
