@@ -1385,8 +1385,10 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	scene_ssao(&post, 1.0f);
 	add_radiance_cascades(&post);
 
+	// The clouds' medium and the explosions' plumes (render_gpu_volumes.c), for this present alone.
+	const bool volumes = set_volumes(&camera, heights, frame->layer_count);
 	BTBHGPUSceneReport scene_report;
-	if (btbh_gpu_window_scene_present_instances_with_visibility(window,
+	const BTBHGPUResult presented = btbh_gpu_window_scene_present_instances_with_visibility(window,
 	        shader_paths[SH_MODEL_VERT], shader_paths[SH_ANIMATED_MODEL_VERT],
 	        shader_paths[SH_SHADOW_FAST_VERT], shader_paths[SH_SHADOW_FAST_FRAG],
 	        shader_paths[SH_SHADOW_VERT], shader_paths[SH_ANIMATED_SHADOW_VERT], shader_paths[SH_SHADOW_FRAG],
@@ -1395,7 +1397,10 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	        shader_format, render_w, render_h,
 	        camera.view_projection.m, camera.right, camera.up, camera.position,
 	        &lighting, &post, instances, instance_count, instance_count, batches, NULL, casts_shadow, batch_count,
-	        0, 0, 0, 255, &scene_report) != BTBH_GPU_OK)
+	        0, 0, 0, 255, &scene_report);
+	if (volumes)
+		clear_volumes();
+	if (presented != BTBH_GPU_OK)
 	{
 		fprintf(stderr, "warning: scene present failed: %s\n", scene_report.message);
 		present_canvas(quads, quad_count, spotlight, true, &window_frame);

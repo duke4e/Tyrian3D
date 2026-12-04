@@ -729,6 +729,7 @@ void rgpu_shutdown(void)
 	forget_jukebox_scene();
 	forget_destruct_scene();
 	forget_rail_scene();
+	forget_cloud_fog();
 
 	if (device != NULL)
 		btbh_gpu_device_destroy(device);

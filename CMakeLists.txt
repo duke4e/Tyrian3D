@@ -52,6 +52,10 @@ file(MAKE_DIRECTORY "${TYR3D_SHADER_DIR}")
 file(STRINGS "${BTBH_DIR}/CMakeLists.txt" BTBH_SHADER_SPEC_LINES
     REGEX "\"production_[a-z0-9_]+\\.(vert|frag|comp)\\|(vertex|fragment|compute)\"")
 
+# (Many shaders are another's source with a define, or include shared .hlsli: each depends on them all.)
+file(GLOB BTBH_SHADER_INCLUDES CONFIGURE_DEPENDS "${BTBH_DIR}/shaders/gpu/*.hlsl" "${BTBH_DIR}/shaders/gpu/*.hlsli"
+     "${BTBH_DIR}/shaders/gpu/fsr3/*.h" "${BTBH_DIR}/shaders/gpu/fsr3/*.hlsli" "${BTBH_DIR}/shaders/external/*.hlsl")
+
 set(TYR3D_SHADER_OUTPUTS)
 foreach(line IN LISTS BTBH_SHADER_SPEC_LINES)
     string(REGEX MATCH "production_[a-z0-9_]+\\.(vert|frag|comp)\\|(vertex|fragment|compute)" spec "${line}")
@@ -64,12 +68,20 @@ foreach(line IN LISTS BTBH_SHADER_SPEC_LINES)
         OUTPUT "${spv}"
         COMMAND "${SHADERCROSS}" "${src}" -s HLSL -d SPIRV -t ${stage} -e main
                 -I "${BTBH_DIR}/shaders/gpu" -o "${spv}"
-        DEPENDS "${src}"
-        IMPLICIT_DEPENDS C "${src}"
+        DEPENDS "${src}" ${BTBH_SHADER_INCLUDES}
         COMMENT "shadercross ${name} -> SPIR-V"
         VERBATIM
     )
-    if(APPLE)
+    # The renderer makes no metallib of these (its CMakeLists): some FSR 3 passes give two resources one Metal index,
+    # and the phone TAAU was never compiled on a Mac; on Metal the renderer does without them.
+    set(metal_ok TRUE)
+    if(name MATCHES "^production_fsr3_(accumulate|luma_instability|luma_pyramid|prepare_inputs|prepare_reactivity|shading_change_pyramid)\\.comp$"
+       OR name MATCHES "^production_taau_")
+        set(metal_ok FALSE)
+    endif()
+    if(APPLE AND NOT metal_ok)
+        list(APPEND TYR3D_SHADER_OUTPUTS "${spv}")
+    elseif(APPLE)
         set(msl "${TYR3D_SHADER_DIR}/${name}.msl")
         set(air "${TYR3D_SHADER_DIR}/${name}.air")
         set(metallib "${TYR3D_SHADER_DIR}/${name}.metallib")

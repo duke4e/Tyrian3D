@@ -680,4 +680,12 @@ void forget_destruct_scene(void);
 void forget_rail_scene(void);
 void forget_model_icons(void);
 
+/* --- render_gpu_volumes.c, and the clouds' medium (render_gpu_clouds.c) ------------------------- */
+
+bool volumes_enabled(void);
+bool set_volumes(const Camera3D *camera, const float *heights, int layer_count);
+void clear_volumes(void);
+int cloud_fog_fields(BTBHGPUSceneVolumeField fields[MAX_CLOUD_CANVASES]);
+void forget_cloud_fog(void);
+
 #endif

@@ -403,6 +403,101 @@ static void cloud_upsample_row(float *const fields[4], int w, int y, bool live, 
 
 // Draws one background's cloud tiles into canvas `c` (on the game's ticks); `base`: where its clouds
 // float (cloud_base).
+/*
+ * The clouds' medium (the renderer's lit volumes, render_gpu_volumes.c): each canvas's clouds are also a field of
+ * fog in a slab round their height, shaped by their alpha averaged over CLOUD_FOG_STEP texels (CLOUD_FOG_STEP *
+ * CLOUD_SCALE game pixels a texel of its texture: the fog is soft), which the sun lights and the models' shadows
+ * fall through, and explosions light from inside. The slices and puffs stay, drawn over it.
+ */
+#define CLOUD_FOG_STEP 2
+#define CLOUD_FOG_TEXELS (CLOUD_TEXELS / CLOUD_FOG_STEP)
+#define CLOUD_FOG_BELOW 4.0f     // world units under the clouds' height the slab starts
+#define CLOUD_FOG_ABOVE 2.0f     // and above it, full
+#define CLOUD_FOG_SOFT_TOP 5.0f  // fading out above that
+#define CLOUD_FOG_DENSITY 0.10f  // a unit of height, where the clouds are whole (the slab: about half the light through)
+#define CLOUD_FOG_SLICES 0.8f    // the slices' opacity with the medium under them
+static BTBHGPUTexture *cloud_fog_textures[MAX_CLOUD_CANVASES];
+static bool cloud_fog_ready[MAX_CLOUD_CANVASES];
+
+static void cloud_fog_write(int c, const float *alpha, int w, int h)
+{
+	cloud_fog_ready[c] = false;
+	if (!volumes_enabled())
+		return;
+	if (cloud_fog_textures[c] == NULL)
+		cloud_fog_textures[c] = create_texture_filtered(CLOUD_FOG_TEXELS, CLOUD_FOG_TEXELS, BTBH_GPU_TEXTURE_COLOR_SPACE_LINEAR,
+		                                                BTBH_GPU_TEXTURE_FILTER_LINEAR);
+	static Uint32 rgba[CLOUD_FOG_TEXELS * CLOUD_FOG_TEXELS];
+	memset(rgba, 0, sizeof(rgba));
+	for (int fy = 0; fy * CLOUD_FOG_STEP < h; ++fy)
+		for (int fx = 0; fx * CLOUD_FOG_STEP < w; ++fx)
+		{
+			float sum = 0;
+			int n = 0;
+			for (int y = fy * CLOUD_FOG_STEP; y < SDL_min(h, (fy + 1) * CLOUD_FOG_STEP); ++y)
+				for (int x = fx * CLOUD_FOG_STEP; x < SDL_min(w, (fx + 1) * CLOUD_FOG_STEP); ++x, ++n)
+					sum += alpha[y * w + x];
+			// (as the slices take their ramp: smoothed, so the fog ends where they do, not a halo beyond them over the
+			// ground and the solids)
+			const float t = SDL_clamp(sum / SDL_max(n, 1), 0.0f, 1.0f), a = t * t * (3 - 2 * t);
+			rgba[fy * CLOUD_FOG_TEXELS + fx] = (Uint32)(a * 255.0f + 0.5f) | 0xff000000u;  // (r: the field's channel 0)
+		}
+	btbh_gpu_texture_update_rgba8(cloud_fog_textures[c], (const uint8_t *)rgba, 0, 0, CLOUD_FOG_TEXELS, CLOUD_FOG_TEXELS);
+	cloud_fog_ready[c] = true;
+}
+
+int cloud_fog_fields(BTBHGPUSceneVolumeField fields[MAX_CLOUD_CANVASES])
+{
+	int n = 0;
+	for (int c = 0; c < MAX_CLOUD_CANVASES; ++c)
+	{
+		if (!cloud_canvases[c].used || !cloud_fog_ready[c] || cloud_fog_textures[c] == NULL)
+			continue;
+		// Where the canvas is now (it moves with its map between the ticks it is made on), at the clouds' height.
+		const float speed = background_speed[cloud_canvases[c].set & 3] * ahead;
+		const float span = (float)(CLOUD_FOG_TEXELS * CLOUD_FOG_STEP * CLOUD_SCALE);
+		const float gx = cloud_canvases[c].x0 + cloud_canvases[c].dx, gz = cloud_canvases[c].z0 + cloud_canvases[c].dz + speed;
+		const float base = cloud_canvases[c].base, k = align_scale(base);
+		const float wx = align.on ? align.cx + (gx - align.cx) * k : gx, wz = align.on ? align.cz + (gz - align.cz) * k : gz;
+		BTBHGPUSceneVolumeField *f = &fields[n++];
+		memset(f, 0, sizeof(*f));
+		f->texture = cloud_fog_textures[c];
+		f->world_rect[0] = wx;
+		f->world_rect[1] = wz;
+		f->world_rect[2] = wx + span * k;
+		f->world_rect[3] = wz + span * k;
+		// A slab from under the lower slice up to the upper one, its top soft: the puffs rise out of it.
+		f->bottom = base - CLOUD_FOG_BELOW;
+		f->top = base + CLOUD_FOG_ABOVE;
+		f->top_softness = CLOUD_FOG_SOFT_TOP;
+		f->profile_exponent = 0.7f;
+		f->density = cloud_canvases[c].blended ? CLOUD_FOG_DENSITY * 0.5f : CLOUD_FOG_DENSITY;
+		f->albedo[0] = 0.92f;
+		f->albedo[1] = 0.93f;
+		f->albedo[2] = 0.96f;
+		f->phase_g = 0.35f;  // (brighter looking towards the sun: a silver lining)
+		f->light_scale_256 = 384;  // (as bright as the slices over it: lit grey, it dimmed them)
+		// Churning slowly, drifting with the wind.
+		f->noise_strength = 0.5f;
+		f->noise_frequency = 1.0f / 16.0f;
+		f->noise_offset[0] = glint_time * 0.25f;
+		f->noise_offset[1] = glint_time * 0.05f;
+		f->noise_offset[2] = glint_time * 0.1f;
+		f->channel = 0;
+		f->flags = BTBH_GPU_SCENE_VOLUME_FIELD_BY_HEIGHT;  // (as thick seen at the screen's top as at its bottom)
+	}
+	return n;
+}
+
+void forget_cloud_fog(void)
+{
+	for (int c = 0; c < MAX_CLOUD_CANVASES; ++c)
+	{
+		cloud_fog_textures[c] = NULL;  // (freed with the window)
+		cloud_fog_ready[c] = false;
+	}
+}
+
 static void build_cloud_canvas(int c, int set, int layer, bool blended, float base)
 {
 	enum { N = CLOUD_TEXELS * CLOUD_TEXELS, Q = CLOUD_COARSE, QS = CLOUD_TEXELS / CLOUD_COARSE + 1, FW = CLOUD_TEXELS * CLOUD_FINE };
@@ -745,6 +840,9 @@ static void build_cloud_canvas(int c, int set, int layer, bool blended, float ba
 			blue[i] = b < 255 ? b : 255;
 		}
 	}
+	// (The alpha ramp, kept for the clouds' medium: cloud_fog_write.)
+	static float cloud_fog_alpha[N];
+	memcpy(cloud_fog_alpha, scratch, sizeof(float) * (size_t)(w * h));
 	// Into the texture at CLOUD_FINE times the resolution (cloud_upsample_row across, the same down).
 	const int fw = w * CLOUD_FINE, fh = h * CLOUD_FINE;
 	float *const fields[4] = { scratch, red, green, blue };
@@ -795,6 +893,7 @@ static void build_cloud_canvas(int c, int set, int layer, bool blended, float ba
 	if (fh < CLOUD_TEXELS * CLOUD_FINE)
 		btbh_gpu_texture_update_rgba8(cloud_texture, (const uint8_t *)clear, 0, c * CLOUD_TEXELS * CLOUD_FINE + fh,
 		                              SDL_min(fw + 1, CLOUD_TEXELS * CLOUD_FINE), 1);
+	cloud_fog_write(c, cloud_fog_alpha, w, h);
 	if (SDL_getenv("TYR3D_LOG_CLOUDS") != NULL)
 		printf("clouds: canvas %d set %d layer %d at %.0f,%.0f, %dx%d texels, height %.1f over ground %.1f%s (frame %u)\n", c,
 		       set, layer, x0, z0, w, h, base, cloud_ground_top, cleared ? ", solids over it" : "", l3d_frame_number);
@@ -991,7 +1090,7 @@ void add_cloud_batches(const float *heights, const Camera3D *camera, bool new_fr
 		               cloud_canvases[c].blended ? 0.22f : 0.3f, instance_count, batch_count);
 		// The cloud: two slices, a little apart, for some depth; clouds the game blends with what is
 		// below let about half of it through.
-		const float opacity = cloud_canvases[c].blended ? 0.36f : CLOUD_OPACITY;
+		const float opacity = (cloud_canvases[c].blended ? 0.36f : CLOUD_OPACITY) * (cloud_fog_ready[c] ? CLOUD_FOG_SLICES : 1.0f);
 		add_cloud_quad(c, height - 1.5f, 0, 0, 0.94f, opacity, instance_count, batch_count);
 		add_cloud_quad(c, height + 1.5f, 0, 0, 1.0f, opacity, instance_count, batch_count);
 	}

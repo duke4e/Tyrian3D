@@ -63,6 +63,22 @@ extern int p3d_light_count;
 // A light's brightness `ahead` frames after its current age (0 once it is over).
 float p3d_light_energy(const P3DLight *light, float ahead);
 
+// The fire and smoke of a big explosion as one lit volume (the 3D view's, render_gpu_volumes.c): made from its flash's
+// light once that is whole (the quarters of a large explosion merged into it), it burns and then smokes on long after.
+typedef struct
+{
+	float x, y, height;  // game screen coordinates; height above the ground
+	float radius;        // its light's (game pixels)
+	float age, life;     // frames
+	Uint32 seed;         // its noise's place
+	bool air;
+} P3DPlume;
+
+#define P3D_MAX_PLUMES 48
+
+extern P3DPlume p3d_plumes[P3D_MAX_PLUMES];
+extern int p3d_plume_count;
+
 // Called by JE_setupExplosion: x, y are the explosion sprite's top left corner, type its
 // explosion type (see explosion_data). True if the particles stand for the explosion's sprite
 // (explosions, hits, smoke): the 3D view then leaves the sprite out.

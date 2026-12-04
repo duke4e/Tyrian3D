@@ -161,6 +161,10 @@ static void shards(float x, float y, float height, int count)
 
 P3DLight p3d_lights[P3D_MAX_LIGHTS];
 int p3d_light_count = 0;
+P3DPlume p3d_plumes[P3D_MAX_PLUMES];
+int p3d_plume_count = 0;
+#define PLUME_RADIUS 50.0f  // the lights of large explosions (56, 60; hits' 30) leave plumes
+#define PLUME_LIFE 110.0f   // frames
 
 // A flash's light; flashes close together in the same frame (the quarters of a large explosion)
 // make one brighter, larger light.
@@ -635,9 +639,28 @@ void p3d_update(int drift)
 	if (p3d_shake < 0.01f)
 		p3d_shake = 0;
 
+	for (int i = 0; i < p3d_plume_count; )
+	{
+		P3DPlume *p = &p3d_plumes[i];
+		if (++p->age >= p->life)
+		{
+			*p = p3d_plumes[--p3d_plume_count];
+			continue;
+		}
+		p->y += drift;
+		++i;
+	}
+
 	for (int i = 0; i < p3d_light_count; )
 	{
 		P3DLight *l = &p3d_lights[i];
+		// A big explosion's light, whole now (its quarters merged into it this frame): its plume.
+		if (l->age == 0 && l->radius >= PLUME_RADIUS && p3d_plume_count < P3D_MAX_PLUMES)
+		{
+			static Uint32 plumes_made = 0;
+			p3d_plumes[p3d_plume_count++] = (P3DPlume){ l->x, l->y, l->height, l->radius, 0, PLUME_LIFE,
+			                                            ++plumes_made * 2654435761u, l->air };
+		}
 		if (++l->age >= l->life)
 		{
 			*l = p3d_lights[--p3d_light_count];
@@ -680,4 +703,5 @@ void p3d_clear(void)
 {
 	p3d_particle_count = 0;
 	p3d_light_count = 0;
+	p3d_plume_count = 0;
 }
