@@ -51,7 +51,7 @@ static void plane_depths(const Camera3D *camera, float height, float beyond, flo
 }
 
 // A big explosion's plume: its fire (emission) for its first frames, then smoke, swelling and rising, thinning out.
-#define PLUME_FIRE_FRAMES 14.0f    // the fire's glow falls to 1/e in so many frames
+#define PLUME_FIRE_FRAMES 9.0f     // the fire's glow falls to 1/e in so many frames
 #define PLUME_DENSITY 0.09f        // at its thickest
 #define PLUME_SMOKE_FRAMES 10.0f   // the smoke thickens over so many frames
 #define PLUME_RISE 14.0f           // world units over its life
@@ -94,9 +94,9 @@ static bool plume_volume(const P3DPlume *p, BTBHGPUSceneVolume *v)
 	v->albedo[1] = grey * 0.98f;
 	v->albedo[2] = grey * 0.96f;
 	v->phase_g = 0.25f;
-	v->emission[0] = 1.2f * fire;
-	v->emission[1] = 0.45f * fire;
-	v->emission[2] = 0.1f * fire;
+	v->emission[0] = 0.75f * fire;
+	v->emission[1] = 0.28f * fire;
+	v->emission[2] = 0.06f * fire;
 	v->emission_falloff = 0.85f;
 	v->noise_strength = 0.95f;  // (wisps, not balls: cells a fifth of its size)
 	v->noise_frequency = 5.0f / SDL_max(r, 1.0f);
