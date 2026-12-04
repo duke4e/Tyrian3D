@@ -1075,6 +1075,7 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_RC=off\|low\|high` | The radiance cascades: light of what glows spreads over the playfield (default low, with Effects) |
 | `TYR3D_VOLUMES=off\|analytic\|low\|medium\|high` | The lit volumes (the renderer's, since 0.27 here; default medium, with Effects): the clouds of backgrounds 2 and 3 as fog the sun lights and the models shadow, shaped by their canvases, and the fire and smoke of big explosions, which glow and then smoke on for about two seconds (`render_gpu_volumes.c`) |
 | `TYR3D_LOG_VOLUMES=1` | Print what the volumes drew now and then (quality, grid, volumes drawn, CPU) |
+| `TYR3D_VOLUMES_HISTORY=1` | With frame dumps, the volumes keep their history (the sun's light through them settling over frames) as in play; without it each dumped run's volumes start afresh every frame, so its pictures repeat |
 | `TYR3D_RC_INTENSITY=<0-2>` | How much light they add (default 1) |
 | `TYR3D_LOG_RC=1` | Print the radiance cascades' state now and then |
 | `TYR3D_GLOW_LIGHTS=0` | Shots and other glows don't light their surroundings |

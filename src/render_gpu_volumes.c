@@ -135,8 +135,9 @@ bool set_volumes(const Camera3D *camera, const float *heights, int layer_count)
 	volumes.local_light_scale = VOLUME_LOCAL_LIGHTS;
 	// More of the sky's light: the clouds in the shadow of a cliff or a craft stay pale, as the slices over them.
 	volumes.sky_scale = VOLUME_SKY;
-	// No history in a scripted capture (TYR3D_DUMP_DIR), so its pictures don't depend on the frames before.
-	if (SDL_getenv("TYR3D_DUMP_DIR") != NULL)
+	// No history in a scripted capture (TYR3D_DUMP_DIR), so its pictures don't depend on the frames before; with
+	// TYR3D_VOLUMES_HISTORY=1 it keeps it, as play does (to see the god rays settle in captures).
+	if (SDL_getenv("TYR3D_DUMP_DIR") != NULL && SDL_getenv("TYR3D_VOLUMES_HISTORY") == NULL)
 		volumes.flags |= BTBH_GPU_SCENE_VOLUMES_NO_TEMPORAL;
 
 	BTBHGPUSceneReport report;
