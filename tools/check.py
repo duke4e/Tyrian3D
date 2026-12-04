@@ -7,6 +7,7 @@ the last good ones.
                                      check: a quarter of an hour)
     python tools/check.py --accept   the runs' pictures taken as the good ones from now on (after a change meant to
                                      change them, looked at first)
+    python tools/check.py --menus    and the screens between the levels, one at a time (key-driven: on a quiet computer)
     python tools/check.py --install-hook   run the quick checks before every git push (.git/hooks/pre-push)
 
 The game is built in build/dev (tools/build_tree.bat on Windows; on others the tree must be configured) and run from
@@ -48,6 +49,16 @@ FULL = {
 # Runs whose pictures change from run to run by themselves (the jukebox's orrery turns with the clock: about 11% of
 # its pixels between two runs of one build): this share of their pixels may change, so only a broken screen fails.
 LOOSE = {'jukebox': 0.3}
+# The screens between the levels (--menus), driven by keys (TYR3D_TEST_KEYS; TYR3D_DUMP_KEYS: a dump after each key
+# taken), each stopped after so many seconds with at least so many dumps. Their keys are timed by the clock, so a
+# computer busy with other work can lose them: not in --full, run them on a quiet one.
+TO_SETTINGS = '60:Space,9000:Down,2500:Down,2500:Down,2500:Down,2500:Return,7000:Tab,3000:Tab,3000:Tab,3000:Down'
+MENUS = {
+    'menu_extras': dict(_menu=100, _dumps=10, TYR3D_DUMP_KEYS='1', TYR3D_TEST_KEYS=TO_SETTINGS),
+    'menu_extras_dev': dict(_menu=100, _dumps=10, TYR3D_DUMP_KEYS='1', TYR3D_TEST_KEYS=TO_SETTINGS, TYR3D_DEV='1'),
+    'menu_gallery': dict(_menu=60, _dumps=2, TYR3D_DUMP_KEYS='1', TYR3D_TEST_KEYS='60:Space,9000:Down', TYR3D_UI_GALLERY='1'),
+    'menu_rogue': dict(_menu=60, _dumps=1, TYR3D_DUMP_EVERY='10', TYR3D_ROGUE='menu'),
+}
 
 failed = []
 
@@ -95,18 +106,27 @@ def run(name, extra):
     env = dict(os.environ, SDL_AUDIO_DRIVER='dummy', TYR3D_WINDOWED='1', TYR3D_WINDOW_SIZE='640x400',
                TYR3D_AUTOPILOT='1', TYR3D_GODMODE='1', TYR3D_SEED='1', TYR3D_EXIT_AFTER=str(FRAMES),
                TYR3D_DUMP_DIR=shots.replace('\\', '/'), TYR3D_DUMP_FROM=str(SHOT), TYR3D_DUMP_EVERY=str(SHOT))  # (a dump at each multiple of EVERY from FROM on: SHOT alone)
-    env.update(extra)
+    menu = extra.get('_menu')  # (a menu run: MENUS)
+    if menu:
+        for k in ('TYR3D_AUTOPILOT', 'TYR3D_GODMODE', 'TYR3D_EXIT_AFTER', 'TYR3D_DUMP_FROM', 'TYR3D_DUMP_EVERY'):
+            env.pop(k, None)
+    env.update({k: v for k, v in extra.items() if not k.startswith('_')})
     log = os.path.join(folder, 'log.txt')
     with open(log, 'w') as f:
         try:
             # (-x: no Christmas, whose question would stop each run at its first screen in December)
-            r = subprocess.run([exe(), '-x'], cwd=folder, env=env, stdout=f, stderr=subprocess.STDOUT, timeout=300)
+            r = subprocess.run([exe(), '-x'], cwd=folder, env=env, stdout=f, stderr=subprocess.STDOUT, timeout=menu or 300)
             code = r.returncode
         except subprocess.TimeoutExpired:
-            code = 'timeout'
+            code = 'stopped' if menu else 'timeout'
     text = open(log, errors='ignore').read()
-    ok = code == 0 and 'exiting after' in text
     pics = sorted(glob.glob(os.path.join(shots, 'frame_*.bmp')))
+    if menu:
+        # (its screens wait for keys and draw nothing meanwhile, so it never reaches an end of its own: stopped after
+        # its time, its last dump is its picture)
+        ok = len(pics) >= extra['_dumps']
+        return ok, f'{len(pics)} dumps' + ('' if ok else f" of {extra['_dumps']} (a computer too busy?)"), pics[-1] if pics else None
+    ok = code == 0 and 'exiting after' in text
     return ok, f'exit {code}' + ('' if ok else ': ' + ' | '.join(text.strip().splitlines()[-3:])), pics[0] if pics else None
 
 
@@ -181,6 +201,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--full', action='store_true')
     ap.add_argument('--accept', action='store_true')
+    ap.add_argument('--menus', action='store_true', help='also the screens between the levels (MENUS)')
     ap.add_argument('--install-hook', action='store_true')
     ap.add_argument('--jobs', type=int, default=3)
     ap.add_argument('--tree', help='the build tree to build and run (default build/dev)')
@@ -194,6 +215,8 @@ def main():
     python_tools()
     if build():
         runs(dict(QUICK, **(FULL if a.full else {})), a.accept, a.jobs)
+        if a.menus:
+            runs(MENUS, a.accept, 1)  # (one at a time: their keys keep to the clock)
     if a.full:
         episode7()
     print(f"\n{'all checks passed' if not failed else f'{len(failed)} failed: ' + ', '.join(failed)} "

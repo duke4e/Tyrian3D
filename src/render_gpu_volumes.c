@@ -73,9 +73,13 @@ static bool plume_volume(const P3DPlume *p, BTBHGPUSceneVolume *v)
 	v->center[0] = align.on ? align.cx + (p->x - align.cx) * k : p->x;
 	v->center[1] = height;
 	v->center[2] = align.on ? align.cz + (y - align.cz) * k : y;
-	v->axis_x[0] = r;
+	// Drawn out a little as it drifts, each its own way (its seed): not a ball.
+	const float turn = (float)(p->seed >> 8 & 255) * (2.0f * (float)M_PI / 256.0f), stretch = 1.0f + 0.35f * sqrtf(t);
+	v->axis_x[0] = r * stretch * cosf(turn);
+	v->axis_x[2] = r * stretch * sinf(turn);
 	v->axis_y[1] = r * (0.7f + 0.3f * t);
-	v->axis_z[2] = r;
+	v->axis_z[0] = -r / stretch * sinf(turn);
+	v->axis_z[2] = r / stretch * cosf(turn);
 	v->shape = BTBH_GPU_SCENE_VOLUME_GAUSSIAN;
 	// The sun and the sky only: a new flash's light (strong enough for the ground round it) would burn the smoke of the
 	// explosions before it white under the fire's particles; its own glow is its emission.
@@ -84,18 +88,18 @@ static bool plume_volume(const P3DPlume *p, BTBHGPUSceneVolume *v)
 	// it while it is young (the particles' additive fire over a bright medium would burn white).
 	const float in = SDL_min(1.0f, f / PLUME_SMOKE_FRAMES);
 	v->density = PLUME_DENSITY * in * in * (3 - 2 * in) * (1 - t) * (1 - t);
-	// Grey smoke, a little sooty and warm over the ground.
+	// Grey smoke, darker from the ground (soot), barely warm (brown read as mud over water).
 	const float grey = p->air ? 0.42f : 0.34f;
 	v->albedo[0] = grey;
-	v->albedo[1] = grey * (p->air ? 0.98f : 0.95f);
-	v->albedo[2] = grey * (p->air ? 0.97f : 0.9f);
+	v->albedo[1] = grey * 0.98f;
+	v->albedo[2] = grey * 0.96f;
 	v->phase_g = 0.25f;
 	v->emission[0] = 1.2f * fire;
 	v->emission[1] = 0.45f * fire;
 	v->emission[2] = 0.1f * fire;
 	v->emission_falloff = 0.85f;
-	v->noise_strength = 0.85f;  // (wisps, not balls)
-	v->noise_frequency = 2.5f / SDL_max(r, 1.0f);
+	v->noise_strength = 0.95f;  // (wisps, not balls: cells a fifth of its size)
+	v->noise_frequency = 5.0f / SDL_max(r, 1.0f);
 	// Churning upward, each plume its own.
 	v->noise_offset[0] = (float)(p->seed & 1023) * 0.37f;
 	v->noise_offset[1] = (float)(p->seed >> 10 & 1023) * 0.37f - f * 0.03f;
