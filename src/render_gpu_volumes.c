@@ -3,7 +3,8 @@
  * medium the sun lights and the models shadow (render_gpu_clouds.c, cloud_fog_fields), and the fire and smoke of big
  * explosions (p3d_plumes). Part of the renderer, see render_gpu_internal.h.
  *
- * TYR3D_VOLUMES=off|analytic|low|medium|high (medium by default) picks their quality; they show with Effects. A frame
+ * The Quality page's Fog picks their quality (medium by default; TYR3D_VOLUMES=off|analytic|low|medium|high for a run);
+ * they show with Effects. A frame
  * with nothing to draw costs nothing (the renderer runs none of their passes).
  */
 #include "render_gpu_internal.h"
@@ -11,18 +12,22 @@
 
 static BTBHGPUSceneVolumeQuality volumes_quality(void)
 {
-	static int quality = -1;
-	if (quality < 0)
+	static int quality = -2;
+	if (quality == -2)
 	{
 		const char *value = SDL_getenv("TYR3D_VOLUMES");
-		quality = value == NULL || SDL_strcasecmp(value, "medium") == 0 ? BTBH_GPU_SCENE_VOLUME_QUALITY_MEDIUM
+		quality = value == NULL ? -1 : SDL_strcasecmp(value, "medium") == 0 ? BTBH_GPU_SCENE_VOLUME_QUALITY_MEDIUM
 		        : SDL_strcasecmp(value, "off") == 0 || strcmp(value, "0") == 0 ? BTBH_GPU_SCENE_VOLUME_QUALITY_OFF
 		        : SDL_strcasecmp(value, "analytic") == 0 ? BTBH_GPU_SCENE_VOLUME_QUALITY_ANALYTIC
 		        : SDL_strcasecmp(value, "low") == 0 ? BTBH_GPU_SCENE_VOLUME_QUALITY_LOW
 		        : SDL_strcasecmp(value, "high") == 0 ? BTBH_GPU_SCENE_VOLUME_QUALITY_HIGH
 		                                             : BTBH_GPU_SCENE_VOLUME_QUALITY_MEDIUM;
 	}
-	return settings3d.effects ? (BTBHGPUSceneVolumeQuality)quality : BTBH_GPU_SCENE_VOLUME_QUALITY_OFF;
+	// (the Quality page's Fog: off, low, medium, high)
+	static const BTBHGPUSceneVolumeQuality fog[4] = { BTBH_GPU_SCENE_VOLUME_QUALITY_OFF, BTBH_GPU_SCENE_VOLUME_QUALITY_LOW,
+	                                                  BTBH_GPU_SCENE_VOLUME_QUALITY_MEDIUM, BTBH_GPU_SCENE_VOLUME_QUALITY_HIGH };
+	const BTBHGPUSceneVolumeQuality chosen = quality >= 0 ? (BTBHGPUSceneVolumeQuality)quality : fog[SDL_clamp(settings3d.fog, 0, 3)];
+	return settings3d.effects ? chosen : BTBH_GPU_SCENE_VOLUME_QUALITY_OFF;
 }
 
 bool volumes_enabled(void)

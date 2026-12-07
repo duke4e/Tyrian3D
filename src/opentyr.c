@@ -241,6 +241,61 @@ static const char *getCameraPickerItem(size_t i, char *buffer, size_t bufferSize
 	return settings3d_camera_name((int)i);
 }
 
+// Tyrian3D: the Quality page's pickers (settings3d.h).
+static size_t getRenderScalePickerItemsCount(void)
+{
+	return (size_t)settings3d_render_scale_count();
+}
+
+static const char *getRenderScalePickerItem(size_t i, char *buffer, size_t bufferSize)
+{
+	return settings3d_render_scale_name((int)i, buffer, bufferSize);
+}
+
+static size_t getUpscalerPickerItemsCount(void)
+{
+	return S3D_UPSCALE_COUNT;
+}
+
+static const char *getUpscalerPickerItem(size_t i, char *buffer, size_t bufferSize)
+{
+	(void)buffer, (void)bufferSize;
+	return settings3d_upscaler_name((int)i);
+}
+
+static size_t getAaPickerItemsCount(void)
+{
+	return S3D_AA_COUNT;
+}
+
+static const char *getAaPickerItem(size_t i, char *buffer, size_t bufferSize)
+{
+	(void)buffer, (void)bufferSize;
+	return settings3d_aa_name((int)i);
+}
+
+static size_t getGlowPickerItemsCount(void)
+{
+	return 4;
+}
+
+static const char *getGlowPickerItem(size_t i, char *buffer, size_t bufferSize)
+{
+	(void)buffer, (void)bufferSize;
+	return settings3d_glow_name((int)i);
+}
+
+static size_t getFogPickerItemsCount(void)
+{
+	return 4;
+}
+
+static const char *getFogPickerItem(size_t i, char *buffer, size_t bufferSize)
+{
+	(void)buffer, (void)bufferSize;
+	return settings3d_fog_name((int)i);
+}
+
 void setupMenu(void)
 {
 	typedef enum
@@ -279,6 +334,13 @@ void setupMenu(void)
 		MENU_ITEM_SIDEKICK_FIRE,  // Tyrian3D: charge sidekicks firing with the main fire (settings3d.sidekick_fire)
 		MENU_ITEM_SPECIAL_AUTO,   // Tyrian3D: the special weapon firing again while fire is held (settings3d.special_auto)
 		MENU_ITEM_DEBUG_KEYS,     // Tyrian3D: keys for trying levels out (settings3d.debug_keys)
+		MENU_ITEM_QUALITY,        // Tyrian3D: the Quality page (the original menus' entry to it)
+		MENU_ITEM_RENDER_SCALE,   // Tyrian3D: the Quality page's settings (settings3d.h)
+		MENU_ITEM_UPSCALER,
+		MENU_ITEM_AA,
+		MENU_ITEM_SHARPEN,
+		MENU_ITEM_GLOW,
+		MENU_ITEM_FOG,
 	} MenuItemId;
 
 	typedef enum
@@ -289,6 +351,7 @@ void setupMenu(void)
 		MENU_SOUND,
 		MENU_3D,
 		MENU_EXTRAS,  // Tyrian3D: the modern UI's tabs (setup_tabs): the main page's other items
+		MENU_QUALITY,  // Tyrian3D: the 3D view's resolution, upscaling and costly effects
 	} MenuId;
 
 	typedef struct
@@ -316,6 +379,7 @@ void setupMenu(void)
 			.items = {
 				{ MENU_ITEM_GRAPHICS, "Graphics...", "Change the graphics settings." },
 				{ MENU_ITEM_3D, "3D...", "Change the 3D settings." },
+				{ MENU_ITEM_QUALITY, "Quality...", "The 3D view's resolution and its costly effects." },
 				{ MENU_ITEM_SOUND, "Sound...", "Change the sound settings." },
 				{ MENU_ITEM_JUKEBOX, "Jukebox", "Listen to the music of Tyrian." },
 				{ MENU_ITEM_DEBUG, "Debug Flight...", "Fly through any level without losing lives." },
@@ -360,6 +424,22 @@ void setupMenu(void)
 				{ -1 }
 			},
 		},
+		[MENU_QUALITY] = {
+			.header = "Quality",
+			.items = {
+				{ MENU_ITEM_RENDER_SCALE, "Render Resolution:", "The 3D view's resolution: Auto lowers it above 1440 lines (4K), the upscaler makes up the rest.",
+				  getRenderScalePickerItemsCount, getRenderScalePickerItem },
+				{ MENU_ITEM_UPSCALER, "Upscaler:", "How the 3D view is scaled up to the screen: FSR 1 (sharpened) or Lanczos.",
+				  getUpscalerPickerItemsCount, getUpscalerPickerItem },
+				{ MENU_ITEM_AA, "Anti-Aliasing:", "Smooth the models' edges.", getAaPickerItemsCount, getAaPickerItem },
+				{ MENU_ITEM_SHARPEN, "Sharpening:", "Sharpen the 3D view where the upscaler doesn't.", getTwoItemsCount, getOnOffPickerItem },
+				{ MENU_ITEM_GLOW, "Glow:", "Light from shots, fire and lava spreading over the playfield: Auto turns it off above 1440 lines (4K), where it costs most.",
+				  getGlowPickerItemsCount, getGlowPickerItem },
+				{ MENU_ITEM_FOG, "Fog:", "The clouds' lit fog and the explosions' smoke.", getFogPickerItemsCount, getFogPickerItem },
+				{ MENU_ITEM_DONE, "Done", "Return to the previous menu." },
+				{ -1 }
+			},
+		},
 		[MENU_SOUND] = {
 			.header = "Sound",
 			.items = {
@@ -387,7 +467,7 @@ void setupMenu(void)
 	// Tyrian3D: with the modern UI the pages are tabs across the top (Tab, Shift+Tab, Page Up/Down or a click
 	// switch them; Esc and Done leave the settings); the original's main page is left out, its other items
 	// are the Extras tab.
-	static const MenuId setup_tabs[] = { MENU_GRAPHICS, MENU_3D, MENU_SOUND, MENU_EXTRAS };
+	static const MenuId setup_tabs[] = { MENU_GRAPHICS, MENU_3D, MENU_QUALITY, MENU_SOUND, MENU_EXTRAS };
 
 	// Tyrian3D: Debug Flight and Debug Keys only behind the developer's switch (debug_dev_mode: TYR3D_DEV=1, or while
 	// the debug keys are on, so they can be turned off), the project review, 2026-12-03.
@@ -536,8 +616,20 @@ void setupMenu(void)
 			case MENU_ITEM_CUBE_AUTOPLAY:
 			case MENU_ITEM_DEBUG_KEYS:
 			case MENU_ITEM_SOUNDFONT:
+			case MENU_ITEM_RENDER_SCALE:
+			case MENU_ITEM_UPSCALER:
+			case MENU_ITEM_AA:
+			case MENU_ITEM_SHARPEN:
+			case MENU_ITEM_GLOW:
+			case MENU_ITEM_FOG:
 			{
 				const size_t choice =
+					menuItem->id == MENU_ITEM_RENDER_SCALE ? (size_t)settings3d_render_scale_index(settings3d.render_scale) :
+					menuItem->id == MENU_ITEM_UPSCALER ? (size_t)settings3d.upscaler :
+					menuItem->id == MENU_ITEM_AA ? (size_t)settings3d.anti_aliasing :
+					menuItem->id == MENU_ITEM_SHARPEN ? !settings3d.sharpen :
+					menuItem->id == MENU_ITEM_GLOW ? (size_t)settings3d.glow :
+					menuItem->id == MENU_ITEM_FOG ? (size_t)settings3d.fog :
 					menuItem->id == MENU_ITEM_SOUNDFONT ? soundfont_index() :
 					menuItem->id == MENU_ITEM_SIDEKICK_FIRE ? (size_t)settings3d.sidekick_fire :
 					menuItem->id == MENU_ITEM_SPECIAL_AUTO ? !settings3d.special_auto :
@@ -965,6 +1057,15 @@ void setupMenu(void)
 					currentMenu = MENU_3D;
 					break;
 				}
+				case MENU_ITEM_QUALITY:
+				{
+					JE_playSampleNum(S_SELECT);
+
+					menuParents[MENU_QUALITY] = currentMenu;
+					currentMenu = MENU_QUALITY;
+					selectedMenuItemIndexes[currentMenu] = 0;
+					break;
+				}
 				case MENU_ITEM_VIEW_3D:
 				case MENU_ITEM_MODELS:
 				case MENU_ITEM_SHADOWS:
@@ -985,11 +1086,23 @@ void setupMenu(void)
 				case MENU_ITEM_CUBE_AUTOPLAY:
 				case MENU_ITEM_DEBUG_KEYS:
 				case MENU_ITEM_SOUNDFONT:
+				case MENU_ITEM_RENDER_SCALE:
+				case MENU_ITEM_UPSCALER:
+				case MENU_ITEM_AA:
+				case MENU_ITEM_SHARPEN:
+				case MENU_ITEM_GLOW:
+				case MENU_ITEM_FOG:
 				{
 					JE_playSampleNum(S_CLICK);
 
 					currentPicker = selectedMenuItemId;
 					pickerSelectedIndex =
+						selectedMenuItemId == MENU_ITEM_RENDER_SCALE ? (size_t)settings3d_render_scale_index(settings3d.render_scale) :
+						selectedMenuItemId == MENU_ITEM_UPSCALER ? (size_t)settings3d.upscaler :
+						selectedMenuItemId == MENU_ITEM_AA ? (size_t)settings3d.anti_aliasing :
+						selectedMenuItemId == MENU_ITEM_SHARPEN ? !settings3d.sharpen :
+						selectedMenuItemId == MENU_ITEM_GLOW ? (size_t)settings3d.glow :
+						selectedMenuItemId == MENU_ITEM_FOG ? (size_t)settings3d.fog :
 						selectedMenuItemId == MENU_ITEM_SOUNDFONT ? soundfont_index() :
 						selectedMenuItemId == MENU_ITEM_SIDEKICK_FIRE ? (size_t)settings3d.sidekick_fire :
 						selectedMenuItemId == MENU_ITEM_SPECIAL_AUTO ? !settings3d.special_auto :
@@ -1304,6 +1417,30 @@ void setupMenu(void)
 				case MENU_ITEM_DEBUG_KEYS:
 					settings3d.debug_keys = pickerSelectedIndex == 0;
 					settings3d_changed(S3D_DEBUG_KEYS);
+					break;
+				case MENU_ITEM_RENDER_SCALE:
+					settings3d.render_scale = settings3d_render_scale_value((int)pickerSelectedIndex);
+					settings3d_changed(S3D_QUALITY);
+					break;
+				case MENU_ITEM_UPSCALER:
+					settings3d.upscaler = (int)pickerSelectedIndex;
+					settings3d_changed(S3D_QUALITY);
+					break;
+				case MENU_ITEM_AA:
+					settings3d.anti_aliasing = (int)pickerSelectedIndex;
+					settings3d_changed(S3D_QUALITY);
+					break;
+				case MENU_ITEM_SHARPEN:
+					settings3d.sharpen = pickerSelectedIndex == 0;
+					settings3d_changed(S3D_QUALITY);
+					break;
+				case MENU_ITEM_GLOW:
+					settings3d.glow = (int)pickerSelectedIndex;
+					settings3d_changed(S3D_QUALITY);
+					break;
+				case MENU_ITEM_FOG:
+					settings3d.fog = (int)pickerSelectedIndex;
+					settings3d_changed(S3D_QUALITY);
 					break;
 				case MENU_ITEM_SOUNDFONT:
 					if (music_midi_soundfont_count() > 0 && music_midi_use(music_midi_soundfont_name((int)pickerSelectedIndex)))

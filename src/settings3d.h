@@ -36,7 +36,27 @@ typedef struct
 	int pointer_size;     // the modern pointer's size, window points (settings3d_pointer_*)
 	char jukebox_look[16];  // the jukebox's visuals' look, by name (jukebox3d.h; "" the first)
 	bool debug_keys;        // keys for trying levels out in any game: invincible, slower, faster (debugmode.h); off unless turned on
+	// The Quality page (render_gpu_env.c scene_post; Be The Bullet Hell v2's graphics options):
+	int render_scale;   // the 3D scene's resolution, per cent of the window's pixels (0: Auto, settings3d_render_scale_*)
+	int upscaler;       // how it is scaled up to the window (S3D_UPSCALE_*)
+	int anti_aliasing;  // S3D_AA_*
+	bool sharpen;       // contrast-adaptive sharpening at full resolution (FSR 1 sharpens by itself)
+	int glow;           // the radiance cascades' light from what glows: 0 off, 1 low, 2 high, 3 Auto (low up to 1440 lines)
+	int fog;            // the lit volumes (clouds' fog, smoke): 0 off, 1 low, 2 medium, 3 high
 } Settings3D;
+
+// (FSR 3 needs every moving instance's motion first: not offered yet.)
+enum { S3D_UPSCALE_FSR1, S3D_UPSCALE_LANCZOS, S3D_UPSCALE_COUNT };
+enum { S3D_AA_OFF, S3D_AA_FXAA, S3D_AA_SMAA, S3D_AA_SMAA_HIGH, S3D_AA_COUNT };
+const char *settings3d_upscaler_name(int upscaler);
+const char *settings3d_aa_name(int aa);
+const char *settings3d_glow_name(int glow);
+const char *settings3d_fog_name(int fog);
+// The render scale's choices: count, the i-th (per cent, 0 Auto), its name, and which one a value is.
+int settings3d_render_scale_count(void);
+int settings3d_render_scale_value(int i);
+const char *settings3d_render_scale_name(int i, char *buffer, size_t size);
+int settings3d_render_scale_index(int percent);
 
 extern Settings3D settings3d;
 
@@ -70,7 +90,7 @@ void settings3d_apply(void);
 
 typedef enum { S3D_VIEW, S3D_MODELS, S3D_SHADOWS, S3D_EFFECTS, S3D_CAMERA, S3D_MUSIC, S3D_MOUSE, S3D_HUD, S3D_PLAYFIELD, S3D_MENUS,
                S3D_SCREENS, S3D_UI_SCALE, S3D_SOUNDFONT, S3D_VOICES, S3D_JUKEBOX, S3D_POINTER, S3D_SSAO, S3D_SHAKE,
-               S3D_SIDEKICK_FIRE, S3D_SPECIAL_AUTO, S3D_DEBUG_KEYS } Settings3DField;
+               S3D_SIDEKICK_FIRE, S3D_SPECIAL_AUTO, S3D_DEBUG_KEYS, S3D_QUALITY } Settings3DField;
 
 // To be called when the player changed a setting (menu, F3, F4): it is saved as it is, whatever
 // the environment overrode.

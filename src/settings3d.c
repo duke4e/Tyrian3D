@@ -19,7 +19,9 @@ Settings3D settings3d = { .view_3d = true, .models = true, .shadows = true, .ssa
                           .mouse_direct = true, .sidekick_fire = S3D_SIDEKICK_CHARGED, .special_auto = true, .hud_modern = true,
                           .playfield_wide = true, .menus_modern = true,
                           .screens_fill = true, .ui_scale = 100, .voices = true, .voice_volume = 255,
-                          .cube_autoplay = true, .pointer_size = 36, .debug_keys = false };
+                          .cube_autoplay = true, .pointer_size = 36, .debug_keys = false,
+                          .render_scale = 0, .upscaler = S3D_UPSCALE_FSR1, .anti_aliasing = S3D_AA_SMAA_HIGH, .sharpen = true,
+                          .glow = 3, .fog = 2 };
 
 // The settings as the player chose them, which are saved: the environment's overrides only
 // apply to settings3d, for the run.
@@ -27,7 +29,9 @@ static Settings3D chosen = { .view_3d = true, .models = true, .shadows = true, .
                              .mouse_direct = true, .sidekick_fire = S3D_SIDEKICK_CHARGED, .special_auto = true, .hud_modern = true,
                              .playfield_wide = true, .menus_modern = true,
                              .screens_fill = true, .ui_scale = 100, .voices = true, .voice_volume = 255,
-                             .cube_autoplay = true, .pointer_size = 36, .debug_keys = false };
+                             .cube_autoplay = true, .pointer_size = 36, .debug_keys = false,
+                          .render_scale = 0, .upscaler = S3D_UPSCALE_FSR1, .anti_aliasing = S3D_AA_SMAA_HIGH, .sharpen = true,
+                          .glow = 3, .fog = 2 };
 static bool overridden_view_3d, overridden_models, overridden_shadows, overridden_ssao, overridden_effects, overridden_shake, overridden_music, overridden_mouse,
             overridden_sidekick_fire, overridden_special_auto, overridden_hud,
             overridden_playfield, overridden_menus, overridden_screens, overridden_ui_scale, overridden_voices;
@@ -100,6 +104,69 @@ const char *settings3d_camera_name(int preset)
 	return cameras[SDL_clamp(preset, 0, (int)COUNTOF(cameras) - 1)].name;
 }
 
+// The Quality page's choices (saved by name).
+static const int render_scales[] = { 0, 100, 85, 75, 67, 58, 50 };
+
+int settings3d_render_scale_count(void)
+{
+	return (int)COUNTOF(render_scales);
+}
+
+int settings3d_render_scale_value(int i)
+{
+	return render_scales[SDL_clamp(i, 0, (int)COUNTOF(render_scales) - 1)];
+}
+
+const char *settings3d_render_scale_name(int i, char *buffer, size_t size)
+{
+	const int percent = settings3d_render_scale_value(i);
+	if (percent == 0)
+		return "Auto";
+	SDL_snprintf(buffer, size, "%d%%", percent);
+	return buffer;
+}
+
+int settings3d_render_scale_index(int percent)
+{
+	int best = 0;
+	for (int i = 1; i < (int)COUNTOF(render_scales); ++i)
+		if (SDL_abs(render_scales[i] - percent) < SDL_abs(render_scales[best] - percent))
+			best = i;
+	return best;
+}
+
+const char *settings3d_upscaler_name(int upscaler)
+{
+	static const char *const names[S3D_UPSCALE_COUNT] = { "FSR 1", "Lanczos" };
+	return names[SDL_clamp(upscaler, 0, S3D_UPSCALE_COUNT - 1)];
+}
+
+const char *settings3d_aa_name(int aa)
+{
+	static const char *const names[S3D_AA_COUNT] = { "Off", "FXAA", "SMAA", "SMAA High" };
+	return names[SDL_clamp(aa, 0, S3D_AA_COUNT - 1)];
+}
+
+const char *settings3d_glow_name(int glow)
+{
+	static const char *const names[] = { "Off", "Low", "High", "Auto" };
+	return names[SDL_clamp(glow, 0, 3)];
+}
+
+const char *settings3d_fog_name(int fog)
+{
+	static const char *const names[] = { "Off", "Low", "Medium", "High" };
+	return names[SDL_clamp(fog, 0, 3)];
+}
+
+static int named(const char *value, const char *(*name)(int), int count, int otherwise)
+{
+	for (int i = 0; i < count; ++i)
+		if (SDL_strcasecmp(value, name(i)) == 0)
+			return i;
+	return otherwise;
+}
+
 const char *settings3d_sidekick_fire_name(int mode)
 {
 	static const char *const names[S3D_SIDEKICK_FIRE_COUNT] = { "Hold", "Charged", "Rapid" };
@@ -158,6 +225,19 @@ void settings3d_load(const ConfigSection *section)
 		const char *voice_volume;
 		if (config_get_string_option(section, "voice_volume", &voice_volume))
 			chosen.voice_volume = SDL_clamp(SDL_atoi(voice_volume), 0, 255);
+		const char *value;
+		if (config_get_string_option(section, "render_scale", &value))
+			chosen.render_scale = SDL_strcasecmp(value, "auto") == 0 ? 0
+			                    : settings3d_render_scale_value(settings3d_render_scale_index(SDL_atoi(value)));
+		if (config_get_string_option(section, "upscaler", &value))
+			chosen.upscaler = named(value, settings3d_upscaler_name, S3D_UPSCALE_COUNT, chosen.upscaler);
+		if (config_get_string_option(section, "anti_aliasing", &value))
+			chosen.anti_aliasing = named(value, settings3d_aa_name, S3D_AA_COUNT, chosen.anti_aliasing);
+		config_get_bool_option(section, "sharpen", &chosen.sharpen);
+		if (config_get_string_option(section, "glow", &value))
+			chosen.glow = named(value, settings3d_glow_name, 4, chosen.glow);
+		if (config_get_string_option(section, "fog", &value))
+			chosen.fog = named(value, settings3d_fog_name, 4, chosen.fog);
 		const char *camera;
 		if (config_get_string_option(section, "camera", &camera))
 			for (int i = 0; i < (int)COUNTOF(cameras); ++i)
@@ -337,6 +417,14 @@ void settings3d_save(ConfigSection *section)
 	config_set_string_option(section, "pointer_size", percent);
 	config_set_string_option(section, "jukebox_look", settings3d.jukebox_look);
 	config_set_bool_option(section, "debug_keys", settings3d.debug_keys, NO_YES);
+	char name[16];
+	config_set_string_option(section, "render_scale", settings3d_render_scale_name(settings3d_render_scale_index(settings3d.render_scale),
+	                                                                              name, sizeof(name)));
+	config_set_string_option(section, "upscaler", settings3d_upscaler_name(settings3d.upscaler));
+	config_set_string_option(section, "anti_aliasing", settings3d_aa_name(settings3d.anti_aliasing));
+	config_set_bool_option(section, "sharpen", settings3d.sharpen, NO_YES);
+	config_set_string_option(section, "glow", settings3d_glow_name(settings3d.glow));
+	config_set_string_option(section, "fog", settings3d_fog_name(settings3d.fog));
 }
 
 void settings3d_apply(void)

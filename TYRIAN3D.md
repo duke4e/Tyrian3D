@@ -71,6 +71,16 @@ The original controls are unchanged. These are added:
 
 The camera keys work only while the 3D view is on screen.
 
+The setup menu has a **Quality** page (Be The Bullet Hell v2's graphics options; `[tyrian3d]` `render_scale`, `upscaler`,
+`anti_aliasing`, `sharpen`, `glow`, `fog`): Render Resolution (Auto, the default: the window's pixels up to 1440 lines,
+two thirds of them above that, half from 2880, and the window's points on a high-density display; or 100, 85, 75, 67, 58,
+50 %), Upscaler (FSR 1, the default, edge-adaptive and sharpened; or Lanczos; FSR 3 needs every moving instance's motion
+first), Anti-Aliasing (Off, FXAA, SMAA, SMAA High, the default), Sharpening (contrast-adaptive, where the upscaler
+doesn't sharpen: on by default), Glow (the radiance cascades: Auto, the default, low up to 1440 lines and off above,
+where it costs most; Off, Low, High) and Fog (the lit volumes: Off, Low, Medium, the default, High). At 4K on the
+owner's PC a frame took 8-12 ms of GPU at full resolution, 4.6-6.2 ms at Auto with FSR 1, and 3.6-3.7 ms with Glow off
+(2026-12-07).
+
 The setup menu has a **3D** page: the view (3D or the original 2D screen), objects (3D or flat
 sprites), shadows, ambient occlusion (soft shading where things meet and in the hollows), effects (explosion particles, glowing shots, the ship's engine flame, deep space, weather), screen shake (the view shaking at big blasts near the ship and at hits, also in Destruct), a camera preset (Standard,
 Steep, Overhead), the mouse, Sidekicks (how the sidekicks that charge up and never run out, the Zica
@@ -1123,14 +1133,15 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_SPECIAL_AUTO=0\|1` | The special weapon a press each, or again whenever it is ready while fire is held, for the run (default: the setting, 3D → Specials) |
 | `TYR3D_SIDEKICK_FIRE=hold\|charged\|rapid` | How the charging sidekicks with endless ammo fire for the run (default: the setting, 3D → Sidekicks) |
 | `TYR3D_MOUSE=direct\|original` | The ship goes where the (hidden) pointer is, which moves as on the desktop (default), or the original's mouse control (a speed, with momentum) |
-| `TYR3D_RENDER_SCALE=<0.25..1>` | Render the 3D scene at this scale of the window's pixels (default: the window's size in points, half on high-density displays) |
+| `TYR3D_RENDER_SCALE=<0.25..1>` | Render the 3D scene at this scale of the window's pixels, over the Quality page's Render Resolution |
+| `TYR3D_UPSCALE=fsr1\|lanczos` | The upscaler, over the Quality page's |
 | `TYR3D_TILES_ONLY=1` | Leave out the background layers the game drew, so only the map's tiles show the backgrounds (to compare them) |
 | `TYR3D_LAYER_PARALLAX=1` | Show the layers' planes unscaled (positions on different layers no longer line up as in the game) |
 | `TYR3D_LOG_SPAWNS=1` | Print each enemy an event makes, and whether the 3D view showed it coming; and where the 3D view first shows an event's enemy coming (`coming:` lines: one shown and never made vanishes where it would have been) |
 | `TYR3D_LOG_SPRITES=1` | Print what the 3D view draws from sprites (an HD volume from the 4x sheets, the sprite's own volume, a flat shot, or the flat sprite) rather than as a model, to find what still lacks a model (`devtools.c` `dev_log_sprites_frame`, every captured frame; the store's weapon simulator too): each look once, as it is first drawn so, `sprites: look <kind> sheet <sheet> sprite <frame> first <first sprite> <1x1\|2x2> <volume\|flat\|sprite> layer <layer> at <x>,<y> episode <n> level <name> clock <tick> -> <a model of the same thing, or "no model">` (kinds by the objects' keys: enemy, item (coins and power-ups sheets), coming (shown before it is made), shot, enemyshot, departed (flown off the screen's top), player, sidekick, store; sheets as `models.cfg` names them; `sprite`: an enemy in sight that left no 3D object three frames running; blank sprites left out; the model near: its own sprite or shot line, which the path that drew it went without, or a sprite or frame line of another frame of its animation), and for each level as it ends and for the run, how many objects were drawn either way (`sprites: level <episode>:<name>: ...`, `sprites: run total: ...`). Shots without a model are flat volumes, as the levels draw them; since 2026-10-30 every shot sprite the game draws has a model (`models.cfg`'s shot lines), so a shot in this log is a new or a missed one. It also reports the game's own drawing over the playfield, the overlay layer the 3D view shows flat at the screen's size (texts, bars, brightened bands): `sprites: overlay <pixels> px at <x0>,<y0>-<x1>,<y1> episode <n> level <name> clock <tick> frame <presented frame>` at most once a second while it shows, and `overlay in <n> frames` in the level's and the run's totals (a sweep of the 83 levels of episodes 1-6 on 2026-10-30: none) |
 | `TYR3D_LOG_MOVES=1` | Print every enemy each tick (clock, slot, enemy, place, speed and what carries it, steering, link): `tools/gbc/moves.py` sets episode 7's paths against the GBC's |
 | `TYR3D_LOG_BALANCE=1` | Print what a level costs and gives the player, a `balance: <what> <value> clock <tick>` line each (`devtools.c` `dev_balance`): an enemy that comes (`spawn`, its type), one killed or rammed (`kill`, `rammed`: its slot), an enemy shot fired (`shot`), the damage that hits the ship (`damage`, in god mode too; right after what dealt it: `hit`, an enemy shot, or `bump`, a collision, the enemy's type), an item an enemy leaves (`drop`, or `droplost` with no free slot for it: its value) and one picked up (`pickup`), to set a level against another (episode 7's against their originals) |
-| `TYR3D_AA=<0..3>` | Anti-aliasing: 0 off, 1 SMAA low, 2 SMAA high (default), 3 FXAA |
+| `TYR3D_AA=<0..3>` | Anti-aliasing over the Quality page's: 0 off, 1 SMAA low, 2 SMAA high, 3 FXAA |
 | `TYR3D_LOG_CLOUDS=1` | Print which tiles of backgrounds 2 and 3 are shown as cloud puffs, and each cloud canvas's height and the ground under it |
 | `TYR3D_TERRAIN=0` | Leave out the terrain from assets (the ground flat or with per-tile relief, backgrounds 2 and 3 flat) |
 | `TYR3D_VEGETATION=0` | Leave out the vegetation (palms, trees and grass from `assets/terrain/<map>.veg`) |

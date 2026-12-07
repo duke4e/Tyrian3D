@@ -768,6 +768,9 @@ void bloom_exposed(BTBHGPUScenePost *post)
 	post->bloom_threshold *= post->exposure;
 }
 
+// The window's height in pixels at the last scene_post (the Glow setting's Auto).
+static Uint32 scene_lines = 0;
+
 // Tone mapping, bloom, the render scale and anti-aliasing.
 void scene_post(BTBHGPUScenePost *post, const BTBHGPUWindowReport *window_frame, Uint32 *render_w, Uint32 *render_h)
 {
@@ -792,27 +795,53 @@ void scene_post(BTBHGPUScenePost *post, const BTBHGPUWindowReport *window_frame,
 		post->bloom_scatter = bloom_parameters[3];
 	}
 
-	// The scene is rendered at the window's size in points (on a high-density display, half its
-	// pixels each way) and scaled up to the window: at 4K the GPU couldn't show a frame on every
-	// refresh, and the game's art is 320x200 anyway. The HUD is drawn at full resolution.
-	// TYR3D_RENDER_SCALE=<0.25..1> sets the scale of the window's pixels instead.
+	// The scene's resolution (the Quality page's Render Resolution; Be The Bullet Hell v2's Auto): Auto renders the
+	// window's size in points (on a high-density display, half its pixels each way) up to 1440 lines, two thirds of them
+	// above that (4K) and half from 2880 lines, and scales it up to the window; the game's art is 320x200 anyway, and the
+	// HUD is drawn at full resolution. TYR3D_RENDER_SCALE=<0.25..1> sets the scale of the window's pixels instead.
 	static float scale_override = -1;
 	if (scale_override < 0)
 	{
 		const char *value = SDL_getenv("TYR3D_RENDER_SCALE");
 		scale_override = value != NULL ? SDL_clamp((float)SDL_atof(value), 0.25f, 1.0f) : 0;
 	}
-	const float render_scale = scale_override > 0 ? scale_override
-		: SDL_min(1.0f, (float)window_frame->logical_width / (float)window_frame->drawable_width);
+	scene_lines = window_frame->drawable_height;
+	float render_scale = scale_override;
+	if (render_scale <= 0 && settings3d.render_scale > 0)
+		render_scale = settings3d.render_scale / 100.0f;
+	if (render_scale <= 0)
+	{
+		const Uint32 lines = window_frame->drawable_height;
+		render_scale = SDL_min(1.0f, (float)window_frame->logical_width / (float)window_frame->drawable_width);
+		render_scale = SDL_min(render_scale, lines >= 2880 ? 0.5f : lines > 1440 ? 2.0f / 3.0f : 1.0f);
+	}
 	*render_w = SDL_max(1u, (Uint32)(window_frame->drawable_width * render_scale + 0.5f));
 	*render_h = SDL_max(1u, (Uint32)(window_frame->drawable_height * render_scale + 0.5f));
-	post->upscale_mode = BTBH_GPU_SCENE_UPSCALE_LANCZOS;
-	// SMAA (high) smooths the models' edges; the pixel art keeps its look (TYR3D_AA=0 off, 1 SMAA
-	// low, 2 high, 3 FXAA).
-	static int anti_aliasing = -1;
-	if (anti_aliasing < 0)
-		anti_aliasing = SDL_getenv("TYR3D_AA") != NULL ? SDL_clamp(SDL_atoi(SDL_getenv("TYR3D_AA")), 0, 3) : 2;
-	post->anti_aliasing = (Uint8)anti_aliasing;
+	const bool upscaled = *render_w < window_frame->drawable_width || *render_h < window_frame->drawable_height;
+	// The upscaler (TYR3D_UPSCALE=fsr1|lanczos for a run): FSR 1 (edge-adaptive, then its own sharpening) or the
+	// renderer's Lanczos; at full resolution nothing to scale.
+	static int upscale_override = -2;
+	if (upscale_override == -2)
+	{
+		const char *value = SDL_getenv("TYR3D_UPSCALE");
+		upscale_override = value == NULL ? -1 : SDL_strcasecmp(value, "lanczos") == 0 ? S3D_UPSCALE_LANCZOS : S3D_UPSCALE_FSR1;
+	}
+	const int upscaler = upscale_override >= 0 ? upscale_override : settings3d.upscaler;
+	post->upscale_mode = !upscaled ? BTBH_GPU_SCENE_UPSCALE_LINEAR
+	                   : upscaler == S3D_UPSCALE_LANCZOS ? BTBH_GPU_SCENE_UPSCALE_LANCZOS : BTBH_GPU_SCENE_UPSCALE_FSR1;
+	// Anti-aliasing (the Quality page's; TYR3D_AA=0 off, 1 SMAA, 2 SMAA high, 3 FXAA as the renderer numbers them): SMAA
+	// high smooths the models' edges, the pixel art keeps its look.
+	static int aa_override = -2;
+	if (aa_override == -2)
+		aa_override = SDL_getenv("TYR3D_AA") != NULL ? SDL_clamp(SDL_atoi(SDL_getenv("TYR3D_AA")), 0, 3) : -1;
+	static const Uint8 renderer_aa[S3D_AA_COUNT] = { 0, 3, 1, 2 };  // (off, FXAA, SMAA, SMAA high)
+	post->anti_aliasing = aa_override >= 0 ? (Uint8)aa_override : renderer_aa[SDL_clamp(settings3d.anti_aliasing, 0, S3D_AA_COUNT - 1)];
+	// Sharpening (contrast-adaptive) where nothing else sharpens: at full resolution, or after Lanczos.
+	if (settings3d.sharpen && (!upscaled || post->upscale_mode == BTBH_GPU_SCENE_UPSCALE_LANCZOS))
+	{
+		post->cas_enabled = 1;
+		post->cas_sharpness = 0.35f;  // (v2's)
+	}
 }
 
 /*
@@ -862,17 +891,23 @@ void scene_ssao(BTBHGPUScenePost *post, float unit)
 // The fork's radiance cascades (holographic): light from everything that glows spreads over the
 // playfield and bounces off the ground and the models, on top of the scene's own lighting (the
 // fork's additive mode; the pixel art takes the light rather than giving it, see present_3d).
-// With the Effects setting; TYR3D_RC=off|low|high (default low).
+// With the Effects setting, at the Quality page's Glow (off, low, high); TYR3D_RC=off|low|high for a run.
 static BTBHGPUSceneRadianceCascadesTier radiance_cascades_tier(void)
 {
-	static int tier = -1;
-	if (tier < 0)
+	static int tier = -2;
+	if (tier == -2)
 	{
 		const char *value = SDL_getenv("TYR3D_RC");
-		tier = value != NULL && (SDL_strcasecmp(value, "off") == 0 || strcmp(value, "0") == 0) ? BTBH_GPU_SCENE_RC_OFF
-		     : value != NULL && SDL_strcasecmp(value, "high") == 0 ? BTBH_GPU_SCENE_RC_HIGH : BTBH_GPU_SCENE_RC_LOW;
+		tier = value == NULL ? -1
+		     : SDL_strcasecmp(value, "off") == 0 || strcmp(value, "0") == 0 ? BTBH_GPU_SCENE_RC_OFF
+		     : SDL_strcasecmp(value, "high") == 0 ? BTBH_GPU_SCENE_RC_HIGH : BTBH_GPU_SCENE_RC_LOW;
 	}
-	return settings3d.effects ? (BTBHGPUSceneRadianceCascadesTier)tier : BTBH_GPU_SCENE_RC_OFF;
+	// (Auto: low up to 1440 lines, off above, where it costs most: a 4K frame took 6.2 ms with it, 3.7 without, on the
+	// owner's PC at two thirds of the resolution, 2026-12-07)
+	static const BTBHGPUSceneRadianceCascadesTier glow[3] = { BTBH_GPU_SCENE_RC_OFF, BTBH_GPU_SCENE_RC_LOW, BTBH_GPU_SCENE_RC_HIGH };
+	const int setting = settings3d.glow == 3 ? (scene_lines > 1440 ? 0 : 1) : SDL_clamp(settings3d.glow, 0, 2);
+	const BTBHGPUSceneRadianceCascadesTier chosen = tier >= 0 ? (BTBHGPUSceneRadianceCascadesTier)tier : glow[setting];
+	return settings3d.effects ? chosen : BTBH_GPU_SCENE_RC_OFF;
 }
 
 // The field: square, a power of two (as the holographic cascades need), covering the playfield
