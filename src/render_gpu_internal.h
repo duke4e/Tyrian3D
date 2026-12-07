@@ -450,6 +450,29 @@ void write_instance_world(float *instance, const Mat4 *transform, float brightne
 void write_instance(float *instance, const Mat4 *transform, float brightness);
 void init_batch(BTBHGPUSceneGeometryBatch *b);
 
+// FSR 3's motion of the level scene's instances (render_gpu_motion.c): each writer says how its instance (written
+// already) moved since the last present; one that says nothing stands still.
+extern Uint32 scene_post_count;  // (scene_post's calls: another scene presented between two level presents)
+extern float motion_ticks;       // game ticks since the last present (0 when it doesn't follow it)
+void motion_begin(const L3DFrame *frame);
+bool motion_reset_due(void);
+void motion_key(const float *instance, Uint32 site, Uint32 id);
+void motion_key_point(const float *instance, Uint32 site, Uint32 id, const float point[3]);
+void motion_direct(const float *instance, const float motion[3]);
+void motion_shift(const float *instance, const Mat4 *transform, float dx, float dy, float dz);
+// (As motion_shift for an instance whose translation isn't its aligned transform's: `now` is that.)
+void motion_shift_from(const float *instance, const float now[3], const Mat4 *transform, float dx, float dy, float dz);
+void motion_shift_set(const float *instance, const Mat4 *transform, int set);
+void motion_shift_world(const float *instance, float dx, float dy, float dz);
+void motion_set_shift(int set, float *dx, float *dz);
+const float *motion_finish(int instance_count);
+// motion_key's sites (a key is its site and an id of its own).
+enum
+{
+	MOTION_OBJECT = 1, MOTION_VOLUME, MOTION_PLANE_PLANT, MOTION_DEEP_STAR, MOTION_NEBULA, MOTION_WEATHER, MOTION_PLANET,
+	MOTION_METEOR, MOTION_BIRD, MOTION_STAR
+};
+
 #define MAX_INSTANCES (L3D_MAX_LAYERS + L3D_MAX_OBJECTS + MAX_TILES + MAX_STARS + L3D_MAX_BACKGROUNDS + P3D_MAX_PARTICLES + \
                        L3D_MAX_GLOWS + DEEP_STARS + NEBULA_PATCHES + 2 + WEATHER_FLAKES + 32 + 64 + MAX_PLANTS + MAX_CLOUD_PUFFS)
 // Background tiles: per background, a batch for each of its cells mirrored or not and fading

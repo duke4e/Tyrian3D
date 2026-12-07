@@ -2074,6 +2074,14 @@ void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], int *in
 				const Mat4 world = object_world(o, &transform);
 				write_instance_world(instances + *instance_count * 24, &world,
 				                     object->standin == L3D_STANDIN_PLACEHOLDER ? STANDIN_SHADE : 1.0f);
+				if (object->key != 0)  // (FSR 3's motion: its model's centre's)
+				{
+					const float *c = loaded->center, *m = world.m;
+					const float centre[3] = { m[0] * c[0] + m[4] * c[1] + m[8] * c[2] + m[12],
+					                          m[1] * c[0] + m[5] * c[1] + m[9] * c[2] + m[13],
+					                          m[2] * c[0] + m[6] * c[1] + m[10] * c[2] + m[14] };
+					motion_key_point(instances + *instance_count * 24, MOTION_OBJECT, object->key, centre);
+				}
 				++*instance_count;
 				if (clip_log)  // (where it is drawn)
 				{
@@ -2536,6 +2544,8 @@ void add_volume_batches(const L3DFrame *frame, int *instance_count, int *batch_c
 			float *instance = instances + *instance_count * 24;
 			const Mat4 world = object_world(p, &transform);
 			write_instance_world(instance, &world, 1.0f);
+			if (object->key != 0)
+				motion_key(instance, MOTION_VOLUME, object->key);
 			if (hd != NULL)
 				memcpy(instance + 16, tint, sizeof(tint));
 			++*instance_count;

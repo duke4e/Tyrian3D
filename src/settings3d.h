@@ -60,7 +60,7 @@ int settings3d_deadzone_value(int i);
 int settings3d_deadzone_index(int percent);
 
 // (FSR 3 needs every moving instance's motion first: not offered yet.)
-enum { S3D_UPSCALE_FSR1, S3D_UPSCALE_LANCZOS, S3D_UPSCALE_COUNT };
+enum { S3D_UPSCALE_FSR1, S3D_UPSCALE_FSR3, S3D_UPSCALE_LANCZOS, S3D_UPSCALE_COUNT };  // (saved by name)
 enum { S3D_AA_OFF, S3D_AA_FXAA, S3D_AA_SMAA, S3D_AA_SMAA_HIGH, S3D_AA_COUNT };
 const char *settings3d_upscaler_name(int upscaler);
 const char *settings3d_aa_name(int aa);

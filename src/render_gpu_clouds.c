@@ -912,6 +912,7 @@ static void add_cloud_quad(int c, float height, float x_shift, float z_shift, fl
 	transform.m[14] = cloud_canvases[c].z0 + cloud_canvases[c].dz + z_shift + speed;
 	float *instance = instances + *instance_count * 24;
 	write_instance(instance, &transform, shade);
+	motion_shift_set(instance, &transform, cloud_canvases[c].set);
 	instance[19] = alpha;
 
 	BTBHGPUSceneGeometryBatch *b = &batches[(*batch_count)++];
@@ -982,6 +983,7 @@ static void add_cloud_puffs(const Camera3D *camera, int *instance_count, int *ba
 		transform.m[14] = position[order[n]][2];
 		float *instance = instances + *instance_count * 24;
 		write_instance(instance, &transform, 1.0f);
+		motion_shift_set(instance, &transform, cloud_canvases[puff->canvas].set);
 		instance[16] = puff->color[0];
 		instance[17] = puff->color[1];
 		instance[18] = puff->color[2];

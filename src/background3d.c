@@ -695,7 +695,7 @@ int b3d_collect_tiles(const L3DBackground *b, bool fill_empty, float x0, float z
 #define STAR_ROWS 177
 #define STAR_RING 65536
 
-static int add_star_pixel(float x, float z, Uint8 color, bool everywhere, B3DStar *stars, int count, int capacity)
+static int add_star_pixel(float x, float z, Uint8 color, Uint32 id, bool everywhere, B3DStar *stars, int count, int capacity)
 {
 	const bool in_field = x >= l3d_field_x() && x < l3d_field_x() + l3d_field_w() && z >= 0 && z < L3D_PLAYFIELD_H;
 	if ((in_field && !everywhere) || count == capacity)
@@ -703,6 +703,7 @@ static int add_star_pixel(float x, float z, Uint8 color, bool everywhere, B3DSta
 	stars[count].x = x;
 	stars[count].z = z;
 	stars[count].color = color;
+	stars[count].id = id;
 	return count + 1;
 }
 
@@ -730,14 +731,15 @@ int b3d_collect_stars(const L3DFrame *frame, float x0, float z0, float x1, float
 				const float x = (float)(column + copy * L3D_WIDTH), z = (float)row;
 				if (x + 1 < x0 || x - 1 > x1)
 					continue;
-				count = add_star_pixel(x, z, star->color, everywhere, stars, count, capacity);
+				const Uint32 id = (((Uint32)s * 16 + (Uint32)lap) * 64 + (Uint32)(copy & 63)) * 8;
+				count = add_star_pixel(x, z, star->color, id, everywhere, stars, count, capacity);
 				if (star->bright)
 				{
 					const Uint8 dim = star->color - 4;
-					count = add_star_pixel(x - 1, z, dim, everywhere, stars, count, capacity);
-					count = add_star_pixel(x + 1, z, dim, everywhere, stars, count, capacity);
-					count = add_star_pixel(x, z - 1, dim, everywhere, stars, count, capacity);
-					count = add_star_pixel(x, z + 1, dim, everywhere, stars, count, capacity);
+					count = add_star_pixel(x - 1, z, dim, id + 1, everywhere, stars, count, capacity);
+					count = add_star_pixel(x + 1, z, dim, id + 2, everywhere, stars, count, capacity);
+					count = add_star_pixel(x, z - 1, dim, id + 3, everywhere, stars, count, capacity);
+					count = add_star_pixel(x, z + 1, dim, id + 4, everywhere, stars, count, capacity);
 				}
 			}
 		}

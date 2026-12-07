@@ -141,7 +141,7 @@ int settings3d_render_scale_index(int percent)
 
 const char *settings3d_upscaler_name(int upscaler)
 {
-	static const char *const names[S3D_UPSCALE_COUNT] = { "FSR 1", "Lanczos" };
+	static const char *const names[S3D_UPSCALE_COUNT] = { "FSR 1", "FSR 3", "Lanczos" };
 	return names[SDL_clamp(upscaler, 0, S3D_UPSCALE_COUNT - 1)];
 }
 

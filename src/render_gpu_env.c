@@ -190,6 +190,12 @@ static void add_particle_batches(bool space, int *instance_count, int *batch_cou
 			transform.m[13] = height + (p->air ? l3d_terrain_headroom : stand_lift(transform.m[12], transform.m[14], height, NULL));
 			float *instance = instances + *instance_count * 24;
 			write_instance(instance, &transform, 1.0f);
+			{
+				// (FSR 3's motion: at its speed since the last present, or since it appeared)
+				const float since = SDL_min(motion_ticks, SDL_max(0.0f, p->age + ahead));
+				motion_shift(instance, &transform, p->vx * since, p->vheight * since * rgpu_camera.height_scale,
+				             (p->vy + (p->screen ? 0 : explodeMove)) * since);
+			}
 			for (int c = 0; c < 3; ++c)
 				instance[16 + c] = srgb_to_linear((Uint8)(p->color[c] + (p->end_color[c] - p->color[c]) * t));
 			instance[19] = (p->color[3] + (p->end_color[3] - p->color[3]) * t) / 255.0f;
@@ -284,6 +290,11 @@ static void add_debris_batch(int *instance_count, int *batch_count)
 		transform.m[13] = height + (p->air ? l3d_terrain_headroom : stand_lift(transform.m[12], transform.m[14], height, NULL));
 		float *instance = instances + *instance_count * 24;
 		write_instance(instance, &transform, 1.0f);
+		{
+			const float since = SDL_min(motion_ticks, SDL_max(0.0f, p->age + ahead));
+			motion_shift(instance, &transform, p->vx * since, p->vheight * since * rgpu_camera.height_scale,
+			             (p->vy + explodeMove) * since);
+		}
 		for (int c = 0; c < 3; ++c)
 			instance[16 + c] = srgb_to_linear(p->color[c]);
 		++*instance_count;
@@ -337,6 +348,8 @@ static void add_glow_batch(const L3DFrame *frame, const Uint32 colors[256], cons
 			}
 			float *instance = instances + *instance_count * 24;
 			write_instance(instance, &transform, 1.0f);
+			if (!glow->pointer)
+				motion_shift(instance, &transform, glow->vx * motion_ticks, 0, glow->vy * motion_ticks);
 			const Uint8 *c = glow->has_rgb ? glow->rgb : (const Uint8 *)&colors[glow->color];
 			for (int i = 0; i < 3; ++i)
 				instance[16 + i] = srgb_to_linear(c[i]) * glow->strength;
@@ -771,10 +784,14 @@ void bloom_exposed(BTBHGPUScenePost *post)
 // The window's height in pixels at the last scene_post (the Glow setting's Auto).
 static Uint32 scene_lines = 0;
 
+// FSR 3 was chosen for the last scene_post (and the scene is scaled up).
+static bool scene_fsr3 = false;
+
 // Tone mapping, bloom, the render scale and anti-aliasing.
 void scene_post(BTBHGPUScenePost *post, const BTBHGPUWindowReport *window_frame, Uint32 *render_w, Uint32 *render_h)
 {
 	memset(post, 0, sizeof(*post));
+	++scene_post_count;
 	post->tonemap_mode = BTBH_GPU_SCENE_TONEMAP_REINHARD;
 	post->tonemap_white = 1.0f;
 	post->exposure = 1.0f;
@@ -818,17 +835,21 @@ void scene_post(BTBHGPUScenePost *post, const BTBHGPUWindowReport *window_frame,
 	*render_w = SDL_max(1u, (Uint32)(window_frame->drawable_width * render_scale + 0.5f));
 	*render_h = SDL_max(1u, (Uint32)(window_frame->drawable_height * render_scale + 0.5f));
 	const bool upscaled = *render_w < window_frame->drawable_width || *render_h < window_frame->drawable_height;
-	// The upscaler (TYR3D_UPSCALE=fsr1|lanczos for a run): FSR 1 (edge-adaptive, then its own sharpening) or the
-	// renderer's Lanczos; at full resolution nothing to scale.
+	// The upscaler (TYR3D_UPSCALE=fsr1|fsr3|lanczos for a run): FSR 1 (edge-adaptive, then its own sharpening), FSR 3
+	// (temporal: the level's present alone, scene_temporal, which knows how everything moves; the other scenes FSR 1) or
+	// the renderer's Lanczos; at full resolution nothing to scale.
 	static int upscale_override = -2;
 	if (upscale_override == -2)
 	{
 		const char *value = SDL_getenv("TYR3D_UPSCALE");
-		upscale_override = value == NULL ? -1 : SDL_strcasecmp(value, "lanczos") == 0 ? S3D_UPSCALE_LANCZOS : S3D_UPSCALE_FSR1;
+		upscale_override = value == NULL ? -1
+		                 : SDL_strcasecmp(value, "lanczos") == 0 ? S3D_UPSCALE_LANCZOS
+		                 : SDL_strcasecmp(value, "fsr3") == 0 ? S3D_UPSCALE_FSR3 : S3D_UPSCALE_FSR1;
 	}
 	const int upscaler = upscale_override >= 0 ? upscale_override : settings3d.upscaler;
 	post->upscale_mode = !upscaled ? BTBH_GPU_SCENE_UPSCALE_LINEAR
 	                   : upscaler == S3D_UPSCALE_LANCZOS ? BTBH_GPU_SCENE_UPSCALE_LANCZOS : BTBH_GPU_SCENE_UPSCALE_FSR1;
+	scene_fsr3 = upscaled && upscaler == S3D_UPSCALE_FSR3;
 	// Anti-aliasing (the Quality page's; TYR3D_AA=0 off, 1 SMAA, 2 SMAA high, 3 FXAA as the renderer numbers them): SMAA
 	// high smooths the models' edges, the pixel art keeps its look.
 	static int aa_override = -2;
@@ -956,6 +977,31 @@ static void add_radiance_cascades(BTBHGPUScenePost *post)
 // Effects setting; TYR3D_DARK_LIGHTING=0: the game's cone as an overlay instead (build_spotlight).
 #define DARK_LEVEL_DARKNESS 0.95f
 #define DARK_LEVEL_GLOW 0.7f  // linear luminance
+
+// FSR 3 where it was chosen (scene_post): the level's present alone, with every instance's motion since the last one
+// (render_gpu_motion.c), its history started again where that doesn't follow (motion_reset_due).
+static void scene_temporal(BTBHGPUScenePost *post, int instance_count)
+{
+	const float *motions = motion_finish(instance_count);
+	static Uint64 last_counter = 0;
+	const Uint64 counter = SDL_GetPerformanceCounter();
+	const float seconds = last_counter == 0 ? 1.0f / 60 : (float)((double)(counter - last_counter) / SDL_GetPerformanceFrequency());
+	last_counter = counter;
+	if (!scene_fsr3)
+		return;
+	post->upscale_mode = BTBH_GPU_SCENE_UPSCALE_FSR3;
+	static int moving = -1;  // (TYR3D_MOTION=0: none, everything as if it stood still, to see what they do)
+	if (moving < 0)
+		moving = SDL_getenv("TYR3D_MOTION") == NULL || SDL_atoi(SDL_getenv("TYR3D_MOTION")) != 0;
+	post->temporal_instance_motions = instance_count > 0 && moving ? motions : NULL;
+	post->temporal_instance_motion_count = instance_count > 0 && moving ? (uint32_t)instance_count : 0;
+	post->temporal_camera_near = 1.0f;  // (fit_camera's planes)
+	post->temporal_camera_far = 10000.0f;
+	post->temporal_vertical_fov = rgpu_camera.fov_degrees * (float)M_PI / 180.0f;
+	post->temporal_frame_seconds = SDL_clamp(seconds, 0.001f, 0.25f);
+	post->temporal_reactive_scale = 1.0f;  // (Be The Bullet Hell v2's)
+	post->temporal_reset = motion_reset_due();
+}
 
 static bool dark_lighting(void)
 {
@@ -1253,6 +1299,15 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	add_outside_shade(&camera, reference_height, layout.panel[2] > 0 ? layout.panel[0] : logical_w, logical_w, logical_h);
 	prepare_tile_atlas();
 
+	// FSR 3's motion: how the maps moved since the last present (render_gpu_motion.c). A layer's pixels move with its
+	// background's map, the explosions' with their drift (0); the rest stand.
+	motion_begin(frame);
+	int layer_set[L3D_MAX_LAYERS];
+	for (int l = 0; l < frame->layer_count; ++l)
+		layer_set[l] = frame->layers[l].type == L3D_EXPLOSION ? 0 : -1;
+	for (int i = 0; i < frame->background_count; ++i)
+		layer_set[frame->backgrounds[i].layer] = frame->backgrounds[i].set;
+
 	int instance_count = 0;
 	int batch_count = 0;
 	for (int l = 0; l < frame->layer_count; ++l)
@@ -1273,6 +1328,7 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 		transform.m[13] = heights[l];
 		transform.m[14] = -L3D_OVERSCAN + layer_speed[l] * ahead;
 		write_instance(instances + instance_count * 24, &transform, 1.0f);
+		motion_shift_set(instances + instance_count * 24, &transform, layer_set[l]);
 
 		// Layers are opaque with an alpha cutoff, so they and the models occlude each other by depth.
 		BTBHGPUSceneGeometryBatch *b = &batches[batch_count++];
@@ -1419,6 +1475,7 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	bloom_exposed(&post);
 	scene_ssao(&post, 1.0f);
 	add_radiance_cascades(&post);
+	scene_temporal(&post, instance_count);
 
 	// The clouds' medium and the explosions' plumes (render_gpu_volumes.c), for this present alone.
 	const bool volumes = set_volumes(&camera, heights, frame->layer_count);
@@ -1449,6 +1506,8 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 		if (scene_capture == NULL)
 			scene_blur_valid = false;
 	}
+	if (SDL_getenv("TYR3D_MOTION_LOG") != NULL && ahead == 0 && l3d_frame_number % 35 == 0)
+		printf("upscale: asked %d, ran %d, %ux%u\n", post.upscale_mode, scene_report.upscale_mode, render_w, render_h);
 	if (SDL_getenv("TYR3D_LOG_RC") != NULL && ahead == 0 && l3d_frame_number % 100 == 0)
 		printf("rc: requested %d active %d backend %d fallback %d, %ux%u\n", scene_report.radiance_cascades.requested_tier,
 		       scene_report.radiance_cascades.active_tier, scene_report.radiance_cascades.active_backend,

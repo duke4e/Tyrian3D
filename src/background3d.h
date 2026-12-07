@@ -103,6 +103,7 @@ typedef struct
 {
 	float x, z;   // a pixel, in game screen coordinates
 	Uint8 color;  // palette index
+	Uint32 id;    // which pixel it is from frame to frame (its star, lap, copy and place round a bright one)
 } B3DStar;
 
 // Appends the pixels of the frame's starfield that lie inside the rectangle [x0, x1] x [z0, z1] and

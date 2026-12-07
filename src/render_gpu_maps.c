@@ -277,6 +277,7 @@ void add_composed_batches(const L3DFrame *frame, const bool *composed, const Cam
 		transform.m[13] = heights[frame->backgrounds[i].layer] - TILE_BELOW_LAYER;
 		transform.m[14] = (float)z0 + background_speed[background->set & 3] * ahead;
 		write_instance(instances + *instance_count * 24, &transform, 1.0f);
+		motion_shift_set(instances + *instance_count * 24, &transform, background->set);
 
 		BTBHGPUSceneGeometryBatch *b = &batches[(*batch_count)++];
 		init_batch(b);
@@ -1041,6 +1042,7 @@ static void add_plane_plants(const L3DFrame *frame, const B3DVegetation *veg, co
 			if (solid_place_count > 0 && under_solid(world.m[12], world.m[14]))
 				continue;
 			write_instance_world(instances + *instance_count * 24, &world, p->shade / 128.0f);
+			motion_key(instances + *instance_count * 24, MOTION_PLANE_PLANT, (Uint32)veg->set << 24 | (Uint32)i);
 			++*instance_count;
 		}
 		if (*instance_count == first)
@@ -1086,6 +1088,7 @@ void add_background_batches(const L3DFrame *frame, const bool *composed, const C
 	static B3DTile tiles[MAX_TILES];
 	static float tile_height[MAX_TILES];
 	static int tile_key[MAX_TILES];
+	static Uint8 tile_set[MAX_TILES];  // (the map it scrolls with, for FSR 3's motion)
 	const int capacity = SDL_min(MAX_TILES, MAX_INSTANCES - *instance_count);
 	int tile_count = 0;
 
@@ -1248,6 +1251,7 @@ void add_background_batches(const L3DFrame *frame, const bool *composed, const C
 		{
 			tiles[t].z += shift;
 			tile_height[t] = height;
+			tile_set[t] = (Uint8)background->set;
 			// Batch key: atlas page and cell, mirrored, fading.
 			// Terrain: background 1's tiles, not mirrored, when the frame's ground is terrain.
 			const bool relief = relief_ground && background->set == 1 && !tiles[t].flipped &&
@@ -1287,6 +1291,7 @@ void add_background_batches(const L3DFrame *frame, const bool *composed, const C
 		transform.m[14] = tile->z;
 		float *instance = instances + key_next[tile_key[t]]++ * 24;
 		write_instance(instance, &transform, brightness);
+		motion_shift_set(instance, &transform, tile_set[t]);
 		// TYR3D_DEBUG_TILES: flat tiles of backgrounds 2 (magenta) and 3 (cyan) show up.
 		static int debug_tiles = -1;
 		if (debug_tiles < 0)
@@ -1376,6 +1381,7 @@ void add_background_batches(const L3DFrame *frame, const bool *composed, const C
 			}
 			const Mat4 transform = mat4_translation(row->x, row->height, row->z);
 			write_instance(instances + *instance_count * 24, &transform, row->brightness);
+			motion_shift_set(instances + *instance_count * 24, &transform, row->set);
 			BTBHGPUSceneGeometryBatch *b = &batches[(*batch_count)++];
 			init_batch(b);
 			b->kind = BTBH_GPU_SCENE_GEOMETRY_CUSTOM_MESH;
@@ -1397,6 +1403,7 @@ void add_background_batches(const L3DFrame *frame, const bool *composed, const C
 			continue;
 		const Mat4 transform = mat4_translation(row->x, row->height, row->z);
 		write_instance(instances + *instance_count * 24, &transform, row->brightness);
+		motion_shift_set(instances + *instance_count * 24, &transform, row->set);
 		terrain_batch[*batch_count] = true;
 		BTBHGPUSceneGeometryBatch *b = &batches[(*batch_count)++];
 		init_batch(b);
@@ -1461,7 +1468,10 @@ void add_background_batches(const L3DFrame *frame, const bool *composed, const C
 			const TerrainRowDraw *row = &terrain_row_draws[r];
 			if (row->set != 1 || row->map_row < 0 || row->map_row >= veg->rows)
 				continue;
-			const Mat4 base = aligned(&(Mat4){ .m = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, row->x, row->height, row->z, 1 } });
+			const Mat4 row_transform = mat4_translation(row->x, row->height, row->z);
+			const Mat4 base = aligned(&row_transform);
+			float shift[2];  // (they scroll with the ground)
+			motion_set_shift(1, &shift[0], &shift[1]);
 			for (int i = veg->row_start[row->map_row]; i < veg->row_start[row->map_row + 1] && *instance_count < MAX_INSTANCES; ++i)
 			{
 				const B3DPlant *p = &veg->plants[i];
@@ -1506,6 +1516,7 @@ void add_background_batches(const L3DFrame *frame, const bool *composed, const C
 					continue;  // (it would stand up through the solid)
 				float *instance = instances + *instance_count * 24;
 				write_instance_world(instance, &world, row->brightness * p->shade / 128.0f);
+				motion_shift_from(instance, &base.m[12], &row_transform, shift[0], 0, shift[1]);
 				++*instance_count;
 			}
 		}
@@ -2271,6 +2282,7 @@ void add_deep_star_batch(const L3DFrame *frame, const Camera3D *camera, const fl
 			transform.m[14] = z - scale / 2;
 			float *instance = instances + *instance_count * 24;
 			write_instance_world(instance, &transform, 1.0f);
+			motion_key(instance, MOTION_DEEP_STAR, (Uint32)k << 16 | (Uint32)i);
 
 			const float shade = SDL_clamp(deep_star_layers[k].brightness + 0.35f * (hash_unit(seed + 3) - 0.5f), 0.2f, 1.0f);
 			const float twinkle = 0.8f + 0.2f * sinf(twinkle_time * (1.5f + 3.0f * hash_unit(seed + 2)) + 6.28f * hash_unit(seed + 3));
@@ -2362,6 +2374,7 @@ void add_nebula_batch(const L3DFrame *frame, const Camera3D *camera, const float
 		transform.m[14] = cz - (transform.m[2] + transform.m[10]) / 2;
 		float *instance = instances + *instance_count * 24;
 		write_instance_world(instance, &transform, 1.0f);
+		motion_key(instance, MOTION_NEBULA, (Uint32)i);
 		const float strength = 0.05f + 0.06f * hash_unit(seed + 6);
 		for (int k = 0; k < 3; ++k)
 			instance[16 + k] = hue[i & 1][k] * strength;
@@ -2426,6 +2439,7 @@ void add_weather_batch(const L3DFrame *frame, const Camera3D *camera, const floa
 		for (int i = 0; i < count && *instance_count < MAX_INSTANCES; ++i)
 		{
 			const Uint32 seed = hash32((Uint32)(k * 131 + i) * 2654435761u + (snow ? 17u : dust ? 41u : 29u));
+			motion_key(instances + *instance_count * 24, MOTION_WEATHER, (Uint32)k << 16 | (Uint32)i);  // (each way writes it)
 			const float r0 = hash_unit(seed), r1 = hash_unit(seed + 1), r2 = hash_unit(seed + 2), r3 = hash_unit(seed + 3);
 			if (dust)
 			{
@@ -2751,6 +2765,7 @@ void add_planet_batch(const L3DFrame *frame, const Camera3D *camera, const float
 	const int first = *instance_count;
 	float *instance = instances + *instance_count * 24;
 	write_instance_world(instance, &transform, 1.0f);
+	motion_key(instance, MOTION_PLANET, 0);
 	for (int c = 0; c < 3; ++c)
 		instance[16 + c] = kinds[kind].tint[c];
 	++*instance_count;
@@ -2774,6 +2789,7 @@ void add_planet_batch(const L3DFrame *frame, const Camera3D *camera, const float
 	halo.m[14] = cz;
 	instance = instances + *instance_count * 24;
 	write_instance_world(instance, &halo, 1.0f);
+	motion_key(instance, MOTION_PLANET, 1);
 	const float glow[3] = { 0.35f, 0.55f, 0.85f };
 	for (int c = 0; c < 3; ++c)
 		instance[16 + c] = glow[c] * kinds[kind].tint[c] * 0.22f;
@@ -2847,6 +2863,7 @@ void add_meteor_batch(const L3DFrame *frame, const Camera3D *camera, const float
 			transform.m[14] = hz - dz * tail * k;
 			float *instance = instances + *instance_count * 24;
 			write_instance_world(instance, &transform, 1.0f);
+			motion_key(instance, MOTION_METEOR, seed * 32u + (Uint32)g);
 			// (Twice as many glows, wider where they'd part: dimmer each, so the tail is about as bright.)
 			const float a = fade * (g == 0 ? 1.0f : 0.45f * (1 - k) * (1 - k) * 0.5f * sqrtf(dot / size));
 			instance[16] = 0.75f * a;
@@ -2932,6 +2949,7 @@ void add_bird_batch(const L3DFrame *frame, const Camera3D *camera, const float *
 			transform.m[14] = z;
 			float *instance = instances + *instance_count * 24;
 			write_instance_world(instance, &transform, 1.0f);
+			motion_key(instance, MOTION_BIRD, (Uint32)f << 16 | (Uint32)b << 1);
 			for (int c = 0; c < 3; ++c)
 				instance[16 + c] = 0.82f;
 			instance[19] = 1;
@@ -2945,6 +2963,7 @@ void add_bird_batch(const L3DFrame *frame, const Camera3D *camera, const float *
 				transform.m[14] += sun_direction[2] * drop;
 				instance = instances + *instance_count * 24;
 				write_instance_world(instance, &transform, 1.0f);
+				motion_key(instance, MOTION_BIRD, (Uint32)f << 16 | (Uint32)b << 1 | 1);
 				instance[16] = instance[17] = instance[18] = 0;
 				instance[19] = 0.28f;
 				++*instance_count;
@@ -3005,6 +3024,7 @@ void add_star_batch(const L3DFrame *frame, const bool *composed, const Camera3D 
 		transform.m[14] = stars[s].z;
 		float *instance = instances + (*instance_count + s) * 24;
 		write_instance(instance, &transform, 1.0f);
+		motion_key(instance, MOTION_STAR, stars[s].id);
 		const Uint8 *rgba = (const Uint8 *)&colors[stars[s].color];
 		for (int c = 0; c < 3; ++c)
 			instance[16 + c] = srgb_to_linear(rgba[c]);

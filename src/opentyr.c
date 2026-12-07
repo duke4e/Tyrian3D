@@ -481,7 +481,7 @@ void setupMenu(void)
 			.items = {
 				{ MENU_ITEM_RENDER_SCALE, "Render Resolution:", "The 3D view's resolution: Auto lowers it above 1440 lines (4K), the upscaler makes up the rest.",
 				  getRenderScalePickerItemsCount, getRenderScalePickerItem },
-				{ MENU_ITEM_UPSCALER, "Upscaler:", "How the 3D view is scaled up to the screen: FSR 1 (sharpened) or Lanczos.",
+				{ MENU_ITEM_UPSCALER, "Upscaler:", "How the 3D view is scaled up to the screen: FSR 1 (sharpened), FSR 3 (temporal: sharper, steadier edges) or Lanczos.",
 				  getUpscalerPickerItemsCount, getUpscalerPickerItem },
 				{ MENU_ITEM_AA, "Anti-Aliasing:", "Smooth the models' edges.", getAaPickerItemsCount, getAaPickerItem },
 				{ MENU_ITEM_SHARPEN, "Sharpening:", "Sharpen the 3D view where the upscaler doesn't.", getTwoItemsCount, getOnOffPickerItem },

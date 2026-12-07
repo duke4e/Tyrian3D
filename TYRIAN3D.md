@@ -74,12 +74,24 @@ The camera keys work only while the 3D view is on screen.
 The setup menu has a **Quality** page (Be The Bullet Hell v2's graphics options; `[tyrian3d]` `render_scale`, `upscaler`,
 `anti_aliasing`, `sharpen`, `glow`, `fog`): Render Resolution (Auto, the default: the window's pixels up to 1440 lines,
 two thirds of them above that, half from 2880, and the window's points on a high-density display; or 100, 85, 75, 67, 58,
-50 %), Upscaler (FSR 1, the default, edge-adaptive and sharpened; or Lanczos; FSR 3 needs every moving instance's motion
-first), Anti-Aliasing (Off, FXAA, SMAA, SMAA High, the default), Sharpening (contrast-adaptive, where the upscaler
+50 %), Upscaler (FSR 1, the default, edge-adaptive and sharpened; FSR 3, temporal, in the levels' 3D view (the
+other 3D screens take FSR 1); or Lanczos), Anti-Aliasing (Off, FXAA, SMAA, SMAA High, the default), Sharpening (contrast-adaptive, where the upscaler
 doesn't sharpen: on by default), Glow (the radiance cascades: Auto, the default, low up to 1440 lines and off above,
 where it costs most; Off, Low, High) and Fog (the lit volumes: Off, Low, Medium, the default, High). At 4K on the
 owner's PC a frame took 8-12 ms of GPU at full resolution, 4.6-6.2 ms at Auto with FSR 1, and 3.6-3.7 ms with Glow off
-(2026-12-07).
+(2026-12-07); on 1:3 at Auto (2560x1440 for 3840x2160) FSR 1 took 3.5-3.8 ms, FSR 3 5.4-5.7 ms.
+
+FSR 3 accumulates the frames, so it must know where each surface was a frame ago: the camera stands still while each map
+scrolls at its own speed, so every instance of the level's scene says how far it moved in the world since the last
+present (`render_gpu_motion.c`). What lies on a map (the layers drawn from it, its tiles, terrain rows and plants, the
+composed backgrounds, the clouds) moves as the map's corner did (`b3d_screen_point` and the scroll between ticks),
+the explosions' layer with explodeMove, particles, debris and glows by their speed, under the last present's alignment;
+objects (by their key, at their model's centre), the game's stars, the deep stars, nebulae, planet, meteors, weather and
+birds by what they are, their place now less their place then (none for a key new to the present or one that jumped over
+48 game pixels, as Be The Bullet Hell v2's `settle_motions`). The history starts again (`temporal_reset`) on a new map,
+after another scene was presented, or after 6 ticks between presents. `TYR3D_MOTION=0` gives FSR 3 no motion (the
+ground smears: what it is for); `TYR3D_MOTION_LOG=1` prints the motions' count and the upscaler that ran every 35
+ticks.
 
 The setup menu has a **Controller** page (`joystick.c`; `[tyrian3d]` `pad_*`): a controller SDL knows as a gamepad
 (Xbox, PlayStation, Switch, Steam Input's pad on a Steam Machine or Deck) is read by its standard buttons, whatever its
@@ -1145,7 +1157,7 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_SIDEKICK_FIRE=hold\|charged\|rapid` | How the charging sidekicks with endless ammo fire for the run (default: the setting, 3D → Sidekicks) |
 | `TYR3D_MOUSE=direct\|original` | The ship goes where the (hidden) pointer is, which moves as on the desktop (default), or the original's mouse control (a speed, with momentum) |
 | `TYR3D_RENDER_SCALE=<0.25..1>` | Render the 3D scene at this scale of the window's pixels, over the Quality page's Render Resolution |
-| `TYR3D_UPSCALE=fsr1\|lanczos` | The upscaler, over the Quality page's |
+| `TYR3D_UPSCALE=fsr1\|fsr3\|lanczos` | The upscaler, over the Quality page's |
 | `TYR3D_TILES_ONLY=1` | Leave out the background layers the game drew, so only the map's tiles show the backgrounds (to compare them) |
 | `TYR3D_LAYER_PARALLAX=1` | Show the layers' planes unscaled (positions on different layers no longer line up as in the game) |
 | `TYR3D_LOG_SPAWNS=1` | Print each enemy an event makes, and whether the 3D view showed it coming; and where the 3D view first shows an event's enemy coming (`coming:` lines: one shown and never made vanishes where it would have been) |
