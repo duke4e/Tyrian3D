@@ -26,6 +26,7 @@
 #include "nortsong.h"
 #include "opentyr.h"
 #include "params.h"
+#include "settings3d.h"
 #include "varz.h"
 #include "video.h"
 
@@ -188,6 +189,104 @@ int check_assigned(SDL_Joystick *joystick_handle, const Joystick_assignment assi
 	return result;
 }
 
+/*
+ * Tyrian3D: a controller SDL knows as a gamepad is read by its standard buttons, wherever its driver numbers them: its
+ * left stick (a round dead zone, the Controller page's) and d-pad move, the Controller page's buttons are the actions
+ * (fire, change fire, the sidekicks, the menu, pause), and in the menus A confirms, B goes back, LB and RB turn the
+ * pages (Page Up, Page Down: Settings' tabs), Start confirms, X and Y are the store's / and F1
+ * (push_joysticks_as_keyboard). Other joysticks keep the original's assignments.
+ */
+enum { PAD_MENU_A = 1, PAD_MENU_B = 2, PAD_MENU_LB = 4, PAD_MENU_RB = 8, PAD_MENU_START = 16, PAD_MENU_X = 32, PAD_MENU_Y = 64 };
+static const struct { unsigned bit; SDL_GamepadButton button; SDL_Scancode key; } menu_keys[] = {
+	{ PAD_MENU_A, SDL_GAMEPAD_BUTTON_SOUTH, SDL_SCANCODE_RETURN },
+	{ PAD_MENU_B, SDL_GAMEPAD_BUTTON_EAST, SDL_SCANCODE_ESCAPE },
+	{ PAD_MENU_LB, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, SDL_SCANCODE_PAGEUP },
+	{ PAD_MENU_RB, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, SDL_SCANCODE_PAGEDOWN },
+	{ PAD_MENU_START, SDL_GAMEPAD_BUTTON_START, SDL_SCANCODE_RETURN },
+	{ PAD_MENU_X, SDL_GAMEPAD_BUTTON_WEST, SDL_SCANCODE_SLASH },
+	{ PAD_MENU_Y, SDL_GAMEPAD_BUTTON_NORTH, SDL_SCANCODE_F1 },
+};
+
+static bool pad_down(SDL_Gamepad *pad, int button)
+{
+	static const SDL_GamepadButton buttons[] = {
+		[S3D_PAD_A] = SDL_GAMEPAD_BUTTON_SOUTH, [S3D_PAD_B] = SDL_GAMEPAD_BUTTON_EAST, [S3D_PAD_X] = SDL_GAMEPAD_BUTTON_WEST,
+		[S3D_PAD_Y] = SDL_GAMEPAD_BUTTON_NORTH, [S3D_PAD_LB] = SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,
+		[S3D_PAD_RB] = SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, [S3D_PAD_L3] = SDL_GAMEPAD_BUTTON_LEFT_STICK,
+		[S3D_PAD_R3] = SDL_GAMEPAD_BUTTON_RIGHT_STICK, [S3D_PAD_BACK] = SDL_GAMEPAD_BUTTON_BACK,
+		[S3D_PAD_START] = SDL_GAMEPAD_BUTTON_START,
+	};
+	switch (button)
+	{
+	case S3D_PAD_LT:
+		return SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > joystick_analog_max / 2;
+	case S3D_PAD_RT:
+		return SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > joystick_analog_max / 2;
+	case S3D_PAD_NONE:
+		return false;
+	default:
+		return button >= 0 && button < (int)COUNTOF(buttons) && SDL_GetGamepadButton(pad, buttons[button]);
+	}
+}
+
+static void poll_gamepad(int j)
+{
+	Joystick *js = &joystick[j];
+	SDL_Gamepad *pad = js->gamepad;
+
+	js->input_pressed = false;
+	const bool repeat = js->joystick_delay < SDL_GetTicks();
+
+	// The left stick past its round dead zone, scaled so the zone's edge is 0 and full travel 1.
+	float x = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX) / (float)joystick_analog_max;
+	float y = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY) / (float)joystick_analog_max;
+	const float dead = SDL_clamp(settings3d.pad_deadzone, 0, 90) / 100.0f, length = sqrtf(x * x + y * y);
+	if (length <= dead)
+		x = y = 0;
+	else
+	{
+		const float k = SDL_min(1.0f, (length - dead) / (1 - dead)) / length;
+		x *= k, y *= k;
+	}
+	const float stick[4] = { -y, x, y, -x };  // up, right, down, left
+	static const SDL_GamepadButton dpad[4] = { SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_RIGHT,
+	                                           SDL_GAMEPAD_BUTTON_DPAD_DOWN, SDL_GAMEPAD_BUTTON_DPAD_LEFT };
+	for (int d = 0; d < 4; ++d)
+	{
+		const bool old = js->direction[d];
+		js->analog_direction[d] = SDL_GetGamepadButton(pad, dpad[d]) ? joystick_analog_max
+		                        : (int)(SDL_max(stick[d], 0.0f) * joystick_analog_max);
+		js->direction[d] = js->analog_direction[d] > joystick_analog_max / 2;
+		joydown |= js->direction[d];
+		js->direction_pressed[d] = js->direction[d] && (!old || repeat);
+		js->input_pressed |= js->direction_pressed[d];
+	}
+	js->x = -js->analog_direction[3] + js->analog_direction[1];
+	js->y = -js->analog_direction[0] + js->analog_direction[2];
+	js->analog = settings3d.pad_analog;
+	js->threshold = 0;  // (the dead zone is applied above)
+
+	for (int a = 0; a < 6; ++a)
+	{
+		const bool old = js->action[a];
+		js->action[a] = pad_down(pad, settings3d.pad_button[a]);
+		joydown |= js->action[a];
+		js->action_pressed[a] = js->action[a] && (!old || repeat);
+		js->input_pressed |= js->action_pressed[a];
+	}
+	js->confirm = SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_SOUTH);
+	js->cancel = SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_EAST);
+	unsigned held = 0;
+	for (size_t k = 0; k < COUNTOF(menu_keys); ++k)
+		if (SDL_GetGamepadButton(pad, menu_keys[k].button))
+			held |= menu_keys[k].bit;
+	js->menu_pressed = held & ~js->menu_held;
+	js->menu_held = held;
+
+	if (js->input_pressed)
+		js->joystick_delay = SDL_GetTicks() + joystick_repeat_delay;
+}
+
 // updates joystick state
 void poll_joystick(int j)
 {
@@ -197,6 +296,11 @@ void poll_joystick(int j)
 		return;
 	
 	SDL_UpdateJoysticks();
+	if (joystick[j].gamepad != NULL)
+	{
+		poll_gamepad(j);
+		return;
+	}
 	
 	// indicates that a direction/action was pressed since last poll
 	joystick[j].input_pressed = false;
@@ -244,6 +348,7 @@ void poll_joystick(int j)
 void poll_joysticks(void)
 {
 	joydown = false;
+	joystick_refresh();
 	
 	for (int j = 0; j < joysticks; j++)
 		poll_joystick(j);
@@ -251,6 +356,25 @@ void poll_joysticks(void)
 
 bool joystick_last_input = false;  // Tyrian3D (joystick.h)
 int joystick_keys_pushed = 0;
+
+bool joystick_any_gamepad(void)
+{
+	for (int j = 0; j < joysticks; ++j)
+		if (joystick[j].handle != NULL && joystick[j].gamepad != NULL)
+			return true;
+	return false;
+}
+
+void joystick_rumble(float strength, Uint32 ms)
+{
+	static const float scale[4] = { 0, 0.35f, 0.7f, 1.0f };
+	const float s = SDL_clamp(strength, 0.0f, 1.0f) * scale[SDL_clamp(settings3d.pad_rumble, 0, 3)];
+	if (s <= 0)
+		return;
+	for (int j = 0; j < joysticks; ++j)
+		if (joystick[j].handle != NULL && joystick[j].gamepad != NULL)
+			SDL_RumbleGamepad(joystick[j].gamepad, (Uint16)(s * 0xffff), (Uint16)(s * 0.6f * 0xffff), ms);
+}
 
 int joystick_action_button(int action)
 {
@@ -292,6 +416,18 @@ void push_joysticks_as_keyboard(void)
 	
 	for (int j = 0; j < joysticks; j++)
 	{
+		if (joystick[j].handle != NULL && joystick[j].gamepad != NULL)
+		{
+			// (a gamepad: its menu buttons as keys when pressed, the d-pad's and stick's directions repeating)
+			for (size_t k = 0; k < COUNTOF(menu_keys); ++k)
+				if (joystick[j].menu_pressed & menu_keys[k].bit)
+					push_key(menu_keys[k].key);
+			joystick[j].menu_pressed = 0;
+			for (uint d = 0; d < COUNTOF(joystick[j].direction_pressed); d++)
+				if (joystick[j].direction_pressed[d])
+					push_key(direction[d]);
+			continue;
+		}
 		if (!joystick[j].input_pressed)
 			continue;
 		
@@ -308,6 +444,82 @@ void push_joysticks_as_keyboard(void)
 	}
 }
 
+// Tyrian3D: opens a controller into slot j (as a joystick, and as a gamepad when SDL knows it as one).
+static void open_joystick_slot(int j, SDL_JoystickID id)
+{
+	memset(&joystick[j], 0, sizeof(*joystick));
+	joystick[j].id = id;
+	joystick[j].handle = SDL_OpenJoystick(id);
+	if (joystick[j].handle == NULL)
+		return;
+	printf("joystick detected: %s ", SDL_GetJoystickName(joystick[j].handle));
+	printf("(%d axes, %d buttons, %d hats)\n",
+	       SDL_GetNumJoystickAxes(joystick[j].handle),
+	       SDL_GetNumJoystickButtons(joystick[j].handle),
+	       SDL_GetNumJoystickHats(joystick[j].handle));
+	if (!load_joystick_assignments(&opentyrian_config, j))
+		reset_joystick_assignments(j);
+	joystick[j].gamepad_tried = true;
+	if (gamepads_started && SDL_IsGamepad(id))
+		joystick[j].gamepad = SDL_OpenGamepad(id);
+	if (joystick[j].gamepad != NULL)
+		printf("joystick %d is a gamepad: %s\n", j, SDL_GetGamepadName(joystick[j].gamepad));
+}
+
+void joystick_refresh(void)
+{
+	if (ignore_joystick)
+		return;
+	static Uint64 last = 0;
+	const Uint64 now = SDL_GetTicks();
+	if (now - last < 1000)
+		return;
+	last = now;
+	int count = 0;
+	SDL_JoystickID *ids = SDL_GetJoysticks(&count);
+	if (ids == NULL)
+		return;
+	// (gone: closed, the slot kept so the players' input devices keep their numbers)
+	for (int j = 0; j < joysticks; ++j)
+	{
+		bool present = false;
+		for (int i = 0; i < count; ++i)
+			present |= ids[i] == joystick[j].id;
+		if (!present && joystick[j].handle != NULL)
+		{
+			printf("joystick %d unplugged\n", j);
+			if (joystick[j].gamepad != NULL)
+				SDL_CloseGamepad(joystick[j].gamepad);
+			SDL_CloseJoystick(joystick[j].handle);
+			joystick[j].handle = NULL;
+			joystick[j].gamepad = NULL;
+		}
+	}
+	for (int i = 0; i < count; ++i)
+	{
+		int slot = -1;
+		for (int j = 0; j < joysticks && slot < 0; ++j)
+			if (joystick[j].id == ids[i])
+				slot = j;
+		if (slot >= 0)
+			continue;
+		// (a new one: into a slot left by one unplugged, else a new slot)
+		for (int j = 0; j < joysticks && slot < 0; ++j)
+			if (joystick[j].handle == NULL)
+				slot = j;
+		if (slot < 0)
+		{
+			Joystick *grown = realloc(joystick, (size_t)(joysticks + 1) * sizeof(*joystick));
+			if (grown == NULL)
+				break;
+			joystick = grown;
+			slot = joysticks++;
+		}
+		open_joystick_slot(slot, ids[i]);
+	}
+	SDL_free(ids);
+}
+
 // initializes SDL joystick system and loads assignments for joysticks found
 void init_joysticks(void)
 {
@@ -322,6 +534,12 @@ void init_joysticks(void)
 	}
 	
 	SDL_SetJoystickEventsEnabled(false);
+	// Tyrian3D: gamepads by their standard buttons (and their events off too: the game polls).
+	if (SDL_InitSubSystem(SDL_INIT_GAMEPAD))
+	{
+		gamepads_started = true;
+		SDL_SetGamepadEventsEnabled(false);
+	}
 	
 	dev_attach_test_pad();  // (Tyrian3D: TYR3D_TEST_PAD)
 	
@@ -331,22 +549,7 @@ void init_joysticks(void)
 	joystick = malloc((joysticks > 0 ? joysticks : 1) * sizeof(*joystick));
 	
 	for (int j = 0; j < joysticks; j++)
-	{
-		memset(&joystick[j], 0, sizeof(*joystick));
-		
-		joystick[j].handle = SDL_OpenJoystick(joystick_ids[j]);
-		if (joystick[j].handle != NULL)
-		{
-			printf("joystick detected: %s ", SDL_GetJoystickName(joystick[j].handle));
-			printf("(%d axes, %d buttons, %d hats)\n", 
-			       SDL_GetNumJoystickAxes(joystick[j].handle),
-			       SDL_GetNumJoystickButtons(joystick[j].handle),
-			       SDL_GetNumJoystickHats(joystick[j].handle));
-			
-			if (!load_joystick_assignments(&opentyrian_config, j))
-				reset_joystick_assignments(j);
-		}
-	}
+		open_joystick_slot(j, joystick_ids[j]);
 	
 	SDL_free(joystick_ids);
 	

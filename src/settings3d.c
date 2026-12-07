@@ -21,7 +21,9 @@ Settings3D settings3d = { .view_3d = true, .models = true, .shadows = true, .ssa
                           .screens_fill = true, .ui_scale = 100, .voices = true, .voice_volume = 255,
                           .cube_autoplay = true, .pointer_size = 36, .debug_keys = false,
                           .render_scale = 0, .upscaler = S3D_UPSCALE_FSR1, .anti_aliasing = S3D_AA_SMAA_HIGH, .sharpen = true,
-                          .glow = 3, .fog = 2 };
+                          .glow = 3, .fog = 2,
+                          .pad_button = { S3D_PAD_A, S3D_PAD_Y, S3D_PAD_LB, S3D_PAD_RB, S3D_PAD_BACK, S3D_PAD_START },
+                          .pad_deadzone = 20, .pad_rumble = 2, .pad_analog = true };
 
 // The settings as the player chose them, which are saved: the environment's overrides only
 // apply to settings3d, for the run.
@@ -31,7 +33,9 @@ static Settings3D chosen = { .view_3d = true, .models = true, .shadows = true, .
                              .screens_fill = true, .ui_scale = 100, .voices = true, .voice_volume = 255,
                              .cube_autoplay = true, .pointer_size = 36, .debug_keys = false,
                           .render_scale = 0, .upscaler = S3D_UPSCALE_FSR1, .anti_aliasing = S3D_AA_SMAA_HIGH, .sharpen = true,
-                          .glow = 3, .fog = 2 };
+                          .glow = 3, .fog = 2,
+                          .pad_button = { S3D_PAD_A, S3D_PAD_Y, S3D_PAD_LB, S3D_PAD_RB, S3D_PAD_BACK, S3D_PAD_START },
+                          .pad_deadzone = 20, .pad_rumble = 2, .pad_analog = true };
 static bool overridden_view_3d, overridden_models, overridden_shadows, overridden_ssao, overridden_effects, overridden_shake, overridden_music, overridden_mouse,
             overridden_sidekick_fire, overridden_special_auto, overridden_hud,
             overridden_playfield, overridden_menus, overridden_screens, overridden_ui_scale, overridden_voices;
@@ -159,6 +163,43 @@ const char *settings3d_fog_name(int fog)
 	return names[SDL_clamp(fog, 0, 3)];
 }
 
+const char *settings3d_pad_button_name(int button)
+{
+	static const char *const names[S3D_PAD_COUNT] = { "A", "B", "X", "Y", "LB", "RB", "LT", "RT", "L3", "R3", "Back", "Start", "None" };
+	return names[SDL_clamp(button, 0, S3D_PAD_COUNT - 1)];
+}
+
+const char *settings3d_rumble_name(int rumble)
+{
+	static const char *const names[] = { "Off", "Low", "Medium", "High" };
+	return names[SDL_clamp(rumble, 0, 3)];
+}
+
+static const int deadzones[] = { 5, 10, 15, 20, 25, 30, 40 };
+
+int settings3d_deadzone_count(void)
+{
+	return (int)COUNTOF(deadzones);
+}
+
+int settings3d_deadzone_value(int i)
+{
+	return deadzones[SDL_clamp(i, 0, (int)COUNTOF(deadzones) - 1)];
+}
+
+int settings3d_deadzone_index(int percent)
+{
+	int best = 0;
+	for (int i = 1; i < (int)COUNTOF(deadzones); ++i)
+		if (SDL_abs(deadzones[i] - percent) < SDL_abs(deadzones[best] - percent))
+			best = i;
+	return best;
+}
+
+// (the Controller page's actions, as [tyrian3d] names them)
+static const char *const pad_actions[6] = { "pad_fire", "pad_change_fire", "pad_left_sidekick", "pad_right_sidekick", "pad_menu",
+                                            "pad_pause" };
+
 static int named(const char *value, const char *(*name)(int), int count, int otherwise)
 {
 	for (int i = 0; i < count; ++i)
@@ -238,6 +279,14 @@ void settings3d_load(const ConfigSection *section)
 			chosen.glow = named(value, settings3d_glow_name, 4, chosen.glow);
 		if (config_get_string_option(section, "fog", &value))
 			chosen.fog = named(value, settings3d_fog_name, 4, chosen.fog);
+		for (int a = 0; a < 6; ++a)
+			if (config_get_string_option(section, pad_actions[a], &value))
+				chosen.pad_button[a] = named(value, settings3d_pad_button_name, S3D_PAD_COUNT, chosen.pad_button[a]);
+		if (config_get_string_option(section, "pad_deadzone", &value))
+			chosen.pad_deadzone = settings3d_deadzone_value(settings3d_deadzone_index(SDL_atoi(value)));
+		if (config_get_string_option(section, "pad_rumble", &value))
+			chosen.pad_rumble = named(value, settings3d_rumble_name, 4, chosen.pad_rumble);
+		config_get_bool_option(section, "pad_analog", &chosen.pad_analog);
 		const char *camera;
 		if (config_get_string_option(section, "camera", &camera))
 			for (int i = 0; i < (int)COUNTOF(cameras); ++i)
@@ -383,6 +432,20 @@ void settings3d_changed(Settings3DField field)
 	case S3D_DEBUG_KEYS:
 		chosen.debug_keys = settings3d.debug_keys;
 		break;
+	case S3D_QUALITY:
+		chosen.render_scale = settings3d.render_scale;
+		chosen.upscaler = settings3d.upscaler;
+		chosen.anti_aliasing = settings3d.anti_aliasing;
+		chosen.sharpen = settings3d.sharpen;
+		chosen.glow = settings3d.glow;
+		chosen.fog = settings3d.fog;
+		break;
+	case S3D_CONTROLLER:
+		memcpy(chosen.pad_button, settings3d.pad_button, sizeof(chosen.pad_button));
+		chosen.pad_deadzone = settings3d.pad_deadzone;
+		chosen.pad_rumble = settings3d.pad_rumble;
+		chosen.pad_analog = settings3d.pad_analog;
+		break;
 	}
 }
 
@@ -425,6 +488,12 @@ void settings3d_save(ConfigSection *section)
 	config_set_bool_option(section, "sharpen", settings3d.sharpen, NO_YES);
 	config_set_string_option(section, "glow", settings3d_glow_name(settings3d.glow));
 	config_set_string_option(section, "fog", settings3d_fog_name(settings3d.fog));
+	for (int a = 0; a < 6; ++a)
+		config_set_string_option(section, pad_actions[a], settings3d_pad_button_name(settings3d.pad_button[a]));
+	snprintf(percent, sizeof(percent), "%d", settings3d.pad_deadzone);
+	config_set_string_option(section, "pad_deadzone", percent);
+	config_set_string_option(section, "pad_rumble", settings3d_rumble_name(settings3d.pad_rumble));
+	config_set_bool_option(section, "pad_analog", settings3d.pad_analog, NO_YES);
 }
 
 void settings3d_apply(void)

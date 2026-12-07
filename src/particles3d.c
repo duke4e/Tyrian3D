@@ -3,6 +3,7 @@
  */
 #include "particles3d.h"
 #include "settings3d.h"
+#include "joystick.h"
 #include "player.h"
 
 #include <math.h>
@@ -629,6 +630,8 @@ float p3d_shake = 0;
 
 void p3d_add_shake(float amount)
 {
+	// (a gamepad's vibration with it, the Controller page's strength, whether the view shakes or not)
+	joystick_rumble(SDL_min(1.0f, amount * 1.6f), (Uint32)(120 + 380 * SDL_min(1.0f, amount)));
 	if (settings3d.shake)
 		p3d_shake = SDL_min(1.0f, p3d_shake + amount);
 }

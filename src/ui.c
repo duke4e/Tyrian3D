@@ -593,9 +593,15 @@ static int shown_hints(const KeyHint *hints, int count, KeyHint *out)
 		return count;
 	}
 	static char confirm[8], cancel[8];
+	const bool gamepad = joystick_any_gamepad();  // (its standard buttons: A, B, LB/RB, Y, X)
 	const int b_confirm = joystick_action_button(0), b_cancel = joystick_action_button(1);
 	snprintf(confirm, sizeof(confirm), "%d", b_confirm > 0 ? b_confirm : 1);
 	snprintf(cancel, sizeof(cancel), "%d", b_cancel > 0 ? b_cancel : 2);
+	if (gamepad)
+	{
+		SDL_strlcpy(confirm, "A", sizeof(confirm));
+		SDL_strlcpy(cancel, "B", sizeof(cancel));
+	}
 	int n = 0;
 	for (int i = 0; i < count; ++i)
 	{
@@ -610,6 +616,12 @@ static int shown_hints(const KeyHint *hints, int count, KeyHint *out)
 			h = (KeyHint){ KEY_BUTTON, cancel, h.action };
 		else if (strcmp(h.key, "Any key") == 0)
 			h.key = "Any button";
+		else if (gamepad && strcmp(h.key, "Tab") == 0)
+			h = (KeyHint){ KEY_TEXT, "LB/RB", "Tabs" };
+		else if (gamepad && strcmp(h.key, "F1") == 0)
+			h = (KeyHint){ KEY_BUTTON, "Y", h.action };
+		else if (gamepad && strcmp(h.key, "/") == 0)
+			h = (KeyHint){ KEY_BUTTON, "X", h.action };
 		else
 			continue;
 		out[n++] = h;

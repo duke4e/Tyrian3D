@@ -65,8 +65,12 @@ typedef struct
 	Uint32 joystick_delay;
 	bool input_pressed;
 	
-	SDL_Gamepad *gamepad;  // Tyrian3D: the same controller as a gamepad, if SDL knows it as one (twin-stick)
+	SDL_Gamepad *gamepad;  // Tyrian3D: the same controller as a gamepad, if SDL knows it as one: then read by its standard
+	                       // buttons (the Controller page's, settings3d.h) rather than the assignments
 	bool gamepad_tried;
+	SDL_JoystickID id;     // Tyrian3D: which device (a controller plugged in or out while the game runs: joystick_refresh)
+	unsigned menu_held;    // Tyrian3D: a gamepad's menu buttons held at the last poll (PAD_MENU_* bits)
+	unsigned menu_pressed; // Tyrian3D: and those pressed since the poll before (a button held into a menu isn't a press)
 }
 Joystick;
 
@@ -95,6 +99,13 @@ extern bool joystick_last_input;
 extern int joystick_keys_pushed;
 // The button (1-based, as the joystick's settings name them) an action (0 fire ... 5 pause) is on, or 0.
 int joystick_action_button(int action);
+// Tyrian3D: a gamepad is connected (the key hints name its buttons: A, B, LB/RB).
+bool joystick_any_gamepad(void);
+// Tyrian3D: vibration on every gamepad, strength 0..1 for ms milliseconds, at the Controller page's strength.
+void joystick_rumble(float strength, Uint32 ms);
+// Tyrian3D: opens the controllers plugged in since the last look and forgets those taken away (at most once a second;
+// poll_joysticks calls it).
+void joystick_refresh(void);
 
 void init_joysticks(void);
 void deinit_joysticks(void);

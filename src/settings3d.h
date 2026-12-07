@@ -43,7 +43,21 @@ typedef struct
 	bool sharpen;       // contrast-adaptive sharpening at full resolution (FSR 1 sharpens by itself)
 	int glow;           // the radiance cascades' light from what glows: 0 off, 1 low, 2 high, 3 Auto (low up to 1440 lines)
 	int fog;            // the lit volumes (clouds' fog, smoke): 0 off, 1 low, 2 medium, 3 high
+	// The Controller page (joystick.c: a controller SDL knows as a gamepad, by its standard buttons):
+	int pad_button[6];  // the button of each action (fire, change fire, left sidekick, right sidekick, menu, pause): S3D_PAD_*
+	int pad_deadzone;   // the left stick's dead zone, per cent of its travel
+	int pad_rumble;     // vibration: 0 off, 1 low, 2 medium, 3 high
+	bool pad_analog;    // the left stick moves the ship as far as it's pushed (else full speed each way, as the d-pad)
 } Settings3D;
+
+// A gamepad's buttons as the Controller page names them (joystick.c reads them; the triggers count as pressed past half).
+enum { S3D_PAD_A, S3D_PAD_B, S3D_PAD_X, S3D_PAD_Y, S3D_PAD_LB, S3D_PAD_RB, S3D_PAD_LT, S3D_PAD_RT, S3D_PAD_L3, S3D_PAD_R3,
+       S3D_PAD_BACK, S3D_PAD_START, S3D_PAD_NONE, S3D_PAD_COUNT };
+const char *settings3d_pad_button_name(int button);
+const char *settings3d_rumble_name(int rumble);
+int settings3d_deadzone_count(void);
+int settings3d_deadzone_value(int i);
+int settings3d_deadzone_index(int percent);
 
 // (FSR 3 needs every moving instance's motion first: not offered yet.)
 enum { S3D_UPSCALE_FSR1, S3D_UPSCALE_LANCZOS, S3D_UPSCALE_COUNT };
@@ -90,7 +104,7 @@ void settings3d_apply(void);
 
 typedef enum { S3D_VIEW, S3D_MODELS, S3D_SHADOWS, S3D_EFFECTS, S3D_CAMERA, S3D_MUSIC, S3D_MOUSE, S3D_HUD, S3D_PLAYFIELD, S3D_MENUS,
                S3D_SCREENS, S3D_UI_SCALE, S3D_SOUNDFONT, S3D_VOICES, S3D_JUKEBOX, S3D_POINTER, S3D_SSAO, S3D_SHAKE,
-               S3D_SIDEKICK_FIRE, S3D_SPECIAL_AUTO, S3D_DEBUG_KEYS, S3D_QUALITY } Settings3DField;
+               S3D_SIDEKICK_FIRE, S3D_SPECIAL_AUTO, S3D_DEBUG_KEYS, S3D_QUALITY, S3D_CONTROLLER } Settings3DField;
 
 // To be called when the player changed a setting (menu, F3, F4): it is saved as it is, whatever
 // the environment overrode.

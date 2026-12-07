@@ -296,6 +296,46 @@ static const char *getFogPickerItem(size_t i, char *buffer, size_t bufferSize)
 	return settings3d_fog_name((int)i);
 }
 
+// Tyrian3D: the Controller page's pickers (settings3d.h, joystick.c).
+static size_t getPadButtonPickerItemsCount(void)
+{
+	return S3D_PAD_COUNT;
+}
+
+static const char *getPadButtonPickerItem(size_t i, char *buffer, size_t bufferSize)
+{
+	(void)buffer, (void)bufferSize;
+	return settings3d_pad_button_name((int)i);
+}
+
+static size_t getDeadzonePickerItemsCount(void)
+{
+	return (size_t)settings3d_deadzone_count();
+}
+
+static const char *getDeadzonePickerItem(size_t i, char *buffer, size_t bufferSize)
+{
+	SDL_snprintf(buffer, bufferSize, "%d%%", settings3d_deadzone_value((int)i));
+	return buffer;
+}
+
+static const char *getStickPickerItem(size_t i, char *buffer, size_t bufferSize)
+{
+	(void)buffer, (void)bufferSize;
+	return i == 0 ? "Analog" : "Digital";
+}
+
+static size_t getRumblePickerItemsCount(void)
+{
+	return 4;
+}
+
+static const char *getRumblePickerItem(size_t i, char *buffer, size_t bufferSize)
+{
+	(void)buffer, (void)bufferSize;
+	return settings3d_rumble_name((int)i);
+}
+
 void setupMenu(void)
 {
 	typedef enum
@@ -341,6 +381,16 @@ void setupMenu(void)
 		MENU_ITEM_SHARPEN,
 		MENU_ITEM_GLOW,
 		MENU_ITEM_FOG,
+		MENU_ITEM_CONTROLLER,     // Tyrian3D: the Controller page (the original menus' entry to it)
+		MENU_ITEM_PAD_FIRE,       // Tyrian3D: the Controller page's settings, the six actions' buttons in their order
+		MENU_ITEM_PAD_CHANGE_FIRE,
+		MENU_ITEM_PAD_LEFT_SIDEKICK,
+		MENU_ITEM_PAD_RIGHT_SIDEKICK,
+		MENU_ITEM_PAD_MENU,
+		MENU_ITEM_PAD_PAUSE,
+		MENU_ITEM_PAD_DEADZONE,
+		MENU_ITEM_PAD_ANALOG,
+		MENU_ITEM_PAD_RUMBLE,
 	} MenuItemId;
 
 	typedef enum
@@ -352,6 +402,7 @@ void setupMenu(void)
 		MENU_3D,
 		MENU_EXTRAS,  // Tyrian3D: the modern UI's tabs (setup_tabs): the main page's other items
 		MENU_QUALITY,  // Tyrian3D: the 3D view's resolution, upscaling and costly effects
+		MENU_CONTROLLER,  // Tyrian3D: a gamepad's buttons, stick and vibration
 	} MenuId;
 
 	typedef struct
@@ -380,6 +431,7 @@ void setupMenu(void)
 				{ MENU_ITEM_GRAPHICS, "Graphics...", "Change the graphics settings." },
 				{ MENU_ITEM_3D, "3D...", "Change the 3D settings." },
 				{ MENU_ITEM_QUALITY, "Quality...", "The 3D view's resolution and its costly effects." },
+				{ MENU_ITEM_CONTROLLER, "Controller...", "A gamepad's buttons, stick and vibration." },
 				{ MENU_ITEM_SOUND, "Sound...", "Change the sound settings." },
 				{ MENU_ITEM_JUKEBOX, "Jukebox", "Listen to the music of Tyrian." },
 				{ MENU_ITEM_DEBUG, "Debug Flight...", "Fly through any level without losing lives." },
@@ -440,6 +492,22 @@ void setupMenu(void)
 				{ -1 }
 			},
 		},
+		[MENU_CONTROLLER] = {
+			.header = "Controller",
+			.items = {
+				{ MENU_ITEM_PAD_FIRE, "Fire:", "The gamepad button that fires.", getPadButtonPickerItemsCount, getPadButtonPickerItem },
+				{ MENU_ITEM_PAD_CHANGE_FIRE, "Change Fire:", "The button that changes the rear gun's mode.", getPadButtonPickerItemsCount, getPadButtonPickerItem },
+				{ MENU_ITEM_PAD_LEFT_SIDEKICK, "Left Sidekick:", "The button that fires the left sidekick.", getPadButtonPickerItemsCount, getPadButtonPickerItem },
+				{ MENU_ITEM_PAD_RIGHT_SIDEKICK, "Right Sidekick:", "The button that fires the right sidekick.", getPadButtonPickerItemsCount, getPadButtonPickerItem },
+				{ MENU_ITEM_PAD_MENU, "Menu:", "The button that opens the menu during a level.", getPadButtonPickerItemsCount, getPadButtonPickerItem },
+				{ MENU_ITEM_PAD_PAUSE, "Pause:", "The button that pauses the game.", getPadButtonPickerItemsCount, getPadButtonPickerItem },
+				{ MENU_ITEM_PAD_DEADZONE, "Stick Dead Zone:", "How far the left stick moves before the ship does.", getDeadzonePickerItemsCount, getDeadzonePickerItem },
+				{ MENU_ITEM_PAD_ANALOG, "Stick Movement:", "The ship moves as far as the stick is pushed, or at full speed as with the d-pad.", getTwoItemsCount, getStickPickerItem },
+				{ MENU_ITEM_PAD_RUMBLE, "Vibration:", "The gamepad shakes at big blasts and hits.", getRumblePickerItemsCount, getRumblePickerItem },
+				{ MENU_ITEM_DONE, "Done", "Return to the previous menu." },
+				{ -1 }
+			},
+		},
 		[MENU_SOUND] = {
 			.header = "Sound",
 			.items = {
@@ -467,7 +535,7 @@ void setupMenu(void)
 	// Tyrian3D: with the modern UI the pages are tabs across the top (Tab, Shift+Tab, Page Up/Down or a click
 	// switch them; Esc and Done leave the settings); the original's main page is left out, its other items
 	// are the Extras tab.
-	static const MenuId setup_tabs[] = { MENU_GRAPHICS, MENU_3D, MENU_QUALITY, MENU_SOUND, MENU_EXTRAS };
+	static const MenuId setup_tabs[] = { MENU_GRAPHICS, MENU_3D, MENU_QUALITY, MENU_CONTROLLER, MENU_SOUND, MENU_EXTRAS };
 
 	// Tyrian3D: Debug Flight and Debug Keys only behind the developer's switch (debug_dev_mode: TYR3D_DEV=1, or while
 	// the debug keys are on, so they can be turned off), the project review, 2026-12-03.
@@ -622,8 +690,22 @@ void setupMenu(void)
 			case MENU_ITEM_SHARPEN:
 			case MENU_ITEM_GLOW:
 			case MENU_ITEM_FOG:
+			case MENU_ITEM_PAD_FIRE:
+			case MENU_ITEM_PAD_CHANGE_FIRE:
+			case MENU_ITEM_PAD_LEFT_SIDEKICK:
+			case MENU_ITEM_PAD_RIGHT_SIDEKICK:
+			case MENU_ITEM_PAD_MENU:
+			case MENU_ITEM_PAD_PAUSE:
+			case MENU_ITEM_PAD_DEADZONE:
+			case MENU_ITEM_PAD_ANALOG:
+			case MENU_ITEM_PAD_RUMBLE:
 			{
 				const size_t choice =
+					menuItem->id >= MENU_ITEM_PAD_FIRE && menuItem->id <= MENU_ITEM_PAD_PAUSE ?
+						(size_t)settings3d.pad_button[menuItem->id - MENU_ITEM_PAD_FIRE] :
+					menuItem->id == MENU_ITEM_PAD_DEADZONE ? (size_t)settings3d_deadzone_index(settings3d.pad_deadzone) :
+					menuItem->id == MENU_ITEM_PAD_ANALOG ? !settings3d.pad_analog :
+					menuItem->id == MENU_ITEM_PAD_RUMBLE ? (size_t)settings3d.pad_rumble :
 					menuItem->id == MENU_ITEM_RENDER_SCALE ? (size_t)settings3d_render_scale_index(settings3d.render_scale) :
 					menuItem->id == MENU_ITEM_UPSCALER ? (size_t)settings3d.upscaler :
 					menuItem->id == MENU_ITEM_AA ? (size_t)settings3d.anti_aliasing :
@@ -1066,6 +1148,15 @@ void setupMenu(void)
 					selectedMenuItemIndexes[currentMenu] = 0;
 					break;
 				}
+				case MENU_ITEM_CONTROLLER:
+				{
+					JE_playSampleNum(S_SELECT);
+
+					menuParents[MENU_CONTROLLER] = currentMenu;
+					currentMenu = MENU_CONTROLLER;
+					selectedMenuItemIndexes[currentMenu] = 0;
+					break;
+				}
 				case MENU_ITEM_VIEW_3D:
 				case MENU_ITEM_MODELS:
 				case MENU_ITEM_SHADOWS:
@@ -1092,11 +1183,25 @@ void setupMenu(void)
 				case MENU_ITEM_SHARPEN:
 				case MENU_ITEM_GLOW:
 				case MENU_ITEM_FOG:
+				case MENU_ITEM_PAD_FIRE:
+				case MENU_ITEM_PAD_CHANGE_FIRE:
+				case MENU_ITEM_PAD_LEFT_SIDEKICK:
+				case MENU_ITEM_PAD_RIGHT_SIDEKICK:
+				case MENU_ITEM_PAD_MENU:
+				case MENU_ITEM_PAD_PAUSE:
+				case MENU_ITEM_PAD_DEADZONE:
+				case MENU_ITEM_PAD_ANALOG:
+				case MENU_ITEM_PAD_RUMBLE:
 				{
 					JE_playSampleNum(S_CLICK);
 
 					currentPicker = selectedMenuItemId;
 					pickerSelectedIndex =
+						selectedMenuItemId >= MENU_ITEM_PAD_FIRE && selectedMenuItemId <= MENU_ITEM_PAD_PAUSE ?
+							(size_t)settings3d.pad_button[selectedMenuItemId - MENU_ITEM_PAD_FIRE] :
+						selectedMenuItemId == MENU_ITEM_PAD_DEADZONE ? (size_t)settings3d_deadzone_index(settings3d.pad_deadzone) :
+						selectedMenuItemId == MENU_ITEM_PAD_ANALOG ? !settings3d.pad_analog :
+						selectedMenuItemId == MENU_ITEM_PAD_RUMBLE ? (size_t)settings3d.pad_rumble :
 						selectedMenuItemId == MENU_ITEM_RENDER_SCALE ? (size_t)settings3d_render_scale_index(settings3d.render_scale) :
 						selectedMenuItemId == MENU_ITEM_UPSCALER ? (size_t)settings3d.upscaler :
 						selectedMenuItemId == MENU_ITEM_AA ? (size_t)settings3d.anti_aliasing :
@@ -1441,6 +1546,28 @@ void setupMenu(void)
 				case MENU_ITEM_FOG:
 					settings3d.fog = (int)pickerSelectedIndex;
 					settings3d_changed(S3D_QUALITY);
+					break;
+				case MENU_ITEM_PAD_FIRE:
+				case MENU_ITEM_PAD_CHANGE_FIRE:
+				case MENU_ITEM_PAD_LEFT_SIDEKICK:
+				case MENU_ITEM_PAD_RIGHT_SIDEKICK:
+				case MENU_ITEM_PAD_MENU:
+				case MENU_ITEM_PAD_PAUSE:
+					settings3d.pad_button[selectedMenuItem->id - MENU_ITEM_PAD_FIRE] = (int)pickerSelectedIndex;
+					settings3d_changed(S3D_CONTROLLER);
+					break;
+				case MENU_ITEM_PAD_DEADZONE:
+					settings3d.pad_deadzone = settings3d_deadzone_value((int)pickerSelectedIndex);
+					settings3d_changed(S3D_CONTROLLER);
+					break;
+				case MENU_ITEM_PAD_ANALOG:
+					settings3d.pad_analog = pickerSelectedIndex == 0;
+					settings3d_changed(S3D_CONTROLLER);
+					break;
+				case MENU_ITEM_PAD_RUMBLE:
+					settings3d.pad_rumble = (int)pickerSelectedIndex;
+					settings3d_changed(S3D_CONTROLLER);
+					joystick_rumble(0.6f, 250);  // (a taste of it)
 					break;
 				case MENU_ITEM_SOUNDFONT:
 					if (music_midi_soundfont_count() > 0 && music_midi_use(music_midi_soundfont_name((int)pickerSelectedIndex)))

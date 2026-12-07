@@ -81,6 +81,17 @@ where it costs most; Off, Low, High) and Fog (the lit volumes: Off, Low, Medium,
 owner's PC a frame took 8-12 ms of GPU at full resolution, 4.6-6.2 ms at Auto with FSR 1, and 3.6-3.7 ms with Glow off
 (2026-12-07).
 
+The setup menu has a **Controller** page (`joystick.c`; `[tyrian3d]` `pad_*`): a controller SDL knows as a gamepad
+(Xbox, PlayStation, Switch, Steam Input's pad on a Steam Machine or Deck) is read by its standard buttons, whatever its
+driver numbers them. In the menus A confirms, B goes back, LB and RB turn the pages (Settings' tabs), Start confirms, X is
+the store's `/` (the rear gun's mode) and Y its F1 (help); the d-pad and the left stick move, repeating while held, and
+the key hints show A, B and LB/RB. In a level the page's buttons are the actions (Fire A, Change Fire Y, the sidekicks LB
+and RB, Menu Back, Pause Start by default; any of A, B, X, Y, LB, RB, LT, RT, L3, R3, Back, Start or none), the left stick
+moves the ship past a round dead zone (Stick Dead Zone, 20 % by default) as far as it is pushed (Stick Movement: Analog)
+or at full speed (Digital), the d-pad at full speed, and Vibration (Off, Low, Medium, High) shakes it with the view's
+shake at big blasts near the ship, hits and the ship's end. A controller plugged in or out while the game runs is taken
+or let go within a second. Other joysticks keep the original's assignments (the store's Joystick screen).
+
 The setup menu has a **3D** page: the view (3D or the original 2D screen), objects (3D or flat
 sprites), shadows, ambient occlusion (soft shading where things meet and in the hollows), effects (explosion particles, glowing shots, the ship's engine flame, deep space, weather), screen shake (the view shaking at big blasts near the ship and at hits, also in Destruct), a camera preset (Standard,
 Steep, Overhead), the mouse, Sidekicks (how the sidekicks that charge up and never run out, the Zica
