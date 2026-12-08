@@ -1199,6 +1199,13 @@ static void build_setup(const UIMenu *m)
 			if (selected)
 				picker_value = value;
 		}
+		else if (item->capturing || (item->kind == UI_ITEM_ACTION && item->value[0] != 0))
+		{
+			// (a binding: its key or button, blinking while it waits for one)
+			const bool on = !item->capturing || (SDL_GetTicks() / 300) % 2 == 0;
+			text(FONT_SEMIBOLD, item->value, value.x + value.w, r.y + (r.h - cap) / 2, cap,
+			     item->capturing ? (on ? C_SEL_RIM : C_TAN) : selected ? C_CREAM : C_SUB, ALIGN_RIGHT);
+		}
 		else if (item->kind == UI_ITEM_BAR)
 		{
 			const float bh = SDL_max(U(22), cap * 0.95f);

@@ -325,6 +325,23 @@ static const char *getStickPickerItem(size_t i, char *buffer, size_t bufferSize)
 	return i == 0 ? "Analog" : "Digital";
 }
 
+static size_t getPadSpeedPickerItemsCount(void)
+{
+	return 4;
+}
+
+static const char *getPadSpeedPickerItem(size_t i, char *buffer, size_t bufferSize)
+{
+	(void)buffer, (void)bufferSize;
+	return settings3d_pad_speed_name((int)i);
+}
+
+static const char *getCurvePickerItem(size_t i, char *buffer, size_t bufferSize)
+{
+	(void)buffer, (void)bufferSize;
+	return i == 0 ? "Curve" : "Linear";
+}
+
 static size_t getRumblePickerItemsCount(void)
 {
 	return 4;
@@ -381,6 +398,7 @@ void setupMenu(void)
 		MENU_ITEM_SHARPEN,
 		MENU_ITEM_GLOW,
 		MENU_ITEM_FOG,
+		MENU_ITEM_SHOW_FPS,       // Tyrian3D: the FPS counter (settings3d.show_fps)
 		MENU_ITEM_CONTROLLER,     // Tyrian3D: the Controller page (the original menus' entry to it)
 		MENU_ITEM_PAD_FIRE,       // Tyrian3D: the Controller page's settings, the six actions' buttons in their order
 		MENU_ITEM_PAD_CHANGE_FIRE,
@@ -391,6 +409,19 @@ void setupMenu(void)
 		MENU_ITEM_PAD_DEADZONE,
 		MENU_ITEM_PAD_ANALOG,
 		MENU_ITEM_PAD_RUMBLE,
+		MENU_ITEM_PAD_SPEED,
+		MENU_ITEM_PAD_CURVE,
+		MENU_ITEM_PAD_RESET,
+		MENU_ITEM_KEY_UP,         // Tyrian3D: the Keyboard page, the keys in keySettings' order (KEY_SETTING_*)
+		MENU_ITEM_KEY_DOWN,
+		MENU_ITEM_KEY_LEFT,
+		MENU_ITEM_KEY_RIGHT,
+		MENU_ITEM_KEY_FIRE,
+		MENU_ITEM_KEY_CHANGE_FIRE,
+		MENU_ITEM_KEY_LEFT_SIDEKICK,
+		MENU_ITEM_KEY_RIGHT_SIDEKICK,
+		MENU_ITEM_KEYS_RESET,
+		MENU_ITEM_KEYBOARD,       // Tyrian3D: the Keyboard page (the original menus' entry to it)
 	} MenuItemId;
 
 	typedef enum
@@ -403,6 +434,7 @@ void setupMenu(void)
 		MENU_EXTRAS,  // Tyrian3D: the modern UI's tabs (setup_tabs): the main page's other items
 		MENU_QUALITY,  // Tyrian3D: the 3D view's resolution, upscaling and costly effects
 		MENU_CONTROLLER,  // Tyrian3D: a gamepad's buttons, stick and vibration
+		MENU_KEYBOARD,    // Tyrian3D: the keys
 	} MenuId;
 
 	typedef struct
@@ -432,6 +464,7 @@ void setupMenu(void)
 				{ MENU_ITEM_3D, "3D...", "Change the 3D settings." },
 				{ MENU_ITEM_QUALITY, "Quality...", "The 3D view's resolution and its costly effects." },
 				{ MENU_ITEM_CONTROLLER, "Controller...", "A gamepad's buttons, stick and vibration." },
+				{ MENU_ITEM_KEYBOARD, "Keyboard...", "The keys that fly and fire." },
 				{ MENU_ITEM_SOUND, "Sound...", "Change the sound settings." },
 				{ MENU_ITEM_JUKEBOX, "Jukebox", "Listen to the music of Tyrian." },
 				{ MENU_ITEM_DEBUG, "Debug Flight...", "Fly through any level without losing lives." },
@@ -483,11 +516,12 @@ void setupMenu(void)
 				  getRenderScalePickerItemsCount, getRenderScalePickerItem },
 				{ MENU_ITEM_UPSCALER, "Upscaler:", "How the 3D view is scaled up to the screen: FSR 1 (sharpened), FSR 3 (temporal: sharper, steadier edges) or Lanczos.",
 				  getUpscalerPickerItemsCount, getUpscalerPickerItem },
-				{ MENU_ITEM_AA, "Anti-Aliasing:", "Smooth the models' edges.", getAaPickerItemsCount, getAaPickerItem },
+				{ MENU_ITEM_AA, "Anti-Aliasing:", "Smooth the models' edges: FSR 3 is temporal (steadiest), at any resolution, and upscales too.", getAaPickerItemsCount, getAaPickerItem },
 				{ MENU_ITEM_SHARPEN, "Sharpening:", "Sharpen the 3D view where the upscaler doesn't.", getTwoItemsCount, getOnOffPickerItem },
 				{ MENU_ITEM_GLOW, "Glow:", "Light from shots, fire and lava spreading over the playfield: Auto turns it off above 1440 lines (4K), where it costs most.",
 				  getGlowPickerItemsCount, getGlowPickerItem },
 				{ MENU_ITEM_FOG, "Fog:", "The clouds' lit fog and the explosions' smoke.", getFogPickerItemsCount, getFogPickerItem },
+				{ MENU_ITEM_SHOW_FPS, "FPS Counter:", "The frames per second at the top left during a level.", getTwoItemsCount, getOnOffPickerItem },
 				{ MENU_ITEM_DONE, "Done", "Return to the previous menu." },
 				{ -1 }
 			},
@@ -495,15 +529,34 @@ void setupMenu(void)
 		[MENU_CONTROLLER] = {
 			.header = "Controller",
 			.items = {
-				{ MENU_ITEM_PAD_FIRE, "Fire:", "The gamepad button that fires.", getPadButtonPickerItemsCount, getPadButtonPickerItem },
-				{ MENU_ITEM_PAD_CHANGE_FIRE, "Change Fire:", "The button that changes the rear gun's mode.", getPadButtonPickerItemsCount, getPadButtonPickerItem },
-				{ MENU_ITEM_PAD_LEFT_SIDEKICK, "Left Sidekick:", "The button that fires the left sidekick.", getPadButtonPickerItemsCount, getPadButtonPickerItem },
-				{ MENU_ITEM_PAD_RIGHT_SIDEKICK, "Right Sidekick:", "The button that fires the right sidekick.", getPadButtonPickerItemsCount, getPadButtonPickerItem },
-				{ MENU_ITEM_PAD_MENU, "Menu:", "The button that opens the menu during a level.", getPadButtonPickerItemsCount, getPadButtonPickerItem },
-				{ MENU_ITEM_PAD_PAUSE, "Pause:", "The button that pauses the game.", getPadButtonPickerItemsCount, getPadButtonPickerItem },
+				{ MENU_ITEM_PAD_FIRE, "Fire:", "Press A (or click) and then the button that fires." },
+				{ MENU_ITEM_PAD_CHANGE_FIRE, "Change Fire:", "Press A and then the button that changes the rear gun's mode." },
+				{ MENU_ITEM_PAD_LEFT_SIDEKICK, "Left Sidekick:", "Press A and then the button that fires the left sidekick." },
+				{ MENU_ITEM_PAD_RIGHT_SIDEKICK, "Right Sidekick:", "Press A and then the button that fires the right sidekick." },
+				{ MENU_ITEM_PAD_MENU, "Menu:", "Press A and then the button that opens the menu during a level." },
+				{ MENU_ITEM_PAD_PAUSE, "Pause:", "Press A and then the button that pauses the game." },
+				{ MENU_ITEM_PAD_SPEED, "Stick Speed:", "How fast the ship goes with the stick pushed all the way.", getPadSpeedPickerItemsCount, getPadSpeedPickerItem },
+				{ MENU_ITEM_PAD_CURVE, "Stick Response:", "Curve: fine control near the middle; Linear: as far as it's pushed.", getTwoItemsCount, getCurvePickerItem },
 				{ MENU_ITEM_PAD_DEADZONE, "Stick Dead Zone:", "How far the left stick moves before the ship does.", getDeadzonePickerItemsCount, getDeadzonePickerItem },
-				{ MENU_ITEM_PAD_ANALOG, "Stick Movement:", "The ship moves as far as the stick is pushed, or at full speed as with the d-pad.", getTwoItemsCount, getStickPickerItem },
+				{ MENU_ITEM_PAD_ANALOG, "Stick Movement:", "Analog: the stick sets the ship's speed; Digital: full speed each way, as the d-pad.", getTwoItemsCount, getStickPickerItem },
 				{ MENU_ITEM_PAD_RUMBLE, "Vibration:", "The gamepad shakes at big blasts and hits.", getRumblePickerItemsCount, getRumblePickerItem },
+				{ MENU_ITEM_PAD_RESET, "Reset to Defaults", "The buttons and the stick as they came." },
+				{ MENU_ITEM_DONE, "Done", "Return to the previous menu." },
+				{ -1 }
+			},
+		},
+		[MENU_KEYBOARD] = {
+			.header = "Keyboard",
+			.items = {
+				{ MENU_ITEM_KEY_UP, "Up:", "Press Enter (or click) and then the key that flies up." },
+				{ MENU_ITEM_KEY_DOWN, "Down:", "Press Enter and then the key that flies down." },
+				{ MENU_ITEM_KEY_LEFT, "Left:", "Press Enter and then the key that flies left." },
+				{ MENU_ITEM_KEY_RIGHT, "Right:", "Press Enter and then the key that flies right." },
+				{ MENU_ITEM_KEY_FIRE, "Fire:", "Press Enter and then the key that fires." },
+				{ MENU_ITEM_KEY_CHANGE_FIRE, "Change Fire:", "Press Enter and then the key that changes the rear gun's mode." },
+				{ MENU_ITEM_KEY_LEFT_SIDEKICK, "Left Sidekick:", "Press Enter and then the key that fires the left sidekick." },
+				{ MENU_ITEM_KEY_RIGHT_SIDEKICK, "Right Sidekick:", "Press Enter and then the key that fires the right sidekick." },
+				{ MENU_ITEM_KEYS_RESET, "Reset to Defaults", "The keys as they came: the arrows, Space, Enter, Ctrl and Alt." },
 				{ MENU_ITEM_DONE, "Done", "Return to the previous menu." },
 				{ -1 }
 			},
@@ -535,7 +588,7 @@ void setupMenu(void)
 	// Tyrian3D: with the modern UI the pages are tabs across the top (Tab, Shift+Tab, Page Up/Down or a click
 	// switch them; Esc and Done leave the settings); the original's main page is left out, its other items
 	// are the Extras tab.
-	static const MenuId setup_tabs[] = { MENU_GRAPHICS, MENU_3D, MENU_QUALITY, MENU_CONTROLLER, MENU_SOUND, MENU_EXTRAS };
+	static const MenuId setup_tabs[] = { MENU_GRAPHICS, MENU_3D, MENU_QUALITY, MENU_CONTROLLER, MENU_KEYBOARD, MENU_SOUND, MENU_EXTRAS };
 
 	// Tyrian3D: Debug Flight and Debug Keys only behind the developer's switch (debug_dev_mode: TYR3D_DEV=1, or while
 	// the debug keys are on, so they can be turned off), the project review, 2026-12-03.
@@ -563,6 +616,7 @@ void setupMenu(void)
 	size_t selectedMenuItemIndexes[COUNTOF(menus)] = { 0 };
 	MenuId currentMenu = MENU_SETUP;
 	MenuItemId currentPicker = MENU_ITEM_NONE;
+	MenuItemId capturing = MENU_ITEM_NONE;  // Tyrian3D: a binding waiting for its key or button (the Controller and Keyboard pages)
 	size_t pickerSelectedIndex = 0;
 
 	const int xCenter = 320 / 2;
@@ -602,8 +656,9 @@ void setupMenu(void)
 				tab_index = (int)t;
 
 		const Menu *menu = &shown[currentMenu];
-		yMenuItems = currentMenu == MENU_3D ? 26 : 37;
-		dyMenuItems = currentMenu == MENU_3D ? 12 : 21;
+		const bool dense = currentMenu == MENU_3D || currentMenu == MENU_CONTROLLER;
+		yMenuItems = dense ? 26 : 37;
+		dyMenuItems = dense ? 12 : currentMenu == MENU_KEYBOARD ? 15 : 21;
 
 		// Draw header.
 		draw_font_hv_shadow(VGAScreen, xCenter, yMenuHeader, menu->header, large_font, centered, 15, -3, false, 2);
@@ -690,19 +745,16 @@ void setupMenu(void)
 			case MENU_ITEM_SHARPEN:
 			case MENU_ITEM_GLOW:
 			case MENU_ITEM_FOG:
-			case MENU_ITEM_PAD_FIRE:
-			case MENU_ITEM_PAD_CHANGE_FIRE:
-			case MENU_ITEM_PAD_LEFT_SIDEKICK:
-			case MENU_ITEM_PAD_RIGHT_SIDEKICK:
-			case MENU_ITEM_PAD_MENU:
-			case MENU_ITEM_PAD_PAUSE:
+			case MENU_ITEM_SHOW_FPS:
+			case MENU_ITEM_PAD_SPEED:
+			case MENU_ITEM_PAD_CURVE:
 			case MENU_ITEM_PAD_DEADZONE:
 			case MENU_ITEM_PAD_ANALOG:
 			case MENU_ITEM_PAD_RUMBLE:
 			{
 				const size_t choice =
-					menuItem->id >= MENU_ITEM_PAD_FIRE && menuItem->id <= MENU_ITEM_PAD_PAUSE ?
-						(size_t)settings3d.pad_button[menuItem->id - MENU_ITEM_PAD_FIRE] :
+					menuItem->id == MENU_ITEM_PAD_SPEED ? (size_t)settings3d.pad_speed :
+					menuItem->id == MENU_ITEM_PAD_CURVE ? !settings3d.pad_curve :
 					menuItem->id == MENU_ITEM_PAD_DEADZONE ? (size_t)settings3d_deadzone_index(settings3d.pad_deadzone) :
 					menuItem->id == MENU_ITEM_PAD_ANALOG ? !settings3d.pad_analog :
 					menuItem->id == MENU_ITEM_PAD_RUMBLE ? (size_t)settings3d.pad_rumble :
@@ -712,6 +764,7 @@ void setupMenu(void)
 					menuItem->id == MENU_ITEM_SHARPEN ? !settings3d.sharpen :
 					menuItem->id == MENU_ITEM_GLOW ? (size_t)settings3d.glow :
 					menuItem->id == MENU_ITEM_FOG ? (size_t)settings3d.fog :
+					menuItem->id == MENU_ITEM_SHOW_FPS ? !settings3d.show_fps :
 					menuItem->id == MENU_ITEM_SOUNDFONT ? soundfont_index() :
 					menuItem->id == MENU_ITEM_SIDEKICK_FIRE ? (size_t)settings3d.sidekick_fire :
 					menuItem->id == MENU_ITEM_SPECIAL_AUTO ? !settings3d.special_auto :
@@ -733,6 +786,31 @@ void setupMenu(void)
 					menuItem->id == MENU_ITEM_EFFECTS ? !settings3d.effects : (size_t)settings3d.camera;
 				const char *value = menuItem->getPickerItem(choice, buffer, sizeof(buffer));
 				draw_font_hv_shadow(VGAScreen, xMenuItemValue, y, value, normal_font, left_aligned, 15, -3 + (selected ? 2 : 0) + (disabled ? -4 : 0), false, 2);
+				SDL_strlcpy(values[i], value, sizeof(values[i]));
+				break;
+			}
+
+			case MENU_ITEM_PAD_FIRE:
+			case MENU_ITEM_PAD_CHANGE_FIRE:
+			case MENU_ITEM_PAD_LEFT_SIDEKICK:
+			case MENU_ITEM_PAD_RIGHT_SIDEKICK:
+			case MENU_ITEM_PAD_MENU:
+			case MENU_ITEM_PAD_PAUSE:
+			case MENU_ITEM_KEY_UP:
+			case MENU_ITEM_KEY_DOWN:
+			case MENU_ITEM_KEY_LEFT:
+			case MENU_ITEM_KEY_RIGHT:
+			case MENU_ITEM_KEY_FIRE:
+			case MENU_ITEM_KEY_CHANGE_FIRE:
+			case MENU_ITEM_KEY_LEFT_SIDEKICK:
+			case MENU_ITEM_KEY_RIGHT_SIDEKICK:
+			{
+				// Tyrian3D: a binding (the Controller and Keyboard pages), "..." while it waits for the press
+				const bool pad = menuItem->id <= MENU_ITEM_PAD_PAUSE;
+				const char *value = capturing == menuItem->id ? (pad ? "Press a button..." : "Press a key...")
+				                  : pad ? settings3d_pad_button_name(settings3d.pad_button[menuItem->id - MENU_ITEM_PAD_FIRE])
+				                        : SDL_GetScancodeName(keySettings[menuItem->id - MENU_ITEM_KEY_UP]);
+				draw_font_hv_shadow(VGAScreen, xMenuItemValue, y, value, normal_font, left_aligned, 15, -3 + (selected ? 2 : 0), false, 2);
 				SDL_strlcpy(values[i], value, sizeof(values[i]));
 				break;
 			}
@@ -819,6 +897,7 @@ void setupMenu(void)
 				UIItem *item = ui_menu_add(ui, bar ? UI_ITEM_BAR : choice ? UI_ITEM_CHOICE : UI_ITEM_ACTION, menuItem->name,
 				                           xMenuItemName, y, wMenuItemName, hMenuItem);
 				SDL_strlcpy(item->value, values[i], sizeof(item->value));
+				item->capturing = capturing == menuItem->id;
 				SDL_strlcpy(item->hint, item_description(menuItem), sizeof(item->hint));
 				const bool value_acts = bar || menuItem->id == MENU_ITEM_DISPLAY || menuItem->id == MENU_ITEM_SCALER ||
 				                        menuItem->id == MENU_ITEM_SCALING_MODE;
@@ -869,6 +948,7 @@ void setupMenu(void)
 
 		bool mouseMoved = false;
 		int oldFullscreenDisplay = fullscreen_display;
+		int captured_button = -1;
 		do
 		{
 			SDL_Delay(16);
@@ -876,11 +956,58 @@ void setupMenu(void)
 			Uint16 oldMouseX = mouse_x;
 			Uint16 oldMouseY = mouse_y;
 
-			push_joysticks_as_keyboard();
+			// (Tyrian3D: a gamepad binding waits for a gamepad's button, not the keys its buttons stand for)
+			const bool pad_capture = capturing >= MENU_ITEM_PAD_FIRE && capturing <= MENU_ITEM_PAD_PAUSE;
+			if (pad_capture)
+				poll_joysticks();
+			else
+				push_joysticks_as_keyboard();
 			service_SDL_events(false);
+			if (pad_capture && (captured_button = joystick_take_pad_button(false)) >= 0)
+				break;
 
 			mouseMoved = mouse_x != oldMouseX || mouse_y != oldMouseY;
 		} while (!(newkey || newmouse || mouseMoved || fullscreen_display != oldFullscreenDisplay));
+
+		// Tyrian3D: a binding's press (or Esc, a click: none).
+		if (capturing != MENU_ITEM_NONE)
+		{
+			if (mouseMoved && !newkey && !newmouse && captured_button < 0)
+				continue;  // (the pointer moving: still waiting)
+			if (capturing <= MENU_ITEM_PAD_PAUSE)
+			{
+				const int a = capturing - MENU_ITEM_PAD_FIRE;
+				if (captured_button >= 0)
+				{
+					// (a button another action has: the two swap)
+					for (int b = 0; b < 6; ++b)
+						if (b != a && settings3d.pad_button[b] == captured_button)
+							settings3d.pad_button[b] = settings3d.pad_button[a];
+					settings3d.pad_button[a] = captured_button;
+					settings3d_changed(S3D_CONTROLLER);
+					JE_playSampleNum(S_CLICK);
+				}
+			}
+			else if (newkey && lastkey_scan != SDL_SCANCODE_ESCAPE)
+			{
+				const int k = capturing - MENU_ITEM_KEY_UP;
+				if (lastkey_scan == SDL_SCANCODE_F11 || lastkey_scan == SDL_SCANCODE_P)
+					JE_playSampleNum(S_SPRING);  // (the gamma's and pause's: kept, as the original keeps them)
+				else
+				{
+					for (size_t b = 0; b < COUNTOF(keySettings); ++b)
+						if ((int)b != k && keySettings[b] == lastkey_scan)
+							keySettings[b] = keySettings[k];
+					keySettings[k] = lastkey_scan;
+					JE_playSampleNum(S_CLICK);
+				}
+			}
+			capturing = MENU_ITEM_NONE;
+			captured_button = -1;
+			newkey = newmouse = false;
+			JE_wipeKey();
+			continue;
+		}
 
 		// Tyrian3D: a tab clicked (the modern UI's own), or Tab, Shift+Tab, Page Up/Down: another page.
 		if (tabbed && tab_index >= 0 && currentPicker == MENU_ITEM_NONE)
@@ -1157,6 +1284,54 @@ void setupMenu(void)
 					selectedMenuItemIndexes[currentMenu] = 0;
 					break;
 				}
+				case MENU_ITEM_KEYBOARD:
+				{
+					JE_playSampleNum(S_SELECT);
+
+					menuParents[MENU_KEYBOARD] = currentMenu;
+					currentMenu = MENU_KEYBOARD;
+					selectedMenuItemIndexes[currentMenu] = 0;
+					break;
+				}
+				case MENU_ITEM_PAD_FIRE:
+				case MENU_ITEM_PAD_CHANGE_FIRE:
+				case MENU_ITEM_PAD_LEFT_SIDEKICK:
+				case MENU_ITEM_PAD_RIGHT_SIDEKICK:
+				case MENU_ITEM_PAD_MENU:
+				case MENU_ITEM_PAD_PAUSE:
+					JE_playSampleNum(S_CLICK);
+					capturing = selectedMenuItemId;
+					joystick_take_pad_button(true);  // (the button that chose it, still held, isn't the answer)
+					break;
+				case MENU_ITEM_KEY_UP:
+				case MENU_ITEM_KEY_DOWN:
+				case MENU_ITEM_KEY_LEFT:
+				case MENU_ITEM_KEY_RIGHT:
+				case MENU_ITEM_KEY_FIRE:
+				case MENU_ITEM_KEY_CHANGE_FIRE:
+				case MENU_ITEM_KEY_LEFT_SIDEKICK:
+				case MENU_ITEM_KEY_RIGHT_SIDEKICK:
+					JE_playSampleNum(S_CLICK);
+					capturing = selectedMenuItemId;
+					JE_wipeKey();
+					break;
+				case MENU_ITEM_PAD_RESET:
+				{
+					static const int buttons[6] = { S3D_PAD_A, S3D_PAD_Y, S3D_PAD_LB, S3D_PAD_RB, S3D_PAD_BACK, S3D_PAD_START };
+					memcpy(settings3d.pad_button, buttons, sizeof(buttons));
+					settings3d.pad_deadzone = 20;
+					settings3d.pad_analog = true;
+					settings3d.pad_speed = 2;
+					settings3d.pad_curve = true;
+					settings3d.pad_rumble = 2;
+					settings3d_changed(S3D_CONTROLLER);
+					JE_playSampleNum(S_SELECT);
+					break;
+				}
+				case MENU_ITEM_KEYS_RESET:
+					memcpy(keySettings, defaultKeySettings, sizeof(keySettings));
+					JE_playSampleNum(S_SELECT);
+					break;
 				case MENU_ITEM_VIEW_3D:
 				case MENU_ITEM_MODELS:
 				case MENU_ITEM_SHADOWS:
@@ -1183,12 +1358,9 @@ void setupMenu(void)
 				case MENU_ITEM_SHARPEN:
 				case MENU_ITEM_GLOW:
 				case MENU_ITEM_FOG:
-				case MENU_ITEM_PAD_FIRE:
-				case MENU_ITEM_PAD_CHANGE_FIRE:
-				case MENU_ITEM_PAD_LEFT_SIDEKICK:
-				case MENU_ITEM_PAD_RIGHT_SIDEKICK:
-				case MENU_ITEM_PAD_MENU:
-				case MENU_ITEM_PAD_PAUSE:
+				case MENU_ITEM_SHOW_FPS:
+				case MENU_ITEM_PAD_SPEED:
+				case MENU_ITEM_PAD_CURVE:
 				case MENU_ITEM_PAD_DEADZONE:
 				case MENU_ITEM_PAD_ANALOG:
 				case MENU_ITEM_PAD_RUMBLE:
@@ -1197,8 +1369,8 @@ void setupMenu(void)
 
 					currentPicker = selectedMenuItemId;
 					pickerSelectedIndex =
-						selectedMenuItemId >= MENU_ITEM_PAD_FIRE && selectedMenuItemId <= MENU_ITEM_PAD_PAUSE ?
-							(size_t)settings3d.pad_button[selectedMenuItemId - MENU_ITEM_PAD_FIRE] :
+						selectedMenuItemId == MENU_ITEM_PAD_SPEED ? (size_t)settings3d.pad_speed :
+						selectedMenuItemId == MENU_ITEM_PAD_CURVE ? !settings3d.pad_curve :
 						selectedMenuItemId == MENU_ITEM_PAD_DEADZONE ? (size_t)settings3d_deadzone_index(settings3d.pad_deadzone) :
 						selectedMenuItemId == MENU_ITEM_PAD_ANALOG ? !settings3d.pad_analog :
 						selectedMenuItemId == MENU_ITEM_PAD_RUMBLE ? (size_t)settings3d.pad_rumble :
@@ -1208,6 +1380,7 @@ void setupMenu(void)
 						selectedMenuItemId == MENU_ITEM_SHARPEN ? !settings3d.sharpen :
 						selectedMenuItemId == MENU_ITEM_GLOW ? (size_t)settings3d.glow :
 						selectedMenuItemId == MENU_ITEM_FOG ? (size_t)settings3d.fog :
+						selectedMenuItemId == MENU_ITEM_SHOW_FPS ? !settings3d.show_fps :
 						selectedMenuItemId == MENU_ITEM_SOUNDFONT ? soundfont_index() :
 						selectedMenuItemId == MENU_ITEM_SIDEKICK_FIRE ? (size_t)settings3d.sidekick_fire :
 						selectedMenuItemId == MENU_ITEM_SPECIAL_AUTO ? !settings3d.special_auto :
@@ -1547,13 +1720,16 @@ void setupMenu(void)
 					settings3d.fog = (int)pickerSelectedIndex;
 					settings3d_changed(S3D_QUALITY);
 					break;
-				case MENU_ITEM_PAD_FIRE:
-				case MENU_ITEM_PAD_CHANGE_FIRE:
-				case MENU_ITEM_PAD_LEFT_SIDEKICK:
-				case MENU_ITEM_PAD_RIGHT_SIDEKICK:
-				case MENU_ITEM_PAD_MENU:
-				case MENU_ITEM_PAD_PAUSE:
-					settings3d.pad_button[selectedMenuItem->id - MENU_ITEM_PAD_FIRE] = (int)pickerSelectedIndex;
+				case MENU_ITEM_SHOW_FPS:
+					settings3d.show_fps = pickerSelectedIndex == 0;
+					settings3d_changed(S3D_QUALITY);
+					break;
+				case MENU_ITEM_PAD_SPEED:
+					settings3d.pad_speed = (int)pickerSelectedIndex;
+					settings3d_changed(S3D_CONTROLLER);
+					break;
+				case MENU_ITEM_PAD_CURVE:
+					settings3d.pad_curve = pickerSelectedIndex == 0;
 					settings3d_changed(S3D_CONTROLLER);
 					break;
 				case MENU_ITEM_PAD_DEADZONE:
@@ -1636,6 +1812,8 @@ int main(int argc, char *argv[])
 	init_keyboard();
 	init_joysticks();
 	printf("assuming mouse detected\n"); // SDL can't tell us if there isn't one
+	if (SDL_getenv("TYR3D_NO_MOUSE") != NULL)  // Tyrian3D: for runs with a test pad, whose window the pointer would steer
+		has_mouse = false;
 
 	if (xmas && (!dir_file_exists(data_dir(), "tyrianc.shp") || !dir_file_exists(data_dir(), "voicesc.snd")))
 	{

@@ -4737,6 +4737,42 @@ static void controls_move(Player *this_player, int dx, int dy)
 #define WIDE_OFS2 34
 #define WIDE_OFS3 48
 
+/*
+ * Tyrian3D: a gamepad's left stick sets the ship's speed directly (the modern feel; the original fed every input
+ * through its momentum, so a pad ramped up over a fifth of a second, slid on when let go and was all but on or off):
+ * past the dead zone (joystick.c) the speed follows the stick's push on a curve (PAD_CURVE: fine control near the
+ * middle; the Controller page's Stick Response), full at PAD_FULL of its travel, at most the page's Stick Speed (Normal: as
+ * fast as the keys, 5 pixels a tick with their momentum; Fast, the default, 6), the same along a diagonal; what is left under a pixel carries to the next tick, so slow moves are
+ * smooth. The ship stops where the stick is let go. Not for linked player 2's turret (it aims by the ship's moves).
+ */
+#define PAD_FULL 0.9f
+#define PAD_CURVE 1.7f
+
+static float pad_remainder[2][2];
+static bool pad_drove[2];  // (this tick: the banking follows the stick)
+
+static void pad_move(Player *this_player, int playerNum, float sx, float sy)
+{
+	const int i = SDL_clamp(playerNum - 1, 0, 1);
+	pad_drove[i] = false;
+	const float length = sqrtf(sx * sx + sy * sy);
+	if (length <= 0)
+	{
+		pad_remainder[i][0] = pad_remainder[i][1] = 0;
+		return;
+	}
+	const float push = SDL_min(1.0f, length / PAD_FULL);
+	const float speed = settings3d_pad_speed_pixels(settings3d.pad_speed) * (settings3d.pad_curve ? powf(push, PAD_CURVE) : push);
+	const float fx = sx / length * speed + pad_remainder[i][0], fy = sy / length * speed + pad_remainder[i][1];
+	const int dx = (int)fx, dy = (int)fy;  // (toward zero)
+	pad_remainder[i][0] = fx - dx;
+	pad_remainder[i][1] = fy - dy;
+	controls_move(this_player, dx, dy);
+	// (no slide from the keys' momentum while the stick drives)
+	this_player->x_velocity = this_player->y_velocity = 0;
+	pad_drove[i] = true;
+}
+
 void JE_playerMovement(Player *this_player,
                        JE_byte inputDevice,
                        JE_byte playerNum_,
@@ -4799,6 +4835,8 @@ redo:
 
 	bool link_gun_analog = false;
 	float link_gun_angle = 0;
+	float pad_x = 0, pad_y = 0;  // (Tyrian3D: a gamepad's stick this tick: pad_move)
+	bool pad_stick = false;
 
 	/* Draw Player */
 	if (!this_player->is_alive)
@@ -4950,7 +4988,19 @@ redo:
 					{
 						poll_joystick(j);
 
-						if (joystick[j].analog)
+						if (joystick[j].gamepad != NULL && joystick[j].analog && !(twoPlayerLinked && playerNum_ == 2))
+						{
+							// (a gamepad's stick: pad_move, the strongest push of the pads read)
+							pad_stick = true;
+							if (joystick[j].stick_x * joystick[j].stick_x + joystick[j].stick_y * joystick[j].stick_y >
+							    pad_x * pad_x + pad_y * pad_y)
+							{
+								pad_x = joystick[j].stick_x;
+								pad_y = joystick[j].stick_y;
+							}
+							link_gun_analog = joystick_analog_angle(j, &link_gun_angle);
+						}
+						else if (joystick[j].analog)
 						{
 							mouseXC += joystick_axis_reduce(j, joystick[j].x);
 							mouseYC += joystick_axis_reduce(j, joystick[j].y);
@@ -5159,6 +5209,12 @@ redo:
 					accelYC++;
 				else if (mouseYC < -2)
 					accelYC--;
+
+				// Tyrian3D: a gamepad's stick, after the momentum's input is taken (it adds none to it).
+				if (pad_stick)
+					pad_move(this_player, playerNum_, pad_x, smoothies[9-1] ? -pad_y : pad_y);
+				else
+					pad_drove[SDL_clamp(playerNum_ - 1, 0, 1)] = false;
 
 			}   /*endLevel*/
 
@@ -5510,6 +5566,8 @@ redo:
 
 		// Determines the ship banking sprite to display, depending on horizontal velocity and acceleration
 		int ship_banking = this_player->x_velocity / 2 + (this_player->x - *mouseX_) / 6;
+		if (pad_drove[SDL_clamp(playerNum_ - 1, 0, 1)])  // (Tyrian3D: the stick's speed, pad_move)
+			ship_banking = (int)lroundf((this_player->x - *mouseX_) / 2.5f);
 		ship_banking = MAX(-2, MIN(ship_banking, 2));
 
 		int ship_sprite = ship_banking * 2 + shipGr_;

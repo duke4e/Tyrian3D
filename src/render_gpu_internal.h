@@ -435,6 +435,7 @@ void playfield_text_quads(const Layout3D *layout);
 void value_text_quads(const L3DFrame *frame, const Layout3D *layout);
 void build_modern_hud(float window_w, float window_h, const Layout3D *layout);
 void debug_status_quads(float window_w, float window_h);
+void fps_quads(float window_w, float window_h);
 bool gpu_profile(void);
 extern Uint64 profile_rows_ticks;
 extern int profile_rows;

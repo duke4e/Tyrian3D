@@ -784,8 +784,17 @@ void bloom_exposed(BTBHGPUScenePost *post)
 // The window's height in pixels at the last scene_post (the Glow setting's Auto).
 static Uint32 scene_lines = 0;
 
-// FSR 3 was chosen for the last scene_post (and the scene is scaled up).
+// FSR 3 was chosen for the last scene_post (the upscaler with the scene scaled up, or the anti-aliasing).
 static bool scene_fsr3 = false;
+
+// TYR3D_AA for a run (-1: none), which wins over the page's anti-aliasing, FSR 3 too.
+static int aa_choice_override(void)
+{
+	static int value = -2;
+	if (value == -2)
+		value = SDL_getenv("TYR3D_AA") != NULL ? SDL_clamp(SDL_atoi(SDL_getenv("TYR3D_AA")), 0, 3) : -1;
+	return value;
+}
 
 // Tone mapping, bloom, the render scale and anti-aliasing.
 void scene_post(BTBHGPUScenePost *post, const BTBHGPUWindowReport *window_frame, Uint32 *render_w, Uint32 *render_h)
@@ -849,13 +858,15 @@ void scene_post(BTBHGPUScenePost *post, const BTBHGPUWindowReport *window_frame,
 	const int upscaler = upscale_override >= 0 ? upscale_override : settings3d.upscaler;
 	post->upscale_mode = !upscaled ? BTBH_GPU_SCENE_UPSCALE_LINEAR
 	                   : upscaler == S3D_UPSCALE_LANCZOS ? BTBH_GPU_SCENE_UPSCALE_LANCZOS : BTBH_GPU_SCENE_UPSCALE_FSR1;
-	scene_fsr3 = upscaled && upscaler == S3D_UPSCALE_FSR3;
+	// (FSR 3 as the anti-aliasing: temporal at any resolution, full too, and the upscaler where there is one)
+	scene_fsr3 = (upscaled && upscaler == S3D_UPSCALE_FSR3) || (settings3d.anti_aliasing == S3D_AA_FSR3 && aa_choice_override() < 0);
 	// Anti-aliasing (the Quality page's; TYR3D_AA=0 off, 1 SMAA, 2 SMAA high, 3 FXAA as the renderer numbers them): SMAA
 	// high smooths the models' edges, the pixel art keeps its look.
 	static int aa_override = -2;
 	if (aa_override == -2)
 		aa_override = SDL_getenv("TYR3D_AA") != NULL ? SDL_clamp(SDL_atoi(SDL_getenv("TYR3D_AA")), 0, 3) : -1;
-	static const Uint8 renderer_aa[S3D_AA_COUNT] = { 0, 3, 1, 2 };  // (off, FXAA, SMAA, SMAA high)
+	// (off, FXAA, SMAA, SMAA high; FSR 3 the level's own, scene_temporal: SMAA high in the other scenes)
+	static const Uint8 renderer_aa[S3D_AA_COUNT] = { 0, 3, 1, 2, 2 };
 	post->anti_aliasing = aa_override >= 0 ? (Uint8)aa_override : renderer_aa[SDL_clamp(settings3d.anti_aliasing, 0, S3D_AA_COUNT - 1)];
 	// Sharpening (contrast-adaptive) where nothing else sharpens: at full resolution, or after Lanczos.
 	if (settings3d.sharpen && (!upscaled || post->upscale_mode == BTBH_GPU_SCENE_UPSCALE_LANCZOS))
@@ -990,6 +1001,8 @@ static void scene_temporal(BTBHGPUScenePost *post, int instance_count)
 	if (!scene_fsr3)
 		return;
 	post->upscale_mode = BTBH_GPU_SCENE_UPSCALE_FSR3;
+	post->anti_aliasing = 0;  // (FSR 3 is the anti-aliasing: the renderer takes no other with it)
+	post->cas_enabled = 0;    // (nor sharpening over it: it made the pixel art's stone grainy, 2026-12-08)
 	static int moving = -1;  // (TYR3D_MOTION=0: none, everything as if it stood still, to see what they do)
 	if (moving < 0)
 		moving = SDL_getenv("TYR3D_MOTION") == NULL || SDL_atoi(SDL_getenv("TYR3D_MOTION")) != 0;
@@ -1185,6 +1198,7 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	}
 	playfield_text_quads(&layout);
 	debug_status_quads(logical_w, logical_h);
+	fps_quads(logical_w, logical_h);
 
 	// A screen over the level in the modern UI's style: over the scene, its glass showing the scene
 	// blurred (made again only when the scene changes: the game is halted under it).

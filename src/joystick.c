@@ -264,6 +264,15 @@ static void poll_gamepad(int j)
 	js->x = -js->analog_direction[3] + js->analog_direction[1];
 	js->y = -js->analog_direction[0] + js->analog_direction[2];
 	js->analog = settings3d.pad_analog;
+	// (for pad_move: the stick as it is, or the d-pad at full)
+	js->stick_x = x, js->stick_y = y;
+	const float dpad_x = (float)(SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT) - SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT));
+	const float dpad_y = (float)(SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN) - SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_UP));
+	if (dpad_x != 0 || dpad_y != 0)
+	{
+		const float n = sqrtf(dpad_x * dpad_x + dpad_y * dpad_y);
+		js->stick_x = dpad_x / n, js->stick_y = dpad_y / n;
+	}
 	js->threshold = 0;  // (the dead zone is applied above)
 
 	for (int a = 0; a < 6; ++a)
@@ -363,6 +372,28 @@ bool joystick_any_gamepad(void)
 		if (joystick[j].handle != NULL && joystick[j].gamepad != NULL)
 			return true;
 	return false;
+}
+
+int joystick_take_pad_button(bool reset)
+{
+	static unsigned held[16];
+	int pressed = -1;
+	for (int j = 0; j < joysticks && j < 16; ++j)
+	{
+		if (joystick[j].handle == NULL || joystick[j].gamepad == NULL)
+			continue;
+		unsigned now = 0;
+		for (int b = 0; b < S3D_PAD_NONE; ++b)
+			if (pad_down(joystick[j].gamepad, b))
+				now |= 1u << b;
+		const unsigned fresh = now & ~held[j];
+		held[j] = now;
+		if (!reset && pressed < 0 && fresh != 0)
+			for (int b = 0; b < S3D_PAD_NONE && pressed < 0; ++b)
+				if (fresh & (1u << b))
+					pressed = b;
+	}
+	return pressed;
 }
 
 void joystick_rumble(float strength, Uint32 ms)

@@ -75,7 +75,9 @@ The setup menu has a **Quality** page (Be The Bullet Hell v2's graphics options;
 `anti_aliasing`, `sharpen`, `glow`, `fog`): Render Resolution (Auto, the default: the window's pixels up to 1440 lines,
 two thirds of them above that, half from 2880, and the window's points on a high-density display; or 100, 85, 75, 67, 58,
 50 %), Upscaler (FSR 1, the default, edge-adaptive and sharpened; FSR 3, temporal, in the levels' 3D view (the
-other 3D screens take FSR 1); or Lanczos), Anti-Aliasing (Off, FXAA, SMAA, SMAA High, the default), Sharpening (contrast-adaptive, where the upscaler
+other 3D screens take FSR 1); or Lanczos), Anti-Aliasing (Off, FXAA, SMAA, SMAA High, the default; FSR 3: temporal, at any resolution and the upscaler where the
+scene is scaled up, the level's own present only, the other scenes SMAA High; at 4K and full resolution it took twice
+SMAA High's GPU time, 12.1 against 6.4 ms, and grains the pixel art a little), Sharpening (contrast-adaptive, where the upscaler
 doesn't sharpen: on by default), Glow (the radiance cascades: Auto, the default, low up to 1440 lines and off above,
 where it costs most; Off, Low, High) and Fog (the lit volumes: Off, Low, Medium, the default, High). At 4K on the
 owner's PC a frame took 8-12 ms of GPU at full resolution, 4.6-6.2 ms at Auto with FSR 1, and 3.6-3.7 ms with Glow off
@@ -97,12 +99,26 @@ The setup menu has a **Controller** page (`joystick.c`; `[tyrian3d]` `pad_*`): a
 (Xbox, PlayStation, Switch, Steam Input's pad on a Steam Machine or Deck) is read by its standard buttons, whatever its
 driver numbers them. In the menus A confirms, B goes back, LB and RB turn the pages (Settings' tabs), Start confirms, X is
 the store's `/` (the rear gun's mode) and Y its F1 (help); the d-pad and the left stick move, repeating while held, and
-the key hints show A, B and LB/RB. In a level the page's buttons are the actions (Fire A, Change Fire Y, the sidekicks LB
-and RB, Menu Back, Pause Start by default; any of A, B, X, Y, LB, RB, LT, RT, L3, R3, Back, Start or none), the left stick
-moves the ship past a round dead zone (Stick Dead Zone, 20 % by default) as far as it is pushed (Stick Movement: Analog)
-or at full speed (Digital), the d-pad at full speed, and Vibration (Off, Low, Medium, High) shakes it with the view's
-shake at big blasts near the ship, hits and the ship's end. A controller plugged in or out while the game runs is taken
-or let go within a second. Other joysticks keep the original's assignments (the store's Joystick screen).
+the key hints show A, B and LB/RB. In a level:
+- the six actions are on the page's buttons (Fire A, Change Fire Y, the sidekicks LB and RB, Menu Back, Pause Start by
+  default): A (or a click) on one, then the button, binds it (a button another action has swaps with it);
+- the left stick sets the ship's speed directly (`mainint.c` `pad_move`; the original fed every input through its
+  momentum, so the stick ramped up over a fifth of a second, slid on when let go and was all but on or off): past a
+  round dead zone (Stick Dead Zone, 20 %), on a curve (Stick Response: Curve, fine control near the middle, or Linear),
+  full at 90 % of its travel, at most the Stick Speed (Slow 4, Normal 5 as the keys, Fast 6 the default, Very Fast 8
+  pixels a game tick), the same along diagonals, stopping where it is let go; the d-pad at full speed; Stick Movement:
+  Digital moves as the keys do instead;
+- Vibration (Off, Low, Medium, High) shakes the pad with the view's shake at big blasts near the ship, hits and the
+  ship's end.
+A controller plugged in or out while the game runs is taken or let go within a second; Reset to Defaults puts the page
+back. Other joysticks keep the original's assignments (the store's Joystick screen).
+
+The **Keyboard** page binds the eight keys (up, down, left, right, fire, change fire, the sidekicks: `[keyboard]`) the
+same way: Enter (or a click) on one, then the key (a key another action has swaps with it; Esc cancels; F11 and P stay
+the gamma's and pause's), and Reset to Defaults (the arrows, Space, Enter, Ctrl, Alt).
+
+The Quality page's **FPS Counter** shows the frames per second and the slowest frame's time of the last half second at
+the top left of the 3D view (`show_fps`; `TYR3D_SHOW_FPS=1` for a run).
 
 The setup menu has a **3D** page: the view (3D or the original 2D screen), objects (3D or flat
 sprites), shadows, ambient occlusion (soft shading where things meet and in the hollows), effects (explosion particles, glowing shots, the ship's engine flame, deep space, weather), screen shake (the view shaking at big blasts near the ship and at hits, also in Destruct), a camera preset (Standard,
@@ -1079,6 +1095,7 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_ROGUE_AUTO=1` | In a rogue run the screens choose by themselves (whole runs with the autopilot) |
 | `TYR3D_ROGUE_UNLOCKS=all` | Every unlock for that run |
 | `TYR3D_LEVEL_TICKS=<n>`, `TYR3D_LEVEL_DIE=<n>` | End every level as cleared after n ticks, or destroy the ship after n ticks (for testing what follows) |
+| `TYR3D_NO_MOUSE=1` | The mouse isn't read (runs with `TYR3D_TEST_PAD`, whose window the pointer would steer) |
 | `TYR3D_DUMP_KEYS=1` | With `TYR3D_DUMP_DIR`: dump the first frame shown after the game has taken each test key (its key, button, wheel or pointer event) instead of every n-th (menus) |
 | `TYR3D_UPSCALE_DIR=<dir>` | Where the HD resources are: `tiles/*.hdt`, `sheets/*.hd`, `hud_1p.png`, `hud_2p.png`, `pictures/pic_NN.png` (default `data/hd`) |
 | `TYR3D_MODE=<mode>` | With `TYR3D_START`: `arcade`, `two` (two players), `twin` (twin-stick), `galaga` (the secret level's mode), `timed:<1-2>` (timed battle; start at section 1) or `super:<1-9>` (Super Arcade) instead of a full game |

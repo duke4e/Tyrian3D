@@ -21,9 +21,9 @@ Settings3D settings3d = { .view_3d = true, .models = true, .shadows = true, .ssa
                           .screens_fill = true, .ui_scale = 100, .voices = true, .voice_volume = 255,
                           .cube_autoplay = true, .pointer_size = 36, .debug_keys = false,
                           .render_scale = 0, .upscaler = S3D_UPSCALE_FSR1, .anti_aliasing = S3D_AA_SMAA_HIGH, .sharpen = true,
-                          .glow = 3, .fog = 2,
+                          .glow = 3, .fog = 2, .show_fps = false,
                           .pad_button = { S3D_PAD_A, S3D_PAD_Y, S3D_PAD_LB, S3D_PAD_RB, S3D_PAD_BACK, S3D_PAD_START },
-                          .pad_deadzone = 20, .pad_rumble = 2, .pad_analog = true };
+                          .pad_deadzone = 20, .pad_rumble = 2, .pad_analog = true, .pad_speed = 2, .pad_curve = true };
 
 // The settings as the player chose them, which are saved: the environment's overrides only
 // apply to settings3d, for the run.
@@ -33,9 +33,9 @@ static Settings3D chosen = { .view_3d = true, .models = true, .shadows = true, .
                              .screens_fill = true, .ui_scale = 100, .voices = true, .voice_volume = 255,
                              .cube_autoplay = true, .pointer_size = 36, .debug_keys = false,
                           .render_scale = 0, .upscaler = S3D_UPSCALE_FSR1, .anti_aliasing = S3D_AA_SMAA_HIGH, .sharpen = true,
-                          .glow = 3, .fog = 2,
+                          .glow = 3, .fog = 2, .show_fps = false,
                           .pad_button = { S3D_PAD_A, S3D_PAD_Y, S3D_PAD_LB, S3D_PAD_RB, S3D_PAD_BACK, S3D_PAD_START },
-                          .pad_deadzone = 20, .pad_rumble = 2, .pad_analog = true };
+                          .pad_deadzone = 20, .pad_rumble = 2, .pad_analog = true, .pad_speed = 2, .pad_curve = true };
 static bool overridden_view_3d, overridden_models, overridden_shadows, overridden_ssao, overridden_effects, overridden_shake, overridden_music, overridden_mouse,
             overridden_sidekick_fire, overridden_special_auto, overridden_hud,
             overridden_playfield, overridden_menus, overridden_screens, overridden_ui_scale, overridden_voices;
@@ -147,7 +147,7 @@ const char *settings3d_upscaler_name(int upscaler)
 
 const char *settings3d_aa_name(int aa)
 {
-	static const char *const names[S3D_AA_COUNT] = { "Off", "FXAA", "SMAA", "SMAA High" };
+	static const char *const names[S3D_AA_COUNT] = { "Off", "FXAA", "SMAA", "SMAA High", "FSR 3" };
 	return names[SDL_clamp(aa, 0, S3D_AA_COUNT - 1)];
 }
 
@@ -173,6 +173,18 @@ const char *settings3d_rumble_name(int rumble)
 {
 	static const char *const names[] = { "Off", "Low", "Medium", "High" };
 	return names[SDL_clamp(rumble, 0, 3)];
+}
+
+const char *settings3d_pad_speed_name(int speed)
+{
+	static const char *const names[] = { "Slow", "Normal", "Fast", "Very Fast" };
+	return names[SDL_clamp(speed, 0, 3)];
+}
+
+float settings3d_pad_speed_pixels(int speed)
+{
+	static const float pixels[] = { 4, 5, 6, 8 };  // (the keys' top is 5, the original stick's 8)
+	return pixels[SDL_clamp(speed, 0, 3)];
 }
 
 static const int deadzones[] = { 5, 10, 15, 20, 25, 30, 40 };
@@ -275,6 +287,7 @@ void settings3d_load(const ConfigSection *section)
 		if (config_get_string_option(section, "anti_aliasing", &value))
 			chosen.anti_aliasing = named(value, settings3d_aa_name, S3D_AA_COUNT, chosen.anti_aliasing);
 		config_get_bool_option(section, "sharpen", &chosen.sharpen);
+		config_get_bool_option(section, "show_fps", &chosen.show_fps);
 		if (config_get_string_option(section, "glow", &value))
 			chosen.glow = named(value, settings3d_glow_name, 4, chosen.glow);
 		if (config_get_string_option(section, "fog", &value))
@@ -287,6 +300,9 @@ void settings3d_load(const ConfigSection *section)
 		if (config_get_string_option(section, "pad_rumble", &value))
 			chosen.pad_rumble = named(value, settings3d_rumble_name, 4, chosen.pad_rumble);
 		config_get_bool_option(section, "pad_analog", &chosen.pad_analog);
+		if (config_get_string_option(section, "pad_speed", &value))
+			chosen.pad_speed = named(value, settings3d_pad_speed_name, 4, chosen.pad_speed);
+		config_get_bool_option(section, "pad_curve", &chosen.pad_curve);
 		const char *camera;
 		if (config_get_string_option(section, "camera", &camera))
 			for (int i = 0; i < (int)COUNTOF(cameras); ++i)
@@ -340,6 +356,8 @@ void settings3d_load(const ConfigSection *section)
 	const char *ui_scale = SDL_getenv("TYR3D_UI_SCALE");  // per cent
 	if ((overridden_ui_scale = ui_scale != NULL))
 		settings3d.ui_scale = SDL_clamp(SDL_atoi(ui_scale), 50, 200);
+	if (SDL_getenv("TYR3D_SHOW_FPS") != NULL)  // 0 or 1, for a run
+		settings3d.show_fps = SDL_atoi(SDL_getenv("TYR3D_SHOW_FPS")) != 0;
 	const char *voices = SDL_getenv("TYR3D_VOICES");  // 0 or 1
 	if ((overridden_voices = voices != NULL))
 		settings3d.voices = SDL_atoi(voices) != 0;
@@ -439,12 +457,15 @@ void settings3d_changed(Settings3DField field)
 		chosen.sharpen = settings3d.sharpen;
 		chosen.glow = settings3d.glow;
 		chosen.fog = settings3d.fog;
+		chosen.show_fps = settings3d.show_fps;
 		break;
 	case S3D_CONTROLLER:
 		memcpy(chosen.pad_button, settings3d.pad_button, sizeof(chosen.pad_button));
 		chosen.pad_deadzone = settings3d.pad_deadzone;
 		chosen.pad_rumble = settings3d.pad_rumble;
 		chosen.pad_analog = settings3d.pad_analog;
+		chosen.pad_speed = settings3d.pad_speed;
+		chosen.pad_curve = settings3d.pad_curve;
 		break;
 	}
 }
@@ -486,6 +507,7 @@ void settings3d_save(ConfigSection *section)
 	config_set_string_option(section, "upscaler", settings3d_upscaler_name(settings3d.upscaler));
 	config_set_string_option(section, "anti_aliasing", settings3d_aa_name(settings3d.anti_aliasing));
 	config_set_bool_option(section, "sharpen", settings3d.sharpen, NO_YES);
+	config_set_bool_option(section, "show_fps", settings3d.show_fps, NO_YES);
 	config_set_string_option(section, "glow", settings3d_glow_name(settings3d.glow));
 	config_set_string_option(section, "fog", settings3d_fog_name(settings3d.fog));
 	for (int a = 0; a < 6; ++a)
@@ -494,6 +516,8 @@ void settings3d_save(ConfigSection *section)
 	config_set_string_option(section, "pad_deadzone", percent);
 	config_set_string_option(section, "pad_rumble", settings3d_rumble_name(settings3d.pad_rumble));
 	config_set_bool_option(section, "pad_analog", settings3d.pad_analog, NO_YES);
+	config_set_string_option(section, "pad_speed", settings3d_pad_speed_name(settings3d.pad_speed));
+	config_set_bool_option(section, "pad_curve", settings3d.pad_curve, NO_YES);
 }
 
 void settings3d_apply(void)

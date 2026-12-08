@@ -1605,6 +1605,36 @@ void build_modern_hud(float window_w, float window_h, const Layout3D *layout)
 		hud_under = hud_quad_count;
 }
 
+// The FPS counter (the Quality page's, settings3d.show_fps): the frames shown in the last half second at the top left,
+// and the slowest one's time, in the 3D view.
+void fps_quads(float window_w, float window_h)
+{
+	static Uint64 since = 0, slowest = 0, last = 0;
+	static int frames = 0;
+	static char line[48] = "";
+	const Uint64 now = SDL_GetTicksNS();
+	if (last != 0)
+		slowest = SDL_max(slowest, now - last);
+	last = now;
+	++frames;
+	if (since == 0)
+		since = now;
+	if (now - since >= 500000000u)
+	{
+		SDL_snprintf(line, sizeof(line), "%.0f fps  %.1f ms", frames * 1e9 / (double)(now - since), slowest / 1e6);
+		since = now;
+		frames = 0;
+		slowest = 0;
+	}
+	if (!settings3d.show_fps || line[0] == 0)
+		return;
+	const float u = window_h / 200.0f, cap = 3.2f * u;
+	const float w = text_width(TEXT_TINY, line, cap);
+	const float backing[4] = { 0, 0, 0, 0.45f }, color[4] = { 0.75f, 1.0f, 0.6f, 1 };
+	hud_quad(1.5f * u, 1.5f * u, w + 4 * u, 6.0f * u, backing, NULL);
+	text_quads(TEXT_TINY, line, 3.5f * u, 2.8f * u, cap, color, 0.3f * u);
+}
+
 // The debug flight's line at the top: the level, its time, the speed; the keys under it.
 void debug_status_quads(float window_w, float window_h)
 {

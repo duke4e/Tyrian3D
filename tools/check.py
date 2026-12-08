@@ -53,10 +53,10 @@ LOOSE = {'jukebox': 0.3}
 # taken), each stopped after so many seconds with at least so many dumps. Their keys are timed by the clock, so a
 # computer busy with other work can lose them: not in --full, run them on a quiet one.
 TO_SETTINGS = ('60:Space,9000:Down,2500:Down,2500:Down,2500:Down,2500:Return,7000:Tab,3000:Tab,3000:Tab,3000:Tab,3000:Tab,'
-               '3000:Down')  # (Extras, the sixth tab)
+               '3000:Tab,3000:Down')  # (Extras, the seventh tab)
 MENUS = {
-    'menu_extras': dict(_menu=110, _dumps=12, TYR3D_DUMP_KEYS='1', TYR3D_TEST_KEYS=TO_SETTINGS),
-    'menu_extras_dev': dict(_menu=110, _dumps=12, TYR3D_DUMP_KEYS='1', TYR3D_TEST_KEYS=TO_SETTINGS, TYR3D_DEV='1'),
+    'menu_extras': dict(_menu=120, _dumps=13, TYR3D_DUMP_KEYS='1', TYR3D_TEST_KEYS=TO_SETTINGS),
+    'menu_extras_dev': dict(_menu=120, _dumps=13, TYR3D_DUMP_KEYS='1', TYR3D_TEST_KEYS=TO_SETTINGS, TYR3D_DEV='1'),
     'menu_gallery': dict(_menu=60, _dumps=2, TYR3D_DUMP_KEYS='1', TYR3D_TEST_KEYS='60:Space,9000:Down', TYR3D_UI_GALLERY='1'),
     'menu_rogue': dict(_menu=60, _dumps=1, TYR3D_DUMP_EVERY='10', TYR3D_ROGUE='menu'),
 }

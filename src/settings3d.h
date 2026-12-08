@@ -43,11 +43,14 @@ typedef struct
 	bool sharpen;       // contrast-adaptive sharpening at full resolution (FSR 1 sharpens by itself)
 	int glow;           // the radiance cascades' light from what glows: 0 off, 1 low, 2 high, 3 Auto (low up to 1440 lines)
 	int fog;            // the lit volumes (clouds' fog, smoke): 0 off, 1 low, 2 medium, 3 high
+	bool show_fps;      // the frames per second at the top left of the 3D view (render_gpu_3d.c fps_quads)
 	// The Controller page (joystick.c: a controller SDL knows as a gamepad, by its standard buttons):
 	int pad_button[6];  // the button of each action (fire, change fire, left sidekick, right sidekick, menu, pause): S3D_PAD_*
 	int pad_deadzone;   // the left stick's dead zone, per cent of its travel
 	int pad_rumble;     // vibration: 0 off, 1 low, 2 medium, 3 high
 	bool pad_analog;    // the left stick moves the ship as far as it's pushed (else full speed each way, as the d-pad)
+	int pad_speed;      // the stick's top speed (mainint.c pad_move): 0 slow, 1 normal (the keys'), 2 fast, 3 very fast
+	bool pad_curve;     // the stick's speed on a curve (fine control near the middle), else as far as it's pushed
 } Settings3D;
 
 // A gamepad's buttons as the Controller page names them (joystick.c reads them; the triggers count as pressed past half).
@@ -55,13 +58,16 @@ enum { S3D_PAD_A, S3D_PAD_B, S3D_PAD_X, S3D_PAD_Y, S3D_PAD_LB, S3D_PAD_RB, S3D_P
        S3D_PAD_BACK, S3D_PAD_START, S3D_PAD_NONE, S3D_PAD_COUNT };
 const char *settings3d_pad_button_name(int button);
 const char *settings3d_rumble_name(int rumble);
+const char *settings3d_pad_speed_name(int speed);
+float settings3d_pad_speed_pixels(int speed);  // pixels a game tick
 int settings3d_deadzone_count(void);
 int settings3d_deadzone_value(int i);
 int settings3d_deadzone_index(int percent);
 
 // (FSR 3 needs every moving instance's motion first: not offered yet.)
 enum { S3D_UPSCALE_FSR1, S3D_UPSCALE_FSR3, S3D_UPSCALE_LANCZOS, S3D_UPSCALE_COUNT };  // (saved by name)
-enum { S3D_AA_OFF, S3D_AA_FXAA, S3D_AA_SMAA, S3D_AA_SMAA_HIGH, S3D_AA_COUNT };
+// (FSR 3: temporal, at any resolution, as v2's; the upscaler too where the scene is scaled up)
+enum { S3D_AA_OFF, S3D_AA_FXAA, S3D_AA_SMAA, S3D_AA_SMAA_HIGH, S3D_AA_FSR3, S3D_AA_COUNT };
 const char *settings3d_upscaler_name(int upscaler);
 const char *settings3d_aa_name(int aa);
 const char *settings3d_glow_name(int glow);
