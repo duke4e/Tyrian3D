@@ -60,9 +60,79 @@ void dev_input_taken(void)
 	}
 }
 
+// TYR3D_RECORD=<file>: every game tick shown goes to ffmpeg (a pipe, H.264 by NVENC, 35 frames a second, the window's
+// size), for a video of a whole level. TYR3D_RECORD_FPS changes the rate; TYR3D_RECORD_ENCODER the encoder (libx264).
+static FILE *record_pipe = NULL;
+static bool record_failed = false;
+
+static bool recording(void)
+{
+	return !record_failed && SDL_getenv("TYR3D_RECORD") != NULL;
+}
+
+static void record_close(void)
+{
+	if (record_pipe != NULL)
+	{
+#ifdef _WIN32
+		_pclose(record_pipe);
+#else
+		pclose(record_pipe);
+#endif
+		record_pipe = NULL;
+	}
+}
+
+static void record_frame(const Uint8 *rgba, int width, int height, int pitch)
+{
+	static int record_w = 0, record_h = 0;
+	if (record_pipe != NULL && (width != record_w || height != record_h))
+		return;  // (a drawable that changed size: the video keeps its first)
+	if (record_pipe == NULL)
+	{
+		record_w = width;
+		record_h = height;
+		const char *encoder = SDL_getenv("TYR3D_RECORD_ENCODER");
+		char command[2048];
+		snprintf(command, sizeof(command),
+		         "ffmpeg -loglevel error -y -f rawvideo -pix_fmt rgba -s %dx%d -r %ld -i - -c:v %s %s -pix_fmt yuv420p \"%s\"",
+		         width, height, env_long("TYR3D_RECORD_FPS", 35), encoder != NULL ? encoder : "h264_nvenc",
+		         encoder != NULL && strcmp(encoder, "libx264") == 0 ? "-preset veryfast -crf 18" : "-preset p4 -cq 19",
+		         SDL_getenv("TYR3D_RECORD"));
+#ifdef _WIN32
+		record_pipe = _popen(command, "wb");
+#else
+		record_pipe = popen(command, "w");
+#endif
+		if (record_pipe == NULL)
+		{
+			fprintf(stderr, "warning: TYR3D_RECORD: ffmpeg did not start\n");
+			record_failed = true;
+			return;
+		}
+		atexit(record_close);
+	}
+	for (int y = 0; y < height; ++y)
+		fwrite(rgba + (size_t)y * pitch, 4, (size_t)width, record_pipe);
+}
+
+bool dev_recording(void)
+{
+	return recording();
+}
+
+// TYR3D_RECORD_BOSS_TICKS=<n>: the video ends n ticks after a boss bar first shows (a boss nobody shoots lives on).
+static long boss_bar_since = -1;
+
+void dev_boss_bar_shown(void)
+{
+	if (boss_bar_since < 0)
+		boss_bar_since = frame;
+}
+
 bool dev_capture_next_frame(void)
 {
-	return dumping_this_frame() || debug_flight_snapshot_wanted();
+	return dumping_this_frame() || debug_flight_snapshot_wanted() || recording();
 }
 
 bool dev_dumping_frame(void)
@@ -1023,6 +1093,20 @@ void dev_on_frame_presented(const Uint8 *rgba, int width, int height, int pitch)
 		debug_flight_snapshot(rgba, width, height, pitch);
 	++frame;
 	test_keys_on_frame();
+	if (rgba != NULL && recording())
+		record_frame(rgba, width, height, pitch);
+	if (recording())
+	{
+		const long boss_ticks = env_long("TYR3D_RECORD_BOSS_TICKS", 0);
+		if ((boss_ticks > 0 && boss_bar_since >= 0 && frame - boss_bar_since >= boss_ticks) ||
+		    (SDL_getenv("TYR3D_RECORD_STOP_FILE") != NULL && (frame % 35) == 0 &&
+		     SDL_GetPathInfo(SDL_getenv("TYR3D_RECORD_STOP_FILE"), NULL)))
+		{
+			printf("devtools: recording ends at frame %ld\n", frame);
+			fflush(stdout);
+			exit(0);
+		}
+	}
 
 	const char *dump_dir = SDL_getenv("TYR3D_DUMP_DIR");
 	if (dump_dir != NULL && rgba != NULL)

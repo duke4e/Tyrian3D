@@ -65,6 +65,10 @@ void dev_autopilot_steer(int x, int y, int speed, int *dx, int *dy, bool *fire);
 
 // True if the frame about to be presented should be captured (pass its pixels below).
 bool dev_capture_next_frame(void);
+// TYR3D_RECORD: the ticks shown go to a video; every tick shows (TYR3D_TURBO speeds the game up without skipping any).
+bool dev_recording(void);
+// A boss bar is showing (tyrian2.c), for TYR3D_RECORD_BOSS_TICKS.
+void dev_boss_bar_shown(void);
 // TYR3D_DUMP_KEYS: the game has taken an input event (a test key is dumped in the next frame shown).
 void dev_input_taken(void);
 // Whether the frame being shown is dumped (TYR3D_DUMP_DIR; not the debug flight's snapshots).

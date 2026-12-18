@@ -1044,7 +1044,7 @@ void JE_showVGA3D(void)
 	static int turbo = -1, skipped = 0;
 	if (turbo < 0)
 		turbo = SDL_getenv("TYR3D_TURBO") != NULL ? SDL_max(SDL_atoi(SDL_getenv("TYR3D_TURBO")), 1) : 1;
-	if (++skipped < turbo)
+	if (++skipped < turbo && !dev_recording())  // (a video has every tick)
 		return;
 	skipped = 0;
 

@@ -2387,6 +2387,9 @@ start_level:
 	difficultyLevel = oldDifficultyLevel;   /*Return difficulty to normal*/
 
 	printf("level over: %s, cash %lu\n", levelName, player[0].cash);  // Tyrian3D: for logs and sweeps
+	fflush(stdout);
+	if (dev_recording())  // (TYR3D_RECORD: the video of the level ends with it)
+		exit(0);
 
 	// Tyrian3D: the debug flight rewinds by restarting the level, and a ship lost past a checkpoint plays it again to
 	// there (debugmode.h).
@@ -7888,6 +7891,8 @@ void draw_boss_bar(void)
 			boss_bar[b].link_num = 0;
 		else
 			boss_bar[b].armor = (armor == 255) ? 254 : armor;  // 255 would make the bar too long
+		if (boss_bar[b].link_num != 0)
+			dev_boss_bar_shown();
 
 		// Tyrian3D dev: TYR3D_LOG_BOSS prints the boss's armour as it changes.
 		static unsigned int logged[2] = { 999, 999 };
