@@ -1061,6 +1061,37 @@ static void add_plane_plants(const L3DFrame *frame, const B3DVegetation *veg, co
 	}
 }
 
+// A terrain's row of tiles to draw.
+typedef struct
+{
+	int set, map_row;
+	float x, z, height, hole_depth;
+	int page;
+	float brightness;
+	bool hd;     // with the HD tiles (terrain_row_hd)
+	bool solid;  // a solid's (background 2 or 3)
+	bool over;   // the game draws it over the player (over_solid)
+} TerrainRowDraw;
+
+// The top alone of a solid's row, marking its pixels in the stencil.
+static void add_lid_batch(const TerrainRowDraw *row, BTBHGPUCustomMesh *lid, int stencil, int *instance_count, int *batch_count)
+{
+	const Mat4 transform = mat4_translation(row->x, row->height, row->z);
+	write_instance(instances + *instance_count * 24, &transform, row->brightness);
+	motion_shift_set(instances + *instance_count * 24, &transform, row->set);
+	BTBHGPUSceneGeometryBatch *b = &batches[(*batch_count)++];
+	init_batch(b);
+	b->kind = BTBH_GPU_SCENE_GEOMETRY_CUSTOM_MESH;
+	b->custom_mesh = lid;
+	b->first_instance = (*instance_count)++;
+	b->instance_count = 1;
+	b->albedo_texture = row->hd ? terrain_rings[row->set].hd : terrain_rings[row->set].texture;
+	dim_tiles(b);
+	b->unlit_enabled = 1;
+	b->alpha_cutoff = 0.5f;
+	b->stencil_reference = (Uint8)stencil;
+}
+
 void add_background_batches(const L3DFrame *frame, const bool *composed, const Camera3D *camera,
                                    const float *heights, const Uint32 colors[256], int *instance_count, int *batch_count)
 {
@@ -1073,15 +1104,6 @@ void add_background_batches(const L3DFrame *frame, const bool *composed, const C
 		return;
 	++tile_frame;
 	const bool relief_ground = relief_frame(frame, composed) && frame_terrains[1] == NULL;
-	typedef struct
-	{
-		int set, map_row;
-		float x, z, height, hole_depth;
-		int page;
-		float brightness;
-		bool hd;     // with the HD tiles (terrain_row_hd)
-		bool solid;  // a solid's (background 2 or 3)
-	} TerrainRowDraw;
 	TerrainRowDraw terrain_row_draws[MAX_TERRAIN_ROW_DRAWS];
 	int terrain_row_count = 0;
 
@@ -1243,7 +1265,8 @@ void add_background_batches(const L3DFrame *frame, const bool *composed, const C
 				terrain_ring_row(ring, terrain, background->set, tiles[t].map_row + 1, page_colors);
 				terrain_row_draws[terrain_row_count++] = (TerrainRowDraw){
 					background->set, tiles[t].map_row, tiles[t].x - column * B3D_TILE_W, tiles[t].z + shift, height, hole_depth,
-					page, brightness, terrain_row_hd(ring, tiles[t].map_row), solid };
+					page, brightness, terrain_row_hd(ring, tiles[t].map_row), solid,
+					solid && over_solid(frame, background) };
 			}
 			tile_count = kept;
 		}
@@ -1360,7 +1383,8 @@ void add_background_batches(const L3DFrame *frame, const bool *composed, const C
 	// ground's raised terrain under them would stand up through their tops, and its plants with it. Their
 	// tops alone (lids) are drawn first, marking their pixels (stencil 1); the ground and its plants aren't
 	// drawn there (the game draws the solids over the ground); then the solids whole, walls and all, over
-	// the ground as drawn (their walls go down into it). Plants under solids aren't drawn at all.
+	// the ground as drawn (their walls go down into it). Plants under solids aren't drawn at all. The tops of one the
+	// game draws over the player hide what flies under it the same way (not_on_over_solids).
 	solid_place_count = 0;
 	bool lids = false;
 	for (int pass = 0; pass < 2; ++pass)
@@ -1379,20 +1403,7 @@ void add_background_batches(const L3DFrame *frame, const bool *composed, const C
 					                 row->map_row);
 				continue;
 			}
-			const Mat4 transform = mat4_translation(row->x, row->height, row->z);
-			write_instance(instances + *instance_count * 24, &transform, row->brightness);
-			motion_shift_set(instances + *instance_count * 24, &transform, row->set);
-			BTBHGPUSceneGeometryBatch *b = &batches[(*batch_count)++];
-			init_batch(b);
-			b->kind = BTBH_GPU_SCENE_GEOMETRY_CUSTOM_MESH;
-			b->custom_mesh = lid;
-			b->first_instance = (*instance_count)++;
-			b->instance_count = 1;
-			b->albedo_texture = row->hd ? terrain_rings[row->set].hd : terrain_rings[row->set].texture;
-			dim_tiles(b);
-			b->unlit_enabled = 1;
-			b->alpha_cutoff = 0.5f;
-			b->stencil_reference = SOLID_STENCIL;
+			add_lid_batch(row, lid, SOLID_STENCIL, instance_count, batch_count);
 			lids = true;
 		}
 	for (int r = 0; r < terrain_row_count && *instance_count < MAX_INSTANCES && *batch_count < MAX_BATCHES; ++r)
@@ -1536,6 +1547,15 @@ void add_background_batches(const L3DFrame *frame, const bool *composed, const C
 		b->ssao_mode = kind == B3D_GRASS ? BTBH_GPU_SCENE_SSAO_RECEIVE_ONLY : BTBH_GPU_SCENE_SSAO_FULL;
 		if (solid_place_count > 0)
 			not_on_solids(b);
+	}
+
+	// The tops of solids the game draws over the player, marked for what flies under them (not_on_over_solids).
+	for (int r = 0; r < terrain_row_count && *instance_count < MAX_INSTANCES && *batch_count < MAX_BATCHES; ++r)
+	{
+		const TerrainRowDraw *row = &terrain_row_draws[r];
+		BTBHGPUCustomMesh *lid = NULL;
+		if (row->over && terrain_row_mesh(frame_terrains[row->set], row->set, row->map_row, row->hole_depth, &lid) != NULL && lid != NULL)
+			add_lid_batch(row, lid, OVER_SOLID_STENCIL, instance_count, batch_count);
 	}
 }
 

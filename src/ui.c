@@ -4540,7 +4540,7 @@ static void hud_find_under(const UIView *view)
 	under.boss_count = 0;
 	if (view->menu_over)
 		return;
-	for (int i = 0; i < 100 && under.boss_count < (int)SDL_arraysize(under.boss_x); ++i)
+	for (int i = 0; i < enemy_slots() && under.boss_count < (int)SDL_arraysize(under.boss_x); ++i)
 	{
 		if (enemyAvail[i] == 1 || enemy[i].linknum == 0 ||
 		    (enemy[i].linknum != boss_bar[0].link_num && enemy[i].linknum != boss_bar[1].link_num))

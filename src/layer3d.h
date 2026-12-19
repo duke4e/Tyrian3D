@@ -153,6 +153,7 @@ typedef struct
 	bool has_rgb;          // the colour is rgb (sRGB), not a palette index
 	Uint8 rgb[3];
 	bool pointer;          // moves with the mouse between ticks (l3d_pointer_lead), not by vx, vy
+	float light;           // how much of its light falls on what is round it (1: all)
 } L3DGlow;
 
 #define L3D_MAX_GLOWS 256
@@ -356,6 +357,7 @@ void l3d_draw_departed_shots(void);
 void l3d_clear_departed_shots(void);
 // Sets the velocity of the glow recorded last.
 void l3d_last_glow_velocity(float vx, float vy);
+void l3d_last_glow_light(float share);  // (L3DGlow.light)
 // The glow recorded last belongs to the ship the mouse moves directly (see l3d_pointer_last_object).
 void l3d_pointer_last_glow(void);
 // Records a glow of a palette colour centred on x, y moving vx, vy a frame (a spark). False when

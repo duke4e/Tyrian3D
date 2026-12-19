@@ -751,6 +751,10 @@ def enemies(spec, look, banks_given=None, types_given=None):
         # (what its pieces launch: the type's PC enemy, a composite's first part; one only launched, never spawned by
         # the script: boss_rom.py found it by its looks)
         launchable = {t: (v[0], v[1]) for t, v in types.items() if v[0] != 'gbc'}
+        # (or the by-eye correction of one only launched: SAVARA's homing mines, its PC boss's own, not a standing flame)
+        for t, v in over.items():
+            if v and t not in cands and v['episode'] != 'gbc':
+                launchable.setdefault(t, (v['episode'], v['enemy']))
         # (of the candidates those on the level's sheets: a launched enemy whose sheet isn't loaded has no sprite)
         for t, v in bd.get('launched', {}).items():
             ok = [c for c in v['candidates'] if sheet(c) <= set(banks)]

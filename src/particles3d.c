@@ -50,16 +50,33 @@ static void set_colors(P3DParticle *p, Uint8 r, Uint8 g, Uint8 b, Uint8 a, Uint8
 	memcpy(p->end_color, end, 4);
 }
 
+// How much of a new flash's or ring's light is left beside the others burning where it is (they are drawn additively: a
+// chain of blasts burned the whole place white).
+static float beside_others(P3DKind kind, float x, float y, float size)
+{
+	float burning = 0;
+	for (int i = 0; i < p3d_particle_count; ++i)
+	{
+		const P3DParticle *o = &p3d_particles[i];
+		if (o->kind == kind && (kind != P3D_GLOW || o->flash) &&
+		    fabsf(o->x - x) < (o->size + size) / 2 && fabsf(o->y - y) < (o->size + size) / 2)
+			burning += SDL_min(1.0f, o->size / size) * (1 - SDL_clamp(o->age / o->life, 0.0f, 1.0f));
+	}
+	return 1 / (1 + burning);
+}
+
 // A bright flash that swells and fades.
 static void flash(float x, float y, float height, float size, float life)
 {
+	const float left = beside_others(P3D_GLOW, x, y, size);
 	P3DParticle *p = spawn(P3D_GLOW, x, y, height);
 	if (p == NULL)
 		return;
+	p->flash = true;
 	p->size = size;
 	p->grow = size * 0.05f;
 	p->life = life;
-	set_colors(p, 255, 210, 120, 220, 255, 90, 10, 0);
+	set_colors(p, 255, 210, 120, (Uint8)(220 * left), 255, 90, 10, 0);
 }
 
 // Sparks thrown out in every direction, slowing down, cooling from yellow to red.
@@ -214,7 +231,7 @@ static void fireball(float x, float y, float height, int count, float size, floa
 		p->age = -random_range(0, 3);
 		p->life = life * random_range(0.75f, 1.2f);
 		p->height = SDL_max(p->height, p->size * 0.5f);  // a puff facing the camera, not cut by the ground
-		// The first puffs hottest; additive, so they stay orange where they overlap.
+		// The first puffs hottest.
 		const float heat = i == 0 ? 1.0f : random_range(0.55f, 0.85f);
 		set_colors(p, 255, (Uint8)(190 * heat), (Uint8)(90 * heat), 170, 140, 30, 6, 0);
 	}
@@ -243,13 +260,14 @@ static void embers(float x, float y, float height, int count, float speed)
 // A shock wave: a ring racing out and fading.
 static void shock_ring(float x, float y, float height, float size, float life)
 {
+	const float left = beside_others(P3D_RING, x, y, size * 0.6f);
 	P3DParticle *p = spawn(P3D_RING, x, y, height);
 	if (p == NULL)
 		return;
 	p->size = size * 0.3f;
 	p->grow = size / life;
 	p->life = life;
-	set_colors(p, 255, 200, 140, 150, 255, 110, 40, 0);
+	set_colors(p, 255, 200, 140, (Uint8)(150 * left), 255, 110, 40, 0);
 }
 
 void p3d_smoulder(float x, float y, float height, float scale, float strength)

@@ -2042,6 +2042,7 @@ Mat4 object_transform(const L3DObject *object, const LoadedModel *loaded, float 
 
 // Flame models (M3DModel.flame): TYR3D_FLAME=<share> (0 off) tunes how much of their glowing materials is added.
 #define FLAME_ADD 0.25f  // (0.6 burned into a white block; 0.15 thin)
+#define FLAME_COVER 0.3f  // of what is behind them (0: a fireball over white clouds was a pale spot, the orange lost)
 
 static float flame_add(void)
 {
@@ -2082,7 +2083,8 @@ void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], int *in
 			{
 				const L3DObject *object = &frame->objects[o];
 				if (done[o] || object->model != model_index || object->filter != state->filter || object->ghost != state->ghost ||
-				    object->appear != state->appear || shown_step(o) != shown_step(f))
+				    object->appear != state->appear || shown_step(o) != shown_step(f) ||
+				    under_over_solid(object->phase) != under_over_solid(state->phase))
 					continue;
 				done[o] = true;
 				if (loaded == NULL || *instance_count >= MAX_INSTANCES || shown_step(o) == 0)
@@ -2132,6 +2134,8 @@ void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], int *in
 				init_batch(b);
 				b->kind = BTBH_GPU_SCENE_GEOMETRY_MODEL;
 				b->model = loaded->gpu;
+				if (under_over_solid(state->phase))
+					not_on_over_solids(b);
 				b->first_instance = first_instance;
 				b->instance_count = count;
 				if (loaded->material_count > 0)
@@ -2180,14 +2184,18 @@ void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], int *in
 					SDL_strncmp(m3d_models[model_index].name, "shot_", 5) == 0 &&
 					(b->emission_texture != NULL || b->emission_red + b->emission_green + b->emission_blue > 0) &&
 					b->emission_energy > 0.0f;
-				// A flame model's glowing materials (FLAME_ADD of them) added to what is behind: fire as glowing gas
-				// rather than opaque lumps (TYR3D_FLAME=0: as the others).
+				// A flame model's glowing materials (FLAME_ADD of them) added to what is behind, FLAME_COVER of it covered:
+				// fire as glowing gas rather than opaque lumps (TYR3D_FLAME=0: as the others).
 				if (m3d_models[model_index].flame && flame_models() &&
 				    (b->emission_texture != NULL || b->emission_red + b->emission_green + b->emission_blue > 0))
 				{
 					b->transparency_enabled = 1;
-					b->blend_mode = BTBH_GPU_SCENE_BLEND_ADDITIVE;
-					b->albedo_alpha = (Uint8)(b->albedo_alpha * flame_add());
+					b->blend_mode = BTBH_GPU_SCENE_BLEND_PREMULTIPLIED_ALPHA;
+					b->albedo_red = (Uint8)(b->albedo_red * flame_add());
+					b->albedo_green = (Uint8)(b->albedo_green * flame_add());
+					b->albedo_blue = (Uint8)(b->albedo_blue * flame_add());
+					b->emission_energy *= flame_add();
+					b->albedo_alpha = (Uint8)(b->albedo_alpha * FLAME_COVER);
 				}
 				if (state->ghost)
 				{
@@ -2558,7 +2566,8 @@ void add_volume_batches(const L3DFrame *frame, int *instance_count, int *batch_c
 			if (done[p] || object->model != L3D_VOLUME || object->sheet != first->sheet ||
 			    object->sprite != first->sprite || object->large != first->large || object->style != first->style ||
 			    object->filter != first->filter || object->ghost != first->ghost || object->open_sides != first->open_sides ||
-			    object->appear != first->appear || shown_step(p) != shown_step(o))
+			    object->appear != first->appear || shown_step(p) != shown_step(o) ||
+			    under_over_solid(object->phase) != under_over_solid(first->phase))
 				continue;
 			done[p] = true;
 			if (mesh == NULL || *instance_count >= MAX_INSTANCES || shown_step(p) == 0)
@@ -2589,6 +2598,8 @@ void add_volume_batches(const L3DFrame *frame, int *instance_count, int *batch_c
 		init_batch(b);
 		b->kind = BTBH_GPU_SCENE_GEOMETRY_CUSTOM_MESH;
 		b->custom_mesh = mesh;
+		if (under_over_solid(first->phase))
+			not_on_over_solids(b);
 		b->first_instance = first_instance;
 		b->instance_count = count;
 		b->albedo_texture = hd != NULL ? hd->texture : filtered_volume_texture(entry, colors, colors_hash, first->filter);

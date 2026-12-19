@@ -503,6 +503,15 @@ static bool in_sight(float x, float y)
 
 static bool last_key_new = false;
 
+static int key_slot(Uint32 key)
+{
+	Uint32 slot = (key * 2654435761u) % MOTION_SLOTS;
+	for (int probe = 0; probe < 16; ++probe, slot = (slot + 1) % MOTION_SLOTS)
+		if (motion[slot].key == key)
+			return (int)slot;
+	return -1;
+}
+
 void l3d_key_last_object(Uint32 key, float *vx, float *vy)
 {
 	last_key_new = false;
@@ -510,31 +519,32 @@ void l3d_key_last_object(Uint32 key, float *vx, float *vy)
 	if (l3d_capturing && l3d_frame.object_count > 0 && key != 0)
 	{
 		L3DObject *object = &l3d_frame.objects[l3d_frame.object_count - 1];
-		Uint32 slot = (key * 2654435761u) % MOTION_SLOTS;
-		for (int probe = 0; probe < 16; ++probe, slot = (slot + 1) % MOTION_SLOTS)
+		// Its own slot, wherever it is, before a free one: one that another key left nearer its place since took it for
+		// new, so it stood still for a frame and faded in again in the middle of the screen.
+		int slot = key_slot(key);
+		Uint32 place = (key * 2654435761u) % MOTION_SLOTS;
+		for (int probe = 0; probe < 16 && slot < 0; ++probe, place = (place + 1) % MOTION_SLOTS)
+			if (motion[place].key == 0 || motion[place].frame + 2 < l3d_frame_number)
+				slot = (int)place;
+		if (slot >= 0)
 		{
-			const bool stale = motion[slot].frame + 2 < l3d_frame_number;
-			if (motion[slot].key == key || motion[slot].key == 0 || stale)
+			last_key_new = !(motion[slot].key == key && motion[slot].frame + 1 == l3d_frame_number);
+			if (last_key_new)
 			{
-				last_key_new = !(motion[slot].key == key && motion[slot].frame + 1 == l3d_frame_number);
-				if (last_key_new)
-				{
-					motion[slot].first = l3d_frame_number;
-					motion[slot].popped = in_sight(object->x, object->y);
-				}
-				if (motion[slot].key == key && motion[slot].frame + 1 == l3d_frame_number)
-				{
-					dx = object->x - motion[slot].x;
-					dy = object->y - motion[slot].y;
-					if (fabsf(dx) > MOTION_MAX_STEP || fabsf(dy) > MOTION_MAX_STEP)
-						dx = dy = 0;
-				}
-				motion[slot].key = key;
-				motion[slot].frame = l3d_frame_number;
-				motion[slot].x = object->x;
-				motion[slot].y = object->y;
-				break;
+				motion[slot].first = l3d_frame_number;
+				motion[slot].popped = in_sight(object->x, object->y);
 			}
+			else
+			{
+				dx = object->x - motion[slot].x;
+				dy = object->y - motion[slot].y;
+				if (fabsf(dx) > MOTION_MAX_STEP || fabsf(dy) > MOTION_MAX_STEP)
+					dx = dy = 0;
+			}
+			motion[slot].key = key;
+			motion[slot].frame = l3d_frame_number;
+			motion[slot].x = object->x;
+			motion[slot].y = object->y;
 		}
 		object->vx = dx;
 		object->vy = dy;
@@ -615,15 +625,6 @@ bool l3d_key_position(Uint32 key, float *x, float *y)
 			return true;
 		}
 	return false;
-}
-
-static int key_slot(Uint32 key)
-{
-	Uint32 slot = (key * 2654435761u) % MOTION_SLOTS;
-	for (int probe = 0; probe < 16; ++probe, slot = (slot + 1) % MOTION_SLOTS)
-		if (motion[slot].key == key)
-			return (int)slot;
-	return -1;
 }
 
 float l3d_key_shown(Uint32 key)
@@ -820,6 +821,12 @@ void l3d_last_glow_velocity(float vx, float vy)
 	}
 }
 
+void l3d_last_glow_light(float share)
+{
+	if (l3d_capturing && l3d_frame.glow_count > 0)
+		l3d_frame.glows[l3d_frame.glow_count - 1].light = share;
+}
+
 void l3d_pointer_last_glow(void)
 {
 	if (l3d_capturing && l3d_frame.glow_count > 0)
@@ -970,6 +977,7 @@ static void add_glow(float x, float y, float size, float strength, Uint8 color)
 	glow->color = color;
 	glow->has_rgb = false;
 	glow->pointer = false;
+	glow->light = 1.0f;
 }
 
 #define SHIELD_FRAMES 12

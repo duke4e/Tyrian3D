@@ -743,6 +743,8 @@ float layer_base(const L3DFrame *frame, const float *heights, L3DLayerType layer
 	for (int i = 0; i < frame->background_count; ++i)
 	{
 		const L3DBackground *b = &frame->backgrounds[i];
+		if (b->phase < phase && b->set > 1)
+			base = over_clouds(b->set, base);
 		// (Solids stand low, below what flies.)
 		if (b->phase >= phase || l3d_layer_height(frame->layers[b->layer].type) <= l3d_layer_height(layer) ||
 		    (b->set > 1 && terrain_background(frame, b) && b != lift_ground))
@@ -1378,6 +1380,11 @@ void compute_object_lifts(const L3DFrame *frame, const float *heights)
  * Inside: where the solid has rock under the thing's footprint (its 3 x 3 grid as drawn) standing above
  * its middle. It fades out between SOLID_HIDE_FROM and SOLID_HIDE_ALL of its footprint inside: half in a
  * wall it still shows, cut by the wall as the game's background cuts it.
+ *
+ * What flies stands above the solids (solid_top), but where the game draws one over the player (over_solid:
+ * TYRIAN's rocks from its platforms with the spikes on, event 21) the player, the shots and the enemies drawn
+ * before it pass under it: they aren't drawn over its top (not_on_over_solids), and one wholly under it not at
+ * all, so its shadow doesn't lie on the rock.
  */
 #define SOLID_HIDE_FROM 0.5f
 #define SOLID_HIDE_ALL 0.85f
@@ -1422,10 +1429,31 @@ static bool solid_rock_at(const B3DTerrain *t, const MapAnchor *a, float shift, 
 	return true;
 }
 
+// The draw phase of the first solid the game draws over the player in this frame, -1 if there is none.
+static int over_solid_phase = -1;
+
+// Whether a solid is drawn over the player by the game.
+bool over_solid(const L3DFrame *frame, const L3DBackground *background)
+{
+	const L3DLayerType type = frame->layers[background->layer].type;
+	return background->set >= 2 && (type == L3D_BG2_OVER || type == L3D_BG3_OVER) && terrain_background(frame, background);
+}
+
+// Whether the game draws what it draws in this phase under such a solid.
+bool under_over_solid(int phase)
+{
+	return phase < over_solid_phase;
+}
+
 void hide_in_solids(const L3DFrame *frame, const float *heights)
 {
 	for (int o = 0; o < frame->object_count; ++o)
 		object_shown[o] = 1.0f;
+	over_solid_phase = -1;
+	for (int i = 0; i < frame->background_count; ++i)
+		if (over_solid(frame, &frame->backgrounds[i]) &&
+		    (over_solid_phase < 0 || frame->backgrounds[i].phase < over_solid_phase))
+			over_solid_phase = frame->backgrounds[i].phase;
 	struct
 	{
 		const L3DBackground *background;
@@ -1452,7 +1480,8 @@ void hide_in_solids(const L3DFrame *frame, const float *heights)
 	{
 		const L3DObject *object = &frame->objects[o];
 		float footprint[5];
-		if (object->layer != L3D_GROUND_ENEMY || !object_footprint(object, footprint))
+		const bool flies = object->layer != L3D_GROUND_ENEMY;
+		if ((flies && !under_over_solid(object->phase)) || !object_footprint(object, footprint))
 			continue;
 		float bottom, top;
 		object_span(object, &bottom, &top);
@@ -1466,6 +1495,8 @@ void hide_in_solids(const L3DFrame *frame, const float *heights)
 		{
 			if (solids[s].background->phase <= object->phase)
 				continue;  // (drawn under it)
+			if (flies && !over_solid(frame, solids[s].background))
+				continue;
 			// The game points of the solid's plane under its footprint as drawn: a little further from the
 			// point below the camera (the solid's plane is higher, less enlarged).
 			const float r = k / solids[s].k;
@@ -1479,9 +1510,15 @@ void hide_in_solids(const L3DFrame *frame, const float *heights)
 					float relief;
 					if (stand_anchor(solids[s].background, solids[s].shift, gx, gy, &anchor) &&
 					    solid_rock_at(solids[s].terrain, &anchor, solids[s].shift, gx, gy, &relief) &&
-					    solids[s].height + solids[s].k * relief > middle)
+					    (flies || solids[s].height + solids[s].k * relief > middle))
 						++inside;
 				}
+			if (flies)  // (cut at the rock's edge until all of it is under)
+			{
+				if (inside == 9)
+					object_shown[o] = 0.0f;
+				continue;
+			}
 			const float share = inside / 9.0f;
 			const float t = SDL_clamp((share - SOLID_HIDE_FROM) / (SOLID_HIDE_ALL - SOLID_HIDE_FROM), 0.0f, 1.0f);
 			object_shown[o] = SDL_min(object_shown[o], 1.0f - t * t * (3 - 2 * t));
@@ -1598,9 +1635,12 @@ static BTBHGPUCustomMesh *build_terrain_row(const B3DTerrain *t, int set, int ma
 				v->position[2] = (float)(j * t->sample);
 				memcpy(v->normal, n, sizeof(n));
 				const float px = (float)(pi * t->sample), py = (float)(pj * t->sample);
-				// In the map's texture (terrain_ring): the row's slot, the tile's place in it.
-				v->uv[0] = (c * B3D_TILE_W + px) / (float)((t->width - 1) * t->sample);
-				v->uv[1] = ((map_row % ring_rows) * B3D_TILE_H + py) / (float)(ring_rows * B3D_TILE_H);
+				// In the map's texture (terrain_ring): the row's slot, the tile's place in it. A whole texture further on (it
+				// repeats): the water's mask filters half a texel back from the first slot's top edge, and the shader's
+				// remainder of a negative texel isn't defined in Vulkan (it took another row's: a hairline of water across
+				// sand and stone, or of the dark tiles across the sea, where the ring comes round).
+				v->uv[0] = 1 + (c * B3D_TILE_W + px) / (float)((t->width - 1) * t->sample);
+				v->uv[1] = 1 + ((map_row % ring_rows) * B3D_TILE_H + py) / (float)(ring_rows * B3D_TILE_H);
 				v->tangent[0] = 1;
 				v->tangent[3] = 1;
 				v->color[0] = v->color[1] = v->color[2] = shade;
@@ -1701,6 +1741,14 @@ BTBHGPUCustomMesh *terrain_row_mesh(const B3DTerrain *t, int set, int map_row, f
 void not_on_solids(BTBHGPUSceneGeometryBatch *b)
 {
 	b->stencil_reference = SOLID_STENCIL;
+	b->stencil_compare = BTBH_GPU_SCENE_DEPTH_NOT_EQUAL;
+	b->stencil_pass = BTBH_GPU_SCENE_STENCIL_KEEP;
+}
+
+// A batch not drawn where the top of a solid the game draws over it has been (under_over_solid).
+void not_on_over_solids(BTBHGPUSceneGeometryBatch *b)
+{
+	b->stencil_reference = OVER_SOLID_STENCIL;
 	b->stencil_compare = BTBH_GPU_SCENE_DEPTH_NOT_EQUAL;
 	b->stencil_pass = BTBH_GPU_SCENE_STENCIL_KEEP;
 }

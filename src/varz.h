@@ -112,7 +112,13 @@ struct JE_SingleEnemyType
 	JE_byte     fill[3]; /* [1..3] */
 };
 
-typedef struct JE_SingleEnemyType JE_MultiEnemyType[100]; /* [1..100] */
+// (Tyrian3D: the original's 100, 25 a layer (0 sky, 25 and 75 ground, 50 top), and for episode 7 100 spare ones after
+// them, for whichever layer has its 25 taken (tyrian2.c free_enemy_slot): its GBC enemies, each several PC ones, lost
+// pieces, LAVA II's rocks full of holes. enemy_slots(): how many the level uses)
+#define LAYER_ENEMIES 25
+#define PC_ENEMY_SLOTS 100
+#define ENEMY_SLOTS 200
+typedef struct JE_SingleEnemyType JE_MultiEnemyType[ENEMY_SLOTS];
 
 typedef JE_byte JE_DanCShape[24 * 28]; /* [1..(24*28) div 2] OF WORD */
 
@@ -168,7 +174,7 @@ struct JE_MegaDataType3
 	JE_byte tempdat3;
 };
 
-typedef JE_byte JE_EnemyAvailType[100]; /* [1..100] */
+typedef JE_byte JE_EnemyAvailType[ENEMY_SLOTS];
 
 typedef struct {
 	JE_integer sx, sy;
@@ -284,6 +290,7 @@ extern JE_boolean moveTyrianLogoUp;
 extern JE_boolean skipStarShowVGA;
 extern JE_MultiEnemyType enemy;
 extern JE_EnemyAvailType enemyAvail;
+static inline int enemy_slots(void) { return episodeNum == EPISODE_GBC ? ENEMY_SLOTS : PC_ENEMY_SLOTS; }
 extern JE_word enemyOffset;
 extern JE_word enemyOnScreen;
 extern JE_word superEnemy254Jump;

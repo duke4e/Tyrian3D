@@ -504,7 +504,8 @@ def boss_fight(level, events):
     if tpl is None:
         return events
     start = p["start"]
-    placed = compose.place(tpl, start, BossLinks(), src.episode)
+    placed = [dict(e, boss=True) if e["type"] in SPAWNS else e
+              for e in compose.place(tpl, start, BossLinks(), src.episode)]  # (boss: not anchored, anchor())
     leave = BOSS_LEAVE_OUT.get((p["episode"], p["name"]), set())
     placed = [e for e in placed if not (e["type"] in tuple(LAYER_OF) + (12,) and e.get("ep") == p["episode"] and
                                         e["d1"] in leave)]
@@ -664,6 +665,9 @@ def music(stages):
 
 SPAWNS = EV.SPAWNS  # (events that make enemies, d1 the enemy)
 ANCHOR = EV.ANCHOR  # (tyrian2.c GBC_ANCHOR: the enemies the next d1 events make stay where the map puts them)
+# (the spiked mine, a ground enemy that hangs in space: SPACE's mines drift down as the GBC's do. Anchored, they stood
+# still once the map stopped for the boss, and those still coming piled up in a row along the screen's top)
+FLOATING = {(1, 555)}
 STREAM = 120  # (ticks: an anchored enemy made again at its place this soon is a stream's next, left out)
 
 
@@ -684,7 +688,9 @@ def anchor(events, static):
     that moves is drawn as: it stays where the map puts it (the user, 2026-11-11: the pyramid "bi trebao biti fiksni na
     podu", turrets that "se pomiču po levelu"). One made again at the place of one anchored a little before, over it, is
     left out: the GBC sends some in a stream from one place (TYRIAN's pyramids rising one after another), which standing
-    there piled up into a column (overlap()). Returns the events and how many were anchored."""
+    there piled up into a column (overlap()). Not a placed boss's pieces (boss_fight), which the original's own events
+    move: FLEET's boss, its hull of ground enemies that stand still elsewhere, rode the map off the screen's bottom,
+    a row of it lost at a time. Returns the events and how many were anchored."""
     def ground_at(t):  # (how far the ground has scrolled by clock t: the clock steps as far as the ground moves)
         return t
 
@@ -709,7 +715,7 @@ def anchor(events, static):
             last = min(n - 1, j + events[j]["d1"]) if events[j]["type"] == 201 else j
             group = [e for e in events[j:last + 1] if e["type"] in SPAWNS]
             parts = [ground_parts(e) for e in group]
-            if group and all(p is not None and all((e["ep"], k) in static for k in p) for e, p in zip(group, parts)):
+            if group and not any(e.get("boss") for e in group) and all(p is not None and all((e["ep"], k) in static for k in p) for e, p in zip(group, parts)):
                 boxes = [box(e) for e in group]
                 # (only a stream's: the same enemy made at the same place again a little later, over the one before)
                 key = tuple(sorted((e["ep"], e["d1"], e["type"], e["d2"], e["d5"]) for e in group))
@@ -744,7 +750,7 @@ def main():
         expanded = compose.expand(level)
         level["placements"] += bosses
         level["events"] = boss_fight(level, expanded)
-    static = {tuple(x) for x in json.load(open(os.path.join(HERE, "static_ground.json")))}
+    static = {tuple(x) for x in json.load(open(os.path.join(HERE, "static_ground.json")))} - FLOATING
     anchored = 0
     for level in levels:
         level["events"], k = anchor(level["events"], static)

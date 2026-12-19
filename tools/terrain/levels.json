@@ -574,7 +574,8 @@
  "ad33fadb8ad32f83": {
   "level": "TYRIAN",
   "background": 3,
-  "solid": true
+  "solid": true,
+  "clear": false
  },
  "702bc783600308be": {
   "classes": 6,

@@ -561,6 +561,7 @@ bool low_background(const L3DBackground *background);
 bool water_overlay(const L3DBackground *background);
 bool cloud_background(const L3DBackground *background, bool composed);
 float cloud_base(const float *heights, int layer);
+float over_clouds(int set, float base);
 void collect_cloud_tiles(const L3DBackground *background, const float view[4], float drop);
 void add_cloud_batches(const float *heights, const Camera3D *camera, bool new_frame, int *instance_count, int *batch_count);
 void note_cloud_ground(const L3DFrame *frame, const L3DBackground *background, float height, bool solid, bool relief);
@@ -625,7 +626,13 @@ void hide_in_solids(const L3DFrame *frame, const float *heights);
 BTBHGPUCustomMesh *terrain_row_mesh(const B3DTerrain *t, int set, int map_row, float hole_depth, BTBHGPUCustomMesh **lid);
 // The stencil value of the solids' tops.
 #define SOLID_STENCIL 1
+// And of those the game draws over the player (over_solid), marked again once the ground and its plants are drawn (the
+// renderer's pipelines don't tell stencil masks apart, so a value each rather than a bit).
+#define OVER_SOLID_STENCIL 2
 void not_on_solids(BTBHGPUSceneGeometryBatch *b);
+bool over_solid(const L3DFrame *frame, const L3DBackground *background);
+bool under_over_solid(int phase);
+void not_on_over_solids(BTBHGPUSceneGeometryBatch *b);
 
 // A solid's row where it is drawn, for finding what of the ground it covers.
 typedef struct

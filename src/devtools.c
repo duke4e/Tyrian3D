@@ -51,6 +51,25 @@ static bool dumping_this_frame(void)
 	       frame + 1 >= env_long("TYR3D_DUMP_FROM", 0);
 }
 
+static void test_keys_on_frame(void);
+
+// TYR3D_SKIP_TO=<tick>: the level runs unseen until that tick of it, then shows every tick whatever TYR3D_TURBO says. The
+// ticks unseen count as frames, so the frames' numbers (dumps, TYR3D_EXIT_AFTER) are those of a video (TYR3D_RECORD, its
+// frames counted from 1) of the same run.
+bool dev_skipping(void)
+{
+	return env_long("TYR3D_SKIP_TO", 0) > 0;
+}
+
+bool dev_frame_skipped(void)
+{
+	if (frame + 1 >= env_long("TYR3D_SKIP_TO", 0))
+		return false;
+	++frame;
+	test_keys_on_frame();
+	return true;
+}
+
 void dev_input_taken(void)
 {
 	if (SDL_GetAtomicInt(&key_pending) != 0)

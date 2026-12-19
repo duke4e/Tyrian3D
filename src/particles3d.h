@@ -18,7 +18,7 @@ typedef enum
 	P3D_SCORCH, // drawn blended (first), lying on the ground: the burnt mark a ground explosion leaves
 	P3D_SMOKE,  // drawn blended, billowing
 	P3D_GLOW,   // drawn additively: flashes, sparks, embers (soft dots)
-	P3D_FIRE,   // drawn additively: billowing fire (noisy puffs)
+	P3D_FIRE,   // drawn blended: billowing fire (noisy puffs)
 	P3D_RING,   // drawn additively: shock waves
 	P3D_DEBRIS, // drawn as lit chunks, tumbling while they fly (render_gpu.c add_debris_batch)
 	P3D_KIND_COUNT
@@ -36,6 +36,7 @@ typedef struct
 	Uint8 kind;              // P3DKind
 	bool air;                // born in the air (above l3d_terrain_headroom's room), not on the ground
 	float turn, spin;        // P3D_DEBRIS: how far it has tumbled, and how fast while it flies (radians a frame)
+	bool flash;              // P3D_GLOW: an explosion's flash, not a spark
 	bool screen;             // stays where it is on the screen (round the ship), not scrolling with the ground
 } P3DParticle;
 

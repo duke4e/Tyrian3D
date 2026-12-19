@@ -522,7 +522,7 @@ static struct
 	int ticks, x, y;
 	JE_word wpn;
 	JE_byte player;
-	bool hit[100];
+	bool hit[ENEMY_SLOTS];
 } nova;
 
 static void nova_update(void)
@@ -537,7 +537,7 @@ static void nova_update(void)
 		if (!enemyShotAvail[i] && dx * dx + dy * dy <= r * r)
 			enemyShotAvail[i] = 1;
 	}
-	for (int e = 0; e < 100; ++e)
+	for (int e = 0; e < enemy_slots(); ++e)
 	{
 		if (enemyAvail[e] != 0 || enemy[e].scoreitem || nova.hit[e])
 			continue;
@@ -591,7 +591,7 @@ void JE_specialComplete(JE_byte playerNum, JE_byte specialType)
 			break;
 		/*Attractor*/
 		case 4:
-			for (temp = 0; temp < 100; temp++)
+			for (temp = 0; temp < enemy_slots(); temp++)
 			{
 				if (enemyAvail[temp] != 1 && enemy[temp].scoreitem &&
 				    enemy[temp].evalue != 0)
@@ -1242,6 +1242,18 @@ void JE_drawArmor(void)
 	}
 }
 
+// Tyrian3D: how bright one of the sparks is drawn in 3D beside those round it (they add up: thirty new ones in one place
+// burned white over the boss they hit).
+static float superpixel_share(int i)
+{
+	int near = 0;
+	for (int j = 0; j < MAX_SUPERPIXELS; ++j)
+		if (j != i && superpixels[j].z && abs((Sint32)(superpixels[j].x - superpixels[i].x)) <= 6 &&
+		    abs((Sint32)(superpixels[j].y - superpixels[i].y)) <= 6)
+			++near;
+	return 1 / (1 + 0.5f * near);
+}
+
 void JE_doSP(JE_word x, JE_word y, JE_word num, JE_byte explowidth, JE_byte color) /* superpixels */
 {
 	for (temp = 0; temp < num; temp++)
@@ -1274,9 +1286,10 @@ void JE_drawSP(void)
 			// the screen's edges), fading as the pixel would.
 			const int z = superpixels[i].z;
 			if (l3d_add_color_glow((Sint32)superpixels[i].x + 0.5f, (Sint32)superpixels[i].y + 0.5f, 3.0f + z * 0.35f,
-			                       z / 15.0f, (Uint8)(superpixels[i].color | SDL_min(15, 8 + z / 2)),
+			                       z / 15.0f * (l3d_capturing ? superpixel_share(i) : 1.0f), (Uint8)(superpixels[i].color | (7 + z / 3)),
 			                       (float)superpixels[i].delta_x, (float)superpixels[i].delta_y))
 			{
+				l3d_last_glow_light(0);  // (a shower of them lit the whole view in their colour)
 				superpixels[i].z--;
 				continue;
 			}

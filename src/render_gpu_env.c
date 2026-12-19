@@ -128,9 +128,14 @@ static void build_spotlight(const Layout3D *layout, float window_w, float window
 	btbh_gpu_texture_update_rgba8(spot_texture, (const uint8_t *)spot_rgba, 0, 0, SPOT_W, SPOT_H);
 }
 
-// Appends the particles (particles3d.h): glowing ones added to what is behind them, smoke and scorch marks
+// Appends the particles (particles3d.h): glowing ones added to what is behind them, fire, smoke and scorch marks
 // blended (a scorch mark on water is foam instead, gone in FOAM_FRAMES).
 #define FOAM_FRAMES 70.0f
+// The fire covers what is behind it, puff over puff, in its own colour (added up, the 24 puffs of a big explosion burned
+// white over a pale floor, and a chain of them hid everything): its brightness at birth and at its end, its cover.
+#define FIRE_HEAT 0.9f
+#define FIRE_COOL 0.6f
+#define FIRE_COVER 0.8f
 
 static void add_particle_batches(bool space, int *instance_count, int *batch_count)
 {
@@ -199,6 +204,13 @@ static void add_particle_batches(bool space, int *instance_count, int *batch_cou
 			for (int c = 0; c < 3; ++c)
 				instance[16 + c] = srgb_to_linear((Uint8)(p->color[c] + (p->end_color[c] - p->color[c]) * t));
 			instance[19] = (p->color[3] + (p->end_color[3] - p->color[3]) * t) / 255.0f;
+			if (kind == P3D_FIRE)
+			{
+				const float heat = FIRE_HEAT + (FIRE_COOL - FIRE_HEAT) * t;
+				for (int c = 0; c < 3; ++c)
+					instance[16 + c] *= heat;
+				instance[19] *= FIRE_COVER;
+			}
 			if (space && kind == P3D_SMOKE)
 			{
 				// In open space smoke thins out pale and blue-grey (dark, it shows as soot over the nebula and the
@@ -241,7 +253,7 @@ static void add_particle_batches(bool space, int *instance_count, int *batch_cou
 		b->unlit_enabled = 1;
 		b->transparency_enabled = 1;
 		const bool blended = kind == P3D_SMOKE || kind == P3D_SCORCH;
-		b->blend_mode = blended ? BTBH_GPU_SCENE_BLEND_ALPHA : BTBH_GPU_SCENE_BLEND_ADDITIVE;
+		b->blend_mode = blended || kind == P3D_FIRE ? BTBH_GPU_SCENE_BLEND_ALPHA : BTBH_GPU_SCENE_BLEND_ADDITIVE;
 		// Fire and light aren't cut by the ground or the models they burst against (as the game
 		// draws explosions over everything); smoke and scorch marks are.
 		if (!blended)
@@ -321,15 +333,18 @@ static void add_glow_batch(const L3DFrame *frame, const Uint32 colors[256], cons
 {
 	// Two batches: glows in the air face the camera; glows on the ground (its enemies' layer and below) lie flat on it,
 	// a little above it: standing up, the ground cut their lower half off in a straight line (4:45's glowing ground
-	// enemies sat in orange boxes). Seen from the slanted camera a flat disc is nearly round.
-	for (int flat = 0; flat < 2; ++flat)
+	// enemies sat in orange boxes). Seen from the slanted camera a flat disc is nearly round. Those of what passes under
+	// a solid drawn over the player apart (not_on_over_solids).
+	for (int kind = 0; kind < 4; ++kind)
 	{
+		const int flat = kind & 1;
+		const bool under = kind >= 2;
 		const int first = *instance_count;
 		for (int g = 0; g < frame->glow_count && *instance_count < MAX_INSTANCES; ++g)
 		{
 			const L3DGlow *glow = &frame->glows[g];
 			const bool on_ground = glow->layer == L3D_GROUND_ENEMY || glow->layer == L3D_GROUND || glow->layer == L3D_BG2_LOW;
-			if (on_ground != (flat == 1))
+			if (on_ground != (flat == 1) || under_over_solid(glow->phase) != under)
 				continue;
 			Mat4 transform = mat4_identity();
 			transform.m[0] = transform.m[5] = transform.m[10] = glow->size;
@@ -363,6 +378,8 @@ static void add_glow_batch(const L3DFrame *frame, const Uint32 colors[256], cons
 		init_batch(b);
 		b->kind = BTBH_GPU_SCENE_GEOMETRY_CUSTOM_MESH;
 		b->custom_mesh = flat ? quad_mesh : billboard_mesh;
+		if (under)
+			not_on_over_solids(b);
 		b->first_instance = first;
 		b->instance_count = *instance_count - first;
 		b->albedo_texture = particle_texture;
@@ -442,6 +459,8 @@ int merge_point_lights(BTBHGPUSceneLighting *lighting, const PointLight *candida
 	return count;
 }
 
+#define BLAST_LIGHT_MAX 6.0f  // about a big blast's own (particles3d.c light())
+
 static void add_explosion_lights(BTBHGPUSceneLighting *lighting, const L3DFrame *frame, const Uint32 colors[256],
                                  bool glow_lights)
 {
@@ -453,9 +472,19 @@ static void add_explosion_lights(BTBHGPUSceneLighting *lighting, const L3DFrame 
 	for (int i = 0; i < p3d_light_count && candidate_count < MAX_CANDIDATES; ++i)
 	{
 		const P3DLight *l = &p3d_lights[i];
-		const float energy = p3d_light_energy(l, ahead);
+		float energy = p3d_light_energy(l, ahead);
 		if (energy <= 0.02f)
 			continue;
+		// A chain of blasts lights a place together no more than one does (added up, a pale floor burned white).
+		float together = energy;
+		for (int j = 0; j < p3d_light_count; ++j)
+		{
+			const P3DLight *o = &p3d_lights[j];
+			const float dx = o->x - l->x, dy = o->y - l->y;
+			if (j != i)
+				together += p3d_light_energy(o, ahead) * SDL_max(0.0f, 1 - sqrtf(dx * dx + dy * dy) / (o->radius + l->radius));
+		}
+		energy *= SDL_min(1.0f, BLAST_LIGHT_MAX / together);
 		const float y = l->y + explodeMove * ahead;
 		const float own = l->height * rgpu_camera.height_scale;
 		const float height = own + (l->air ? l3d_terrain_headroom : stand_lift(l->x, y, own, NULL));
@@ -474,7 +503,7 @@ static void add_explosion_lights(BTBHGPUSceneLighting *lighting, const L3DFrame 
 	for (int g = 0; glow_lights && g < frame->glow_count && candidate_count < MAX_CANDIDATES; ++g)
 	{
 		const L3DGlow *glow = &frame->glows[g];
-		if (glow->strength <= 0.05f || glow->size <= 1.0f)
+		if (glow->strength * glow->light <= 0.05f || glow->size <= 1.0f)
 			continue;
 		const float height = l3d_layer_height(glow->layer) * rgpu_camera.height_scale * GLOW_LIGHT_LOW;
 		const float k = align_scale(height);
@@ -490,7 +519,7 @@ static void add_explosion_lights(BTBHGPUSceneLighting *lighting, const L3DFrame 
 		const float peak = SDL_max(SDL_max(c[0], c[1]), SDL_max(c[2], 1));
 		for (int i = 0; i < 3; ++i)
 			out->color[i] = c[i] / peak;
-		out->energy = glow->strength * GLOW_LIGHT_ENERGY;
+		out->energy = glow->strength * glow->light * GLOW_LIGHT_ENERGY;
 		importance[candidate_count++] = out->energy * glow->size;
 	}
 

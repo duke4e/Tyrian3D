@@ -230,15 +230,24 @@ static char enemy_sheet_letter(const Sprite2_array *sprite2s)
 // scrolls, with one link (CAMANIS's boss): an enemy an event makes is tagged with the event's time (+ 1)
 // and the link it was made with; what takes an enemy's place (its damaged look, event 59) keeps its
 // tags; the others (launched, random) have none (0). Only the 3D view reads them.
-static Uint32 enemy_group[100];
-static Uint8 enemy_group_link[100];
+// Tyrian3D: the spare slots' layers (varz.h ENEMY_SLOTS), each where its layer's own 25 start: 0 sky, 25 and 75 ground,
+// 50 top. Set as a layer takes one (free_enemy_slot).
+static Uint8 spare_layer[ENEMY_SLOTS - PC_ENEMY_SLOTS];
+
+static int layer_of_slot(int i)
+{
+	return i < PC_ENEMY_SLOTS ? i / LAYER_ENEMIES * LAYER_ENEMIES : spare_layer[i - PC_ENEMY_SLOTS];
+}
+
+static Uint32 enemy_group[ENEMY_SLOTS];
+static Uint8 enemy_group_link[ENEMY_SLOTS];
 
 // Tyrian3D: episode 7's enemies, which GBC enemy each is a piece of (a composite's parts, the events right after
 // an event 201 that names how many; an event 12's four): a GBC group is one link, and the PC kills a link's
 // enemies together, but the GBC's die alone (gbc_takes_along). 0: none.
-static Uint32 gbc_object[100];
-static Sint8 gbc_head[100];  // (Tyrian3D: its picture's first piece, gbc_hold_pieces; -1: none, or the first)
-static Sint16 gbc_head_dx[100], gbc_head_dy[100];
+static Uint32 gbc_object[ENEMY_SLOTS];
+static Sint16 gbc_head[ENEMY_SLOTS];  // (Tyrian3D: its picture's first piece, gbc_hold_pieces; -1: none, or the first)
+static Sint16 gbc_head_dx[ENEMY_SLOTS], gbc_head_dy[ENEMY_SLOTS];
 static Uint32 gbc_objects = 0;
 static int gbc_object_head = -1, gbc_object_event = -1;
 
@@ -259,13 +268,13 @@ typedef struct
 	Uint32 forecast;  // (the coming part it takes the place of, till first drawn)
 	int model;        // (a model of its own instead of the sprite's, models.cfg's "gbc" lines; 0: the sprite's)
 } GbcLookPart;
-static GbcLookPart gbc_look[100][GBC_LOOK_PARTS];
-static Uint8 gbc_look_parts[100];
-static Uint8 gbc_look_id[100];  // (0: none)
+static GbcLookPart gbc_look[ENEMY_SLOTS][GBC_LOOK_PARTS];
+static Uint8 gbc_look_parts[ENEMY_SLOTS];
+static Uint8 gbc_look_id[ENEMY_SLOTS];  // (0: none)
 
 // The forecast (draw_coming_enemies' key) an event's enemy takes the place of, by slot, till it is
 // first drawn: it fades in on from there (l3d_key_continue). Only the 3D view's.
-static Uint32 enemy_forecast[100];
+static Uint32 enemy_forecast[ENEMY_SLOTS];
 
 static int bit_count(Uint32 bits)
 {
@@ -286,10 +295,9 @@ static Uint8 enemy_open_sides(unsigned int i)
 	Uint32 mine[4];
 	v3d_sprite_edges(enemy[i].sprite2s, enemy[i].egr[SDL_max(enemy[i].enemycycle, 1) - 1], large, mine);
 	Uint8 open = 0;
-	const unsigned int group = i / 25 * 25;
-	for (unsigned int j = group; j < group + 25; ++j)
+	for (unsigned int j = 0; j < (unsigned int)enemy_slots(); ++j)
 	{
-		if (j == i || enemyAvail[j] == 1 || enemy[j].size != enemy[i].size || enemy[j].sprite2s == NULL)
+		if (j == i || layer_of_slot(j) != layer_of_slot(i) || enemyAvail[j] == 1 || enemy[j].size != enemy[i].size || enemy[j].sprite2s == NULL)
 			continue;
 		// Parts not yet moved this frame may be a step behind.
 		const int dx = enemy[j].ex - enemy[i].ex, dy = enemy[j].ey - enemy[i].ey, tolerance = 3;
@@ -417,8 +425,8 @@ static float enemy_shown(unsigned int i)
 
 static void smoulder(unsigned int i, float x, float y, bool large)
 {
-	static bool was_damaged[100];
-	static Uint32 damaged_at[100];
+	static bool was_damaged[ENEMY_SLOTS];
+	static Uint32 damaged_at[ENEMY_SLOTS];
 	const bool damaged = enemy[i].edamaged != (enemy[i].edani < 0) && !enemy[i].scoreitem;
 	if (damaged && !was_damaged[i])
 		damaged_at[i] = l3d_frame_number;
@@ -457,7 +465,7 @@ bool gbc_takes_along(int link, unsigned int dying, unsigned int other)
 // with it (its event's time and link) that stand next to it and show another sprite (JUNGLE's walls of three, DELICORE's
 // machines), and theirs in turn. Not a boss's pieces (their body goes whole: gbc_pool), nor items. gbc_whole: marked by
 // gbc_mark_picture for the one hit.
-static bool gbc_whole[100];
+static bool gbc_whole[ENEMY_SLOTS];
 
 static bool gbc_same_picture(unsigned int a, unsigned int b)
 {
@@ -482,7 +490,7 @@ static void gbc_find_head(unsigned int i)
 	for (unsigned int j = 0; j < COUNTOF(enemy); ++j)
 		if (j != i && gbc_head[j] < 0 && gbc_same_picture(i, j))
 		{
-			gbc_head[i] = (Sint8)j;
+			gbc_head[i] = (Sint16)j;
 			gbc_head_dx[i] = (Sint16)(enemy[i].ex - enemy[j].ex);
 			gbc_head_dy[i] = (Sint16)(enemy[i].ey - enemy[j].ey);
 			return;
@@ -523,7 +531,7 @@ static void gbc_mark_picture(unsigned int hit)
 	memset(gbc_whole, 0, sizeof(gbc_whole));
 	if (episodeNum != EPISODE_GBC || gbc_piece_link(enemy[hit].linknum))
 		return;
-	unsigned int queue[100], count = 0;
+	unsigned int queue[ENEMY_SLOTS], count = 0;
 	gbc_whole[hit] = true;
 	queue[count++] = hit;
 	for (unsigned int q = 0; q < count; ++q)
@@ -542,7 +550,7 @@ static void gbc_mark_picture(unsigned int hit)
 // They still move as the GBC moves them. The boss bar shows it. A piece made while none of the last body's lives
 // starts a new one.
 static struct { int sum, count, taken; } gbc_pool;
-static bool gbc_pooled[100];  // pieces of the body (cleared as any enemy is made: gbc_pool_forget)
+static bool gbc_pooled[ENEMY_SLOTS];  // pieces of the body (cleared as any enemy is made: gbc_pool_forget)
 
 // Tyrian3D: an original's boss in episode 7 is one body too (event 212: link d1's enemies, from then on, until the next
 // level), as the GBC's bosses are: the user, 2026-11-11, CAMANIS's "svaki dio bossa se po healthu tretira kao cijeli
@@ -563,9 +571,9 @@ static void gbc_pool_forget(const struct JE_SingleEnemyType *e)
 // compose.py fight_template): event 206 makes link d4's d1 times as tough (0 or 1: as they were; d4 0: every link as
 // it was), a hit on one taking a d1-th of its damage, what is left over carried to its next (by slot).
 static Uint8 link_toughness[256];
-static Uint8 toughness_carry[100];
-static bool toughness_armored[100];  // (an armour event set its armour: set_event_armor)
-static bool toughness_launched[100];  // (launched by one of its link: as tough as it ever was, DREAD-NOT's pods)
+static Uint8 toughness_carry[ENEMY_SLOTS];
+static bool toughness_armored[ENEMY_SLOTS];  // (an armour event set its armour: set_event_armor)
+static bool toughness_launched[ENEMY_SLOTS];  // (launched by one of its link: as tough as it ever was, DREAD-NOT's pods)
 
 static void toughness_forget(const struct JE_SingleEnemyType *e)
 {
@@ -621,6 +629,24 @@ static int clear_jump_wait = 0;
 static bool gbc_in_pool(unsigned int i)
 {
 	return episodeNum == EPISODE_GBC && gbc_pooled[i] && enemyAvail[i] != 1;
+}
+
+// Where an enemy still exists: past these the game takes it off.
+static bool in_enemy_limits(const struct JE_SingleEnemyType *e)
+{
+	return e->ex >= -80 && e->ex <= 340 && e->ey >= -112 - l3d_field_ahead && e->ey <= 190 + l3d_field_behind();
+}
+
+// Tyrian3D: a piece of a body past the limits stays while another is within them, as the GBC keeps it: SAVARA's boss
+// dives half below the screen and comes back up, and came back without its nose and a fin.
+static bool gbc_body_keeps(unsigned int i)
+{
+	if (!gbc_in_pool(i))
+		return false;
+	for (unsigned int j = 0; j < COUNTOF(enemy); ++j)
+		if (j != i && gbc_in_pool(j) && in_enemy_limits(&enemy[j]))
+			return true;
+	return false;
 }
 
 static int gbc_pool_full(void)
@@ -715,7 +741,7 @@ static bool gbc_enemies_full(void)
 	if (episodeNum != EPISODE_GBC)
 		return false;
 	int alive = 0;
-	for (int i = 0; i < 100; i++)
+	for (int i = 0; i < enemy_slots(); i++)
 		alive += enemyAvail[i] == 0;
 	return alive >= GBC_ENEMY_MAX;
 }
@@ -746,7 +772,7 @@ static JE_word shot_from[ENEMY_SHOT_MAX];
 // tools/content/gbc/build.py): a PC enemy that never moves in the PC levels (a turret, a bunker, a pyramid) drawn for a
 // GBC one that does. It stays where the map puts it: no speed of its own, nor what its link is given (events 19, 20).
 // (The user, 2026-11-11: "ovaj protivnik s piramidom bi trebao biti fiksni na podu"; turrets that "se pomiču po levelu")
-static bool gbc_anchored[100];
+static bool gbc_anchored[ENEMY_SLOTS];
 static int gbc_shootable(int type)
 {
 	const int armor = type > 0 && type <= ENEMY_NUM ? enemyDat[type].armor : 0;
@@ -804,7 +830,7 @@ static void gbc_fight(struct JE_SingleEnemyType *en, int head)
 // items, nor what stands on the ground.
 #define GBC_LEAN 40.0f
 #define GBC_LEAN_EASE 0.08f  // (of the way there each frame drawn)
-static float gbc_lean[100];  // (by slot; NAN: just made)
+static float gbc_lean[ENEMY_SLOTS];  // (by slot; NAN: just made)
 
 static bool gbc_faces_its_way(unsigned int i, const M3DAppearance *look)
 {
@@ -1313,7 +1339,7 @@ static bool boss_jump_armed(void)
 {
 	if (superEnemy254Jump == 0)
 		return false;
-	for (int i = 0; i < 100; ++i)
+	for (int i = 0; i < enemy_slots(); ++i)
 		if (enemyAvail[i] != 1 && enemy[i].linknum == 254)
 			return true;
 	return false;
@@ -1539,8 +1565,8 @@ static void prespawn_events(void)
 			continue;
 		// With room for all its parts (an enemy that finds none is lost).
 		int free_slots = 0;
-		for (int i = offset; i < offset + 25; ++i)
-			free_slots += enemyAvail[i] == 1;
+		for (int i = 0; i < enemy_slots(); ++i)
+			free_slots += enemyAvail[i] == 1 && (i >= PC_ENEMY_SLOTS || layer_of_slot(i) == offset);
 		if (free_slots < parts)
 			return;
 
@@ -1782,7 +1808,7 @@ static void show_field(int enemy_index, int x, int y, P3DField field, float reac
 {
 	if (!l3d_enabled || enemy_index < 0 || enemy_index >= 100)
 		return;
-	static Uint32 last_pulse[100];
+	static Uint32 last_pulse[ENEMY_SLOTS];
 	const bool pulse = l3d_frame_number - last_pulse[enemy_index] >= 24;
 	if (pulse)
 		last_pulse[enemy_index] = l3d_frame_number;
@@ -1801,7 +1827,8 @@ static bool out_of_reach(int i)
 {
 	// (The layer that carries it, by its slot as JE_drawEnemy's groups take them: ground 25-49 and 75-99, sky 0-24,
 	// top 50-74.)
-	const int carried = i < 25 ? 0 : i < 50 || i >= 75 ? backMove : backMove3;
+	const int slot = layer_of_slot(i);
+	const int carried = slot < 25 ? 0 : slot < 50 || slot >= 75 ? backMove : backMove3;
 	return enemy[i].ey + (enemy[i].size == 1 ? 28 : 14) <= -15 - l3d_field_ahead &&  // (shots: shots.c)
 	       enemy[i].eyc + enemy[i].fixedmovey + carried <= 0;
 }
@@ -1815,7 +1842,7 @@ static bool link_there(int link)
 		return false;
 	if (episodeNum != 6)
 		return true;
-	for (int i = 0; i < 100; ++i)
+	for (int i = 0; i < enemy_slots(); ++i)
 		if (enemyAvail[i] == 0 && enemy[i].linknum == link && !out_of_reach(i))
 			return true;
 	return false;
@@ -1827,18 +1854,29 @@ static bool stranded_enemy(int i)
 	// stopped above the playfield with the map.)
 	if (!l3d_field_wide || enemy[i].linknum == 0 || !out_of_reach(i))
 		return false;
-	for (int j = 0; j < 100; ++j)
+	for (int j = 0; j < enemy_slots(); ++j)
 		if (j != i && enemyAvail[j] != 1 && enemy[j].linknum == enemy[i].linknum && !out_of_reach(j))
 			return false;
 	return true;
 }
 
-void JE_drawEnemy(int enemyOffset) // actually does a whole lot more than just drawing
+static void draw_enemy_slots(int layer, int from, int to);
+
+// (enemyOffset: where the layer's slots end. Tyrian3D: then its spare ones, episode 7's: varz.h ENEMY_SLOTS)
+void JE_drawEnemy(int enemyOffset)
+{
+	draw_enemy_slots(enemyOffset - LAYER_ENEMIES, enemyOffset - LAYER_ENEMIES, enemyOffset);
+	draw_enemy_slots(enemyOffset - LAYER_ENEMIES, PC_ENEMY_SLOTS, enemy_slots());
+}
+
+static void draw_enemy_slots(int layer, int from, int to) // actually does a whole lot more than just drawing
 {
 	player[0].x -= 25;
 
-	for (int i = enemyOffset - 25; i < enemyOffset; i++)
+	for (int i = from; i < to; i++)
 	{
+		if (layer_of_slot(i) != layer)
+			continue;
 		if (enemyAvail[i] != 1)
 		{
 			enemy[i].mapoffset = tempMapXOfs;
@@ -1968,11 +2006,11 @@ void JE_drawEnemy(int enemyOffset) // actually does a whole lot more than just d
 			enemy[i].ey += enemy[i].fixedmovey;
 
 			enemy[i].ex += enemy[i].exc;
-			if (enemy[i].ex < -80 || enemy[i].ex > 340)
+			if ((enemy[i].ex < -80 || enemy[i].ex > 340) && !gbc_body_keeps(i))
 				goto enemy_gone;
 
 			enemy[i].ey += enemy[i].eyc;
-			if (enemy[i].ey < -112 - l3d_field_ahead || enemy[i].ey > 190 + l3d_field_behind())
+			if (!in_enemy_limits(&enemy[i]) && !gbc_body_keeps(i))
 				goto enemy_gone;
 
 			goto enemy_still_exists;
@@ -2259,7 +2297,7 @@ enemy_still_exists:
 						goto draw_enemy_end;
 
 					tempW = enemy[i].launchtype;
-					b = JE_newEnemy(enemyOffset == 50 ? 75 : enemyOffset - 25, tempW, 0);
+					b = JE_newEnemy(layer == 25 ? 75 : layer, tempW, 0);
 
 					/*Launch Enemy Placement*/
 					if (b > 0)
@@ -3050,7 +3088,7 @@ level_loop:
 	// Tyrian3D dev: TYR3D_LOG_MOVES prints every enemy each tick as the events leave it (where, how fast, carried
 	// how far, its link): to set its paths against another's (tools/gbc: the GBC's).
 	if (SDL_getenv("TYR3D_LOG_MOVES") != NULL)
-		for (int i = 0; i < 100; i++)
+		for (int i = 0; i < enemy_slots(); i++)
 			if (enemyAvail[i] != 1)
 				printf("move: clock %u slot %d enemy %u at %d,%d moving %d,%d+%d steer %d,%d link %d\n", (unsigned)curLoc, i,
 				       enemy[i].enemytype, enemy[i].ex, enemy[i].ey, enemy[i].exc, enemy[i].eyc, enemy[i].fixedmovey,
@@ -3277,7 +3315,7 @@ level_loop:
 				goto draw_player_shot_loop_end;
 			}
 
-			for (b = 0; b < 100; b++)
+			for (b = 0; b < enemy_slots(); b++)
 			{
 				if (enemyAvail[b] == 0)
 				{
@@ -3395,7 +3433,7 @@ level_loop:
 							{
 								gbc_mark_picture(b);  // (Tyrian3D: episode 7's pictures go whole)
 
-								for (temp3 = 0; temp3 < 100; temp3++)
+								for (temp3 = 0; temp3 < enemy_slots(); temp3++)
 								{
 									if (enemyAvail[temp3] != 1)
 									{
@@ -3469,7 +3507,7 @@ level_loop:
 
 							gbc_mark_picture(b);  // (Tyrian3D: episode 7's pictures go whole)
 
-							for (temp2 = 0; temp2 < 100; temp2++)
+							for (temp2 = 0; temp2 < enemy_slots(); temp2++)
 							{
 								if (enemyAvail[temp2] != 1)
 								{
@@ -3493,7 +3531,7 @@ level_loop:
 										{
 											int temp_b = b;
 											tempW = enemy[temp2].enemydie;
-											int enemy_offset = temp2 - (temp2 % 25);
+											int enemy_offset = layer_of_slot(temp2);
 											if (enemyDat[tempW].value > 30000)
 											{
 												enemy_offset = 0;
@@ -4288,7 +4326,7 @@ draw_player_shot_loop_end:
 		if (l3d_sideways && link != 0)
 		{
 			int sum = 0, count = 0;
-			for (int i = 0; i < 100; ++i)
+			for (int i = 0; i < enemy_slots(); ++i)
 				if (enemyAvail[i] == 0 && enemy[i].linknum == link)
 					sum += enemy[i].ey + 14, ++count;
 			// (the window's middle: SIDE_VIEW_HALF ahead of its near edge, the playfield's bottom plus the shift)
@@ -6191,25 +6229,35 @@ void JE_displayText(void)
 	story_end();
 }
 
-Sint16 JE_newEnemy(int enemyOffset, Uint16 eDatI, Sint16 uniqueShapeTableI)
+// A free slot for a layer (offset: where its 25 start): one of its own, or a spare one; -1 when all are taken.
+static int free_enemy_slot(int offset)
 {
-	for (int i = enemyOffset; i < enemyOffset + 25; ++i)
-	{
+	for (int i = offset; i < offset + LAYER_ENEMIES; ++i)
+		if (enemyAvail[i] == 1)
+			return i;
+	for (int i = PC_ENEMY_SLOTS; i < enemy_slots(); ++i)
 		if (enemyAvail[i] == 1)
 		{
-			enemyAvail[i] = JE_makeEnemy(&enemy[i], eDatI, uniqueShapeTableI);
-			enemy_group[i] = 0;  // (Tyrian3D: a piece of no object, unless the caller says)
-			enemy_group_link[i] = 0;
-			gbc_object[i] = 0;
-			gbc_head[i] = -1;
-			gbc_look_id[i] = 0;
-			gbc_look_parts[i] = 0;
-			gbc_lean[i] = NAN;
-			return i + 1;
+			spare_layer[i - PC_ENEMY_SLOTS] = (Uint8)offset;
+			return i;
 		}
-	}
-	
-	return 0;
+	return -1;
+}
+
+Sint16 JE_newEnemy(int enemyOffset, Uint16 eDatI, Sint16 uniqueShapeTableI)
+{
+	const int i = free_enemy_slot(enemyOffset);
+	if (i < 0)
+		return 0;
+	enemyAvail[i] = JE_makeEnemy(&enemy[i], eDatI, uniqueShapeTableI);
+	enemy_group[i] = 0;  // (Tyrian3D: a piece of no object, unless the caller says)
+	enemy_group_link[i] = 0;
+	gbc_object[i] = 0;
+	gbc_head[i] = -1;
+	gbc_look_id[i] = 0;
+	gbc_look_parts[i] = 0;
+	gbc_lean[i] = NAN;
+	return i + 1;
 }
 
 uint JE_makeEnemy(struct JE_SingleEnemyType *enemy, Uint16 eDatI, Sint16 uniqueShapeTableI)
@@ -6510,23 +6558,31 @@ uint JE_makeEnemy(struct JE_SingleEnemyType *enemy, Uint16 eDatI, Sint16 uniqueS
 	return avail;
 }
 
+// TYR3D_LOG_SLOTS=1 (dev): an event's enemy (or a piece of one) that finds its layer's slots taken is lost, as in the
+// original; says which, and what holds the first 25.
+static void log_lost_enemy(JE_word offset)
+{
+	static int on = -1;
+	if (on < 0)
+		on = SDL_getenv("TYR3D_LOG_SLOTS") != NULL;
+	if (!on)
+		return;
+	printf("slots: %s clock %d event %d: enemy %d link %d lost, slots %d-%d hold", levelName, curLoc, eventLoc - 1,
+	       eventRec[eventLoc-1].eventdat, eventRec[eventLoc-1].eventdat4, offset, offset + 24);
+	for (int i = offset; i < offset + 25; ++i)
+		printf(" %d@%d,%d/%d", enemy[i].enemytype, enemy[i].ex, enemy[i].ey, enemy[i].linknum);
+	printf("\n");
+}
+
 void JE_createNewEventEnemy(JE_byte enemyTypeOfs, JE_word enemyOffset, Sint16 uniqueShapeTableI)
 {
-	int i;
-
-	b = 0;
-
-	for (i = enemyOffset; i < enemyOffset + 25; i++)
-	{
-		if (enemyAvail[i] == 1)
-		{
-			b = i + 1;
-			break;
-		}
-	}
+	b = free_enemy_slot(enemyOffset) + 1;
 
 	if (b == 0)
+	{
+		log_lost_enemy(enemyOffset);
 		return;
+	}
 
 	tempW = eventRec[eventLoc-1].eventdat + enemyTypeOfs;
 
@@ -6728,7 +6784,7 @@ bool JE_searchFor/*enemy*/(JE_byte PLType, JE_byte* out_index)
 {
 	int found_id = -1;
 
-	for (int i = 0; i < 100; i++)
+	for (int i = 0; i < enemy_slots(); i++)
 	{
 		if (enemyAvail[i] == 0 && enemy[i].linknum == PLType)
 		{
@@ -7016,8 +7072,11 @@ void JE_eventSystem(void)
 			}
 		}
 
-		for (int i = initial_i; i < max_i; i++)
+		for (int i = 0; i < enemy_slots(); i++)
 		{
+			const int slot = layer_of_slot(i);
+			if (slot < initial_i || slot >= max_i)
+				continue;
 			if ((all_enemies || enemy[i].linknum == eventRec[eventLoc-1].eventdat4) && !gbc_anchored[i])
 			{
 				if (eventRec[eventLoc-1].eventdat != -99)
@@ -7043,7 +7102,7 @@ void JE_eventSystem(void)
 		if (eventRec[eventLoc-1].eventdat3 > 79 && eventRec[eventLoc-1].eventdat3 < 90)
 			eventRec[eventLoc-1].eventdat4 = newPL[eventRec[eventLoc-1].eventdat3 - 80];
 
-		for (temp = 0; temp < 100; temp++)
+		for (temp = 0; temp < enemy_slots(); temp++)
 		{
 			if (enemyAvail[temp] != 1 && !gbc_anchored[temp] &&
 			    (enemy[temp].linknum == eventRec[eventLoc-1].eventdat4 || eventRec[eventLoc-1].eventdat4 == 0))
@@ -7103,7 +7162,7 @@ void JE_eventSystem(void)
 		break;
 
 	case 24: /* Enemy Global Animate */
-		for (temp = 0; temp < 100; temp++)
+		for (temp = 0; temp < enemy_slots(); temp++)
 		{
 			if (enemy[temp].linknum == eventRec[eventLoc-1].eventdat4)
 			{
@@ -7137,7 +7196,7 @@ void JE_eventSystem(void)
 		break;
 
 	case 25: /* Enemy Global Damage change */
-		for (temp = 0; temp < 100; temp++)
+		for (temp = 0; temp < enemy_slots(); temp++)
 		{
 			if (eventRec[eventLoc-1].eventdat4 == 0 || enemy[temp].linknum == eventRec[eventLoc-1].eventdat4)
 			{
@@ -7157,7 +7216,7 @@ void JE_eventSystem(void)
 		if (eventRec[eventLoc-1].eventdat3 > 79 && eventRec[eventLoc-1].eventdat3 < 90)
 			eventRec[eventLoc-1].eventdat4 = newPL[eventRec[eventLoc-1].eventdat3 - 80];
 
-		for (temp = 0; temp < 100; temp++)
+		for (temp = 0; temp < enemy_slots(); temp++)
 		{
 			if (eventRec[eventLoc-1].eventdat4 == 0 || enemy[temp].linknum == eventRec[eventLoc-1].eventdat4)
 			{
@@ -7192,7 +7251,7 @@ void JE_eventSystem(void)
 		break;
 
 	case 31: /* Enemy Fire Override */
-		for (temp = 0; temp < 100; temp++)
+		for (temp = 0; temp < enemy_slots(); temp++)
 		{
 			if (eventRec[eventLoc-1].eventdat4 == 99 || enemy[temp].linknum == eventRec[eventLoc-1].eventdat4)
 			{
@@ -7247,7 +7306,7 @@ void JE_eventSystem(void)
 			if (eventRec[eventLoc-1].eventdat == 534 && superTyrian)
 				eventRec[eventLoc-1].eventdat = 828 + superTyrianSpecials[mt_rand() % 4];
 
-			for (temp = 0; temp < 100; temp++)
+			for (temp = 0; temp < enemy_slots(); temp++)
 			{
 				if (enemy[temp].linknum == eventRec[eventLoc-1].eventdat4)
 					enemy[temp].enemydie = eventRec[eventLoc-1].eventdat;
@@ -7292,7 +7351,7 @@ void JE_eventSystem(void)
 		break;
 
 	case 39: /* Enemy Global Linknum Change */
-		for (temp = 0; temp < 100; temp++)
+		for (temp = 0; temp < enemy_slots(); temp++)
 		{
 			if (enemy[temp].linknum == eventRec[eventLoc-1].eventdat)
 				enemy[temp].linknum = eventRec[eventLoc-1].eventdat2;
@@ -7338,7 +7397,7 @@ void JE_eventSystem(void)
 		{
 			// Tyrian3D: a rogue run gets the arcade's drops as purple orbs (its experience, rogue.h);
 			// the arcade's weapons and items are the run's cards.
-			for (temp = 0; temp < 100; temp++)
+			for (temp = 0; temp < enemy_slots(); temp++)
 			{
 				if (enemy[temp].linknum == eventRec[eventLoc-1].eventdat4)
 					enemy[temp].enemydie = ROGUE_ORB_ENEMY;
@@ -7354,7 +7413,7 @@ void JE_eventSystem(void)
 			}
 			if (twoPlayerMode || onePlayerAction)
 			{
-				for (temp = 0; temp < 100; temp++)
+				for (temp = 0; temp < enemy_slots(); temp++)
 				{
 					if (enemy[temp].linknum == eventRec[eventLoc-1].eventdat4)
 						enemy[temp].enemydie = eventRec[eventLoc-1].eventdat;
@@ -7378,7 +7437,7 @@ void JE_eventSystem(void)
 		break;
 
 	case 47: /* Enemy Global AccelRev */
-		for (temp = 0; temp < 100; temp++)
+		for (temp = 0; temp < enemy_slots(); temp++)
 		{
 			if (eventRec[eventLoc-1].eventdat4 == 0 || enemy[temp].linknum == eventRec[eventLoc-1].eventdat4)
 				set_event_armor(temp, eventRec[eventLoc-1].eventdat);
@@ -7434,7 +7493,7 @@ void JE_eventSystem(void)
 		if (eventRec[eventLoc-1].eventdat3 > 79 && eventRec[eventLoc-1].eventdat3 < 90)
 			eventRec[eventLoc-1].eventdat4 = newPL[eventRec[eventLoc-1].eventdat3 - 80];
 
-		for (temp = 0; temp < 100; temp++)
+		for (temp = 0; temp < enemy_slots(); temp++)
 		{
 			if (eventRec[eventLoc-1].eventdat4 == 0 || enemy[temp].linknum == eventRec[eventLoc-1].eventdat4)
 			{
@@ -7458,7 +7517,7 @@ void JE_eventSystem(void)
 
 	case 58: // Set enemy launch
 		// This implementation comes from ArcTyr, and may not be 100% accurate to Tyrian 2000
-		for (temp = 0; temp < 100; temp++)
+		for (temp = 0; temp < enemy_slots(); temp++)
 		{
 			if (eventRec[eventLoc-1].eventdat4 == 99 || enemy[temp].linknum == eventRec[eventLoc-1].eventdat4)
 				enemy[temp].launchtype = eventRec[eventLoc-1].eventdat;
@@ -7471,12 +7530,12 @@ void JE_eventSystem(void)
 		{
 			Uint16 eDatI = eventRec[eventLoc-1].eventdat;
 
-			for (temp = 0; temp < 100; temp++)
+			for (temp = 0; temp < enemy_slots(); temp++)
 			{
 				if (!(eventRec[eventLoc-1].eventdat4 == 0 || enemy[temp].linknum == eventRec[eventLoc-1].eventdat4))
 					continue;
 
-				const int enemy_offset = temp - (temp % 25);
+				const int enemy_offset = layer_of_slot(temp);
 				b = JE_newEnemy(enemy_offset, eDatI, 0);
 				if (b != 0)
 				{
@@ -7488,7 +7547,7 @@ void JE_eventSystem(void)
 					gbc_head[b-1] = gbc_head[temp], gbc_head_dx[b-1] = gbc_head_dx[temp], gbc_head_dy[b-1] = gbc_head_dy[temp];
 					for (unsigned int k = 0; k < COUNTOF(enemy); ++k)
 						if (gbc_head[k] == temp)
-							gbc_head[k] = (Sint8)(b - 1);
+							gbc_head[k] = (Sint16)(b - 1);
 					gbc_look_id[b-1] = gbc_look_id[temp];
 					gbc_look_parts[b-1] = gbc_look_parts[temp];
 					memcpy(gbc_look[b-1], gbc_look[temp], sizeof(gbc_look[temp]));
@@ -7501,7 +7560,7 @@ void JE_eventSystem(void)
 		break;
 
 	case 60: /*Assign Special Enemy*/
-		for (temp = 0; temp < 100; temp++)
+		for (temp = 0; temp < enemy_slots(); temp++)
 		{
 			if (enemy[temp].linknum == eventRec[eventLoc-1].eventdat4)
 			{
@@ -7590,7 +7649,7 @@ void JE_eventSystem(void)
 		break;
 
 	case 74: /* Enemy Global BounceParams */
-		for (temp = 0; temp < 100; temp++)
+		for (temp = 0; temp < enemy_slots(); temp++)
 		{
 			if (eventRec[eventLoc-1].eventdat4 == 0 || enemy[temp].linknum == eventRec[eventLoc-1].eventdat4)
 			{
@@ -7612,7 +7671,7 @@ void JE_eventSystem(void)
 	case 75:;
 		bool temp_no_clue = false; // TODO: figure out what this is doing
 
-		for (temp = 0; temp < 100; temp++)
+		for (temp = 0; temp < enemy_slots(); temp++)
 		{
 			if (enemyAvail[temp] == 0 &&
 			    enemy[temp].eyc == 0 &&
@@ -7707,7 +7766,7 @@ void JE_eventSystem(void)
 	case 85: // timed battle enemy from other enemies
 		if (timedBattleMode)
 		{
-			for (temp = 0; temp < 100; temp++)
+			for (temp = 0; temp < enemy_slots(); temp++)
 			{
 				if (enemy[temp].linknum == eventRec[eventLoc-1].eventdat4)
 					enemy[temp].enemydie = eventRec[eventLoc-1].eventdat;

@@ -783,7 +783,9 @@ def heights(name, rgb, opaque, info, s, fit=None):
         # Clear where ground enemies are under it (in the game hidden under the background): they
         # stand or move in notches and trenches rather than inside the rock.
         standing, _ = ground_enemies(name)
-        hole |= solid_clearance(name, h.shape, info["background"])
+        if s.get("clear", True):  # (not where it would take a piece the level needs: levels.json "clear": false, TYRIAN's
+            # platform the spikes are fixed to; what passes under it is hidden by it, as in the game)
+            hole |= solid_clearance(name, h.shape, info["background"])
         if s.get("slivers"):
             # (what the clearance leaves thinner than this many samples taken out too: TUNNEL's rocks, cleared round its
             # rows of red balls, stood as thin slabs between them, the user: "vizualni defekti")

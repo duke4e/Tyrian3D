@@ -92,6 +92,13 @@ def free_low_weapons(enemies=None):
     return [i for i in range(1, 252) if i not in used]
 
 
+def aimed(launch_type):
+    """Whether the launch type of an enemy that launches nothing itself (no rate) isn't an enemy but how it goes when it
+    is launched: up to 20 its speed towards the ship, over 90 how far around its launcher (tyrian2.c, the enemy launch
+    routine). Taken for an enemy and given its new number, SAVARA's mines (511) stood still at random places."""
+    return 0 < launch_type <= 20 or 90 < launch_type < 100
+
+
 class Importer:
     """Episode 6's item data (episode 5's), enemies of other episodes brought into it."""
 
@@ -236,6 +243,8 @@ class Importer:
         launched, dying = (struct.unpack_from("<H", record, at)[0] for at in (71, 75))
         if number <= 1000:
             launched %= 1000  # (the thousands are its launch special: _fill)
+        if not record[70] and aimed(launched):
+            launched = 0
         return all(self._same_enemy(episode, o, seen) for o in (launched, dying) if 0 < o <= tyrdata.ENEMY_NUM)
 
     def enemy_block(self, episode, first, count=4):
@@ -269,6 +278,8 @@ class Importer:
                 # link). Brought in, it is of the second bank (IMPORT_ENEMIES), which launches the
                 # whole number: the enemy it launches, without the special.
                 other %= 1000
+            if at == 71 and not record[70] and aimed(other):
+                continue
             if 0 < other <= tyrdata.ENEMY_NUM:
                 struct.pack_into("<H", record, at, self.enemy(episode, other))
         self.data[self.enemies[new]:self.enemies[new] + ENEMY_SIZE] = record

@@ -371,6 +371,36 @@ static bool cloud_solid_mask(int layer, float base, float x0, float z0, int w, i
 	return any;
 }
 
+// Episode 7's clouds (TUNNEL's) come with the PC maps its levels are made from, over enemies that the GBC game always
+// shows: they thin out (to CLOUD_HAZE) over the enemies and the ship under them, within HAZE_CORE game pixels of each
+// one's centre, whole again at HAZE_REACH.
+#define CLOUD_HAZE 0.2f
+#define HAZE_CORE 11.0f
+#define HAZE_REACH 26.0f
+
+static void thin_clouds_over_enemies(int set, float x0, float z0, int w, int h, float *cover)
+{
+	int phase = -1;
+	for (int b = 0; b < l3d_frame.background_count; ++b)
+		if (l3d_frame.backgrounds[b].set == set)
+			phase = l3d_frame.backgrounds[b].phase;
+	for (int n = 0; n < l3d_frame.object_count; ++n)
+	{
+		const L3DObject *o = &l3d_frame.objects[n];
+		if (o->phase >= phase || o->standin != 0 || (o->enemy_sheet == 0 && !o->pointer))
+			continue;
+		const float cx = (o->x - x0) / CLOUD_SCALE - 0.5f, cz = (o->y - z0) / CLOUD_SCALE - 0.5f, reach = HAZE_REACH / CLOUD_SCALE;
+		for (int y = SDL_max(0, (int)(cz - reach)); y <= SDL_min(h - 1, (int)(cz + reach) + 1); ++y)
+			for (int x = SDL_max(0, (int)(cx - reach)); x <= SDL_min(w - 1, (int)(cx + reach) + 1); ++x)
+			{
+				const float d = sqrtf((x - cx) * (x - cx) + (y - cz) * (y - cz)) * CLOUD_SCALE;
+				const float k = SDL_clamp((d - HAZE_CORE) / (HAZE_REACH - HAZE_CORE), 0.0f, 1.0f);
+				const float most = CLOUD_HAZE + (1 - CLOUD_HAZE) * k * k * (3 - 2 * k);
+				cover[y * w + x] = SDL_min(cover[y * w + x], most);
+			}
+	}
+}
+
 // A canvas row upsampled across into the texture's CLOUD_FINE (2) texels a texel: the alpha's ramp
 // (field 0) through a quadratic B-spline (weights 0.28125, 0.6875, 0.03125 for the texture texel a
 // quarter of a texel left of the middle, mirrored right of it: smooth, so that magnified no texel's
@@ -761,6 +791,8 @@ static void build_cloud_canvas(int c, int set, int layer, bool blended, float ba
 			const float k = SDL_clamp((solid[i] - 0.05f) / 0.55f, 0.0f, 1.0f);
 			cover[i] *= 1 - k * k * (3 - 2 * k);
 		}
+	if (episodeNum == EPISODE_GBC)
+		thin_clouds_over_enemies(set, x0, z0, w, h, cover);
 
 	// Puffs where the cloud is thick, at places fixed to the map: a few per tile, jittered, heaped
 	// highest in the middle of the cloud (`wide`), small and sparse at its edges; those that can reach
@@ -1005,6 +1037,32 @@ static void add_cloud_puffs(const Camera3D *camera, int *instance_count, int *ba
 	b->blend_mode = BTBH_GPU_SCENE_BLEND_ALPHA;
 }
 
+// How high the puffs of a background's clouds reach, for what the game draws over them (layer_base): `base`, the height it
+// has otherwise, raised to that over CLOUD_LIFT_TICKS as clouds come into view, or the puffs buried it (TYRIAN's
+// fighters). Never as high as the player.
+#define CLOUD_PUFF_TOP 22.0f
+#define CLOUD_LIFT_TICKS 20
+static float cloud_top[4], cloud_lift[4];  // by set
+
+float over_clouds(int set, float base)
+{
+	const float top = SDL_min(cloud_top[set & 3], (l3d_layer_height(L3D_PLAYER) - 2.0f) * rgpu_camera.height_scale);
+	return top > base ? base + (top - base) * cloud_lift[set & 3] : base;
+}
+
+static void ease_cloud_lift(void)
+{
+	bool used[4] = { false };
+	for (int c = 0; c < MAX_CLOUD_CANVASES; ++c)
+		if (cloud_canvases[c].used)
+		{
+			used[cloud_canvases[c].set & 3] = true;
+			cloud_top[cloud_canvases[c].set & 3] = cloud_canvases[c].base + CLOUD_PUFF_TOP;
+		}
+	for (int set = 0; set < 4; ++set)
+		cloud_lift[set] = SDL_clamp(cloud_lift[set] + (used[set] ? 1.0f : -1.0f) / CLOUD_LIFT_TICKS, 0.0f, 1.0f);
+}
+
 // The puffs by how far up the screen they are: about the order of their depth.
 static int compare_cloud_puffs(const void *a, const void *b)
 {
@@ -1074,6 +1132,8 @@ void add_cloud_batches(const float *heights, const Camera3D *camera, bool new_fr
 		}
 		qsort(cloud_puffs, (size_t)cloud_puff_count, sizeof(cloud_puffs[0]), compare_cloud_puffs);
 	}
+	if (new_frame)
+		ease_cloud_lift();
 
 	for (int c = 0; c < MAX_CLOUD_CANVASES; ++c)
 	{
