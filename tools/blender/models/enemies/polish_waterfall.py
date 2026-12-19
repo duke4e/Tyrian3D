@@ -72,6 +72,20 @@ line of sight; from straight above the outline is the sprite's rectangle.
 - Leaves at the pool's corners (LEAF_SPACING, LEAF_LENGTH: rosettes of five pointed creased blades curling up, on the
   banks where the sprite draws leaves; ramp 12's green and ramp 2's dark green).
 
+THE ROCK'S OUTER EDGES (2026-12-19, the critic's finding on rules 832, 834 and 837: "the rock pillars are a box: the
+outer flank is one sheer flat dark slab ... and the top is a flat lid, dark over the rock"; only the front was
+sculpted). Where the picture's outer edge runs over rock or a bank (the pillars' outer flanks, their tops at the
+back, their feet at the front), the sheer skirt is replaced by an apron of rock (apron()): from each edge vertex a rib
+that goes APRON_OUT (up to 6 pixels) out of the picture while it drops to SKIRT, lumpy along the edge (smooth noise of
+the picture's x or y, so the rows' pieces agree at their seam), shaded smooth and painted in the rock's bands by the
+light it gets (a band darker than that: a flank facing the sun came out paler than the pillar's face); it shrinks to
+nothing within APRON_TAPER of where the edge turns to water or the crevice (the sheer skirts stay there: the water's
+blue one at the back is the river behind running up to the lip) and is carried round the picture's four corners. So
+from straight above the rock now reaches up to 6-7.6 pixels beyond the sprite's rectangle at the pillars; in TORM that
+lies on the map's cliff, which the pillars stand in (looked at in TORM at ticks 540, 590 and 700: the pillars' straight
+outer edges are now rock that runs into the cliff; export/critic/fixes/shape/before_torm_*.png, after_torm_*.png).
+The same apron in all four frames.
+
 TILING: everything in the middle column (x -12..12) is periodic (its fields made from its 24 columns wrapped round, the
 pulses' and ripples' phases periodic across, its foam a periodic set whose froths reaching over a seam are cut there and
 continue on the other side), and the side columns take the middle's field within SEAM_SAME of their inner sides and
@@ -625,6 +639,134 @@ class Painter:
         return tris, mats
 
 
+# The rock's outer edges (2026-12-19): where the picture's outer edge runs over rock or a bank, the model does not end
+# in a sheer skirt but falls away as rock, APRON_OUT pixels out while it drops APRON_DROP of its height over SKIRT,
+# lumpy (APRON_LUMPS: out and down, pixels; smooth along the edge, so no saw teeth) and shaded smooth as the rock's
+# top is, in the rock's bands by the light it gets; nil within APRON_TAPER pixels of where the edge turns to water or
+# the crevice (there the sheer skirt goes on), and carried round the picture's corners (APRON_FAN steps).
+ROCKY = (1, 3)              # (kind_at's rock and bank)
+APRON_OUT = [0.0, 0.9, 2.1, 3.5, 4.9, 6.0]
+APRON_DROP = [0.0, 0.07, 0.2, 0.42, 0.7, 1.0]
+APRON_LUMPS = (0.55, 0.9)
+APRON_TAPER = 2.5
+APRON_FAN = 4
+APRON_SUN = (-0.5, 0.5, 0.7)
+APRON_BANDS = [(0.93, 3), (0.66, 2), (0.3, 1)]     # (lowest light, the ROCK band) from the lightest; below them ROCK[0]
+#                                                    (a band darker than the light alone would give: a flank that
+#                                                    faces the sun came out paler than the pillar's own face)
+SIDE_OUT = {"left": (-1.0, 0.0), "right": (1.0, 0.0), "front": (0.0, -1.0), "back": (0.0, 1.0)}
+
+
+def apron_noise(t, ring, salt):
+    """A smooth lump along an edge (t: the picture's x or y along it, so that pieces agree at their seams)."""
+    return (0.5 * math.sin(0.9 * t + 2.3 * ring + salt) + 0.3 * math.sin(0.37 * t + 1.1 * ring + 2.0 * salt) +
+            0.2 * math.sin(1.7 * t + 0.7 * ring + 3.0 * salt))
+
+
+def apron(co, kind_at, lines, verts, normals, tris, mats):
+    """The rock falling away along the outer edges (lines: side -> the edge's vertices in the skirt's order): a grid
+    of points from each edge vertex's rib, shaded smooth, appended to verts / normals / tris / mats."""
+    sun = np.array(APRON_SUN) / np.linalg.norm(APRON_SUN)
+    last = len(APRON_OUT) - 1
+
+    def rib(top, direction, scale, lump):
+        """A rib's points from the edge out and down: lump(ring) gives its (out, down) unevenness."""
+        x, y, z = top
+        points = []
+        for ring in range(last + 1):
+            wobble_out, wobble_down = lump(ring) if 0 < ring else (0.0, 0.0)
+            out = APRON_OUT[ring] * scale * (1.0 + 0.25 * wobble_out) + APRON_LUMPS[0] * scale * wobble_out * (ring > 0)
+            down = APRON_DROP[ring] * (z - SKIRT) - APRON_LUMPS[1] * scale * wobble_down * (0 < ring < last)
+            points.append((x + direction[0] * max(out, 0.0), y + direction[1] * max(out, 0.0), z - down))
+        return points
+
+    def side_ribs(side):
+        line = lines[side]
+        d = SIDE_OUT[side]
+        along = 1 if side in ("left", "right") else 0          # (the coordinate that runs along the edge)
+        rocky = [kind_at[v] in ROCKY for v in line]
+        salt = {"left": 0.3, "right": 1.7, "front": 2.9, "back": 4.1}[side]
+        ribs = []
+        for q, v in enumerate(line):
+            if not rocky[q]:
+                ribs.append(None)
+                continue
+            top = co[v]
+            near = min([abs(top[along] - co[line[j]][along]) for j in range(len(line)) if not rocky[j]] or [99.0])
+            scale = min(1.0, near / APRON_TAPER)
+            scale = scale * scale * (3.0 - 2.0 * scale)
+            t = float(top[along])
+            ribs.append((top, d, scale, lambda ring, t=t: (apron_noise(t, ring, salt), apron_noise(t, ring, salt + 5.0))))
+        return ribs
+
+    def sheet(grid, outward):
+        """The triangles of a grid of ribs' points (grid[rib][ring]), smooth, facing outward."""
+        g = np.array(grid, float)
+        nr = len(grid)
+        if nr < 2:
+            return
+        du = np.gradient(g, axis=0)
+        dv = np.gradient(g, axis=1)
+        n = np.cross(du, dv)
+        length = np.linalg.norm(n, axis=-1, keepdims=True)
+        n = np.where(length > 1e-9, n / np.maximum(length, 1e-9), np.array(outward) / np.linalg.norm(outward))
+        flip = (n * np.array(outward)).sum(-1).mean() < 0
+        if flip:
+            n = -n
+        n[(n * np.array(outward)).sum(-1) < 0] *= -1.0
+        first = len(verts)
+        for q in range(nr):
+            for ring in range(last + 1):
+                verts.append(tuple(g[q, ring]))
+                normals.append(tuple(n[q, ring]))
+        for q in range(nr - 1):
+            for ring in range(last):
+                a, b = first + q * (last + 1) + ring, first + (q + 1) * (last + 1) + ring
+                quad_n = (n[q, ring] + n[q + 1, ring] + n[q, ring + 1] + n[q + 1, ring + 1]) / 4.0
+                face = np.cross(g[q + 1, ring] - g[q, ring], g[q, ring + 1] - g[q, ring])
+                light = float(quad_n.dot(sun)) / max(float(np.linalg.norm(quad_n)), 1e-9)
+                band = next((b_ for lo, b_ in APRON_BANDS if light > lo), 0)
+                if face.dot(quad_n) >= 0:
+                    tris.extend([(a, b, b + 1), (a, b + 1, a + 1)])
+                else:
+                    tris.extend([(a, b + 1, b), (a, a + 1, b + 1)])
+                mats.extend([ROCK[band][0]] * 2)
+
+    made = {side: side_ribs(side) for side in lines}
+    for side, ribs in made.items():
+        d = SIDE_OUT[side]
+        outward = (d[0] * 0.6, d[1] * 0.6, 0.8)
+        run = []
+        for r in ribs + [None]:
+            if r is not None:
+                run.append(rib(*r))
+            else:
+                sheet(run, outward)
+                run = []
+    # Round the picture's corners: from one side's last rib to the other's, the direction turning.
+    for a, b in (("left", "back"), ("back", "right"), ("right", "front"), ("front", "left")):
+        if a not in made or b not in made:
+            continue
+        ends = [(ra, rb) for ra in (made[a][0], made[a][-1]) for rb in (made[b][0], made[b][-1])
+                if ra is not None and rb is not None and
+                abs(ra[0][0] - rb[0][0]) < 1e-6 and abs(ra[0][1] - rb[0][1]) < 1e-6]
+        if not ends:
+            continue
+        ra, rb = ends[0]
+        da, db = SIDE_OUT[a], SIDE_OUT[b]
+        fan = []
+        for j in range(APRON_FAN + 1):
+            f = j / APRON_FAN
+            angle = f * math.pi / 2
+            direction = (da[0] * math.cos(angle) + db[0] * math.sin(angle), da[1] * math.cos(angle) + db[1] * math.sin(angle))
+
+            def lump(ring, f=f):
+                la, lb = ra[3](ring), rb[3](ring)
+                return (la[0] + (lb[0] - la[0]) * f, la[1] + (lb[1] - la[1]) * f)
+            fan.append(rib(ra[0], direction, ra[2] + (rb[2] - ra[2]) * f, lump))
+        sheet(fan, ((da[0] + db[0]) * 0.45, (da[1] + db[1]) * 0.45, 0.8))
+
+
 def surface(base, z, shade, box, m, name, outer):
     """A piece's part of the height field (its box's grid, in the picture's plane), painted along smooth contours,
     with skirts down its outer edges (outer: which of left, right, front, back), sheared to the camera."""
@@ -659,20 +801,25 @@ def surface(base, z, shade, box, m, name, outer):
     kind_at = np.stack([s["w"], s["r"], s["c"], s["g"]]).reshape(4, -1).argmax(0)
     edges = {"left": (index[:, 0], (-1.0, 0.0, 0.0), True), "right": (index[:, -1], (1.0, 0.0, 0.0), False),
              "front": (index[0, :], (0.0, -1.0, 0.0), False), "back": (index[-1, :], (0.0, 1.0, 0.0), True)}
+    lines = {}
     for side in outer:
         line, out_n, reverse = edges[side]
         line = [int(v) for v in (line[::-1] if reverse else line)]
+        lines[side] = line
         first = len(verts)
         for v in line:
             top = painter.co[v]
             verts += [top, (top[0], top[1], SKIRT)]
             normals += [out_n, out_n]
         for q in range(len(line) - 1):
+            if kind_at[line[q]] in ROCKY and kind_at[line[q + 1]] in ROCKY:
+                continue        # (the rock's edges fall away as rock: the apron, below)
             t0, b0, t1, b1 = first + 2 * q, first + 2 * q + 1, first + 2 * q + 2, first + 2 * q + 3
             kind = int(np.bincount([kind_at[line[q]], kind_at[line[q + 1]]], minlength=4).argmax())
             index_ = {0: SKIRT_WATER, 1: ROCK[0][0], 2: CREVICE_INDEX, 3: LEAF[0]}[kind]
             tris += [(t0, b0, b1), (t0, b1, t1)]
             mats += [index_, index_]
+    apron(painter.co, kind_at, lines, verts, normals, tris, mats)
     verts, normals = shear_arrays(np.array(verts, float), np.array(normals, float))
     tris = np.array(tris, int)
     used = [i for i in ORDER if i in set(mats)]

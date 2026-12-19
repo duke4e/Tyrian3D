@@ -51,6 +51,18 @@ small block's wreck" (DOOR, DOOR_DMG, block_wreck()); with polish_tan_launcher.p
 built: it goes, with wave3_ao_kit.py and wave3_ao_art.py (nothing else imports them), and wave3_w_kit.py and
 wave3_w_art.py go with wave3_w.py and wave3_w_launcher.py (nothing else imports them).
 
+The critic's finding (2026-12-19, rule 677 in 7:30 AST.BONUS, whose blocks stay shut): "a plain pale-grey plate with a
+raised square and a rim, one flat grey (brightness about 130, the weave floor round it about 80)", against a sprite
+read as "a dark stone block with a carved doorway and brickwork". Part of that is not the block's: the brickwork is
+ASTEROID?'s floor in the sprite's lower half (the map's, see above), the open doorway is the lid's frames (281-239,
+frame models), and the sprite's block is as pale against its floor as the model against its own (0x09 over 0x05). What
+was the block's: its top and lid were a shade paler than the sprite's (0x0a for its 0x09), and the dark ring the
+sprite draws round the lid (column 7 and 16, row 2: 0x06-0x07, a pixel wide) was a hairline, so lid and block ran
+together into one plate. Changed: top and lid 0x09; the lid lies in a groove (GROOVE: the block's top steps down
+GROOVE_DEPTH round the well, a pixel wide at the sides and the back, in the shade and wall greys), so it reads as a door
+in its frame. The block's outline, the lid, its hinge and its frames are as they were; block_slot (P 53) has the same
+top and groove, block_wreck (P 87) the same greys (its crater instead of the groove).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each model's outline as the
 camera sees it against its sprite's own pixels: columns 4-18 of rows 0-13), --preview <prefix>, --only <model,...>.
 """
@@ -79,6 +91,8 @@ EDGE = 0.75                      # its rounded top edge: width and drop
 SKIRT = -4.0
 WELL = (-4.3, 4.3, 0.95, 9.75)   # the well's opening (x0, x1, y0, y1): the lid's place, columns 8-15 of rows 3-11
 WELL_R = 0.45                    # its corners' radius
+GROOVE = (-5.0, 4.75, 0.95, 10.4)   # the groove round the well (x0, x1, y0, y1; none at the front: the edge is there)
+GROOVE_DEPTH = 0.5               # how far the block's top steps down in it
 WELL_FLOOR = 0.4                 # its floor
 LID = (-4.0, 4.0, 1.15, 9.45)    # the lid closed (x0, x1, y0, y1)
 LID_T = 0.75                     # its thickness (its top 0.2 over the block's)
@@ -96,18 +110,20 @@ CRATER = (-6.2, 6.0, 0.55, 11.2)     # P 87's crater (x0, x1, y0, y1)
 def materials():
     def m(name, index, metallic=0.3, roughness=0.55, glow=0.0):
         return ak.pal("block_" + name, index, metallic, roughness, glow)
-    return {"top": m("top", 0x0a), "lit": m("lit", 0x0c), "shade": m("shade", 0x07), "wall": m("wall", 0x06),
+    # (2026-12-19: top and lid 0x09, the sprite's, were 0x0a)
+    return {"top": m("top", 0x09), "lit": m("lit", 0x0c), "shade": m("shade", 0x07), "wall": m("wall", 0x06),
             "front": m("front", 0x07), "well": m("well", 0x02, 0.2, 0.7), "floor": m("floor", 0x01, 0.1, 0.8),
-            "lid": m("lid", 0x0a, 0.35, 0.45), "lid_lit": m("lid_lit", 0x0d, 0.35, 0.4),
+            "lid": m("lid", 0x09, 0.35, 0.45), "lid_lit": m("lid_lit", 0x0d, 0.35, 0.4),
             "lid_dark": m("lid_dark", 0x06, 0.3, 0.55), "hinge": m("hinge", 0x05, 0.45, 0.4),
             "soot": m("soot", 0x03, 0.1, 0.8), "char": m("char", 0x01, 0.05, 0.9), "rubble": m("rubble", 0x05, 0.1, 0.8)}
 
 
 # --- The block ---------------------------------------------------------------------------------------------------------
 
-def block(m, hole=WELL, floor=WELL_FLOOR, rim=None, name="block", hole_r=WELL_R):
+def block(m, hole=WELL, floor=WELL_FLOOR, rim=None, name="block", hole_r=WELL_R, groove=None):
     """The block: lofted from rounded rectangles up its walls, over its rounded top edge, in to the hole's rim and down
-    the hole's walls to its floor (rim(x, y): how far the hole's rim sinks, for the crater)."""
+    the hole's walls to its floor (rim(x, y): how far the hole's rim sinks, for the crater; groove (x0, x1, y0, y1):
+    the top steps down GROOVE_DEPTH there, round the hole, and the hole's walls start from that ledge)."""
     steps = 6
     hx0, hx1, hy0, hy1 = hole
     rings = [rrect(X0, X1, Y0, Y1, RADII, SKIRT, steps), rrect(X0, X1, Y0, Y1, RADII, BLOCK_H - EDGE, steps)]
@@ -116,9 +132,19 @@ def block(m, hole=WELL, floor=WELL_FLOOR, rim=None, name="block", hole_r=WELL_R)
         inset = EDGE * (1 - math.cos(t))
         rings.append(rrect(X0 + inset, X1 - inset, Y0 + inset, Y1 - inset, [max(r - inset, 0.05) for r in RADII],
                            BLOCK_H - EDGE + EDGE * math.sin(t), steps))
-    inner = [rrect(hx0 - 0.25, hx1 + 0.25, hy0 - 0.25, hy1 + 0.25, [hole_r + 0.25] * 4, BLOCK_H, steps),
-             rrect(hx0, hx1, hy0, hy1, [hole_r] * 4, BLOCK_H - 0.25, steps),
-             rrect(hx0, hx1, hy0, hy1, [hole_r] * 4, floor, steps)]
+    if groove is None:
+        inner = [rrect(hx0 - 0.25, hx1 + 0.25, hy0 - 0.25, hy1 + 0.25, [hole_r + 0.25] * 4, BLOCK_H, steps),
+                 rrect(hx0, hx1, hy0, hy1, [hole_r] * 4, BLOCK_H - 0.25, steps),
+                 rrect(hx0, hx1, hy0, hy1, [hole_r] * 4, floor, steps)]
+    else:
+        gx0, gx1, gy0, gy1 = groove
+        ledge = BLOCK_H - GROOVE_DEPTH
+        hy0 = max(hy0, gy0 + 0.1)  # (the ledge is a sliver at the front, where the groove starts at the well's edge)
+        inner = [rrect(gx0 - 0.2, gx1 + 0.2, gy0 - 0.2, gy1 + 0.2, [hole_r + 0.45] * 4, BLOCK_H, steps),
+                 rrect(gx0, gx1, gy0, gy1, [hole_r + 0.25] * 4, ledge, steps),
+                 rrect(hx0 - 0.05, hx1 + 0.05, hy0 - 0.05, hy1 + 0.05, [hole_r + 0.05] * 4, ledge, steps),
+                 rrect(hx0, hx1, hy0, hy1, [hole_r] * 4, ledge - 0.2, steps),
+                 rrect(hx0, hx1, hy0, hy1, [hole_r] * 4, floor, steps)]
     if rim is not None:
         for ring in inner[:2]:
             for p in ring:
@@ -128,6 +154,11 @@ def block(m, hole=WELL, floor=WELL_FLOOR, rim=None, name="block", hole_r=WELL_R)
                  end_point=((hx0 + hx1) / 2, (hy0 + hy1) / 2, floor))
 
     def pick(c, n):
+        if groove is not None and c.z < BLOCK_H - 0.02 and (gx0 - 0.25 <= c.x <= gx1 + 0.25 and
+                                                             gy0 - 0.25 <= c.y <= gy1 + 0.25):
+            if c.z < ledge - 0.05:
+                return m["floor"] if n.z > 0.6 else m["well"]
+            return m["shade"] if n.z > 0.6 else m["wall"]  # the groove's ledge and its outer wall
         inside = hx0 - 0.3 <= c.x <= hx1 + 0.3 and hy0 - 0.3 <= c.y <= hy1 + 0.3
         if inside and c.z < BLOCK_H - 0.2:
             return m["floor"] if n.z > 0.6 else m["well"]
@@ -277,7 +308,7 @@ def models():
 def build_model(sprite, m):
     if sprite == 87:
         return wreck(m) + lugs(m)
-    parts = [block(m)] + lugs(m)
+    parts = [block(m, groove=GROOVE)] + lugs(m)
     if sprite == 53:
         return parts + slot_lid(m)
     parts += lid(m, LIDS[sprite])

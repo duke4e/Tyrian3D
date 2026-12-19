@@ -780,7 +780,48 @@ static float plant_random(Uint32 *seed)
 	return (*seed >> 8) / 16777216.0f;
 }
 
-// A palm: a leaning, tapering trunk with rings, and drooping fronds (unit: the crown's radius).
+// A palm's frond: a strip from the crown's top arching out and drooping, folded along its midrib, which is lighter
+// than its blade; the blade cut into leaflets (every other step narrower: a saw's edge seen from above) and shaded
+// by its own slope, so the fronds towards the sun and away from it differ.
+static void palm_frond(PlantBuilder *b, const float leaf[3], float cx, float top_y, float a, float length, float rise,
+                       float droop, float width0, float tone)
+{
+	enum { STEPS = 9 };
+	const float dx = cosf(a), dz = sinf(a);
+	const float side[3] = { -dz, 0, dx };
+	Uint32 left[STEPS + 1], mid[STEPS + 1], right[STEPS + 1];
+	for (int i = 0; i <= STEPS; ++i)
+	{
+		const float t = i / (float)STEPS;
+		const float out = length * t;
+		const float y = top_y + rise * sinf(3.14159f * t * 0.7f) - droop * t * t;
+		const float slope = (rise * 3.14159f * 0.7f * cosf(3.14159f * t * 0.7f) - 2 * droop * t) / length;
+		float width = width0 * sinf(3.14159f * SDL_min(0.08f + t * 1.07f, 1.0f));
+		if (i & 1)
+			width *= 0.6f;
+		const float px = cx + dx * out, pz = dz * out;
+		const float up[3] = { -dx * slope, 1, -dz * slope };  // (across x along)
+		const float n_left[3] = { up[0] + 0.6f * side[0], up[1], up[2] + 0.6f * side[2] };
+		const float n_right[3] = { up[0] - 0.6f * side[0], up[1], up[2] - 0.6f * side[2] };
+		const float along = tone * (0.8f + 0.35f * t);  // its foot under the fronds above it
+		const float rib[3] = { leaf[0] * along * 1.55f, leaf[1] * along * 1.3f, leaf[2] * along * 0.95f };
+		const float blade[3] = { leaf[0] * along * 0.72f, leaf[1] * along * 0.78f, leaf[2] * along * 0.78f };
+		mid[i] = plant_vertex(b, px, y + 0.04f, pz, up, rib);
+		left[i] = plant_vertex(b, px + side[0] * width, y - 0.45f * width, pz + side[2] * width, n_left, blade);
+		right[i] = plant_vertex(b, px - side[0] * width, y - 0.45f * width, pz - side[2] * width, n_right, blade);
+	}
+	for (int i = 0; i < STEPS; ++i)
+	{
+		plant_triangle(b, mid[i], left[i], left[i + 1]);
+		plant_triangle(b, mid[i], left[i + 1], mid[i + 1]);
+		plant_triangle(b, mid[i], mid[i + 1], right[i + 1]);
+		plant_triangle(b, mid[i], right[i + 1], right[i]);
+	}
+}
+
+// A palm: a leaning, tapering trunk with rings; a crown of two tiers of fronds, the lower long, drooping and dark,
+// the upper short, upright and light, round a dark heart with its nuts (unit: the crown's radius). Until 2026-12-19
+// one tier of flat strips in one green, all facing up: from above "uniformly green stars" (the QA report).
 static void build_palm(PlantBuilder *b, const B3DVegetation *veg)
 {
 	float leaf[3], trunk[3], dark[3];
@@ -809,46 +850,105 @@ static void build_palm(PlantBuilder *b, const B3DVegetation *veg)
 			plant_triangle(b, ring[r][s], ring[r + 1][s], ring[r + 1][s2]);
 			plant_triangle(b, ring[r][s], ring[r + 1][s2], ring[r][s2]);
 		}
-	// Fronds: strips from the top, arching out and drooping, folded along their midrib.
-	enum { FRONDS = 8, STEPS = 7 };
+	enum { LOWER = 7, UPPER = 6 };
 	Uint32 seed = 1234;
-	for (int f = 0; f < FRONDS; ++f)
+	for (int f = 0; f < LOWER; ++f)
 	{
-		const float a = 6.2831853f * (f + 0.3f * plant_random(&seed)) / FRONDS;
-		const float dx = cosf(a), dz = sinf(a), length = 1.15f + 0.25f * plant_random(&seed);
-		Uint32 left[STEPS + 1], mid[STEPS + 1], right[STEPS + 1];
-		for (int i = 0; i <= STEPS; ++i)
-		{
-			const float t = i / (float)STEPS;
-			const float out = length * t, y = top_y + 0.28f * sinf(3.14159f * t * 0.7f) - 0.75f * t * t;
-			const float width = 0.2f * sinf(3.14159f * SDL_min(t * 1.15f, 1.0f));
-			const float px = lean + dx * out, pz = dz * out;
-			float shade_rgb[3];
-			for (int k = 0; k < 3; ++k)
-				shade_rgb[k] = leaf[k] * (0.75f + 0.35f * t);
-			const float n[3] = { 0, 1, 0 };
-			mid[i] = plant_vertex(b, px, y + 0.04f, pz, n, shade_rgb);
-			left[i] = plant_vertex(b, px - dz * width, y - 0.05f * width / 0.2f, pz + dx * width, n, shade_rgb);
-			right[i] = plant_vertex(b, px + dz * width, y - 0.05f * width / 0.2f, pz - dx * width, n, shade_rgb);
-		}
-		for (int i = 0; i < STEPS; ++i)
-		{
-			plant_triangle(b, mid[i], left[i], left[i + 1]);
-			plant_triangle(b, mid[i], left[i + 1], mid[i + 1]);
-			plant_triangle(b, mid[i], mid[i + 1], right[i + 1]);
-			plant_triangle(b, mid[i], right[i + 1], right[i]);
-		}
+		const float a = 6.2831853f * (f + 0.3f * plant_random(&seed)) / LOWER;
+		const float length = 1.12f + 0.28f * plant_random(&seed);
+		palm_frond(b, leaf, lean, top_y - 0.06f, a, length, 0.2f, 0.7f + 0.3f * plant_random(&seed), 0.2f, 0.8f);
+	}
+	for (int f = 0; f < UPPER; ++f)
+	{
+		const float a = 6.2831853f * (f + 0.5f + 0.3f * plant_random(&seed)) / UPPER;
+		const float length = 0.68f + 0.24f * plant_random(&seed);
+		palm_frond(b, leaf, lean, top_y, a, length, 0.36f, 0.35f + 0.2f * plant_random(&seed), 0.16f, 1.1f);
+	}
+	// The heart the fronds grow from, and three nuts under it.
+	float heart[3], nut[3];
+	for (int k = 0; k < 3; ++k)
+	{
+		heart[k] = trunk[k] * 0.55f + leaf[k] * 0.25f;
+		nut[k] = trunk[k] * 0.45f;
+	}
+	const float up[3] = { 0, 1, 0 };
+	const Uint32 tip = plant_vertex(b, lean, top_y + 0.2f, 0, up, heart);
+	Uint32 rim[SIDES];
+	for (int s = 0; s < SIDES; ++s)
+	{
+		const float a = 6.2831853f * s / SIDES;
+		const float n[3] = { cosf(a), 0.6f, sinf(a) };
+		rim[s] = plant_vertex(b, lean + 0.15f * cosf(a), top_y - 0.02f, 0.15f * sinf(a), n, heart);
+	}
+	for (int s = 0; s < SIDES; ++s)
+		plant_triangle(b, tip, rim[(s + 1) % SIDES], rim[s]);
+	for (int c = 0; c < 3; ++c)
+	{
+		const float a = 6.2831853f * (c + 0.2f) / 3;
+		const float x = lean + 0.17f * cosf(a), y = top_y - 0.1f, z = 0.17f * sinf(a), r = 0.085f;
+		static const float axes[6][3] = { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
+		Uint32 v[6];
+		for (int k = 0; k < 6; ++k)
+			v[k] = plant_vertex(b, x + axes[k][0] * r, y + axes[k][1] * r, z + axes[k][2] * r, axes[k], nut);
+		static const int faces[8][3] = { { 2, 0, 4 }, { 2, 4, 1 }, { 2, 1, 5 }, { 2, 5, 0 },
+		                                 { 3, 4, 0 }, { 3, 1, 4 }, { 3, 5, 1 }, { 3, 0, 5 } };
+		for (int k = 0; k < 8; ++k)
+			plant_triangle(b, v[faces[k][0]], v[faces[k][1]], v[faces[k][2]]);
 	}
 }
 
-// A tree seen from above: a lumpy round crown on a short trunk (unit: the crown's radius).
+// A tree's leaf: a pointed blade from a point of its crown outwards, facing up.
+static void tree_leaf(PlantBuilder *b, const float at[3], const float out[3], float length, float width, const float rgb[3],
+                      const float tip_rgb[3])
+{
+	float across[3] = { -out[2], 0, out[0] };
+	float l = sqrtf(across[0] * across[0] + across[2] * across[2]);
+	if (l < 1e-3f)
+	{
+		across[0] = 1;
+		l = 1;
+	}
+	across[0] /= l;
+	across[2] /= l;
+	float n[3] = { out[1] * across[2] - out[2] * across[1], out[2] * across[0] - out[0] * across[2],
+	               out[0] * across[1] - out[1] * across[0] };
+	const bool turned = n[1] < 0;
+	if (turned)
+		for (int k = 0; k < 3; ++k)
+			n[k] = -n[k];
+	float mid[3], tip[3];
+	for (int k = 0; k < 3; ++k)
+	{
+		mid[k] = at[k] + out[k] * length * 0.45f - n[k] * width * 0.25f;  // (folded: its edges lower than its rib)
+		tip[k] = at[k] + out[k] * length;
+	}
+	const Uint32 v0 = plant_vertex(b, at[0], at[1], at[2], n, rgb);
+	const Uint32 v1 = plant_vertex(b, mid[0] + across[0] * width, mid[1], mid[2] + across[2] * width, n, rgb);
+	const Uint32 v2 = plant_vertex(b, mid[0] - across[0] * width, mid[1], mid[2] - across[2] * width, n, rgb);
+	const Uint32 v3 = plant_vertex(b, tip[0], tip[1], tip[2], n, tip_rgb);
+	// (The side the normal is on is the front: n is out x across, or its opposite.)
+	if (turned)
+	{
+		plant_triangle(b, v0, v1, v3);
+		plant_triangle(b, v0, v3, v2);
+	}
+	else
+	{
+		plant_triangle(b, v0, v3, v1);
+		plant_triangle(b, v0, v2, v3);
+	}
+}
+
+// A tree or bush: a crown of four lumpy lobes, dark inside, under leaves standing out of it all over, lighter towards
+// the top and at their tips (unit: the main lobe's radius, about). Until 2026-12-19 the lobes alone, nearly smooth:
+// "bare green balls" beside grass drawn leaf by leaf (the critic on BOTANY, TORM and BONUS).
 static void build_tree(PlantBuilder *b, const B3DVegetation *veg)
 {
 	float leaf[3], light[3];
 	linear_rgb(veg->colors[2], 1.0f, leaf);
 	linear_rgb(veg->colors[3], 1.0f, light);
-	static const float lobes[4][4] = { { 0, 1.0f, 0, 0.85f }, { 0.45f, 0.85f, 0.2f, 0.55f }, { -0.4f, 0.8f, 0.3f, 0.5f },
-	                                   { 0.05f, 0.9f, -0.45f, 0.5f } };
+	static const float lobes[4][4] = { { 0, 1.0f, 0, 0.8f }, { 0.45f, 0.85f, 0.2f, 0.52f }, { -0.4f, 0.8f, 0.3f, 0.48f },
+	                                   { 0.05f, 0.9f, -0.45f, 0.48f } };
 	enum { SEG = 12, BANDS = 7 };
 	for (int l = 0; l < 4; ++l)
 	{
@@ -861,14 +961,14 @@ static void build_tree(PlantBuilder *b, const B3DVegetation *veg)
 				const float theta = 6.2831853f * s / SEG;
 				float n[3] = { sinf(phi) * cosf(theta), cosf(phi), sinf(phi) * sinf(theta) };
 				Uint32 seed = (Uint32)(l * 977 + r * 131 + s * 17);
-				const float bump = 1.0f + 0.16f * (plant_random(&seed) - 0.5f);
+				const float bump = 1.0f + 0.14f * sinf(3 * theta + l * 1.7f) * sinf(2 * phi) + 0.16f * (plant_random(&seed) - 0.5f);
 				const float radius = lobes[l][3] * bump;
-				// Lighter on top, darker underneath; speckled like leaves.
+				// The inside of the crown: in the leaves' shade, a little lighter on top.
 				const float up = (n[1] + 1) * 0.5f;
 				float rgb[3];
 				const float speckle = 0.85f + 0.3f * plant_random(&seed);
 				for (int k = 0; k < 3; ++k)
-					rgb[k] = (leaf[k] + (light[k] - leaf[k]) * up * up) * speckle * (0.55f + 0.45f * up);
+					rgb[k] = (leaf[k] + (light[k] - leaf[k]) * up * up * 0.5f) * speckle * (0.4f + 0.3f * up);
 				grid[r][s] = plant_vertex(b, lobes[l][0] + n[0] * radius, lobes[l][1] + n[1] * radius * 0.75f,
 				                          lobes[l][2] + n[2] * radius, n, rgb);
 			}
@@ -880,6 +980,32 @@ static void build_tree(PlantBuilder *b, const B3DVegetation *veg)
 				plant_triangle(b, grid[r][s], grid[r + 1][s2], grid[r + 1][s]);
 				plant_triangle(b, grid[r][s], grid[r][s2], grid[r + 1][s2]);
 			}
+		// Its leaves, on its upper two thirds and round its side.
+		Uint32 seed = (Uint32)(l * 7919 + 13);
+		const int leaves = l == 0 ? 56 : 30;
+		for (int i = 0; i < leaves; ++i)
+		{
+			const float phi = 3.14159f * (0.04f + 0.62f * sqrtf(plant_random(&seed)));
+			const float theta = 6.2831853f * plant_random(&seed);
+			const float n[3] = { sinf(phi) * cosf(theta), cosf(phi), sinf(phi) * sinf(theta) };
+			const float at[3] = { lobes[l][0] + n[0] * lobes[l][3] * 0.88f, lobes[l][1] + n[1] * lobes[l][3] * 0.66f,
+			                      lobes[l][2] + n[2] * lobes[l][3] * 0.88f };
+			float out[3] = { n[0] + 0.5f * (plant_random(&seed) - 0.5f), n[1] * 0.6f + 0.15f + 0.3f * (plant_random(&seed) - 0.5f),
+			                 n[2] + 0.5f * (plant_random(&seed) - 0.5f) };
+			const float length = sqrtf(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
+			for (int k = 0; k < 3; ++k)
+				out[k] /= length;
+			const float size = lobes[l][3] * (0.42f + 0.3f * plant_random(&seed));
+			const float up = (n[1] + 1) * 0.5f;
+			const float tone = (0.62f + 0.5f * up * up) * (0.82f + 0.36f * plant_random(&seed));
+			float rgb[3], tip_rgb[3];
+			for (int k = 0; k < 3; ++k)
+			{
+				rgb[k] = (leaf[k] + (light[k] - leaf[k]) * up * up) * tone * 0.8f;
+				tip_rgb[k] = (leaf[k] + (light[k] - leaf[k]) * SDL_min(up * up + 0.35f, 1.0f)) * tone * 1.25f;
+			}
+			tree_leaf(b, at, out, size, size * 0.36f, rgb, tip_rgb);
+		}
 	}
 }
 
@@ -2440,8 +2566,9 @@ void add_weather_batch(const L3DFrame *frame, const Camera3D *camera, const floa
 	const bool snow = weather == B3D_WEATHER_SNOW, pollen = weather == B3D_WEATHER_POLLEN;
 	const bool sand = weather == B3D_WEATHER_SAND, leaves = weather == B3D_WEATHER_LEAVES;
 	const bool bubbles = weather == B3D_WEATHER_BUBBLES;
-	// (Snow and dust from high up, below the camera; embers only up from the lava; pollen low; sand lowest.)
-	const float top = ground + (snow || dust ? 130.0f : pollen || leaves ? 60.0f : sand ? 26.0f : 80.0f) * rgpu_camera.height_scale;
+	// (Snow from high up, below the camera; embers only up from the lava; pollen low; sand lowest. Dust no higher than
+	// the ships fly: nearer the camera it is out of focus, each grain a soft pale disc over the rock and the ships.)
+	const float top = ground + (snow ? 130.0f : pollen || leaves ? 60.0f : sand ? 26.0f : dust ? 70.0f : 80.0f) * rgpu_camera.height_scale;
 	const float band = (top - ground) / WEATHER_BANDS;
 	const float t = (l3d_frame_number + ahead) / 35.0f;
 
@@ -2463,18 +2590,21 @@ void add_weather_batch(const L3DFrame *frame, const Camera3D *camera, const floa
 			const float r0 = hash_unit(seed), r1 = hash_unit(seed + 1), r2 = hash_unit(seed + 2), r3 = hash_unit(seed + 3);
 			if (dust)
 			{
-				// Still in height, streaming down the screen as the ship flies on; faint, bluish.
+				// Still in height, streaming down the screen as the ship flies on; faint, bluish. Each a short streak
+				// along its way, the faster the longer: as round dots they read in a still picture as stars drawn in
+				// front of the rock and the ships (the critic, 2026-12-19).
 				const float x = rect[0] + r0 * w;
 				const float z = rect[1] + fmodf(r1 * h + t * (34.0f + 22.0f * r2), h);
 				const float size = 0.8f + 0.9f * r3;
 				Mat4 transform = mat4_identity();
-				transform.m[0] = transform.m[5] = transform.m[10] = size;
+				transform.m[0] = size * 0.5f;
+				transform.m[5] = transform.m[10] = size * (1.9f + 1.3f * r2);
 				transform.m[12] = x;
 				transform.m[13] = low + band * r3;
 				transform.m[14] = z;
 				float *instance = instances + *instance_count * 24;
 				write_instance_world(instance, &transform, 1.0f);
-				const float a = 0.22f + 0.2f * r2;
+				const float a = (0.17f + 0.15f * r2) * (1.0f - 0.5f * (k + r3) / WEATHER_BANDS);  // (fainter the higher)
 				instance[16] = 0.6f * a;
 				instance[17] = 0.68f * a;
 				instance[18] = 0.85f * a;

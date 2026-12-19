@@ -33,6 +33,45 @@ four pieces, each moved so that its sprite's centre is its origin, the cuts clos
 piece is shot away), the pieces' shading that of the whole (polish_machine_kit.cut's method). Greys are the
 sprites' own palette indices (ramp 0): the blocks 06-0b, the curls a shade lighter, the cracks 04.
 
+The first asteroid again (2026-12-19, the critic's finding on rules 182-185: thick black cracks split the rock
+into smooth slabs, the swirls stood out as raised rings, a bolt or a snail's shell; the sprite is one mottled
+mid-grey boulder with shallow craters and no black lines, black a fifth of the model's area and 4 % of the
+sprite's). The second asteroid stayed as it was (until the record below). What changed in the first:
+
+- The cracks are shallow creases (0.9-1.1 wide, 0.3-0.4 deep, where they were 1.0-1.3 wide and 1.8-2.6 deep:
+  walls steeper than the sun stands were in shadow, black in the game), painted 0x07, the hairlines 0x08 (0x04 and
+  0x06 before); the sprite's lines between its blocks are 0x05-0x07 between 0x09 and 0x0a.
+- Its blocks meet in a crease or a low step: their walls at a border ("inner") stand upright to 11.2 at the line
+  and are bevelled from there, where they curved in from 9 (a valley two or three pixels deep along every crack);
+  the bottom slab's roof planes meet the lower blocks' at the line (a step of 2-4 pixels facing the camera before:
+  a black band).
+- The swirl, the curl and the ring are carved (spec "grooves", groove_cutter: round-bottomed channels 0.4-0.45
+  deep, in the stone's own grey), the knob the swirl turned round is a shallow hollow (a bowl), as the bowl in the
+  ring: craters, lit by the game's sun on the wall facing it. No ridges, no knob.
+- The stone is mottled (spec "mottle", mottle(): a smooth noise cut along its contours into patches a shade
+  darker or lighter than the block's grey, about two pixels across, 0x06-0x0c) and weathered more (roughen's
+  amount 0.3; its points 1.15 apart, which keeps the triangles near what they were: 23 100 for the whole, 15 300
+  before, the patches' borders being cuts).
+- The dark right rim and the bottom slab are 0x08 (0x07: the game's light reads palette greys darker).
+Left as it is: a step at the left end of the crack under the broad light block (the lower left block is 2.9 lower
+at the rim there), a dark band on piece bl's board.
+
+The second asteroid again (2026-12-19, the critic's finding on 1:5 ASTEROID1: thick black cracks between its knobs,
+a raised spiral and a raised crescent on every copy, "ornamental stones"; the sprite is a mottled cluster of knobs,
+its gaps dark grey, 0x04-0x06, no black lines and no ornament to be read at its size). What changed in it:
+
+- Its cracks are shallow creases (0.9-1.1 wide, 0.3-0.45 deep; 1.0-1.4 wide and 2.2-3.0 deep before, in shadow
+  down to their floors), painted 0x07, the hairlines 0x08 (0x04 and 0x06 before). The knobs still meet in the
+  valleys their caps make: those are the rock's form and the sun reaches into them.
+- The spiral (the glyph) and the curl are no ridges any more: a crater on the light knob at the upper left, a small
+  one beside it, a chip on the lobe below the middle (spec "bowls"), and two small craters more on the top knob and
+  the right one. On the knobs' round caps the bowls cut less than their radius says: shallow dents, lit on the wall
+  that faces the sun.
+- The stone is weathered and mottled as the first asteroid's (spec "roughen" and "mottle", the same values):
+  21 600 triangles for the whole, its four pieces 23 600 together (17 800 before).
+Not done here: copies that differ. The asteroid is four enemies, one a sprite; models.cfg has no way to turn or
+mirror the four together.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera. The whole
 rock's origin is the corner where its four sprites meet (pixel 24, 28 of the 48 x 56 picture); px(c, r) turns
 a pixel corner of the picture (column c, row r) into these coordinates.
@@ -459,6 +498,35 @@ def knob(name, surface, c, r, radius, height, mat, segments=14, rings=5):
     return outward(k.mesh_object(name, verts, faces, mat))
 
 
+def groove_cutter(name, surface, corners, half_width, depth, mat, step=0.45, taper=0.2, seed=0):
+    """The solid a carved line is cut with (a curl, a ring: the sprite's markings sunk into the stone where
+    ridge() raises them): along the polyline of pixel corners (rounded) a round-bottomed channel, about
+    half_width wide either side of it and depth deep under the surface, open above it; its ends taper away,
+    its width wanders a little (weathered)."""
+    pts = mk.chaikin([tuple(px(c, r)) for c, r in corners], 3, closed=False)
+    path = resample(pts, step)
+    shift = Vector((seed * 3.7 + 1.0, seed * 1.3 + 2.0, seed * 5.1))
+    across = [-1.0, -0.72, -0.38, 0.0, 0.38, 0.72, 1.0]
+    rings = []
+    count = len(path)
+    for i, p in enumerate(path):
+        a, b = path[max(i - 1, 0)], path[min(i + 1, count - 1)]
+        t = (b - a).normalized()
+        side = Vector((-t.y, t.x))
+        f = min(1.0, (i + 0.5) / (count * taper), (count - i - 0.5) / (count * taper))
+        f = math.sqrt(max(f, 0.06))
+        wob = 1.0 + 0.18 * noise.noise(p.to_3d() * 0.9 + shift)
+        w, d = half_width * (0.55 + 0.45 * f) * wob, depth * f
+        ring = [(p - side * w).to_3d() + Vector((0, 0, 40.0))]
+        for u in across:  # under the surface, from one side to the other
+            q = p + side * (w * u)
+            z = surface.hit(q.x, q.y)[0].z
+            ring.append(Vector((q.x, q.y, max(0.3, z + 0.03 - (d + 0.03) * (1 - abs(u) ** 2.2)))))
+        ring.append((p + side * w).to_3d() + Vector((0, 0, 40.0)))
+        rings.append(ring)
+    return outward(k.loft(name, rings, mat))
+
+
 def bowl_cutter(name, surface, c, r, radius, depth, mat):
     """The solid a shallow round bowl is cut with at pixel corner (c, r): a flat ellipsoid whose surface
     meets the rock's on a circle of the radius, depth under it in the middle."""
@@ -568,10 +636,11 @@ def edge_distance(p, poly):
 CAMERA = Vector((0.0, -math.sin(math.radians(20)), math.cos(math.radians(20))))  # towards the game's camera
 
 
-def roughen(obj, spacing=0.9, amount=0.2, seed=0):
+def roughen(obj, spacing=0.9, amount=0.2, seed=0, broad=0.0):
     """Weathers the rock's surface: the flat faces the game's camera sees retriangulated evenly (about
     spacing pixels apart), every point moved along its normal by smooth noise (up to about amount pixels),
-    the ground kept flat."""
+    the ground kept flat. broad adds swells and hollows about five pixels across (up to about broad pixels):
+    large flat faces then catch the light unevenly (the pit's boulders, 2026-12-19)."""
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(0.5), verts=bm.verts, edges=bm.edges,
@@ -588,9 +657,64 @@ def roughen(obj, spacing=0.9, amount=0.2, seed=0):
             continue
         q = v.co * 0.7 + shift
         d = amount * (0.65 * noise.noise(q) + 0.35 * noise.noise(q * 2.6))
+        if broad:
+            d += broad * noise.noise(v.co * 0.21 + shift * 1.3)
         moves.append(v.normal * d * min(1.0, v.co.z / 1.5))
     for v, m in zip(bm.verts, moves):
         v.co += m
+    bm.to_mesh(obj.data)
+    bm.free()
+    return obj
+
+
+def mottle(obj, grey, bands, scale=0.3, fine=0.35, seed=0, lowest=0x05, highest=0x0c, keep=(), cavity=0.0):
+    """Mottles the rock's greys as weathered stone is, in neighbouring shades of its palette ramp: a smooth
+    noise over the surface (patches about 1 / scale pixels across, a finer one mixed in by fine) is cut into
+    bands [(lowest value, shades lighter or darker), ...] (ascending, the first from -9), each face cut
+    along the bands' borders (smooth contours, as polish_coral_manta.split_contour's) and given its own grey
+    moved by its band's shades (within lowest..highest; greys in keep stay). grey(index) gives the
+    material of a palette index (the materials' names end in "@<index>"). cavity moves the noise by the
+    surface's own relief (after roughen): down in its hollows, which get the darker shades, up on its bumps
+    and edges (per pixel a point lies under or over its neighbours, at most 0.3 counted)."""
+    shift = Vector((seed * 1.7 + 5.0, seed * 3.1 + 13.0, seed * 0.7 + 2.0))
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.normal_update()
+    field = {}
+    for v in bm.verts:
+        q = v.co * scale + shift
+        field[v] = (noise.noise(q) + fine * noise.noise(q * 2.7 + shift)) / (1.0 + fine) + 1e-7
+        if cavity and v.link_edges:
+            mean = sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges)
+            field[v] -= cavity * max(-0.3, min(0.3, (mean - v.co).dot(v.normal)))
+    for t in [b[0] for b in bands[1:]]:
+        made = set()
+        for e in sorted(bm.edges, key=lambda e: tuple(sorted((tuple(e.verts[0].co), tuple(e.verts[1].co))))):
+            a, b = e.verts
+            fa, fb = field[a], field[b]
+            if (fa - t) * (fb - t) < 0:
+                _, v = bmesh.utils.edge_split(e, a, (t - fa) / (fb - fa))
+                field[v] = t
+                made.add(v)
+        for f in sorted(bm.faces, key=lambda f: tuple(f.calc_center_median())):
+            ends = [v for v in f.verts if v in made]
+            if len(ends) == 2 and not any(ends[1] in e.verts for e in ends[0].link_edges):
+                bmesh.utils.face_split(f, ends[0], ends[1])
+    index_of = {i: int(mat.name.rsplit("@", 1)[1]) for i, mat in enumerate(obj.data.materials) if "@" in mat.name}
+    moved = {}
+    for f in bm.faces:
+        index = index_of.get(f.material_index)
+        if index is None or index in keep:
+            continue
+        mean = sum(field[v] for v in f.verts) / len(f.verts)
+        by = [n for t, n in bands if mean >= t][-1]
+        if by:
+            moved[f] = max(lowest, min(highest, index + by)) if lowest <= index <= highest else index
+    slots = {}
+    for f, index in moved.items():
+        if index not in slots:
+            slots[index] = mk.slot_of(obj, grey(index))
+        f.material_index = slots[index]
     bm.to_mesh(obj.data)
     bm.free()
     return obj
@@ -694,7 +818,13 @@ def build_rock(spec):
              for i, (c, r, radius, depth, shade) in enumerate(spec.get("bowls", ()))]
     if bowls:
         boolean(rock, bowls, "DIFFERENCE")
-    # The curls, rings and knobs.
+    # The curls and rings carved into the stone (a spec's "grooves": the first asteroid's, 2026-12-19).
+    surface = Surface(rock)
+    grooves = [groove_cutter("groove%d" % i, surface, corners, half_width, depth, grey(shade), seed=i)
+               for i, (corners, half_width, depth, shade) in enumerate(spec.get("grooves", ()))]
+    if grooves:
+        boolean(rock, grooves, "DIFFERENCE")
+    # The curls, rings and knobs standing out of it.
     surface = Surface(rock)
     raised = []
     for i, (corners, half_width, height, shade) in enumerate(spec.get("ridges", ())):
@@ -704,9 +834,11 @@ def build_rock(spec):
     if raised:
         boolean(rock, raised, "UNION")
     tidy(rock)
-    roughen(rock, seed=len(spec["prefix"]))
+    roughen(rock, seed=len(spec["prefix"]), **spec.get("roughen", {}))
+    if "mottle" in spec:
+        mottle(rock, grey, seed=len(spec["prefix"]), **spec["mottle"])
     # The facets' edges sharp, the weathered faces, curls and knobs smooth.
-    k.smooth(rock, 34)
+    k.smooth(rock, spec.get("smooth", 34))
     return rock, grey
 
 
@@ -759,24 +891,24 @@ def build(spec, options):
 # the lower right block (lr) and the slab along the bottom (bot).
 
 AST1_CRACKS = {
-    "a": Crack([(24.7, 11.5), (26.6, 14.4), (28.4, 17.2), (29.6, 20.0)], 1.3, 2.6, ("out", "in")),
-    "d": Crack([(29.6, 20.0), (33.0, 21.6), (37.4, 23.8)], 1.1, 2.2),
-    "trrim": Crack([(37.4, 23.8), (41.6, 21.0), (47.0, 18.4)], 1.0, 2.0, ("in", "out")),
-    "c": Crack([(37.4, 23.8), (38.6, 27.4), (39.2, 31.6)], 1.2, 2.4),
-    "rimlr": Crack([(39.2, 31.6), (42.0, 30.4), (44.3, 29.7)], 1.0, 2.0, ("in", "out")),
-    "ulmid": Crack([(29.6, 20.0), (28.4, 24.6), (27.4, 28.4), (26.8, 30.8)], 1.0, 1.8),
-    "b": Crack([(13.0, 31.0), (17.0, 31.0), (21.0, 30.8), (26.8, 30.8)], 1.3, 2.6, ("out", "in")),
-    "midlr": Crack([(26.8, 30.8), (30.4, 32.4), (34.4, 33.0), (39.2, 31.6)], 1.0, 2.0),
-    "lllr": Crack([(26.8, 30.8), (29.4, 34.8), (31.6, 38.6), (33.6, 41.6)], 1.2, 2.4),
-    "llbot": Crack([(7.0, 41.6), (13.0, 42.2), (20.0, 42.6), (27.0, 42.2), (33.6, 41.6)], 1.0, 2.0, ("out", "in")),
-    "lrbot": Crack([(33.6, 41.6), (38.6, 41.0), (44.0, 40.5)], 0.9, 1.8, ("in", "out")),
+    "a": Crack([(24.7, 11.5), (26.6, 14.4), (28.4, 17.2), (29.6, 20.0)], 1.1, 0.4, ("out", "in")),
+    "d": Crack([(29.6, 20.0), (33.0, 21.6), (37.4, 23.8)], 1.0, 0.35),
+    "trrim": Crack([(37.4, 23.8), (41.6, 21.0), (47.0, 18.4)], 0.95, 0.32, ("in", "out")),
+    "c": Crack([(37.4, 23.8), (38.6, 27.4), (39.2, 31.6)], 1.05, 0.38),
+    "rimlr": Crack([(39.2, 31.6), (42.0, 30.4), (44.3, 29.7)], 0.95, 0.32, ("in", "out")),
+    "ulmid": Crack([(29.6, 20.0), (28.4, 24.6), (27.4, 28.4), (26.8, 30.8)], 0.95, 0.32),
+    "b": Crack([(13.0, 31.0), (17.0, 31.0), (21.0, 30.8), (26.8, 30.8)], 1.1, 0.4, ("out", "in")),
+    "midlr": Crack([(26.8, 30.8), (30.4, 32.4), (34.4, 33.0), (39.2, 31.6)], 0.95, 0.32),
+    "lllr": Crack([(26.8, 30.8), (29.4, 34.8), (31.6, 38.6), (33.6, 41.6)], 1.05, 0.38),
+    "llbot": Crack([(7.0, 41.6), (13.0, 42.2), (20.0, 42.6), (27.0, 42.2), (33.6, 41.6)], 0.95, 0.32, ("out", "in")),
+    "lrbot": Crack([(33.6, 41.6), (38.6, 41.0), (44.0, 40.5)], 0.9, 0.3, ("in", "out")),
 }
 # Hairline cracks inside blocks (not between them).
 AST1_HAIRLINES = [
-    Crack([(14.0, 18.0), (16.6, 21.4), (17.4, 24.6)], 0.45, 0.6),
-    Crack([(36.0, 44.6), (31.0, 47.0), (26.0, 47.6), (22.0, 50.6)], 0.5, 0.7),
-    Crack([(41.0, 34.0), (39.6, 37.0), (40.4, 39.6)], 0.45, 0.6),
-    Crack([(10.0, 44.0), (13.6, 45.0), (16.0, 47.4)], 0.45, 0.6),
+    Crack([(14.0, 18.0), (16.6, 21.4), (17.4, 24.6)], 0.5, 0.22),
+    Crack([(36.0, 44.6), (31.0, 47.0), (26.0, 47.6), (22.0, 50.6)], 0.55, 0.25),
+    Crack([(41.0, 34.0), (39.6, 37.0), (40.4, 39.6)], 0.5, 0.22),
+    Crack([(10.0, 44.0), (13.6, 45.0), (16.0, 47.4)], 0.5, 0.22),
 ]
 
 AST1_BLOCKS = [
@@ -789,7 +921,7 @@ AST1_BLOCKS = [
     Block("mid", [], ["d", "c", "midlr", "ulmid"], [(32.6, 25.6, 12.8, -0.22, 0.18), (35.0, 29.0, 12.6, 0.3, -0.25)],
           0x0a),
     Block("rim", [(47.0, 18.4), (47.0, 19.8), (46.0, 20.6), (46.0, 24.6), (45.0, 25.5), (44.2, 28.0), (44.3, 29.7)],
-          ["trrim", "c", "rimlr"], [(42.0, 25.0, 10.0, 0.7, -0.1)], 0x07),
+          ["trrim", "c", "rimlr"], [(42.0, 25.0, 10.0, 0.7, -0.1)], 0x08),
     Block("ll", [(13.0, 31.0), (13.0, 32.6), (12.0, 33.2), (11.0, 34.0), (11.0, 37.6), (10.0, 38.4), (8.4, 39.8),
                  (7.0, 41.2), (7.0, 41.6)], ["b", "lllr", "llbot"],
           [(19.0, 36.0, 11.2, -0.36, 0.14), (24.0, 39.0, 11.2, 0.15, -0.3)], 0x0a),
@@ -798,7 +930,7 @@ AST1_BLOCKS = [
     Block("bot", [(7.0, 41.6), (7.0, 46.5), (7.6, 47.0), (10.0, 48.5), (13.5, 50.5), (17.5, 52.5), (20.0, 54.0),
                   (24.0, 54.0), (29.0, 52.5), (32.5, 51.5), (36.3, 50.5), (38.4, 49.2), (39.6, 46.6), (41.5, 44.0),
                   (44.0, 40.5)], ["llbot", "lrbot"],
-          [(16.0, 45.0, 9.4, -0.35, 0.25), (32.0, 45.0, 9.2, 0.3, 0.1), (24.0, 49.0, 8.4, 0.0, -0.55)], 0x07),
+          [(20.0, 45.0, 9.7, 0.0, -0.3), (36.0, 45.0, 9.4, 0.2, -0.35), (24.0, 49.0, 8.4, 0.0, -0.55)], 0x08),
 ]
 
 # --- D 1, 3, 39, 41: the second asteroid --------------------------------------------------------------
@@ -811,29 +943,31 @@ AST1_BLOCKS = [
 # cap of large facets; only the deep crevices are cut as cracks, the other borders are where knobs meet.
 
 AST2_CRACKS = {
-    "c1": Crack([(14.0, 11.0), (15.0, 15.0), (16.5, 17.5)], 1.2, 2.6, ("out", "in")),
-    "c2": Crack([(16.5, 17.5), (21.0, 17.0), (25.5, 15.5)], 1.1, 2.4),
-    "c3": Crack([(25.5, 15.5), (27.4, 12.0), (29.0, 9.0)], 1.3, 2.8, ("in", "out")),
+    # (Shallow creases since 2026-12-19: 0.9-1.1 wide and 0.3-0.45 deep, where they were 1.0-1.4 wide and 2.2-3.0
+    # deep, walls the game's sun never reached: thick black lines.)
+    "c1": Crack([(14.0, 11.0), (15.0, 15.0), (16.5, 17.5)], 1.0, 0.4, ("out", "in")),
+    "c2": Crack([(16.5, 17.5), (21.0, 17.0), (25.5, 15.5)], 0.95, 0.35),
+    "c3": Crack([(25.5, 15.5), (27.4, 12.0), (29.0, 9.0)], 1.05, 0.4, ("in", "out")),
     "c4": Crack([(16.5, 17.5), (12.0, 21.0)], cut=False),
-    "c5": Crack([(12.0, 21.0), (8.0, 20.4), (5.0, 20.2)], 1.0, 2.2, ("in", "out")),
-    "trlow1": Crack([(25.5, 15.5), (29.4, 16.8), (33.0, 17.5)], 1.3, 2.8),
-    "trlow2": Crack([(33.0, 17.5), (37.0, 17.0), (40.4, 16.6)], 1.1, 2.4, ("in", "out")),
-    "c6": Crack([(25.5, 15.5), (27.0, 22.0), (27.0, 28.0)], 1.4, 3.0),
+    "c5": Crack([(12.0, 21.0), (8.0, 20.4), (5.0, 20.2)], 0.9, 0.32, ("in", "out")),
+    "trlow1": Crack([(25.5, 15.5), (29.4, 16.8), (33.0, 17.5)], 1.05, 0.4),
+    "trlow2": Crack([(33.0, 17.5), (37.0, 17.0), (40.4, 16.6)], 0.95, 0.35, ("in", "out")),
+    "c6": Crack([(25.5, 15.5), (27.0, 22.0), (27.0, 28.0)], 1.1, 0.45),
     "glleft": Crack([(12.0, 21.0), (11.0, 25.0), (12.0, 29.0)], cut=False),
-    "glbc": Crack([(12.0, 29.0), (19.0, 29.6), (27.0, 28.0)], 1.0, 2.2),
+    "glbc": Crack([(12.0, 29.0), (19.0, 29.6), (27.0, 28.0)], 0.9, 0.32),
     "leftll": Crack([(12.0, 29.0), (8.0, 30.0), (4.5, 30.5)], cut=False),
-    "midright": Crack([(33.0, 17.5), (31.4, 24.0), (34.0, 30.5)], 1.4, 3.0),
-    "midlr": Crack([(27.0, 28.0), (31.0, 30.0), (34.0, 30.5)], 1.2, 2.6),
+    "midright": Crack([(33.0, 17.5), (31.4, 24.0), (34.0, 30.5)], 1.1, 0.45),
+    "midlr": Crack([(27.0, 28.0), (31.0, 30.0), (34.0, 30.5)], 1.0, 0.38),
     "rightlr": Crack([(34.0, 30.5), (38.0, 31.4), (42.0, 32.0)], cut=False),
     "bcll": Crack([(12.0, 29.0), (13.0, 34.0), (15.0, 39.0)], cut=False),
     "bcbot": Crack([(15.0, 39.0), (21.0, 38.6), (28.0, 37.5)], cut=False),
-    "bclr": Crack([(27.0, 28.0), (27.6, 32.0), (28.0, 37.5)], 1.3, 2.8),
-    "lrbot": Crack([(28.0, 37.5), (33.0, 39.6), (38.0, 39.0)], 1.0, 2.2, ("in", "out")),
+    "bclr": Crack([(27.0, 28.0), (27.6, 32.0), (28.0, 37.5)], 1.05, 0.4),
+    "lrbot": Crack([(28.0, 37.5), (33.0, 39.6), (38.0, 39.0)], 0.9, 0.32, ("in", "out")),
     "llbot": Crack([(15.0, 39.0), (13.4, 40.4), (12.0, 41.5)], cut=False),
 }
 AST2_HAIRLINES = [
-    Crack([(36.4, 20.0), (38.6, 23.0), (41.6, 24.6)], 0.45, 0.6),
-    Crack([(20.0, 42.0), (24.0, 44.6), (26.0, 47.4)], 0.5, 0.7),
+    Crack([(36.4, 20.0), (38.6, 23.0), (41.6, 24.6)], 0.45, 0.22),
+    Crack([(20.0, 42.0), (24.0, 44.6), (26.0, 47.4)], 0.5, 0.25),
 ]
 
 
@@ -886,40 +1020,51 @@ SPECS = {
         "prefix": "asteroid", "sprites": (7, 9, 45, 47), "blocks": AST1_BLOCKS, "cracks": AST1_CRACKS,
         "hairlines": AST1_HAIRLINES,
         "outer": [(0.0, 0.0), (0.5, 3.2), (1.5, 6.4), (3.0, 8.4), (4.6, 9.4)],
-        "inner": [(0.0, 0.0), (0.15, 4.0), (0.5, 9.0), (1.1, 11.5), (2.0, 12.6)],
-        "crack_shade": 0x04, "hairline_shade": 0x06, "cap": 0x05,
-        # (column, row, radius, depth, grey)
-        "bowls": [(19.6, 36.4, 3.0, 0.8, 0x08)],
-        # (pixel corners, half width, height, grey)
-        "ridges": [
+        # The walls where two blocks meet: upright to 11.2 at the line between them (each reaches REACH across
+        # it), a bevel from there up, so that the roofs meet in a shallow crease or a low step, not in a valley
+        # two or three pixels deep as the second asteroid's knobs do.
+        "inner": [(0.0, 0.0), (0.12, 5.0), (0.35, 9.5), (0.7, 11.2), (2.0, 12.4), (3.6, 13.2)],
+        # The cracks two or three shades under the blocks' greys (the sprite's lines between its blocks are
+        # 0x05-0x07 between 0x09 and 0x0a), not the near-black 0x04.
+        "crack_shade": 0x07, "hairline_shade": 0x08, "cap": 0x05,
+        # (column, row, radius, depth, grey): the bowl in the ring at the lower left, the hollow the swirl at
+        # the top right turns round (a knob before), the one in the middle block's curl.
+        "bowls": [(19.6, 36.4, 2.7, 0.7, 0x09), (38.8, 15.6, 2.0, 0.6, 0x08), (32.6, 27.6, 1.3, 0.4, 0x09)],
+        # The swirl, the curl and the ring, carved: (pixel corners, half width, depth, grey).
+        "grooves": [
             ([(34.0, 19.6), (34.2, 16.0), (35.4, 13.0), (38.0, 11.2), (41.0, 11.6), (43.0, 14.0), (43.0, 17.4),
-              (41.4, 19.4), (39.0, 19.6), (37.0, 18.4)], 1.15, 0.75, 0x0a),
+              (41.4, 19.4), (39.0, 19.6), (37.0, 18.4)], 0.8, 0.45, 0x09),
             ([(30.0, 22.0), (29.0, 25.0), (29.2, 28.2), (30.8, 30.4), (33.4, 30.6), (35.2, 29.0), (35.2, 26.6),
-              (33.6, 25.4), (32.0, 26.2), (31.8, 27.8)], 1.0, 0.65, 0x0b),
+              (33.6, 25.4)], 0.7, 0.4, 0x0a),
             ([(22.6, 31.8), (19.0, 32.2), (16.4, 34.0), (15.4, 37.0), (16.2, 40.0), (18.6, 41.6), (21.6, 41.6),
-              (23.6, 40.0)], 1.2, 0.75, 0x0b),
+              (23.6, 40.0)], 0.8, 0.45, 0x0a),
         ],
-        # (column, row, radius, height, grey)
-        "knobs": [(38.8, 15.6, 2.1, 1.3, 0x0a)],
+        "ridges": [],
+        "knobs": [],
+        # Weathered more than the second asteroid, and mottled in the sprite's neighbouring greys.
+        "roughen": {"amount": 0.3, "spacing": 1.15},
+        "mottle": {"bands": [(-9.0, -1), (-0.17, 0), (0.2, 1)], "scale": 0.42, "fine": 0.45, "lowest": 0x06, "highest": 0x0c},
     },
     "asteroid2": {
         "prefix": "asteroid2", "sprites": (1, 3, 39, 41), "blocks": AST2_BLOCKS, "cracks": AST2_CRACKS,
         "hairlines": AST2_HAIRLINES,
         "outer": [(0.0, 0.0), (0.5, 3.2), (1.5, 6.4), (3.0, 8.4), (4.6, 9.4)],
         "inner": [(0.0, 0.0), (0.15, 4.0), (0.5, 9.0), (1.1, 11.5), (2.0, 12.6)],
-        "crack_shade": 0x04, "hairline_shade": 0x06, "cap": 0x05,
-        # The hollow in the middle of the glyph's spiral, the hollow in the dark shoulder, pits in the dark
-        # lower right.
-        "bowls": [(18.2, 22.0, 1.3, 0.6, 0x06), (31.6, 12.8, 2.2, 0.8, 0x06),
-                  (30.0, 42.4, 0.9, 0.4, 0x06), (33.8, 43.4, 0.7, 0.35, 0x06), (31.6, 40.4, 0.6, 0.3, 0x06)],
-        "ridges": [
-            # The glyph: a spiral, an ammonite carved in relief.
-            (spiral(18.0, 22.4, 4.5, 2.0, 1.2, -95, squash=1.1), 0.85, 0.7, 0x0b),
-            # The curl on the light lobe below the middle.
-            ([(15.0, 32.4), (14.8, 35.6), (16.8, 37.8), (19.8, 37.8), (21.8, 35.8), (21.4, 33.4), (19.4, 32.6),
-              (18.2, 34.2)], 1.0, 0.6, 0x0b),
-        ],
+        # The creases two or three shades under the knobs' greys (0x04 before: near black in the game's light).
+        "crack_shade": 0x07, "hairline_shade": 0x08, "cap": 0x05,
+        # Craters and chips (column, row, radius, depth, grey): the crater on the light knob at the upper left
+        # (the glyph: a spiral in relief before, see the record above) and a small one beside its rim, a chip on
+        # the light lobe below the middle (the curl before), the hollow in the dark shoulder, pits in the dark
+        # lower right, small ones on the top knob and the right one.
+        "bowls": [(18.2, 22.0, 4.0, 1.1, 0x0a), (22.6, 26.2, 1.1, 0.4, 0x0a), (18.4, 34.8, 2.2, 0.7, 0x0a),
+                  (31.6, 12.8, 2.2, 0.8, 0x07),
+                  (30.0, 42.4, 0.9, 0.4, 0x07), (33.8, 43.4, 0.7, 0.35, 0x07), (31.6, 40.4, 0.6, 0.3, 0x07),
+                  (21.4, 9.0, 1.1, 0.35, 0x09), (38.4, 25.0, 1.3, 0.4, 0x08)],
+        "ridges": [],
         "knobs": [],
+        # Weathered and mottled as the first asteroid.
+        "roughen": {"amount": 0.3, "spacing": 1.15},
+        "mottle": {"bands": [(-9.0, -1), (-0.17, 0), (0.2, 1)], "scale": 0.42, "fine": 0.45, "lowest": 0x06, "highest": 0x0c},
     },
 }
 

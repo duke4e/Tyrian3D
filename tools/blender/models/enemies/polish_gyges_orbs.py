@@ -26,9 +26,27 @@ no episode 6 level makes them.
   right face dark, 0x24-0x26) tapering to a point. One loft along the picture's rows: per row its span from the
   sprite, its section an octagon (the knob, the neck) or a rhombus (the blade) whose top ridge stands where the
   sprite draws it, symmetric about z = 0 (it flies: drawn at its origin, half of it under the sky's plane, which
-  nothing shows); flat faces painted as the upscales draw it (the knob bright green cut by dark grooves along V lines,
-  darker down its sides, the neck's rings, the blade's pale and dark faces and its pale ridge), in shades by how they
-  face the game's sun.
+  nothing shows); flat faces painted in shades by how they face the game's sun (how: "The spike's colours" below).
+
+The spike's colours, 2026-12-19 (the critic's finding on rules 869-870: "the two halves of one crystal spike do not
+match. The knob is neon green, nearly twice as bright as its sprite, with a white glare and a green halo, and its
+grooves are black blocks with stepped edges; the blade is matt sage green without a glow. The sprite is one dark
+green crystal from knob to point"). The knob had been painted bright green all over (ramp 12's 0xc3-0xcb, glowing
+0.18, roughness 0.22) but for its sides, with grooves of 0x21-0x23 given to whole faces by their middles (steps half
+a pixel high). The sprite's knob is ramp 2's dark green (0x21-0x29, lighter on its left); ramp 12 is only on its cap
+(rows 7-10: 0xc4-0xc5 left of the ridge, 0xc2-0xc3 right of it), in an arrow of 0xc6-0xcc down the ridge that widens
+into a V (9 pixels across in row 10, its point in row 14), in a dim chevron (rows 17-20, 0xc1-0xc4) and in the ring
+at the neck's foot (rows 25-27); under the V lies a dark bar (rows 15-16), and the neck has one pale glint (row 23).
+Now the knob is painted so: ramp 2's 0x22-0x27 by the light, the cap 0xc3 and 0xc5, the arrow 0xc6 and 0xc9, the
+grooves (the V's border, the bar, the two lines of the neck) 0x21-0x22, the chevron 0xc2-0xc3, the glint 0x2b, the
+ring 0xc2-0xc6; the mesh is cut along every zone's border (mk.split_along), so the borders are smooth lines. The
+blade is a shade darker (its left face 0x26-0x28, was 0x27-0x2a; its right 0x23 and 0x25, its ridge 0x29 and 0x2b).
+One finish for both halves (FINISH: metallic 0.15, roughness 0.6: its facets are small and flat, and at 0.22 the
+knob's upper left one mirrored the sun white); nothing of ramp 12 glows, ramp 2's greens glow 0.2 in their own
+colour (dark colours: no halo). A first try with roughness 0.5 and a shade lighter left the knob sage (the sun's
+sheen greys a dark green). On the critic's board (the model, then its sprite): the knob (50, 91, 42) beside (20, 80,
+17), was (45, 113, 44) with a white facet and a halo; the blade (70, 100, 54) beside (56, 93, 42), was (83, 106, 59).
+The orbs are as they were (exported with --only gyges_spike_top,gyges_spike_tip).
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; each ball's origin
 at its sprite's centre (pixel 12, 14: column c is x = c + 0.5 - 12, row r is y = 13.5 - r), drawn centred in height;
@@ -48,6 +66,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
@@ -77,7 +96,10 @@ def ball(name, centre, radii, glare_at, glare_size, body, glare, glare_scale, cr
         pb.BALL = pb.Ellipsoid((centre[0], centre[1], radii[2]), radii)
         pb.GLARE = Vector(glare_at)
         pb.GLARE_SIZE = Vector((2.6, 2.0)) * glare_size
-        pb.ball(name, body, glare, glare_scale, crescent, crescent_scale, RAMP)
+        # (No painted glare, the crescent a thin rim light glowing in its own green, as polish_balls' balls since
+        # 2026-12-19: the two orbs had a painted glare beside the sun's glint and a grey crescent patch, and the third
+        # ball of the three, h 127, which is ball_dark, had neither.)
+        pb.ball(name, body, glare, glare_scale, crescent, crescent_scale, RAMP, painted_glare=False)
     finally:
         pb.BALL, pb.GLARE, pb.GLARE_SIZE = saved
     obj = bpy.data.objects[name]
@@ -109,19 +131,34 @@ SPIKE = [(6.2, 10.4, 14.6, 12.5, 0.6, 8), (7.0, 9.2, 15.8, 12.5, 1.4, 8), (8.0, 
          (47.2, 9.3, 15.7, 12.8, 1.2, 4), (49.4, 10.2, 14.8, 12.7, 0.8, 4), (51.0, 11.1, 13.9, 12.6, 0.5, 4)]
 SPIKE_TIP = (12.5, 53.0)
 SPIKE_SUN = Vector((-0.6, 0.6, 1.0)).normalized()
-# Its paint, as the upscales draw it: the knob bright green (ramp 12) cut by dark green grooves (GROOVES: polylines of
-# (row, column), a V under its cap and two strokes lower down, the line where it meets the neck), darker down its
-# sides; the neck two bright rings; the blade's left face the pale green of the sprite's light with a paler strip along
-# the ridge, its right face dark (ramp 2). Shades by how the faces face the game's sun.
-BRIGHT = [0xc3, 0xc5, 0xc8, 0xcb]
-KNOB_SIDE = [0x24, 0x26, 0x28]
-GROOVE = [0x21, 0x22, 0x23]
-PALE = [0x27, 0x28, 0x29, 0x2a]
-RIDGE = [0x2a, 0x2b, 0x2c]
-DARK = [0x23, 0x24, 0x25, 0x26]
-GROOVES = [[(10.6, 5.6), (15.2, 12.5), (10.6, 19.4)], [(16.2, 5.6), (19.8, 9.6)], [(16.2, 19.4), (19.8, 15.4)],
-           [(22.4, 5.4), (22.4, 19.6)], [(24.3, 6.8), (24.3, 18.2)], [(26.4, 6.8), (26.4, 18.2)]]
-GROOVE_W = 0.55
+# Its paint, as the sprite draws it (rows and columns of the picture, a pixel from its number to the next; see "The
+# spike's colours" above): the knob dark green (ramp 2), lighter on its left; on its cap (CAP_ROW) the bright green of
+# ramp 12, an arrow of the brightest down its middle (a stripe STRIPE_W either side of the ridge, widening from
+# ARROW_FROM into a V whose point is at ARROW_TIP); soft dark grooves (GROOVES: polylines of (row, column): the V's
+# border, a bar under its point, the lines where the knob meets the neck) and a dim green chevron under the bar
+# (CHEVRON); the neck dark with a pale glint (GLINT) and a bright green ring (RING); the blade's left face the pale
+# green of the sprite's light with a paler strip along the ridge, its right face dark. Shades by how the faces face
+# the game's sun, the borders cut into the mesh (smooth lines, not the faces' steps).
+ARROW = [0xc6, 0xc9]
+CAP = [0xc3, 0xc5]
+DIM = [0xc2, 0xc3]
+RING_SHADES = [0xc2, 0xc3, 0xc6]
+KNOB = [0x22, 0x23, 0x25, 0x27]
+GROOVE = [0x21, 0x22]
+PALE = [0x26, 0x27, 0x28]
+RIDGE = [0x29, 0x2b]
+DARK = [0x23, 0x25]
+GLINT_SHADE = 0x2b
+CAP_ROW, STRIPE_W, ARROW_FROM, ARROW_TIP = 10.0, 0.6, 9.9, 15.0
+GROOVES = [[(10.4, 7.2), (15.7, 12.5), (10.4, 17.8)], [(16.0, 10.3), (16.0, 14.7)], [(22.4, 5.4), (22.4, 19.6)],
+           [(24.6, 6.8), (24.6, 18.2)]]
+GROOVE_W = 0.5
+CHEVRON = [[(20.8, 8.4), (17.6, 11.2), (17.6, 14.8), (20.8, 16.6)]]
+CHEVRON_W = 0.5
+GLINT = (23.5, 11.5, 0.5, 1.5)    # row, column, half-height, half-width
+RING = (25.0, 27.8)               # rows
+FINISH = dict(metallic=0.15, roughness=0.6)   # one finish for the knob and the blade
+GLOW = 0.2                        # ramp 2's greens glow this much in their own colour
 
 
 def spike_ring(row, left, right, ridge, half_h, kind):
@@ -154,9 +191,9 @@ def dense(specs, step=0.5):
     return out
 
 
-def groove_distance(row, col):
+def line_distance(lines, row, col):
     best = 99.0
-    for line in GROOVES:
+    for line in lines:
         for (r0, c0), (r1, c1) in zip(line, line[1:]):
             dr, dc = r1 - r0, c1 - c0
             t = max(0.0, min(1.0, ((row - r0) * dr + (col - c0) * dc) / (dr * dr + dc * dc)))
@@ -168,37 +205,68 @@ def pick(shades, lit):
     return shades[min(len(shades) - 1, int(lit * len(shades) * 0.999))]
 
 
+def in_arrow(row, col):
+    """> 0 in the cap's arrow: the stripe down the ridge and the V under it."""
+    off = abs(col - 12.5)
+    return max(min(STRIPE_W - off, ARROW_TIP - 0.5 - row), min(ARROW_TIP - row - off, row - ARROW_FROM))
+
+
+# The paint's zones, each > 0 inside (row, col); the mesh is cut along their borders.
+ZONES = [
+    ("arrow", in_arrow),
+    ("cap", lambda row, col: CAP_ROW - row),
+    ("groove", lambda row, col: GROOVE_W - line_distance(GROOVES, row, col)),
+    ("chevron", lambda row, col: CHEVRON_W - line_distance(CHEVRON, row, col)),
+    ("glint", lambda row, col: min(GLINT[2] - abs(row - GLINT[0]), GLINT[3] - abs(col - GLINT[1]))),
+    ("ring", lambda row, col: min(row - RING[0], RING[1] - row)),
+]
+
+
 def spike():
     rings = [spike_ring(*spec) for spec in dense(SPIKE)]
     tx, ty = SPIKE_TIP
-    first = rings[0]
     obj = k.loft("spike", rings, None, start_point=(0.5, SY(5.6), 0.0), end_point=(tx - 12.0, SY(ty), 0.0))
     mesh = obj.data
+    # The zones' borders as lines of the mesh (the knob and the neck only: the blade's faces stay whole).
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    for _name, zone in ZONES:
+        values = {v: (zone(28.0 - v.co.y, v.co.x + 12.0) if 28.0 - v.co.y < 28.4 else -1.0) for v in bm.verts}
+        mk.split_along(bm, values, 0.0)
+    bm.to_mesh(mesh)
+    bm.free()
     mesh.polygons.foreach_set("use_smooth", [False] * len(mesh.polygons))
     keys = []
     for poly in mesh.polygons:
         c, n = poly.center, poly.normal
         row, col = 28.0 - c.y, c.x + 12.0
         lit = max(0.0, min(1.0, n.dot(SPIKE_SUN) * 1.15 - 0.1))
+        inside = {name: zone(row, col) > 0 for name, zone in ZONES}
         if n.z < -0.2:
-            keys.append(("dark", 0x21))
+            keys.append(0x21)
         elif row < 27.8:
-            if groove_distance(row, col) < GROOVE_W:
-                keys.append(("g", pick(GROOVE, lit)))
-            elif row < 22.6 and abs(col - 12.5) > 5.2:
-                keys.append(("g", pick(KNOB_SIDE, lit)))
+            if inside["arrow"]:
+                keys.append(pick(ARROW, lit))
+            elif inside["cap"]:
+                keys.append(pick(CAP, lit))
+            elif inside["groove"]:
+                keys.append(pick(GROOVE, lit))
+            elif inside["chevron"]:
+                keys.append(pick(DIM, lit))
+            elif inside["glint"]:
+                keys.append(GLINT_SHADE)
+            elif inside["ring"]:
+                keys.append(pick(RING_SHADES, lit))
             else:
-                keys.append(("g", pick(BRIGHT, lit)))
+                keys.append(pick(KNOB, lit))
         elif abs(col - 12.9) < 0.7:
-            keys.append(("g", pick(RIDGE, lit)))
+            keys.append(pick(RIDGE, lit))
         else:
-            keys.append(("g", pick(PALE if col < 12.9 else DARK, lit)))
-    order = sorted(set(keys), key=str)
-    for key in order:
-        kind, index = key
-        glow = dict(emission=k.level_palette()[index], emission_strength=0.18) if index >> 4 == 12 else {}
-        mesh.materials.append(k.material("spike_%x" % index, palette=index, metallic=0.15,
-                                         roughness=0.22 if kind == "g" else 0.5, **glow))
+            keys.append(pick(PALE if col < 12.9 else DARK, lit))
+    order = sorted(set(keys))
+    for index in order:
+        glow = dict(emission=k.level_palette()[index], emission_strength=GLOW) if index >> 4 == 2 else {}
+        mesh.materials.append(k.material("spike_%x" % index, palette=index, **FINISH, **glow))
     mesh.polygons.foreach_set("material_index", [order.index(key) for key in keys])
     mesh.update()
     return obj

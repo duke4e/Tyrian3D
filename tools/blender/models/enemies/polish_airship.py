@@ -13,12 +13,13 @@ Its damaged look (the dgr sprites 8 further on) is polish_airship_damaged.py's, 
 
 As the sprites and the whole sheet's 4x upscale draw it, built as an airship in the round:
 - The envelope: a long egg of grey fabric, widest (69 pixels) over its middle, rounder at the stern than at the
-  nose, its cross-section a flattened ellipse (it floats from 1 to 35 pixels up; the duct's bridge reaches 38). It
-  is sewn from eight gores that bulge a little between their seams, and a net of lighter ropes lies over its top
-  and flanks: a diamond mesh (fourteen meshes round) whose ropes press into the fabric, which bulges softly in each
-  mesh, knotted where they cross. The net ends in a hoop near the nose, from which eight ropes run down the gores'
-  seams to a cap on the nose (the sprite's lines meeting at the nose), at a load rope along each flank and under
-  the stern's cowl.
+  nose, its cross-section a flattened ellipse (built floating from 1 to 35 pixels up, the duct's bridge reaching 38;
+  exported at six tenths of that, see below). Its hull is smooth, in the sprite's greys: four of them in nested
+  egg-shaped bands about the light band left of the crown, darker towards the outline, soonest on the right and
+  towards the nose. Over it lie the sprite's few thin seams, each a shade lighter than the fabric under it: a contour
+  along the flanks that turns round above the nose, three lines either side of the crown's and the crown's own that
+  bend in to meet at a small boss ten rows above the outline's foot (where the sprite draws the nose's end) and run
+  on to the outline, and two hoops across the back.
 - The stern: a grey metal cowl over the envelope's tail with two rounded shoulders either side of a long hub
   fairing (the sprite's grey dome between the red brackets), seams round the shoulders, its front edge swept back
   in a chevron (the sprite's diagonal bands from the brackets to the flanks) with a broad rim. Behind it the fan: a
@@ -43,6 +44,23 @@ moved so that its sprite's centre is its origin (its base on the layer: z = 0 is
 own places they meet again. The fan's frames are the same cut with the blades turned by 22.5 degrees (eight blades:
 the sprites' frames show them at 45 and 135 degrees round the duct, then at 22.5, 67.5, 112.5 and 157.5).
 
+The envelope's look and the pieces' place, 2026-12-19 (the critic's findings on rules 286-300, pieces 39-158: a
+raised net of white diamonds that the sprite does not have on a pale flat grey hull, and the pieces a third larger
+than their sprites, up the screen from them, with a bare plate beside each netted patch). The net is gone (its
+ropes, knots, pillows, the nose hoop, the load ropes, the gores' bulges): the hull is smooth, painted in four greys
+as the sprite shades it (FABRIC_ENDS; the mesh is cut along the greys' borders, so they are smooth lines; matte,
+roughness 0.85, was one grey 0x0a at 0.72), with the sprite's seams as thin half-round tapes (SEAM_*, HOOPS; radius
+0.3, the ropes were 0.34 and 0.42 and of 0x0c). The plate beside each patch was the piece's cut face and the shift
+its height: the game's camera looks 20 degrees off straight down, so the envelope's top, 35 pixels up, was seen 12
+pixels up the screen from its place in the picture, and the cut's face below it. Now each piece is pressed to six
+tenths of its height and sheared along the camera's line of sight after the cut (to_camera, as polish_lemon_beetle
+and the later pieced bosses do): the camera sees each piece on its own sprite and the cuts' faces edge on (seen from
+the playfield's edges a top 21 pixels up still leans a few pixels outward). The --check silhouettes are of the
+unsheared pieces from straight above, as before (the whole 0.929, was 0.930). The damaged look's pieces
+(polish_airship_damaged.py) are built from this envelope and exported by export_pieces too: exported again with it.
+On the critic's board (export/critic/fixes/colour2/models/page_0284.png) each piece now lies on its sprite's box,
+the light band, the dark flanks and nose and the seams where the sprite has them.
+
 Coordinates: 1 unit = 1 game pixel; x = the picture's column edge - 48 (it is symmetric about the middle of column
 48: the parts are built about X = x - 0.5 = 0 and moved there, AXIS_X), y = 70 - the row edge, +Z up from the
 ground layer. Colours are the sprites' palette indices (palette materials).
@@ -60,6 +78,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
@@ -134,8 +153,11 @@ def materials():
     def mat(name, index, metallic=0.0, roughness=0.5, **kw):
         return k.material("zep_" + name, palette=index, metallic=metallic, roughness=roughness, **kw)
     return {
-        "fabric": mat("fabric", 0x0a, 0.0, 0.72),
-        "rope": mat("rope", 0x0c, 0.0, 0.8),
+        "fabric": mat("fabric", 0x0a, 0.0, 0.85),
+        "fabric_mid": mat("fabric_mid", 0x08, 0.0, 0.85),
+        "fabric_low": mat("fabric_low", 0x06, 0.0, 0.85),
+        "fabric_dark": mat("fabric_dark", 0x04, 0.0, 0.85),
+        "rope": mat("rope", 0x0b, 0.0, 0.8),
         "steel": mat("steel", 0x08, 0.55, 0.36),
         "steel_light": mat("steel_light", 0x0a, 0.55, 0.3),
         "dark": mat("dark", 0x03, 0.4, 0.5),
@@ -208,9 +230,10 @@ def surface(y, psi):
 
 
 # The gores: eight, seams at psi = k * 45 degrees (one along the crown), bulging GORE pixels at their middles (less
-# towards the ends, where they narrow).
+# towards the ends, where they narrow). (None since 2026-12-19: the sprite's hull is smooth, and its seams are not
+# where eight gores have theirs.)
 GORES = 8
-GORE = 0.55
+GORE = 0.0
 
 
 def gore_bulge(y, psi):
@@ -255,11 +278,71 @@ def net_weight(y, psi):
 
 
 def pillow(y, psi):
-    """How far the fabric bulges between the ropes at y, psi (array)."""
-    w = w_of_y(y)
-    u1, u2 = (psi + w) / D, (psi - w) / D
-    f1, f2 = np.abs(np.sin(math.pi * u1)), np.abs(np.sin(math.pi * u2))
-    return NET_PILLOW * (radius(y) / R_MAX) * (f1 * f2) ** 0.8 * net_weight(y, psi)
+    """How far the fabric bulged between the net's ropes at y, psi (array): nothing, the net is gone (2026-12-19)."""
+    return np.zeros(len(np.atleast_1d(psi)))
+
+
+# --- The envelope's greys (2026-12-19) -------------------------------------------------------------------------
+# The sprite shades the envelope round in nested egg-shaped bands of grey about the middle of its light band
+# (GLOW_AT, left of the crown: its light comes from the upper left, as the game's sun does), darker towards the
+# outline, soonest on the right and towards the nose. Four greys here (FABRICS, dark to light): the sprite's 0x09-0x0b,
+# 0x06-0x08, 0x04-0x05 and 0x01-0x03, each a little darker than its band (the sun lightens the top). FABRIC_ENDS:
+# where the three lighter ones end, as a share of the way from GLOW_AT to the outline, towards the nose, the right,
+# the stern and the left (in between: blended by the direction).
+GLOW_AT = (-10.0, 0.0)
+FABRICS = ("fabric_dark", "fabric_low", "fabric_mid", "fabric")
+FABRIC_ENDS = ((0.78, 0.85, 0.97, 0.97), (0.62, 0.62, 0.90, 0.90), (0.44, 0.32, 0.75, 0.50))   # low, mid, light
+_REACH = None
+
+
+def _reach(phi):
+    """How far the outline is from GLOW_AT in the direction phi (from +x towards +y)."""
+    global _REACH
+    if _REACH is None:
+        angles = np.linspace(-math.pi, math.pi, 721)
+        out = []
+        for a in angles:
+            lo, hi = 0.0, 160.0
+            for _ in range(40):
+                mid = (lo + hi) / 2
+                x, y = GLOW_AT[0] + mid * math.cos(a), GLOW_AT[1] + mid * math.sin(a)
+                if NOSE_Y < y < STERN_Y and abs(x) < radius(y):
+                    lo = mid
+                else:
+                    hi = mid
+            out.append(lo)
+        _REACH = (angles, np.array(out))
+    return float(np.interp(phi, _REACH[0], _REACH[1]))
+
+
+def fabric_fields(x, y):
+    """For each of FABRIC_ENDS: how far (x, y) of the envelope (x from its axis) lies beyond that grey's end
+    (negative: inside it)."""
+    dx, dy = x - GLOW_AT[0], y - GLOW_AT[1]
+    phi = math.atan2(dy, dx)
+    share = math.hypot(dx, dy) / max(_reach(phi), 1e-3)
+    q = ((phi + math.pi / 2) / (math.pi / 2)) % 4.0
+    i = int(q) % 4
+    f = q - int(q)
+    f = f * f * (3 - 2 * f)
+    return [share - (ends[i] * (1 - f) + ends[(i + 1) % 4] * f) for ends in FABRIC_ENDS]
+
+
+def fabric_at(x, y):
+    """Which of FABRICS (its index) the envelope has at (x, y)."""
+    return sum(1 for v in fabric_fields(x, y) if v < 0)
+
+
+def paint_fabric(obj, m):
+    """The envelope in the sprite's greys: its mesh cut along the greys' borders (smooth lines), its faces painted."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    for i in range(len(FABRIC_ENDS)):
+        mk.split_along(bm, {v: fabric_fields(v.co.x, v.co.y)[i] for v in bm.verts}, 0.0)
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+    return mk.paint(obj, lambda c, n: m[FABRICS[fabric_at(c.x, c.y)]])
 
 
 def envelope_point(y, psi, lift=0.0, with_pillow=True):
@@ -351,6 +434,7 @@ def envelope(m, step_at=None, angles_at=None):
     faces = [f for f in faces if not all(hidden[v] for v in f)]
     body = k.mesh_object("envelope", verts, faces, m["fabric"])
     k.recalc_normals(body)
+    paint_fabric(body, m)
     return k.smooth(body, 80)
 
 
@@ -428,59 +512,93 @@ def inside_net(y, psi, margin=0.0):
     return y < cowl_edge(x) - 0.4 - margin
 
 
-def net(m):
-    """The diamond mesh's ropes and knots, the nose hoop with the eight ropes to the nose cap, the load ropes."""
-    paths = []
-    w0, w1 = w_of_y(NET_NOSE - 1.0), w_of_y(NET_STERN + 1.0)
-    for family in (1, -1):
-        # ropes psi + family * w = c D for whole c
-        lo = math.floor((-NET_PSI + min(family * w0, family * w1)) / D) - 1
-        hi = math.ceil((NET_PSI + max(family * w0, family * w1)) / D) + 1
-        for c in range(lo, hi + 1):
+# The seams (2026-12-19; a diamond net of ropes lay here before): the sprite's few thin lines, each a shade lighter
+# than the fabric under it, as (x, y) in the picture (x from the axis) laid on the envelope's top. Lengthways: a
+# contour 30 from the axis (the columns 18 and 78) that turns round above the nose in a U (its foot in row 128),
+# and the lines B (25 left of the axis), C (14 left), the crown's (from under the pod), D (19 right), which bend in
+# towards the nose and meet in row 129 (POLE: the sprite draws the nose's end there, ten rows up from the outline's
+# foot), from where three short ones run on down to the outline. Across: two hoops, arcs whose middles lie up the
+# screen (rows 61 and 69 at the crown).
+SEAM_R = 0.3
+POLE = (0.6, -59.5)
+SEAM_U = [(-20.5, 30.0), (-30.5, 28.3), (-35.5, 26.5), (-40.5, 24.5), (-45.5, 21.0), (-48.5, 19.5), (-50.5, 17.5),
+          (-52.5, 15.5), (-54.5, 12.5), (-55.5, 10.5), (-56.5, 8.0), (-57.5, 5.0), (-58.5, 2.0), (-58.9, 0.0)]  # y, |x|
+SEAM_B = [(30.0, -25.0), (-11.5, -25.0), (-16.0, -24.0), (-23.0, -23.0), (-28.0, -22.0), (-31.0, -21.0),
+          (-33.5, -20.0), (-36.0, -19.0), (-38.0, -18.0), (-40.0, -17.0), (-41.5, -16.0), (-43.0, -15.0),
+          (-44.5, -14.0), (-46.0, -13.0), (-48.5, -11.5), (-49.5, -10.0), (-50.5, -9.0), (-51.5, -8.0), (-52.5, -7.0),
+          (-53.5, -6.0), (-54.5, -4.5)]                                                                       # y, x
+SEAM_C = [(30.0, -14.0), (-9.5, -14.0), (-13.0, -13.5), (-20.5, -12.0), (-26.5, -11.0), (-31.5, -10.0), (-34.5, -9.0),
+          (-38.0, -8.0), (-40.5, -7.0), (-43.5, -6.0), (-46.0, -5.0), (-48.0, -4.0), (-51.0, -3.0), (-53.5, -2.0),
+          (-54.5, -1.0)]
+SEAM_D = [(30.0, 19.0), (-10.5, 19.0), (-21.5, 18.5), (-24.5, 18.0), (-30.0, 17.0), (-32.5, 16.0), (-34.5, 15.5),
+          (-38.0, 14.5), (-39.5, 13.5), (-41.0, 13.0), (-44.0, 12.0), (-46.5, 11.0), (-48.5, 10.0), (-49.5, 8.5),
+          (-50.5, 8.0), (-51.5, 7.5), (-52.5, 6.5), (-53.5, 5.5), (-56.5, 4.0)]
+SEAM_RAYS = [[(-2.0, -60.5), (-4.0, -61.5), (-8.0, -62.5), (-12.0, -63.3), (-14.5, -63.7)],
+             [(3.5, -60.5), (4.2, -61.5), (5.2, -62.5), (7.0, -63.5), (8.6, -64.5), (11.0, -65.5)],
+             [(0.6, -64.0), (0.6, -68.6)]]                                                                    # x, y
+# The hoops: the crown's y, how far they fall to |x| = their span, the power of the fall, from x to x.
+HOOPS = [(9.3, 8.0, 25.0, 1.7, -25.0, 19.0), (0.5, 11.5, 26.0, 1.7, -25.0, 29.0)]
+
+
+def chaikin(points, times=2):
+    """An open line of points with its corners cut (the ends kept)."""
+    for _ in range(times):
+        out = [points[0]]
+        for a, b in zip(points, points[1:]):
+            out.append((0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]))
+            out.append((0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]))
+        out.append(points[-1])
+        points = out
+    return points
+
+
+def seam_path(points, spacing=0.9):
+    """A line of the picture (x, y) as a path (y, psi) on the envelope's top: kept inside its outline, left out
+    where the cowl covers it."""
+    runs, run = [], []
+    for x, y in chaikin(list(points)):
+        y = min(max(y, NOSE_Y + 0.9), STERN_Y - 0.9)
+        reach = max(radius(y) - 0.8, 0.1)
+        x = min(max(x, -reach), reach)
+        if y < cowl_edge(x) - 0.4:
+            run.append((y, psi_at(x, y)))
+        elif run:
+            runs.append(run)
             run = []
-            for i in range(1201):
-                w = w0 + (w1 - w0) * i / 1200
-                psi = c * D - family * w
-                y = float(y_of_w(w))
-                if inside_net(y, psi):
-                    run.append((y, psi))
-                elif run:
-                    paths.append(run)
-                    run = []
-            if run:
-                paths.append(run)
-    paths = [resample_path(p, 1.4) for p in paths if len(p) > 3]
-    rope_mesh("net_ropes", paths, ROPE_R, m["rope"])
-    # The knots: where whole u1 and u2 meet inside the net.
-    knots = []
-    for a in range(-80, 81):
-        for b in range(-80, 81):
-            if (a + b) % 2:
-                continue
-            psi, w = D * (a + b) / 2, D * (a - b) / 2
-            if not (w0 <= w <= w1):
-                continue
-            y = float(y_of_w(w))
-            if inside_net(y, psi, margin=0.3):
-                knots.append((y, psi))
-    knot_mesh("net_knots", knots, m["rope"])
-    # The nose hoop, all the way round, and the load ropes along the flanks.
-    hoop = [(NET_NOSE, -math.pi + 2 * math.pi * i / 200) for i in range(201)]
-    rope_mesh("net_hoop", [resample_path(hoop, 1.1)], LOAD_R, m["rope"])
-    loads = []
-    for side in (-1, 1):
-        ys = [NET_NOSE + (cowl_edge(-side * 30.0) - NET_NOSE) * i / 160 for i in range(161)]
-        loads.append(resample_path([(y, side * NET_PSI) for y in ys], 1.1))
-    rope_mesh("net_load", loads, LOAD_R, m["rope"])
-    # The eight ropes down the gores' seams from the hoop to the nose cap.
-    seams = []
-    for g in range(GORES):
-        psi = -math.pi + 2 * math.pi * g / GORES
-        ys = [NET_NOSE - (NET_NOSE - (NOSE_Y + 1.3)) * i / 60 for i in range(61)]
-        seams.append(resample_path([(y, psi) for y in ys], 0.9))
-    rope_mesh("net_seams", seams, ROPE_R, m["rope"])
-    k.smooth(k.lathe("nose_cap", [(NOSE_Y - 0.25, 0.0), (NOSE_Y - 0.2, 0.9), (NOSE_Y + 0.15, 1.7), (NOSE_Y + 0.8, 2.2),
-                                  (NOSE_Y + 1.25, 2.1), (NOSE_Y + 1.5, 0.0)], m["steel"], segments=16, axis_z=ZC), 60)
+    if run:
+        runs.append(run)
+    return [resample_path(r, spacing) for r in runs if len(r) > 1]
+
+
+def seam_shade(m, x, y):
+    """A seam's grey at (x, y): the next lighter than the fabric's there."""
+    i = fabric_at(x, y)
+    return m["rope"] if i == len(FABRICS) - 1 else m[FABRICS[i + 1]]
+
+
+def net(m):
+    """The envelope's seams (the objects are still named net_*: the damaged look takes them away over its
+    wounds by that name) and the boss where they meet."""
+    lines = []
+    ys = [26.0 - 0.75 * i for i in range(63)]                            # down to y -20.5
+    side = [(min(30.0, radius(y) - 2.0), y) for y in ys] + [(x, y) for y, x in SEAM_U[1:]]
+    lines.append([(-x, y) for x, y in side] + [(x, y) for x, y in reversed(side[:-1])])
+    for table in (SEAM_B, SEAM_C, SEAM_D):
+        lines.append([(x, y) for y, x in table] + [POLE])
+    lines.append([(POLE[0], -6.4), POLE])
+    for ray in SEAM_RAYS:
+        lines.append([POLE] + ray)
+    paths = [p for line in lines for p in seam_path(line)]
+    seams = rope_mesh("net_seams", paths, SEAM_R, m["rope"])
+    hoops = []
+    for y0, fall, span, power, x0, x1 in HOOPS:
+        count = int(round(x1 - x0))
+        xs = [x0 + (x1 - x0) * i / count for i in range(count + 1)]
+        hoops += seam_path([(x, y0 - fall * (abs(x) / span) ** power) for x in xs])
+    hoop = rope_mesh("net_hoop", hoops, SEAM_R, m["rope"])
+    boss = knot_mesh("nose_cap", [(POLE[1], psi_at(*POLE))], m["rope"])
+    for obj in (seams, hoop, boss):
+        mk.paint(obj, lambda c, n: seam_shade(m, c.x, c.y))
 
 
 def knot_mesh(name, knots, mat):
@@ -975,9 +1093,32 @@ def whole_mask(sheet):
     return mask
 
 
+# For the game's camera (2026-12-19): it looks down the screen's length, VIEW_TILT off straight down, so it saw the
+# envelope's top (35 pixels up) twelve pixels up the screen from where the sprite draws it, and each piece that much
+# out of its sprite's box. The pieces are pressed to PRESS of their height (the envelope's top at 21) and each point
+# is moved along the camera's line of sight to its height (y - z tan T: polish_lemon_beetle's shear, the normals with
+# it), after the cut: the camera sees each piece on its own sprite, the cuts' faces edge on.
+VIEW_TILT = 20.0
+PRESS = 0.6
+TAN_T = math.tan(math.radians(VIEW_TILT))
+
+
+def to_camera(objects):
+    for obj in objects:
+        mesh = obj.data
+        normals = [Vector(cn.vector) for cn in mesh.corner_normals]
+        for v in mesh.vertices:
+            v.co.z *= PRESS
+            v.co.y -= v.co.z * TAN_T
+        out = [Vector((n.x, n.y, n.z / PRESS + TAN_T * n.y)).normalized() for n in normals]
+        mesh.normals_split_custom_set([tuple(n) for n in out])
+        mesh.update()
+
+
 def export_pieces(whole, m, pieces, out, sheet=None, preview=None, names=None):
-    """Cuts the whole into the given pieces (name, sprite, box) and exports them; names: the models' names (by
-    sprite) if not the pieces' own."""
+    """Cuts the whole into the given pieces (name, sprite, box) and exports them, pressed and sheared for the game's
+    camera (to_camera; the check against the sprite is of the piece from straight above, before that); names: the
+    models' names (by sprite) if not the pieces' own."""
     for name, sprite, box in pieces:
         model = names.get(sprite, name) if names else name
         parts = [p for p in (cut(src, box, m["dark"]) for src in whole) if p is not None]
@@ -987,6 +1128,7 @@ def export_pieces(whole, m, pieces, out, sheet=None, preview=None, names=None):
             src.hide_render = True
         if sheet:
             mk.compare("%s (I %d)" % (model, sprite), mk.coverage(parts, 24, 28), k.sprite_mask(sheet, sprite))
+        to_camera(parts)
         mk.report(model, parts, os.path.join(out, model + ".glb"))
         if STATS:
             for obj in sorted(parts, key=lambda o: -mk.triangles([o]))[:10]:

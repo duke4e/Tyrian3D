@@ -75,6 +75,19 @@ shear_to_camera, view_coverage, cut_piece, drop_islands and TILT stay as round 3
 polish_tan_dome.py and polish_miners_rig.py import them. The old code (wave3_ah_rock.py and its kit and art) went with
 round 35.
 
+The mottled stone, 2026-12-19, the critic's finding (rules 1052-1057, the six pieces: "big flat facets in one plain
+colour each with a few gold studs, where the sprite is mottled, cracked rock; the drill rig beside it has the mottled
+rock treatment"): each stone was one material (the drums 0xa7, the head 0xad), so a facet was one flat colour. The
+stones' faces the camera sees are now cut along the picture's pixel lines (upright planes a unit apart: MOTTLE_STEP;
+the facets stay flat, no new height) and each cell takes the picture's own tan under it (mottle(), stone_shade(): the
+picture's broad shading kept in part round the stone's mean, its fine shading whole, a little noise, as
+polish_miners_rig.shades() paints the rig; the gold and the quartz, parts of their own, left out of it), from five
+shades a kind of stone (the drums and the plinth 0xa3-0xa7, matt and glowing 0.15 in their own colour: the game's
+light greys a dark brown that shines; the head 0xaa-0xae, matt). The broken look's upper four pieces are built from
+the same stones and are mottled too; polish_rock_column_wreck.py's stump (its own drum and plinth) is not. A piece has
+8 to 15 materials (rock_column_ml 15: both kinds of stone meet in it), 2000 to 3000 triangles (the broken ones 5000 to
+12000). polish_miners_rig.py imports mottle() and stone_shade() for its gun post.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the whole's and each piece's
 silhouette as the camera sees it against the sprites' own pixels, the ground they paint left out), --preview <prefix>,
 --whole <prefix> (the uncut column and its broken look: views), --only <name,...>.
@@ -86,7 +99,7 @@ import sys
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -296,6 +309,13 @@ RUBBLE = [(15.5, 19.5, 1.5), (20.0, 22.0, 1.15), (11.2, 16.5, 0.95), (19.6, 36.4
           (23.2, 55.0, 1.15), (39.2, 31.4, 1.0), (13.4, 52.0, 0.9)]
 BREAK = [(24.0, 2.0), (47.5, 28.5)]
 MATS = {"drum": 0xa7, "head": 0xad, "joint": 0x02, "gold": 0x1b, "quartz": 0xbf, "hollow": 0x61}
+# The mottled stone (2026-12-19, see the docstring): the stones' faces the camera sees are cut along the picture's
+# lines MOTTLE_STEP apart (its pixels) and each cell gets the picture's own tan there: its broad shading kept in part
+# round the stone's mean (KEEP: the game's light shades the facets too), its fine shading whole (DETAIL), a little
+# noise (DITHER); the shades each kind of stone may take (ramp 10's).
+MOTTLE_STEP = 1.0
+KEEP, DETAIL, DITHER = 0.6, 0.9, 0.3
+DRUM_SHADES, HEAD_SHADES = range(3, 8), range(10, 15)
 
 
 def art(text, base=None):
@@ -324,6 +344,115 @@ def art(text, base=None):
 
 def own_pixels(pic):
     return ~np.isnan(pic[0])
+
+
+def gauss(a, sigma):
+    """An array blurred (a gaussian sigma pixels wide, its edges repeated)."""
+    r = int(math.ceil(3 * sigma))
+    kernel = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
+    kernel /= kernel.sum()
+    out = a
+    for axis in (0, 1):
+        pad = [(0, 0), (0, 0)]
+        pad[axis] = (r, r)
+        p = np.pad(out, pad, mode="edge")
+        out = sum(w * (p[i:i + out.shape[0], :] if axis == 0 else p[:, i:i + out.shape[1]])
+                  for i, w in enumerate(kernel))
+    return out
+
+
+def fill_nan(a):
+    """The array with its nan cells filled from their filled neighbours' mean, ring by ring."""
+    a = a.copy()
+    while np.isnan(a).any():
+        p = np.pad(a, 1, constant_values=np.nan)
+        near = np.stack([p[1 + dr:1 + dr + a.shape[0], 1 + dc:1 + dc + a.shape[1]]
+                         for dr in (-1, 0, 1) for dc in (-1, 0, 1) if dr or dc])
+        have = ~np.isnan(near)
+        count = have.sum(axis=0)
+        mean = np.where(have, near, 0.0).sum(axis=0) / np.maximum(count, 1)
+        fill = np.isnan(a) & (count > 0)
+        if not fill.any():
+            break
+        a[fill] = mean[fill]
+    return a
+
+
+def sample_pixels(a, c, r):
+    """An array of pixels sampled at picture positions (columns, rows of pixel corners; arrays), between the pixels'
+    middles."""
+    u, v = np.asarray(c, float) - 0.5, np.asarray(r, float) - 0.5
+    c0 = np.clip(np.floor(u).astype(int), 0, a.shape[1] - 2)
+    r0 = np.clip(np.floor(v).astype(int), 0, a.shape[0] - 2)
+    fu, fv = np.clip(u - c0, 0.0, 1.0), np.clip(v - r0, 0.0, 1.0)
+    return (a[r0, c0] * (1 - fu) * (1 - fv) + a[r0, c0 + 1] * fu * (1 - fv) + a[r0 + 1, c0] * (1 - fu) * fv +
+            a[r0 + 1, c0 + 1] * fu * fv)
+
+
+def stone_shade(shade, keep=KEEP, detail=DETAIL, dither=DITHER, seed=37.0):
+    """A picture's shades (nan where it has none) as a mottle()'s value: of the faces' middles (x, y, z arrays; the
+    picture's pixel (c, r) at pixel_at(x, y)), the shade to paint them."""
+    filled = fill_nan(shade)
+    local, broad = gauss(filled, 0.6), gauss(filled, 4.5)
+
+    def value(c, r, co):
+        b, fine = sample_pixels(broad, c, r), sample_pixels(local, c, r)
+        mid = float(np.mean(b)) if len(b) else 0.0
+        n = np.array([noise.noise(Vector((p[0] / 1.1, p[1] / 1.1, p[2] / 1.1 + seed))) for p in co])
+        return mid + keep * (b - mid) + detail * (fine - b) + dither * n, mid
+    return value
+
+
+def mottle(obj, value, mats, base, pixel_at, step=MOTTLE_STEP):
+    """Mottled stone: the faces of obj with the material base that the camera sees in the picture's plane (those
+    facing up) are cut along the picture's lines step apart (upright planes: the camera's lines of sight; step 1:
+    its pixels' edges), each cell then painted mats[its shade] (value: stone_shade()'s;
+    mats: {shade: material}; pixel_at(x, y): the picture's column and row there); its other faces of that material take
+    the middle shade."""
+    names = [mt.name if mt is not None else "" for mt in obj.data.materials]
+    if base.name not in names:
+        return obj
+    base_i = names.index(base.name)
+    slots = {shade: mk.slot_of(obj, mt) for shade, mt in sorted(mats.items())}
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+
+    def seen(f):
+        return f.material_index == base_i and f.normal.z > 0.02
+    bm.normal_update()
+    for axis in (0, 1):
+        lo = min(v.co[axis] for v in bm.verts)
+        hi = max(v.co[axis] for v in bm.verts)
+        for i in range(int(math.floor(lo / step)) + 1, int(math.ceil(hi / step))):
+            at = i * step
+            faces = [f for f in bm.faces if seen(f) and min(v.co[axis] for v in f.verts) < at - 1e-6 and
+                     max(v.co[axis] for v in f.verts) > at + 1e-6]
+            if not faces:
+                continue
+            geom = (list(dict.fromkeys(e for f in faces for e in f.edges)) +
+                    list(dict.fromkeys(v for f in faces for v in f.verts)) + faces)
+            bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-6, plane_co=(at, 0.0, 0.0) if axis == 0 else (0.0, at, 0.0),
+                                   plane_no=(1.0, 0.0, 0.0) if axis == 0 else (0.0, 1.0, 0.0))
+            bm.normal_update()
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3], quad_method="BEAUTY",
+                          ngon_method="BEAUTY")
+    bm.normal_update()
+    faces = [f for f in bm.faces if seen(f)]
+    if faces:
+        co = np.array([f.calc_center_median() for f in faces])
+        c, r = pixel_at(co[:, 0], co[:, 1])
+        shades, mid = value(c, r, co)
+        lo, hi = min(mats), max(mats)
+        for f, shade in zip(faces, np.clip(np.round(shades), lo, hi).astype(int)):
+            f.material_index = slots[int(shade)]
+        rest = slots[int(min(max(round(mid), lo), hi))]
+        for f in bm.faces:
+            if f.material_index == base_i:
+                f.material_index = rest
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+    return obj
 
 
 def morph(mask, size, grow):
@@ -376,6 +505,11 @@ def components(mask):
 def pic_xy(c, r):
     """A point of the picture (column c, row r; pixel corners) in the model's plane."""
     return (c - 24.0, 42.0 - r)
+
+
+def pixel_at(x, y):
+    """pic_xy the other way: the picture's column and row (pixel corners) of a point of the model's plane."""
+    return x + 24.0, 42.0 - y
 
 
 # --- Solids ------------------------------------------------------------------------------------------------------------
@@ -854,10 +988,15 @@ def materials():
     def m(name, idx, metallic, roughness, glow=0.0):
         extra = dict(emission=pal[idx], emission_strength=glow) if glow else {}
         return k.material("column_" + name, palette=idx, metallic=metallic, roughness=roughness, **extra)
-    return {"drum": m("drum", MATS["drum"], 0.0, 0.85), "head": m("head", MATS["head"], 0.0, 0.8),
+    mats = {"drum": m("drum", MATS["drum"], 0.0, 0.85), "head": m("head", MATS["head"], 0.0, 0.8),
             "joint": m("joint", MATS["joint"], 0.1, 0.9), "gold": m("gold", MATS["gold"], 0.6, 0.32, 0.12),
             "quartz": m("quartz", MATS["quartz"], 0.1, 0.22, 0.18), "hollow": m("hollow", MATS["hollow"], 0.0, 1.0),
             "marker": m("marker", MATS["drum"], 0.0, 0.85)}
+    # The mottle's tans: the drums' dark browns matt and glowing a little (the game's light greys a dark brown that
+    # shines), the head's pale ones matt.
+    mats["drum_shades"] = {i: m("stone", 0xa0 + i, 0.0, 0.9, 0.15) for i in DRUM_SHADES}
+    mats["head_shades"] = {i: m("stone", 0xa0 + i, 0.0, 0.85) for i in HEAD_SHADES}
+    return mats
 
 
 def build_column(m, look, broken, hollows=None):
@@ -923,6 +1062,13 @@ def build_column(m, look, broken, hollows=None):
         bpy.context.view_layer.update()
         stones = stones + rubble([top, upper] + cores, m, Rand(71))
     extra = details(look, [lower, upper, top], m, rand_d, hollows)
+    # the mottled stone: each stone's faces in the picture's own tans (the gold and the quartz, parts of their own,
+    # left out of them)
+    shade, gold, quartz, _ = look
+    value = stone_shade(np.where(gold | quartz, np.nan, shade))
+    for obj in (lower, foot, upper):
+        mottle(obj, value, m["drum_shades"], m["drum"], pixel_at)
+    mottle(top, value, m["head_shades"], m["head"], pixel_at)
     return stones + cores + extra
 
 

@@ -34,6 +34,14 @@ degrees off straight down) so the glints sit where the sprite draws them; the gr
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the ground (z = 0); origin at the
 sprite's centre (pixel 12, 14): column c's left edge is x = c - 12, row r's top edge y = 14 - r. Symmetric about x = 0.
 
+The critic's finding (2026-12-19, rule 1077 in 7:44 LAVA I f500): the hood's left lobe stood pure white with a glow
+round it on every pod in the picture (3 to 6% of a pod), the brightest thing on the dark lava: lpod_lit was the
+sprite's lightest lobe grey (0x6c) and glossy (roughness 0.34), and the lobe's flat top, tilted to the sun and under
+the game's size for a flat plate (24 square units), mirrored it whole. Now lpod_lit is the body's own grey (0x6b,
+lpod_plate's shade) at roughness 0.55 and metal 0.2: the lobe, the neck and the yoke's left plane are lit by their
+facing alone, in the sprite's grey-blue. The shapes are as they were; the blue pod (lens_pod_blue) has the same
+material in its own ramp.
+
 Where it stands: the grey pod is drawn at its origin (models.cfg origin), height=-4 sets it on the terrain (as the other
 polished ground models of UNDERDELI: the core machine, the mite, the floor eye); the blue one flies on the top layer,
 centred in height.
@@ -115,7 +123,8 @@ def materials(armour, black, lens_ramp, glows):
         return k.material(name, palette=index, metallic=metallic, roughness=roughness)
     a, b = armour << 4, black << 4
     m = {
-        "lit": mat("lpod_lit", a | 0xc),
+        # (2026-12-19: 0xb at roughness 0.55 and metal 0.2; it was 0xc, glossy at 0.34, see the top)
+        "lit": mat("lpod_lit", a | 0xb, 0.2, 0.55),
         "plate": mat("lpod_plate", a | 0xb),
         "wall": mat("lpod_wall", a | 0x8, 0.3, 0.38),
         "lip": mat("lpod_lip", a | 0xe, 0.3, 0.26),

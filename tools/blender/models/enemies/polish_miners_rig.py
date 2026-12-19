@@ -56,7 +56,8 @@ drill a cone turned about its axis, from a rounded back in the socket to its poi
 cut into it (steel 0x06 0x0a 0x0d, its grooves ramp 6's 0x67), the frame model the same cone turned a sixth of a turn;
 the torches tan poles leaning back from their feet on the rails, a lamp head with its flame glowing on its outer side
 (0x78 0.4, 0x7c 0.55); the egg a lathed lemon of glossy black glass (0x60) lying in the pit on the ground, its smoky
-light in bands on its top where the picture draws it (greys 0x05 0x08 0x0a 0x0d glowing 0.12-0.35).
+light in bands on its top where the picture draws it (greys 0x01-0x0d glowing 0.06-0.33; four bands until
+2026-12-19, see below).
 
 The body is cut along the planes the camera sees as the sprites' edges (x = -12 and 12; y + tan 20 z = 2: the lower
 row's top) into its six pieces (polish_rock_column.cut_piece; its caps in the stone's inside colour), each piece's
@@ -78,6 +79,22 @@ both go. wave3_ap_kit.py's cut_plane() and split() (wave3_ah_kit's, for wave3_ap
 so do the other helpers only round 35's removed MINERS scripts used: wave3_z_kit.py's model, move(), rotate_about(),
 field(), field_sampler(), bands(), nearest_band(), paint_by(), jitter() and its assembly previews, wave3_at_kit.py's
 fire_mats() and fireball(), wave2_f_kit.py's art(), its registry (model(), main()) and its output paths.
+
+2026-12-19, the critic's finding (rule 167, obsidian_egg: "the light inside the black egg is a hard-edged pale lump
+in three terraced grey bands, like a white pebble set in it; the sprite's is a soft smoky streak that fades into the
+black"): the light was four bands (shades 5, 8, 10 and 13 from the picture's greys 2.6, 5, 7.5 and 10.5 up), so its
+faint upper end (the picture's 1-3, which make it a slanted streak) was left black and its edge stepped from black to
+shade 5. It is a band for every shade now (1-13, EGG_SHADES), cut from the picture's greys smoothed over 0.6 pixels
+(EGG_BLUR), each glowing 0.06-0.33 and matt (as glossy as the glass, the sun's glint sat on the light as a white
+dot). Its middle is a little dimmer than the sprite's now (the smoothing leaves shade 12 its lightest). Only
+obsidian_egg.glb was exported again (--only obsidian_egg).
+
+2026-12-19, the critic's finding (rule 1072, rig_gun_post: "a plain tan capsule in flat colour beside the rig's
+mottled rock"): the gun's barrel (its two lathed halves) was painted by its own light in three tans (tan, tan_lit,
+tan_dark). It is now cut along its sprite's pixel lines where the camera sees it and each cell takes the sprite's own
+tan under it (GUN_ART: M 235's shades of ramp 10; polish_rock_column.mottle() and stone_shade(), the paint the column
+got the same day), in the body's rig_stone materials (0xa5-0xac). Only rig_gun_post.glb was exported again (--only
+rig_gun_post; 10 materials).
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's and part's
 silhouette as the camera sees it against its sprite's pixels), --preview <prefix>, --whole <prefix> (the rig with all
@@ -104,6 +121,7 @@ from polish_k_pod import triangulate  # noqa: E402
 from polish_deli_boss import join, drop_unused  # noqa: E402
 from polish_stone_face import view_cut  # noqa: E402
 from polish_rock_column import drop_islands, shear_to_camera, cut_piece, view_coverage, TILT  # noqa: E402
+from polish_rock_column import mottle, stone_shade  # noqa: E402
 from polish_asteroid_rig import paint_light as rig_paint_light  # noqa: E402
 
 LIGHT = Vector((-0.55, 0.45, 0.7)).normalized()
@@ -201,10 +219,45 @@ PIECES = [("drill_rig_tl", 191, (None, -12.0, 2.0, None), (-24.0, 12.0)),
           ("drill_rig_bm", 231, (-12.0, 12.0, None, 2.0), (0.0, -12.0)),
           ("drill_rig_br", 233, (12.0, None, None, 2.0), (24.0, -12.0))]
 GUN_AT = [(-20.0, 6.0), (20.0, 6.0)]
+# The gun's own tans (sprite M 235's shades of ramp 10; '.': its outline, its light and outside it): its barrel is
+# painted in them (2026-12-19: polish_rock_column.mottle, the body's mottled stone on a lathed part).
+GUN_ART = """
+........................
+..........89bc..........
+........6789ab87........
+........77889987........
+........78899876........
+........678a9986........
+........678a9887........
+........679bc987........
+........89555598........
+.........5....5.........
+........................
+........................
+..........7aa7..........
+........6779a876........
+........69799a86........
+........869acb68........
+........57aacba5........
+........67abbaa6........
+........69bbcb76........
+........6a9bcaa6........
+........86aaba58........
+........5789a764........
+........6779a776........
+........679ab976........
+........78567597........
+........33....55........
+..........3..4..........
+........................
+"""
+GUN_SHADES = range(5, 13)
 HATCH_AT = [(-26.0, -16.0), (28.0, -16.0)]
 TORCH_AT = [(-40.0, -7.0), (40.0, -7.0)]
 DRILL_AT = (0.0, -16.0)
 EGG_AT = (0.0, 12.0)
+EGG_SHADES = range(1, 14)   # the smoky light's greys (EGG_ART's digits): a band each
+EGG_BLUR = 0.6              # the picture's greys smoothed (pixels) before the bands are cut: smoke, not pixels
 
 # --- The body (in the picture's plane) ----------------------------------------------------------------------------------
 PLEAT_H = [(28.0, 8.0), (20.0, 10.5), (0.0, 13.0)]   # (|x| from, the pleats' height): the outer, the middle, the inner
@@ -406,9 +459,12 @@ def materials():
               "steel": mat("rig_steel", 0x07, 0.45, 0.32), "steel_lit": mat("rig_steel_lit", 0x0b, 0.45, 0.3),
               "tan": mat("rig_tan", 0xa8, 0.25, 0.45), "tan_lit": mat("rig_tan_lit", 0xab, 0.25, 0.42),
               "tan_dark": mat("rig_tan_dark", 0xa5, 0.25, 0.48), "outline": mat("rig_outline", 0xa2, 0.2, 0.6),
-              "egg": mat("rig_egg", 0x60, 0.35, 0.1), "egg_smoke": mat("rig_egg_smoke", 0x05, glow=0.12),
-              "egg_glow": mat("rig_egg_glow", 0x08, glow=0.2), "egg_bright": mat("rig_egg_bright", 0x0a, glow=0.28),
-              "egg_core": mat("rig_egg_core", 0x0d, glow=0.35)})
+              "egg": mat("rig_egg", 0x60, 0.35, 0.1)})
+    # The egg's smoky light: a band for every grey shade the picture draws (1-13), glowing a little more the lighter
+    # it is; matt beside the glass (glossy, the sun's glint sat on the light as a white dot).
+    for shade in EGG_SHADES:
+        m["egg_%x" % shade] = k.material("rig_egg_%x" % shade, palette=shade, metallic=0.0, roughness=0.6,
+                                         emission=k.level_palette()[shade], emission_strength=0.04 + 0.022 * shade)
     return m
 
 
@@ -510,7 +566,8 @@ def sheared_parts(parts):
 
 
 def gun(m, at):
-    """A gun on a wing (M 235): a tan capsule lying up the screen, its two halves parted by an orange ring."""
+    """A gun on a wing (M 235): a tan capsule lying up the screen, its two halves parted by an orange ring; its
+    barrel mottled in its sprite's own tans, as the body's stone is."""
     ax, ay = at
     x = ax + 0.1
     z = 15.6
@@ -523,9 +580,13 @@ def gun(m, at):
                                  (y_light - 1.2, 3.4)], (x, z), mat("rig_gun_glow", 0x7a, glow=0.45))
     muzzle = lathe_y("gun_muzzle", [(y_bot + 1.4, 1.9), (y_bot + 0.1, 1.7), (y_bot - 0.3, 0.6)], (x, z), m["outline"])
     parts = [back, front, glow, muzzle]
+    shade = np.array([[int(ch, 16) if ch != "." else np.nan for ch in line]
+                      for line in GUN_ART.strip("\n").split("\n")])
+    value = stone_shade(shade)
+    stone = {i: m[0xa0 + i] for i in GUN_SHADES}
     for p in (back, front):
         k.smooth(p, 50)
-        rig_paint_light(p, m, "tan", "tan_lit", "tan_dark", lit_at=0.6, dark_at=0.15)
+        mottle(p, value, stone, m["tan"], lambda px, py: (px - ax + 12.0, 14.0 - (py - ay)))
     mount = mk.box("gun_mount", x - 2.6, x + 2.6, y_bot + 2.0, y_top - 2.0, 10.0, z - 2.0, m["tan_dark"])
     mk.bevel(mount, 0.6, 2, 35)
     parts.append(mount)
@@ -648,7 +709,8 @@ def torch(m, at, side):
 
 def egg(m):
     """The black egg (M 271) lying in the pit: a lemon of glossy black glass, its smoky light painted on its top
-    where the picture draws it (the picture's greys interpolated: smooth bands), glowing a little."""
+    where the picture draws it (the picture's greys smoothed and interpolated, a band for every shade), glowing a
+    little."""
     ex, ey = EGG_AT
     cx, cy = ex - 0.5, ey + 0.5                     # its outline's middle (column 11.5, row 13 of its sprite)
     rx, ry, rz = 8.1, 12.5, 6.4
@@ -664,7 +726,13 @@ def egg(m):
         for c, ch in enumerate(line):
             if ch not in ".0":
                 grid[line_i + 1, c] = int(ch, 16)
-    levels = [(10.5, "egg_core"), (7.5, "egg_bright"), (5.0, "egg_glow"), (2.6, "egg_smoke")]
+    radius = 2
+    kernel = np.exp(-0.5 * (np.arange(-radius, radius + 1) / EGG_BLUR) ** 2)
+    kernel /= kernel.sum()
+    for axis in (0, 1):
+        padded = np.pad(grid, [(radius, radius) if ax == axis else (0, 0) for ax in (0, 1)])
+        grid = sum(w * np.take(padded, range(i, i + grid.shape[axis]), axis=axis) for i, w in enumerate(kernel))
+    levels = [(shade - 0.5, "egg_%x" % shade) for shade in reversed(EGG_SHADES)]
 
     def value(px, py):
         u, v = px - ex + 12.0 - 0.5, 14.0 - (py - ey) - 0.5

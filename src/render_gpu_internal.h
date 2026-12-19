@@ -123,6 +123,7 @@ typedef struct
 	BTBHGPUModelMaterialInfo materials[16];
 	int palette_index[16];  // per material: the palette index that colours it, or -1
 	bool water[16];         // per material: water ("<name>water@<index>"), see water_shade
+	bool flat[16];          // per material: it has a flat plate (FLAT_AREA of faces in one plane's direction), see flat_roughness
 	float center[3];
 	float half[3];    // half the size of its bounds, model units
 	float footprint;  // larger of width and depth, model units

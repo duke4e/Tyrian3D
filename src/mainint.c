@@ -72,6 +72,7 @@
 // so many frames.
 #define SHIP_ARRIVE_HEIGHT 70.0f
 #define SHIP_ARRIVE_FRAMES 80.0f
+#define SHIELD_LIFT -9.0f  // game pixels from the ship's layer to the shield's glow: under the whole model
 
 bool button[4];
 
@@ -5612,12 +5613,24 @@ redo:
 		if (ship_model && settings3d.effects && shield_glow > 0)
 		{
 			static const Uint8 shield_rgb[3] = { 110, 180, 255 }, shield_rim[3] = { 190, 225, 255 };
+			// (Under the ship, SHIELD_LIFT: a glow is a sheet at its layer's height, and at the ship's own it cut
+			// through the model, so the ship's lower parts, its nose and its edges, were under the blue and its
+			// upper ones not: it read as a second, pale ship under the ship (the critic on episode 3, 2026-12-19).
+			// Over the whole model it washed the ship out; under it the ship keeps its colours in a halo.)
 			if (l3d_add_rgb_glow(this_player->x + 7, this_player->y + 9, 34.0f, 0.4f * shield_glow, shield_rgb, ship_vx,
-			                     ship_vy) && follows_mouse)
-				l3d_pointer_last_glow();
+			                     ship_vy))
+			{
+				l3d_last_glow_lift(SHIELD_LIFT);
+				if (follows_mouse)
+					l3d_pointer_last_glow();
+			}
 			if (l3d_add_rgb_glow(this_player->x + 7, this_player->y + 9, 20.0f, 0.35f * shield_glow * shield_glow, shield_rim,
-			                     ship_vx, ship_vy) && follows_mouse)
-				l3d_pointer_last_glow();
+			                     ship_vx, ship_vy))
+			{
+				l3d_last_glow_lift(SHIELD_LIFT);
+				if (follows_mouse)
+					l3d_pointer_last_glow();
+			}
 		}
 		// Tyrian3D: and a flame trailing from them, flickering, longer while the ship flies forward and
 		// shorter while it falls back, white-hot to red along it.

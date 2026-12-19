@@ -16,6 +16,17 @@ into the middle (the whorl), and a slit cut into the dome's flank along its curv
 hotter and glowing more. The sand and the shadows round it are the map's ground and the turret's own shadow, as for
 the disc turret.
 
+2026-12-19, the critic's finding (rule 560: "pale cream, like porcelain, with a small dark iris in its middle ... the
+sprite's dome is golden bronze throughout (the model's colour is a third less saturated), and its whorl is a broad
+raised ring that takes up about half the dome"):
+- The dome is bronze (DOME_BRONZE: 0x1a, metallic 0.25; it had the disc turret's cream 0x1d): the whorl's own
+  material, polish_disc_turret.py and the disc turret are untouched. On the board the model's blue is 0.48 of its red
+  (the sprite's 0.41, was 0.62).
+- The whorl is broad: the socket and its lip are 2.6 and 3.7 in radius (the turret's 1.8 and 2.55, set for this
+  script's run before polish_disc_turret builds the dome), the iris fills the socket, and a raised ring lies on the
+  lip (whorl_ring: a bead 0.66 thick in the base ring's bronze, the iris's six seams running on over it as dark
+  grooves that swirl round it): 7.7 pixels across on a dome of 14.7. No material more: 15 as before.
+
 Origin at the sprite's centre (pixel 12, 14); +Y up the screen, +Z up from the ground (z = 0).
 
 Replaces wave3_q_bronze.py's bronze_whorl() (its @q.model("bronze_whorl", [(91, True)]) function, WHORL, WHORL_R,
@@ -42,8 +53,18 @@ from polish_orb_red import band_split  # noqa: E402
 # The iris in the eye's socket: its blades, how far each turns from the rim to the middle (radians), its dish's
 # depth; each blade lit along its leading half and darker where it slides under the next (bands of the sine of the
 # blades' phase), a dark seam along its edge.
-BLADES, TWIST, DISH = 6, 2.4, 0.3
+BLADES, TWIST, DISH = 6, 2.4, 0.4
 IRIS_BANDS = (0.0, 0.8)
+# The whorl's size (2026-12-19): the socket and the lip round it, wider than the disc turret's (its EYE_R 1.8 and
+# LIP_R 2.55, which build_model() sets to these before it builds the dome), and the raised ring on the lip: its
+# middle's radius, its tube's radius, its middle's height over the crown; the blades' seams run on over it as grooves
+# (where the sine of their phase passes RING_GROOVE), turning RING_TWIST radians round the tube.
+SOCKET_R, LIP_R = 2.6, 3.7
+RING_R, RING_TUBE, RING_LIFT = 3.2, 0.66, 0.12
+RING_GROOVE, RING_TWIST = 0.6, 1.3
+# The dome's material: palette index, metallic, roughness (it was the turret's cream 0x1d; 0x18 as the grille's top
+# and 0x1a with metallic 0.6 read as dull olive on the dome's slopes: little of a metal's colour comes from the light).
+DOME_BRONZE = (0x1a, 0.25, 0.3)
 # The slit (the sprite's columns 3-8 of rows 13-18): its middle in plan, how far it reaches along the dome's curve
 # either side (pixels), its half-height across (along the dome's slope) and depth; the glass in it, a little narrower
 # and sunk below the dome's surface.
@@ -63,6 +84,8 @@ def materials(slit):
     m = dt.materials([])
     for mat in m.values():
         mat.name = mat.name.replace("discturret", "whorl")
+    m["dome"] = k.material("whorl_dome_bronze", palette=DOME_BRONZE[0], metallic=DOME_BRONZE[1],
+                           roughness=DOME_BRONZE[2])
     m["iris"] = k.material("whorl_iris", palette=0x16, metallic=0.5, roughness=0.3)
     m["iris_dark"] = k.material("whorl_iris_dark", palette=0x14, metallic=0.5, roughness=0.35)
     m["seam"] = k.material("whorl_iris_seam", palette=0x11, metallic=0.3, roughness=0.5)
@@ -101,6 +124,33 @@ def iris(m, crown):
         return math.sin(BLADES * (math.atan2(d.y, d.x) + TWIST * d.length / radius))
     band_split(obj, [blade(v.co) for v in obj.data.vertices],
                [(-9.0, m["iris_dark"]), (IRIS_BANDS[0], m["iris"]), (IRIS_BANDS[1], m["seam"])])
+    return k.smooth(obj, 60)
+
+
+def whorl_ring(m, crown):
+    """The raised ring round the iris: a round bead on the socket's lip, in the base ring's lighter bronze, the
+    iris's seams running on over it as dark grooves that swirl round it."""
+    around, across = 96, 12
+    verts, faces = [], []
+    for i in range(around):
+        a = 2 * math.pi * i / around
+        for j in range(across):
+            b = 2 * math.pi * j / across
+            r = RING_R + RING_TUBE * math.cos(b)
+            verts.append(Vector((dt.AXIS.x + r * math.cos(a), dt.AXIS.y + r * dt.SQUASH[1] * math.sin(a),
+                                 crown + RING_LIFT + RING_TUBE * math.sin(b))))
+    for i in range(around):
+        for j in range(across):
+            a0, a1 = i * across, ((i + 1) % around) * across
+            faces.append((a0 + j, a1 + j, a1 + (j + 1) % across, a0 + (j + 1) % across))
+    obj = k.mesh_object("whorl_ring", verts, faces, m["ring"])
+    k.recalc_normals(obj)
+
+    def groove(v):
+        d = Vector((v.x - dt.AXIS.x, (v.y - dt.AXIS.y) / dt.SQUASH[1]))
+        b = math.atan2(v.z - crown - RING_LIFT, d.length - RING_R)
+        return math.sin(BLADES * (math.atan2(d.y, d.x) + TWIST) + RING_TWIST * b)
+    band_split(obj, [groove(v.co) for v in obj.data.vertices], [(-9.0, m["ring"]), (RING_GROOVE, m["iris_dark"])])
     return k.smooth(obj, 60)
 
 
@@ -176,9 +226,11 @@ def slit(m):
 def build_model(slit_shades):
     k.reset()
     m = materials(slit_shades)
+    dt.LIP_R, dt.EYE_R = LIP_R, SOCKET_R     # the whorl's socket, wider than the disc turret's (this run only)
     dt.base_ring(m)
     crown = dt.dome(m)
     iris(m, crown)
+    whorl_ring(m, crown)
     dt.knob(m)
     dt.gun(m)
     slit(m)

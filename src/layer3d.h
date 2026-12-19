@@ -154,6 +154,7 @@ typedef struct
 	Uint8 rgb[3];
 	bool pointer;          // moves with the mouse between ticks (l3d_pointer_lead), not by vx, vy
 	float light;           // how much of its light falls on what is round it (1: all)
+	float lift;            // game pixels above its layer's height (0: at it)
 } L3DGlow;
 
 #define L3D_MAX_GLOWS 256
@@ -240,6 +241,7 @@ static inline int l3d_field_right(void) { return l3d_field_wide ? L3D_WIDE_RIGHT
 static inline int l3d_field_x(void) { return L3D_PLAYFIELD_X - l3d_field_left(); }
 static inline int l3d_field_w(void) { return L3D_PLAYFIELD_W + l3d_field_left() + l3d_field_right(); }
 extern bool l3d_capturing; // inside an in-game frame between begin and end
+extern bool l3d_no_hud;    // no modern HUD over the scene (the model viewer: it would cover its models)
 
 extern L3DFrame l3d_frame;
 
@@ -358,6 +360,7 @@ void l3d_clear_departed_shots(void);
 // Sets the velocity of the glow recorded last.
 void l3d_last_glow_velocity(float vx, float vy);
 void l3d_last_glow_light(float share);  // (L3DGlow.light)
+void l3d_last_glow_lift(float lift);    // (L3DGlow.lift)
 // The glow recorded last belongs to the ship the mouse moves directly (see l3d_pointer_last_object).
 void l3d_pointer_last_glow(void);
 // Records a glow of a palette colour centred on x, y moving vx, vy a frame (a spark). False when

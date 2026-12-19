@@ -34,6 +34,21 @@ Replaces wave3_r.py's bunker: remove BUNKER_ORIGIN, bpx(), bpy(), bunker_whole()
 registration), bunker_piece() and the two r.model("cliff_bunker_...") lines, so that they don't overwrite these
 models.
 
+The critic's finding (2026-12-19, 7:16 JUNGLE and the same in BOTANY A): where the map paints no cliff round it
+(episode 7 stands it on a shore, BOTANY A on the leaves) the box was "a near-black louvred box on four thin stilts",
+brightness about 28 of 255, the darkest thing on the screen; the sprite reads as a grey stone bunker on a solid foot.
+Changed for it: (1) the greys. The palette shades were the sprite's own (box 5, frame 8, shutter 4) on half-metal
+materials, which the game's light shows far darker than the sprite: now box 8 and 9, frame 10, shutter 7, brackets
+and mount 5, less metal and rougher (the box reads as cast stone, the frame as steel; the shutter matt, its slats
+closer and flatter, so that closed it is the sprite's one grey panel and not louvres). (2) the foot. What
+the sprite draws under the box (rows 33-40, columns 1-20) is the cliff's rock, not two legs and a grille: the legs
+and the grille are gone, in their place a foot of stones in two staggered courses (FOOT_LOW, FOOT_HIGH: each stone
+with its own toe and height, joints between them), sloping from a sill under the frame's lower bar forward to the
+ground, on a dark core that shows in the joints, and a fill under the box's back so that nothing is seen through
+under it. OWN's rows 33-40 follow the foot. (3) the mouth: frame 157's eye a shade brighter (the
+sprite's dim red under the shutter showed as black). The box's place, size, tilt, frame, shutter, strut and the
+pieces' cut are as they were.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouette of the whole
 and of each piece against the box's own pixels, written below), --preview <prefix>, --only <name,...>.
 """
@@ -86,15 +101,15 @@ OWN = """
 ..####################..
 ..####################..
 .####################...
-.##............######...
-.##............######...
-.##............######...
-.##............######...
-.##............######...
-.##............######...
-.##............######...
-.#.............###......
-..#.................#...
+.####################...
+.####################...
+.####################...
+.####################...
+.####################...
+.####################...
+.####################...
+.####################...
+........................
 ........................
 """ + "........................\n" * 14
 
@@ -117,18 +132,40 @@ SLAT = 1.15                        # its slats' pitch
 EYE = (-0.5, 6.35, 4.6, 3.6, 1.25)  # the eye on the window's floor: x, s, half-width, half-height, how far it stands
 BRACKETS = [(-10.0, -9.1), (8.1, 10.0)]          # the side brackets' x
 KNOB_S, KNOB_R = 9.2, 1.05                      # the hinge knobs: up the face, radius
-LEGS_X = (-9.9, 8.6)
-LEG_FOOT_Y = -12.2
-GRILLE_X, GRILLE_BARS = (2.8, 7.4), 3
+# The foot (rows 33-40 of the picture, columns 1-20): stones in two courses under the box's face, their joints
+# staggered, lying on a slope from the sill (FOOT_SILL: y, z, where the frame's lower bar stands on them) forward to
+# the toes on the ground. The lower course: (x0, x1, the toe's y on the ground, the toe's height, how far the stone
+# stands out of the slope, its stone); the upper: (x0, x1, how far it stands out, its stone). FOOT_JOINT: the y of the
+# joint between the courses; FOOT_SEAM: the joints' width, a dark core showing in them.
+FOOT_LOW = [(-10.6, -7.0, -12.4, 1.3, 0.1, "stone_a"), (-7.0, -2.8, -11.7, 1.0, -0.15, "stone_b"),
+            (-2.8, 1.3, -12.6, 1.4, 0.2, "stone_c"), (1.3, 5.5, -11.9, 1.0, -0.1, "stone_a"),
+            (5.5, 9.4, -12.3, 1.2, 0.05, "stone_b")]
+FOOT_HIGH = [(-10.6, -5.2, 0.0, "stone_b"), (-5.2, -0.6, 0.2, "stone_a"), (-0.6, 4.4, -0.1, "stone_c"),
+             (4.4, 9.4, 0.15, "stone_a")]
+FOOT_TOE, FOOT_SILL, FOOT_BACK_Y = (-12.3, 1.2), (-4.7, 4.2), -2.2
+FOOT_JOINT, FOOT_SEAM = -8.4, 0.32
 STRUT = ((4.6, 16.9, -3.6), (4.6, 23.8, 0.0))   # the strut: from the mount (x, s, n) back to the ground (x, y, z)
 MOUNT = (-0.6, 6.6, 15.9, 17.7, -4.2, -0.6)      # the mount on the box's top: x0, x1, s0, s1, n0, n1
 
 # The frames: (top model, base model, top sprite, base sprite, the shutter's lower edge up the face (None: rolled
 # up), its roll's radius, the eye (palette index, glow), its hot middle (palette index, glow) or None).
+# The greys: each part's palette shade (ramp 0), metallic and roughness. 2026-12-19, the critic's finding: every one
+# two to four shades up and less metal (they were the sprite's own shades on half-metal, which the game's light shows
+# far darker than the sprite: box 5, box_top 6, frame 8, dark 3, shutter 4, lip 8, roll 9, knob 7, steel 5); the box
+# reads as cast stone, the frame and the shutter as steel; the foot's stones and the dark core in their seams are new.
+# (polish_cliff_bunker_wreck.py sets the old ones back before it builds: the burnt wreck keeps its own.)
+GREYS = {
+    "box": (0x08, 0.15, 0.62), "box_top": (0x09, 0.15, 0.6), "frame": (0x0a, 0.45, 0.42), "dark": (0x05, 0.35, 0.5),
+    "pit": (0x01, 0.2, 0.7), "shutter": (0x07, 0.15, 0.7), "lip": (0x0a, 0.45, 0.42), "roll": (0x0a, 0.45, 0.4),
+    "knob": (0x09, 0.5, 0.4), "steel": (0x07, 0.45, 0.42),
+    "stone_a": (0x07, 0.0, 0.85), "stone_b": (0x08, 0.0, 0.85), "stone_c": (0x06, 0.0, 0.85), "core": (0x03, 0.0, 0.9),
+}
+SLAT_GAP, SLAT_BEVEL = 0.03, 0.06  # (were 0.06 and 0.1: the closed shutter is one grey panel in the sprite, not louvres)
+
 FRAMES = [
     ("cliff_bunker_top", "cliff_bunker_base", 153, 191, 2.3, 0.55, ((0x70, 0.0), (0x71, 0.0)), None),
     ("cliff_bunker_top_155", "cliff_bunker_base_193", 155, 193, 4.62, 0.7, ((0x70, 0.0), (0x71, 0.15)), None),
-    ("cliff_bunker_top_157", "cliff_bunker_base_195", 157, 195, 6.93, 0.85, ((0x71, 0.4), (0x73, 0.7)), None),
+    ("cliff_bunker_top_157", "cliff_bunker_base_195", 157, 195, 6.93, 0.85, ((0x72, 0.6), (0x74, 1.0)), None),
     ("cliff_bunker_top_159", "cliff_bunker_base_197", 159, 197, 9.24, 1.0, ((0x72, 0.7), (0x76, 1.2)), (0x79, 1.6)),
     ("cliff_bunker_top_161", "cliff_bunker_base_199", 161, 199, None, 1.15, ((0x73, 0.9), (0x77, 1.6)), (0x7d, 2.6)),
 ]
@@ -146,20 +183,11 @@ def materials(eye, hot):
             return k.material(name, palette=index, metallic=0.1, roughness=roughness)
         return k.material(name, palette=index, metallic=0.0, roughness=roughness, emission=glow[index],
                           emission_strength=strength)
-    m = {
-        "box": mat("cbunker_box", 0x05, 0.5, 0.42),
-        "box_top": mat("cbunker_box_top", 0x06, 0.5, 0.4),
-        "frame": mat("cbunker_frame", 0x08, 0.55, 0.3),
-        "dark": mat("cbunker_dark", 0x03, 0.45, 0.5),
-        "pit": mat("cbunker_pit", 0x01, 0.2, 0.7),
-        "shutter": mat("cbunker_shutter", 0x04, 0.45, 0.42),
-        "lip": mat("cbunker_lip", 0x08, 0.55, 0.3),
-        "roll": mat("cbunker_roll", 0x09, 0.55, 0.26),
-        "knob": mat("cbunker_knob", 0x07, 0.6, 0.3),
-        "steel": mat("cbunker_steel", 0x05, 0.55, 0.36),
+    m = {key: mat("cbunker_" + key, *grey) for key, grey in GREYS.items()}
+    m.update({
         "eye": lit(f"cbunker_eye_{eye[0][0]:x}", eye[0][0], eye[0][1]),
         "eye_mid": lit(f"cbunker_eye_mid_{eye[1][0]:x}", eye[1][0], eye[1][1]),
-    }
+    })
     if hot is not None:
         m["hot"] = lit(f"cbunker_eye_hot_{hot[0]:x}", hot[0], hot[1], 0.1)
     return m
@@ -297,9 +325,9 @@ def window(m, shutter_bottom, roll_r, has_hot):
         s = shutter_bottom + 0.45
         while s < top:
             s1 = min(s + SLAT, top)
-            slat = mk.box(f"slat{len(slats)}", wx0 + 0.05, wx1 - 0.05, s + 0.06, s1 - 0.06, SHUTTER_N - 0.22,
+            slat = mk.box(f"slat{len(slats)}", wx0 + 0.05, wx1 - 0.05, s + SLAT_GAP, s1 - SLAT_GAP, SHUTTER_N - 0.22,
                           SHUTTER_N + 0.1, m["shutter"])
-            mk.bevel(slat, 0.1, 1, 35)
+            mk.bevel(slat, SLAT_BEVEL, 1, 35)
             slats.append(slat)
             s = s1
         for sl in slats:
@@ -339,32 +367,38 @@ def mount_and_strut(m):
     k.smooth(collar, 40)
 
 
-def legs_and_grille(m):
-    """The legs from the box's foot forward to the ground, and the grille of bars between the right leg and the
-    middle."""
-    for i, x in enumerate(LEGS_X):
-        a = to_world(x, 0.6, -1.2)
-        b = Vector((x, LEG_FOOT_Y, 0.35))
-        mid = a.lerp(b, 0.5) + Vector((0, 0.3, 0.2))
-        leg = mk.smooth_tube(f"leg{i}", [tuple(a) + (0.75,), tuple(mid) + (0.7,), tuple(b) + (0.75,)], m["dark"], 12,
-                             iterations=2)
-        k.smooth(leg, 60)
-        mk.dome(f"leg_pad{i}", (x, LEG_FOOT_Y), (1.25, 1.25, 0.55), 0.0, m["dark"], 16, 4)
-    # The grille: two rails and bars between them, from the box's foot forward and down.
-    gx0, gx1 = GRILLE_X
-    top_a, top_b = to_world(gx0, 0.4, -0.6), to_world(gx1, 0.4, -0.6)
-    low_y, low_z = LEG_FOOT_Y + 1.2, 0.7
-    rail = mk.smooth_tube("grille_rail", [tuple(top_a) + (0.4,), tuple(top_b) + (0.4,)], m["steel"], 10, iterations=0)
-    k.smooth(rail, 50)
-    rail2 = mk.smooth_tube("grille_rail2", [(gx0, low_y, low_z, 0.4), (gx1, low_y, low_z, 0.4)], m["steel"], 10,
-                           iterations=0)
-    k.smooth(rail2, 50)
-    for j in range(GRILLE_BARS):
-        x = gx0 + (gx1 - gx0) * (j + 0.5) / GRILLE_BARS
-        a = to_world(x, 0.4, -0.6)
-        bar = mk.smooth_tube(f"grille_bar{j}", [tuple(a) + (0.36,), (x, low_y, low_z, 0.36)], m["steel"], 8,
-                             iterations=0)
-        k.smooth(bar, 50)
+def foot(m):
+    """The foot the box stands on (2026-12-19; it replaces the two legs and the grille): stones in two staggered
+    courses, lying on a slope from the sill under the frame's lower bar forward to their toes on the ground, their
+    edges rounded, on a dark core that shows in the joints between them; a fill under the box's back, so that the
+    box stands on a closed base from every side."""
+    (ty, tz), (sy, sz) = FOOT_TOE, FOOT_SILL
+
+    def slope(y):
+        return tz + (y - ty) * (sz - tz) / (sy - ty)
+
+    def stone(name, outline, x0, x1, mat):
+        block = mk.prism(name, outline, x0 + FOOT_SEAM / 2, x1 - FOOT_SEAM / 2, mat, axis="x")
+        mk.bevel(block, 0.4, 3, 35)
+        mk.shade(block, 35)
+
+    y_low, y_high = FOOT_JOINT - FOOT_SEAM / 2, FOOT_JOINT + FOOT_SEAM / 2
+    for i, (x0, x1, toe_y, toe_h, lift, mat) in enumerate(FOOT_LOW):
+        stone(f"foot_low{i}", [(toe_y, 0.0), (toe_y + 0.3, toe_h), (y_low, slope(y_low) + lift), (y_low, 0.0)],
+              x0, x1, m[mat])
+    for i, (x0, x1, lift, mat) in enumerate(FOOT_HIGH):
+        stone(f"foot_high{i}", [(y_high, 0.0), (y_high, slope(y_high) + lift), (sy, sz + lift),
+                                (FOOT_BACK_Y, sz + lift), (FOOT_BACK_Y, 0.0)], x0, x1, m[mat])
+    xa, xb = FOOT_LOW[0][0] + 0.45, FOOT_LOW[-1][1] - 0.45
+    core = mk.prism("foot_core", [(ty + 0.9, 0.0), (ty + 1.1, 0.4), (sy, sz - 0.6), (FOOT_BACK_Y - 0.1, sz - 0.6),
+                                  (FOOT_BACK_Y - 0.1, 0.0)], xa, xb, m["core"], axis="x")
+    mk.shade(core, 35)
+    # Under the box's back: from the stones to the box's rear edge, its top just inside the box's underside.
+    low, high = to_world(0.0, 0.0, -BOX_DEPTH + 0.3), to_world(0.0, BOX_H, -BOX_DEPTH + 0.3)
+    fill = mk.prism("foot_fill", [(FOOT_BACK_Y - 0.2, 0.0), (high.y, 0.0), (high.y, high.z), (low.y, low.z),
+                                  (FOOT_BACK_Y - 0.2, low.z)], BOX_X[0] + 0.3, BOX_X[1] - 0.3, m["stone_c"], axis="x")
+    mk.bevel(fill, 0.3, 2, 35)
+    mk.shade(fill, 35)
 
 
 # --- Build ------------------------------------------------------------------------------------------------------
@@ -375,11 +409,11 @@ def build_whole(m, shutter_bottom, roll_r, has_hot):
     brackets(m)
     window(m, shutter_bottom, roll_r, has_hot)
     mount_and_strut(m)
-    legs_and_grille(m)
+    foot(m)
     whole = mk.meshes()
     for obj in whole:
         mk.apply(obj)
-        # Nothing reaches below the ground (the legs' and the strut's ends).
+        # Nothing reaches below the ground (the strut's end, the foot's rounded edges).
         if min(v.co.z for v in obj.data.vertices) < -1e-4:
             bm = bmesh.new()
             bm.from_mesh(obj.data)

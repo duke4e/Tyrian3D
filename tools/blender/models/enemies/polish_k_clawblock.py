@@ -27,6 +27,14 @@ Replaces wave3_o_machines.py's k_clawblock(): remove it with its @o.model("k_cla
 claws() (only k_clawblock() uses it) and k_clawblock's lines in the docstring; slot_block() and wave3_o_art.py's K283
 stay (k_turret and k_lampgun use them).
 
+The critic's finding (2026-12-19, rule 413 in 6:9 DELI RUIN f500): the three blocks at the screen's left edge stood
+pure white in a glow (13-16% of each), the same model mid-screen steel grey and at the right edge darkest. The greys
+were half metal (0.55) and glossy (roughness 0.25-0.36): most of their light was the sun's mirror image, which a flat
+deck shows at one angle of view only, so the tone ran from about 80 to white across the screen; the game's rule for flat
+plates (render_gpu_3d.c flat_roughness, the same day) halved the white and left the plates near 200-250 there. Now
+metal 0.2 and roughness 0.5-0.6 on every grey (the same palette shades): the tone is the plate's own colour under the
+light, nearly the same wherever the block stands. Nothing of its shape changed.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouette against
 enemy_K.png), --preview <prefix>.
 """
@@ -79,14 +87,15 @@ def materials():
     def lit(name, index, strength, roughness=0.2):
         return k.material(name, palette=index, metallic=0.0, roughness=roughness, emission=glow[index],
                           emission_strength=strength)
+    # (2026-12-19, the critic's finding: metal 0.2 and roughness 0.5-0.6; they were metal 0.55 and 0.25-0.36)
     m = {
-        "grey": k.material("kblock_grey", palette=0x09, metallic=0.55, roughness=0.32),
-        "side": k.material("kblock_side", palette=0x07, metallic=0.55, roughness=0.36),
-        "light": k.material("kblock_light", palette=0x0b, metallic=0.55, roughness=0.28),
-        "bright": k.material("kblock_bright", palette=0x0d, metallic=0.55, roughness=0.25),
-        "groove": k.material("kblock_groove", palette=0x05, metallic=0.5, roughness=0.4),
-        "slot": k.material("kblock_slot", palette=0x03, metallic=0.45, roughness=0.45),
-        "slot_floor": k.material("kblock_slot_floor", palette=0x06, metallic=0.5, roughness=0.4),
+        "grey": k.material("kblock_grey", palette=0x09, metallic=0.2, roughness=0.6),
+        "side": k.material("kblock_side", palette=0x07, metallic=0.2, roughness=0.6),
+        "light": k.material("kblock_light", palette=0x0b, metallic=0.2, roughness=0.52),
+        "bright": k.material("kblock_bright", palette=0x0d, metallic=0.2, roughness=0.5),
+        "groove": k.material("kblock_groove", palette=0x05, metallic=0.2, roughness=0.55),
+        "slot": k.material("kblock_slot", palette=0x03, metallic=0.2, roughness=0.55),
+        "slot_floor": k.material("kblock_slot_floor", palette=0x06, metallic=0.2, roughness=0.55),
         "channel": lit("kblock_channel", 0x70, 0.35, 0.5),
         "lamp": k.material("kblock_lamp", palette=0x31, metallic=0.2, roughness=0.15),
     }

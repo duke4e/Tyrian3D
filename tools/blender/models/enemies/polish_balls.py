@@ -9,6 +9,13 @@
   165 203 241 279 241 203. Its frames are models of their own: ball_dark_203 (two shades lighter than
   ball_dark), ball_dark_241 (three) and ball itself for 279 (models.cfg: frame a 203 ball_dark_203,
   frame a 241 ball_dark_241, frame a 279 ball).
+- ball_grey: sheet A sprite 283 (enemy 564, one frame: MINES, and ASTEROIDS of episode 5), the grey ball:
+  ball_dark in the grey ramp (0), a model of its own (2026-12-19, the critic's finding: the grey ball
+  showed navy blue, the same as A 165 beside it). color=sprite can't turn a model grey: the game
+  recolours with the filter ramp << 4, and the grey ramp's, 0, is "no filter", so ball_dark showed its
+  own blue for A 283 (models.cfg: sprite a 283 ball_grey, without color=sprite). Its shades are
+  ball_dark's (A 283's body is shade 5 as A 165's): on the critic's board the ball averages (74, 73,
+  72) beside the sprite's (70, 70, 69), where the blue one stood at (38, 57, 72).
 
 As the 4x upscales draw it: a glossy ball (the sprite's columns 3-20 and rows 5-21) outlined by a dark
 rim, lighter at its upper left than at its lower right, with a white glare above its middle on the left
@@ -16,13 +23,30 @@ rim, lighter at its upper left than at its lower right, with a white glare above
 the light through it gathers, as in a marble. The darker frames keep the glare white but smaller and
 the crescent bright.
 
-The models are the ball with that light painted on: the glare (where the game's sun, from above and the
-top left, puts its own highlight too), the crescent and the rim; the game's light shades the rest. All
-materials are palette colours of ramp 3 (the blue of M 115) without emission: models.cfg colours them
-with the sprite's frame (color=sprite: every palette index takes the frame's ramp and keeps its shade),
-so one model is the blue, grey, bronze or purple ball. Emission would keep its own colour, so the
+The models are the ball with the crescent and the rim painted on; the game's light shades the rest and
+makes the glare (it was painted on too until 2026-12-19, below). All materials are palette colours of
+ramp 3 (the blue of M 115): models.cfg colours them with the sprite's frame (color=sprite: every palette
+index takes the frame's ramp and keeps its shade), so one model is the blue, bronze or purple ball. The
 side of the ball the game's sun doesn't reach (which its camera sees much of) is lifted with lighter
-shades than the sprite's instead (SHADE_LIFT).
+shades than the sprite's (SHADE_LIFT); the crescent alone glows a little.
+
+2026-12-19, the critic's finding (rule 7, GAUNTLET: "each ball has two highlights: a matt cream oval with a hard
+edge right of its middle and a small real glint at its upper left; the oval reads as a label"):
+- The glare is not painted on any more (PAINTED_GLARE): the game's sun makes the glint, at the upper left, where
+  the sprites have theirs. So on all five balls of this script, which had the same oval (ball, ball_dark,
+  ball_dark_203, ball_dark_241, ball_grey; its scale 1.0, 0.56, 0.74, 0.82, 0.56). The oval stood right of the
+  middle because the balls' lines in models.cfg gave no yaw, and the game turns an enemy's model half round
+  then: the glare, painted at the upper left, showed at the lower right beside the sun's own glint, and the
+  crescent at the upper left's rim. The lines have yaw=0 now (m 115, a 165, a 281, a 283; h 127 had it).
+- The crescent, at the lower right again as the sprites draw it, faces the game's camera there: at the sprite's
+  place and width (seen from straight above) it showed as a broad pale patch well inside the outline. It is a
+  thin rim light now, lower on the ball and half as wide (RIM_LIGHT).
+- The crescent's glow is its own palette colour (RAMP_GLOW), as bright as the white it was: the game recolours
+  the glow with the sprite's ramp too, and the white one came out orange on the bronze ball (A 281).
+- 4 materials a ball (7 before); the silhouettes as before (overlap 1.000, ball_grey 0.922). On the critic's
+  board the balls show one white glint at the upper left and a thin light arc along the lower right's rim.
+- polish_fire_orb.py and polish_gyges_orbs.py, built on ball_paint() and ball(), keep their painted glare and
+  white glow (the defaults of both): their models are as they were.
 
 - orb_whorl: the purple orbs of the same levels, sheet M sprite 117 (frames 117 119 121 119, four game
   frames each; on the ground in ASTEROID?, MINEMAZE, GAUNTLET and ** ALE **, about 130 of them), which
@@ -155,11 +179,30 @@ BALL_FRAMES = [
     ("ball_dark", "A:165", 5, (10, 13, 15), 0.56, (9, 13), 0.8),
 ]
 BALL_RAMP = 3
+# The grey ball (A 283): ball_dark's frame in the grey ramp (model, sheet:sprite, the frame it takes, its ramp).
+GREY_BALL = ("ball_grey", "A:283", "ball_dark", 0)
+# Whether this script's balls have the glare painted on (2026-12-19: no, the game's sun makes the glint; the frames
+# keep the glare's shades and scale, which polish_fire_orb.py and polish_gyges_orbs.py read for their own balls).
+PAINTED_GLARE = False
+# Their crescent then: a thin rim light (the normal's z at its middle, its width; CRESCENT_Z and CRESCENT_WIDTH are
+# the sprite's seen from straight above, which the game's camera, 20 degrees from that, showed as a broad patch well
+# inside the outline: lower on the ball and half as wide it lies along the dark rim, as the sprite's 1-pixel arc).
+RIM_LIGHT = (0.40, 0.07)
+# And its glow is its own palette colour, not white (2026-12-19): the game recolours a palette material's emission
+# with the sprite's ramp by the ratio of the new colour to the old, channel by channel (render_gpu_3d.c
+# palette_emission_of), which turns a white glow on a blue shade orange in the bronze ramp (A 281's ball: an orange
+# arc where the sprite's is cream). A glow in the shade's own colour comes out as the new ramp's shade.
+RAMP_GLOW = True
 # The light the sprites are drawn in: from the upper left and above.
 SPRITE_LIGHT = Vector((-0.55, 0.62, 0.56)).normalized()
 
 
-def ball_paint(glare_scale, crescent_scale):
+def ball_paint(glare_scale, crescent_scale, crescent_at=None):
+    """The ball's painted fields. glare_scale None: no glare (the asteroid levels' balls since 2026-12-19; the
+    fire orb and GYGES' orbs, built on this, still give a scale and keep theirs). crescent_at: the crescent's
+    (normal's z, width) instead of CRESCENT_Z and CRESCENT_WIDTH (RIM_LIGHT)."""
+    crescent_z, crescent_width = crescent_at or (CRESCENT_Z, CRESCENT_WIDTH)
+
     def rim(p, n):
         return n.z
 
@@ -175,32 +218,49 @@ def ball_paint(glare_scale, crescent_scale):
             return 0.0
         a = math.degrees(math.atan2(p.y - BALL.centre.y, p.x - BALL.centre.x))
         return gauss(angle_off(a, CRESCENT_AT) / (CRESCENT_SPREAD * crescent_scale),
-                     (n.z - CRESCENT_Z) / (CRESCENT_WIDTH * crescent_scale))
+                     (n.z - crescent_z) / (crescent_width * crescent_scale))
 
-    return [
+    paint = [
         (rim, (RIM,), ("rim", "body")),
         (crescent, (0.25, 0.62), (None, "crescent", "crescent_core")),
-        (glare, (0.24, 0.38, 0.54), (None, "glare", "glare_mid", "glare_core")),
     ]
+    if glare_scale is not None:
+        paint.append((glare, (0.24, 0.38, 0.54), (None, "glare", "glare_mid", "glare_core")))
+    return paint
 
 
-def ball_materials(prefix, body, glare, crescent, ramp):
+def luminance(colour):
+    r, g, b = k.srgb(colour)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def ball_materials(prefix, body, glare, crescent, ramp, ramp_glow=False):
+    """glare None: no glare's materials (see ball_paint). ramp_glow: the crescent glows in its own palette colour,
+    as bright as the white glow was (RAMP_GLOW)."""
     keys = {
         "body": min(15, body + SHADE_LIFT), "rim": max(0, body - RIM_DARK),
-        "glare": glare[0], "glare_mid": glare[1], "glare_core": glare[2],
         "crescent": crescent[0], "crescent_core": crescent[1],
     }
-    finish = {"body": dict(metallic=0.0, roughness=0.28), "rim": dict(metallic=0.0, roughness=0.55),
-              "crescent": dict(metallic=0.0, roughness=0.15, emission=WHITE, emission_strength=CRESCENT_GLOW[0]),
-              "crescent_core": dict(metallic=0.0, roughness=0.15, emission=WHITE,
-                                    emission_strength=CRESCENT_GLOW[1])}
+    if glare is not None:
+        keys.update({"glare": glare[0], "glare_mid": glare[1], "glare_core": glare[2]})
+    finish = {"body": dict(metallic=0.0, roughness=0.28), "rim": dict(metallic=0.0, roughness=0.55)}
+    for key, strength in zip(("crescent", "crescent_core"), CRESCENT_GLOW):
+        glow = WHITE
+        if ramp_glow:
+            glow = k.level_palette()[16 * ramp + keys[key]]
+            strength *= luminance(WHITE) / luminance(glow)
+        finish[key] = dict(metallic=0.0, roughness=0.15, emission=glow, emission_strength=strength)
     return {key: k.material(f"{prefix}_{key}", palette=16 * ramp + s,
                             **finish.get(key, dict(metallic=0.0, roughness=0.15)))
             for key, s in keys.items()}
 
 
-def ball(name, body, glare, glare_scale, crescent, crescent_scale, ramp):
-    painted_ball(name, BALL, ball_paint(glare_scale, crescent_scale), ball_materials(name, body, glare, crescent, ramp))
+def ball(name, body, glare, glare_scale, crescent, crescent_scale, ramp, painted_glare=True):
+    """painted_glare False: the ball without its painted glare, the game's sun making the glint (PAINTED_GLARE)."""
+    if not painted_glare:
+        glare = glare_scale = None
+    painted_ball(name, BALL, ball_paint(glare_scale, crescent_scale, None if painted_glare else RIM_LIGHT),
+                 ball_materials(name, body, glare, crescent, ramp, ramp_glow=RAMP_GLOW and not painted_glare))
 
 
 # --- The whorled orb (M 117) ------------------------------------------------------------------------------
@@ -324,8 +384,12 @@ def preview(prefix, size=(24, 28), distance=1.0):
 def models():
     out = []
     for name, sprite, body, glare, scale, crescent, crescent_scale in BALL_FRAMES:
-        out.append((name, sprite, lambda ramp, a=(name, body, glare, scale, crescent, crescent_scale): ball(*a, ramp=ramp),
-                    BALL_RAMP))
+        out.append((name, sprite, lambda ramp, a=(name, body, glare, scale, crescent, crescent_scale):
+                    ball(*a, ramp=ramp, painted_glare=PAINTED_GLARE), BALL_RAMP))
+    name, sprite, twin, ramp = GREY_BALL
+    _, _, body, glare, scale, crescent, crescent_scale = next(f for f in BALL_FRAMES if f[0] == twin)
+    out.append((name, sprite, lambda ramp, a=(name, body, glare, scale, crescent, crescent_scale):
+                ball(*a, ramp=ramp, painted_glare=PAINTED_GLARE), ramp))
     for name, sprite, centre, radii, darker, rim_wider in ORB_FRAMES:
         out.append((name, sprite, lambda ramp, a=(name, centre, radii, darker, rim_wider): orb_whorl(*a, ramp=ramp),
                     ORB_RAMP))

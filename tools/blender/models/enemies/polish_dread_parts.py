@@ -44,12 +44,13 @@ As the sprites and their 4x upscales draw them (lit from the upper left; grey ar
 Built as such a machine, from separate solids (polish_dread_kit.py), each in one palette material from the sprites'
 own ramps, the shading left to the geometry and the game's light: the parts' outlines are the sprites' own pixels
 inside hand-drawn regions (traced on a grid four times finer, smoothed: no pixel steps); the anchor's body a bevelled
-block, the gun a turned barrel with its bright ring and dark bore, the struts tubes on ball joints; the shell's domes
+block, the gun a turned barrel with its bright ring and dark bore, the struts tubes out of sockets (see below; they
+were tubes on ball joints); the shell's domes
 domes, each blade a plate highest along its lit upper edge (its crest), the plate's segments bevelled plates; the
 shoulder's cap a block with its chamfer and the square plate on it, the arm a plate with sockets, the bulbs glossy red
 ellipsoids glowing a little, the lamp a white lens glowing 0.5; under the shell's and the shoulders' plates a dark plate
 over their whole outline, seen in the seams between them (SEAM). Materials: armour 0x08 (metallic 0.3), the anchors'
-steel 0x07, the shell's domes 0x09 (glossy), dark 0x03 (seams, sockets, bores, the cuts), the guns' rings 0x0c, the
+iron 0x07 (matt), their collars 0x09, their yoke 0x05, the shell's domes 0x09 (glossy), dark 0x03 (seams, sockets, bores, the cuts), the guns' rings 0x0c, the
 bulbs 0x48 (emission 0.16), their insides 0x43, the lamps 0x0e (emission 0.5). Heights (z 0: the base on the terrain):
 the anchors up to 14.1 (over the jaw's sides), the shell up to 17.9 (its domes over the jaw's lower corners and the
 anchors' struts; its tail 5-9, over nothing), the shoulders up to 20.3 (over the dome, the brows' upper ends and the
@@ -59,6 +60,29 @@ Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z 
 in the head's model coordinates (its picture's middle at 0, 0: column c of the head's picture at x = c - 36, row r at
 y = 42 - r), each part's picture placed at PLACES; a piece whose sprite's top left pixel is (c0, r0) of the head's
 picture has its origin at (c0 - 24, 28 - r0), its sprite's middle (models.cfg origin).
+
+The anchors' surface (2026-12-19, the critic's finding on rules 222-229: "bare smooth shapes: a plain bucket, a smooth
+scoop with a pipe, a glossy black slab with a pipe ... the sprite pieces are a lumpy dark cast body with seams and
+highlights"; a loose sliver under the left gun's piece). As the sprite draws them, each strut leaves the body through
+a socket: the strut, a dark seam, then a lit rim on the body (the left strut: its end at column 11, the seam at 12,
+the rim at 13-14; the lower left one: the seam from (13, 23) to (15, 27), the rim from (14, 22) to (16, 25); the
+down one: the rim at row 30, the seam at 31); the gun's highlight turns down into the body at columns 17-19 (rows
+10-14); a light dot at (18, 17) and a dark one at (11, 17) on the body, a dark hole at the down strut's tip (23, 42);
+under the body's lower end a dark patch (rows 25-30) the lower struts come out of. Built so: the ball joints are gone;
+the body's outline is notched where the left and the lower left struts enter it, and in each notch stands the
+strut's socket, a collar (A_SOCKET: a turned ring 0.95 wider than the strut, in the lighter "rim" iron) and a dark
+seam ring between it and the strut, over a dark plate low in the notch (A_UNDER: so the seam is dark and not what
+the anchor lies on); the down strut starts two rows lower, out of such a socket under the yoke (A_YOKE: a lower,
+darker block under the body's end; it stops at column 24, so that the gun's piece, which owns the columns right of
+it above row 28, has no loose sliver of it); round the gun's breech a collar and under it a lug on the body
+(A_MOUNT); a bolt, a rivet hole and the strut's pin hole (A_BOLTS). The iron is matt now (roughness 0.55, it was
+0.3) and the anchors' cuts are capped in it (they were capped near black, which read as a black slab on a piece
+seen from the side). What the finding also names and is not a fault: a piece is the part of the anchor its sprite
+alone shows (the four sprites overlap and the game draws them over each other: anchor_l_side owns only the columns
+0-12 of rows 0-14, a quarter of its sprite), and the right anchor is the left one's solids mirrored but cut along
+its own sprites' boxes, which the level draws in another order (gun, side, legs, hip), so its pieces are not the
+left pieces' mirror images. The shell stands GAP over the anchors' tops: built over these it would stand up to 0.2
+higher (pieces 161, 163); its models were not exported again (it still clears the anchors by 0.4).
 
 models.cfg: unchanged (the model lines anchor_*, dread_shell_*, dread_shoulder_* ... origin; every sprite line of these
 with height=-4, as the head's: on the terrain, together).
@@ -75,6 +99,7 @@ import sys
 
 import bpy
 import numpy as np
+from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
@@ -95,7 +120,9 @@ AXES = {"anchor": -1.0, "shell": 0.5, "shoulder": -0.5}   # the mirror lines (mo
 
 MATS = {   # palette index, metallic, roughness, emission (in its own colour)
     "armour": (0x08, 0.3, 0.32, 0.0),     # the shoulders' and the shell's painted steel
-    "anchor": (0x07, 0.35, 0.3, 0.0),     # the anchors' darker steel
+    "anchor": (0x07, 0.3, 0.55, 0.0),     # the anchors' dark iron, matt (2026-12-19; it was 0.35, 0.3: glossy)
+    "rim": (0x09, 0.3, 0.5, 0.0),         # their sockets' collars, the gun's mount, a bolt: the iron's lit edges
+    "yoke": (0x05, 0.3, 0.6, 0.0),        # the dark yoke under the body's lower end, where the lower struts leave it
     "dome": (0x09, 0.25, 0.2, 0.0),       # the shell's glossy domes
     "dark": (0x03, 0.3, 0.5, 0.0),        # sockets, bores; the cuts' insides
     "steel": (0x0c, 0.5, 0.18, 0.0),      # the guns' bright muzzle rings
@@ -105,19 +132,39 @@ MATS = {   # palette index, metallic, roughness, emission (in its own colour)
 }
 
 # --- The anchor (the left one's picture: 36 x 56) ---------------------------------------------------------------------
-A_BODY = [(19.4, 0.2), (21.2, 0.5), (21.6, 4.4), (22.8, 13.6), (22.9, 24.0), (21.2, 26.6), (17.0, 27.2), (12.8, 26.6),
-          (9.9, 24.2), (9.4, 14.0), (10.2, 9.4), (14.2, 4.6)]   # the hooded body (its outline as drawn)
+A_BODY = [(19.4, 0.2), (21.2, 0.5), (21.6, 4.4), (22.8, 13.6), (22.9, 24.0), (21.2, 26.6), (18.4, 27.1), (15.4, 22.9),
+          (10.1, 22.8), (9.5, 17.8), (10.6, 16.5), (14.5, 16.2), (14.5, 9.9), (10.7, 9.8), (10.6, 9.2), (14.2, 4.6)]
+                                  # the hooded body (its outline as drawn), notched where the left strut and the
+                                  # lower left one enter it (their sockets' collars stand in the notches)
 A_BODY_Z = (2.6, 1.4, 1.0)        # its height over the highest floor under it, its rounding, its crown
 A_GUN = ((8.8, 16.6), [(0.0, 4.1), (9.7, 4.1), (9.8, 4.55), (12.5, 4.55), (13.0, 3.8), (13.1, 2.4)], 0.85, (9.8, 12.5))
                                   # the gun: axis (row, from column), profile (t, radius), its section squashed, the
                                   # bright ring's span (t)
-A_STRUTS = [  # (path (column, row), radius at its root and its tip)
-    ([(12.0, 12.3), (6.5, 12.4), (0.8, 12.6)], (2.6, 2.1)),
-    ([(12.8, 26.6), (8.2, 29.6), (3.6, 32.8)], (2.6, 2.0)),
-    ([(15.8, 29.4), (21.0, 30.6), (26.0, 31.6), (30.6, 32.4)], (2.5, 2.0)),
-    ([(23.4, 29.6), (23.3, 37.0), (23.0, 43.6)], (3.1, 2.3)),
+A_MOUNT = ((0.5, 2.5, 4.8), [(16.9, 12.2), (19.4, 12.2), (19.4, 15.5), (16.9, 15.5)], 0.5)
+                                  # the gun's mount: a collar round its breech (t from, to, radius) and under it a lug
+                                  # on the body (its outline, its height over the body's top)
+A_STRUTS = [  # (path (column, row), radius at its root and its tip, whether it leaves a socket)
+    ([(12.0, 12.3), (6.5, 12.4), (0.8, 12.6)], (2.6, 2.1), True),
+    ([(14.4, 25.5), (8.2, 29.6), (3.6, 32.8)], (2.6, 2.0), True),
+    ([(15.8, 29.4), (21.0, 30.6), (26.0, 31.6), (30.6, 32.4)], (2.5, 2.0), False),
+    ([(23.4, 31.6), (23.3, 37.0), (23.0, 43.6)], (3.1, 2.3), True),
 ]
-A_JOINT = 1.2                     # the struts' ball joints: their radius over the strut's
+A_SOCKET = ((2.7, 0.9, 0.95), (0.3, 0.2))   # a socket, in from the strut's root along its axis: the collar (from, to,
+                                  # its radius over the strut's), then the dark seam between it and the strut (its
+                                  # radius over the strut's, how far it reaches along the strut)
+A_YOKE = ([(15.6, 24.6), (22.6, 24.6), (23.5, 25.6), (23.5, 29.9), (20.0, 30.2), (16.6, 29.4), (15.0, 27.4)], 2.9, 0.9)
+                                  # the yoke: its outline (not right of column 24: the three dark pixels there above
+                                  # row 28 are the gun's sprite's, and would be a loose sliver of that piece), its
+                                  # height over the highest floor under it (at most the body's less its rounding), its
+                                  # rounding
+A_UNDER = ([[(10.2, 9.5), (14.8, 9.5), (14.8, 16.7), (10.2, 16.9)],
+            [(9.7, 22.4), (16.0, 22.4), (17.2, 25.2), (12.2, 28.4), (9.5, 25.4)]], 0.6)
+                                  # dark plates low in the body's two notches (their outlines, their height over the
+                                  # floor): under the sockets, so that the seams round them are dark and not whatever
+                                  # the anchor lies on
+A_BOLTS = [((18.5, 17.5), 0.85, 0.4, "rim"), ((11.5, 17.5), 0.6, 0.05, "dark"), ((23.1, 42.0), 0.55, 0.05, "dark")]
+                                  # (column, row), radius, height: the body's bolt and rivet hole (the sprite's light
+                                  # and dark dots), the pin hole at the down strut's tip
 
 # --- The shell (96 x 56; its left half, mirrored about its column 48.5) -----------------------------------------------------
 S_DOME = [(8.0, 10.0), (12.0, 6.0), (18.0, 4.2), (30.0, 4.2), (36.0, 6.0), (40.0, 9.0), (41.6, 14.0), (41.2, 20.0),
@@ -558,6 +605,20 @@ def anchor(m, under, part):
         return base + 0.3 + ((zb - 0.3) + crown * dk.sstep(rb, rb + 4.0, inside(x, y))) * dk.rounded(d, rb)
     parts = [dk.plate(part + "_body", body, body_top, m["anchor"], bottom=0.0, spacing=0.4, band=2.5,
                       smooth_angle=45.0)]
+    # the yoke: a lower, darker block under the body's lower end (the sprite's dark patch between the body and the
+    # lower struts' roots)
+    yoke_poly, yoke_z, yoke_r = A_YOKE
+    yoke = dk.region_outlines(own, [[(U(c), r) for c, r in yoke_poly]], left, top, sigma=0.9)[0]
+    yoke_top = min(max(floor(x, y) for poly in yoke for x, y in poly[::3]) + yoke_z, base + zb - rb)
+    parts.append(dk.plate(part + "_yoke", yoke, lambda x, y, d: yoke_top - yoke_r * (1.0 - dk.rounded(d, yoke_r)),
+                          m["yoke"], bottom=0.0, spacing=0.5, band=1.6, smooth_angle=45.0))
+    under_polys, under_z = A_UNDER
+    for j, poly in enumerate(under_polys):
+        loops = dk.region_outlines(own, [[(U(c), r) for c, r in poly]], left, top, sigma=0.9)[0]
+        if loops:
+            low = max(floor(x, y) for loop in loops for x, y in loop[::3]) + under_z
+            parts.append(dk.plate("%s_under%d" % (part, j), loops, lambda x, y, d, low=low: low, m["yoke"],
+                                  bottom=0.0, spacing=0.6, smooth_angle=45.0))
     # the gun: its axis as high as the floor under its whole length; it points in at the head
     (row, c0), profile, squash, (ring0, ring1) = A_GUN
     x0, y = PP(part, U(c0), row)
@@ -571,8 +632,21 @@ def anchor(m, under, part):
     mk.paint(gun, lambda c, n: m["steel"] if ring0 + 0.05 < sign * (c.x - x0) < ring1 + 0.3 and abs(n.x) < 0.9 else
              (m["dark"] if sign * (c.x - x0) > ring1 + 0.3 else None))
     parts.append(gun)
-    # the struts on their ball joints
-    for i, (path, (r0, r1)) in enumerate(A_STRUTS):
+    # its mount: a collar round its breech and a lug under it on the body
+    (t0, t1, mount_r), lug_poly, lug_z = A_MOUNT
+    collar = dk.turned(part + "_mount", [(t0, mount_r - 0.4), (t0 + 0.3, mount_r), (t1 - 0.3, mount_r), (t1, mount_r - 0.4)],
+                       (x0, y, z), (sign, 0, 0), m["rim"], segments=28, squash=squash)
+    parts.append(k.smooth(collar, 40))
+    lug = [PP(part, U(c), r) for c, r in lug_poly]
+    lug = lug if dk.fw.area(lug) > 0 else lug[::-1]
+    lug_base = min(body_top(x, yy, inside(x, yy)) for x, yy in lug) - 0.3
+    lug_top = max(body_top(x, yy, inside(x, yy)) for x, yy in lug) + lug_z
+    parts.append(dk.plate(part + "_lug", [lug], lambda x, yy, d: lug_top - 0.3 * (1.0 - dk.rounded(d, 0.3)), m["rim"],
+                          bottom=lug_base, spacing=0.5, smooth_angle=40.0))
+    # the struts, each out of its socket: a collar at the body, a dark seam, the strut
+    (collar0, collar1, collar_r), (seam_r, seam_out) = A_SOCKET
+    tips = []
+    for i, (path, (r0, r1), socket) in enumerate(A_STRUTS):
         pts = []
         dense = mk.chaikin([(U(c), r) for c, r in path], 2, closed=False)
         radii = [r0 + (r1 - r0) * j / (len(dense) - 1) for j in range(len(dense))]
@@ -582,9 +656,31 @@ def anchor(m, under, part):
         strut = dk.tube_path("%s_strut%d" % (part, i), pts, r0, m["anchor"], segments=16, radii=radii, squash=0.85)
         k.smooth(strut, 50)
         parts.append(strut)
-        jx, jy, jz = pts[0]
-        parts.append(dk.ball("%s_joint%d" % (part, i), (jx, jy, jz), (r0 + A_JOINT * 0.5, r0 + A_JOINT * 0.5, r0 * 0.9),
-                             m["anchor"], segments=24, rings=12))
+        tips.append((pts[-1], radii[-1]))
+        if not socket:
+            continue
+        o = Vector(pts[0])
+        d = (Vector(pts[1]) - o)
+        d.z = 0.0
+        d.normalize()
+        big = r0 + collar_r
+        ring = dk.turned("%s_collar%d" % (part, i), [(-collar0, big - 0.45), (-collar0 + 0.3, big), (-collar1 - 0.3, big),
+                                                     (-collar1, big - 0.45)], o, d, m["rim"], segments=24, squash=0.85)
+        parts.append(k.smooth(ring, 40))
+        seam = dk.turned("%s_seam%d" % (part, i), [(-collar1 - 0.1, r0 + seam_r), (seam_out, r0 + seam_r)], o, d, m["dark"],
+                         segments=20, squash=0.85)
+        parts.append(k.smooth(seam, 40))
+    # the bolt and the rivet hole on the body, the pin hole at the down strut's tip
+    for j, ((c, r), radius, height, mat) in enumerate(A_BOLTS):
+        x, yy = PP(part, U(c), r)
+        if inside(x, yy) > 0:
+            z0 = body_top(x, yy, inside(x, yy))
+        else:
+            (tx, ty, tz), tr = tips[3]
+            z0 = tz + tr * 0.85 * math.sqrt(max(0.0, 1.0 - ((x - tx) / tr) ** 2))
+        bolt = dk.turned("%s_bolt%d" % (part, j), [(-0.3, radius), (height * 0.7, radius), (height, radius * 0.7)],
+                         (x, yy, z0), (0, 0, 1), m[mat], segments=12, up=(0.0, 1.0, 0.0))
+        parts.append(k.smooth(bolt, 40))
     for obj in parts:
         mk.apply(obj)
     return parts
@@ -785,6 +881,8 @@ GROUPS = {"anchors": [n for side in ("anchor_l", "anchor_r") for n, _s, _p in AN
 
 def cap_of(m):
     def cap(src):
+        if src.name.startswith("anchor"):      # (the anchors' cuts in their own iron: a cut face seen from the side
+            return m["anchor"]                 # read as a black slab on the piece)
         return m["redcut"] if "bulb" in src.name else m["dark"]
     return cap
 

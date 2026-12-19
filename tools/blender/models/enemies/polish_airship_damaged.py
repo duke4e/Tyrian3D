@@ -26,6 +26,24 @@ the wounds and charred near them. The other parts are scorched (their faces pain
 where the sprites draw them darker; the right pod's barrel and muzzle are gone and its body ends in a jagged, glowing
 break.
 
+The critic's finding (2026-12-19, the damaged looks in 5:13 SAVARA f1300: "enlarged pixel art laid on the hull: flat
+black patches with stair-stepped edges, ringed by flat dark grey patches with the same steps, and inside them thin
+bright red lattice lines and dots"). What made the steps, and what is there now:
+- the bands round the wounds (char, burnt, scorch) were painted face by face, so their borders ran along the mesh's
+  0.85-pixel faces; and since the hull got the sprite's four greys the same day, the one scorch grey (0x07) was lighter
+  than the dark flanks it lay on. Now the scorch is a soft field (SOFT: the wounds and the sprite's scorched pixels,
+  blurred 1.3 pixels, SOFT_STEPS) that takes the fabric down one, two and three of its own greys towards the wound, the
+  mesh cut along each step's contour (split_fields), so that the borders are smooth lines and the scorch is darker
+  than the hull wherever it lies; the char band is what lies inside the wound field's CHAR_EDGE contour, no more;
+- the wounds' outlines followed the picture's pixels (the map blurred 0.7) with a fine noise the mesh could not carry:
+  the map is blurred 0.9 now and the rag is slower (two to three pixels long), so that the tears are ragged, not stepped;
+- the lower skin seen through the wounds was a patchwork of burnt grey and char, face by face: it is char all over;
+- the framework's lattice beams were hairlines (rails 0.5 pixels thick, three-sided): they are girders 2.3 pixels
+  wide with rails 0.7 thick now (RAIL, RAIL_R, BRACE), which read as struts, burnt black and red-hot where the sprites
+  draw red.
+The pieces, their origins and outlines are as they were. With it, the pieces' faces are turned to face as the uncut
+envelope's normals do after the cut (cut_facing: the kit's cut turned a torn piece's skin inside out).
+
 Coordinates as in polish_airship.py (built about X = 0, moved onto the picture's axis at the end); pixel (c, r) of
 the picture covers X c - 48.5..c - 47.5, y 69 - r..70 - r.
 
@@ -222,14 +240,19 @@ class Field:
 # The envelope's wounds (torn open where the map is black, gone or glowing, over the envelope from row 56 on) and
 # the scorch round them; the glow; the wounds spread a little (where the mesh is made finer, the framework is
 # built, the lower skin blackened inside).
-OPEN = Field(blur(grid({"c": 0.8, "e": 1.0, "E": 1.0, "-": 1.0}, rows=(56, 140), envelope=True), 0.7))
+OPEN = Field(blur(grid({"c": 0.9, "e": 1.0, "E": 1.0, "-": 1.0}, rows=(56, 140), envelope=True), 0.9))
 SCORCH = Field(blur(grid({"s": 1.0, "g": 0.7}, rows=(56, 140), envelope=True), 0.9))
 GLOW = Field(blur(grid({"e": 0.7, "E": 1.0}, rows=(56, 140), envelope=True), 0.8))
 _NEAR = blur(grid({"c": 1.0, "e": 1.0, "E": 1.0, "-": 1.0}, rows=(56, 140), envelope=True), 2.5)
 NEAR = Field(_NEAR)
-_OPEN = blur(grid({"c": 0.8, "e": 1.0, "E": 1.0, "-": 1.0}, rows=(56, 140), envelope=True), 0.7)
+_OPEN = blur(grid({"c": 0.9, "e": 1.0, "E": 1.0, "-": 1.0}, rows=(56, 140), envelope=True), 0.9)
 EDGE = Field(blur(((_OPEN > 0.3) & (_OPEN < 0.85)).astype(float), 1.2))   # near the wounds' outlines
 INSIDE = Field(blur(grid({"c": 1.0, "e": 1.0, "E": 1.0, "-": 1.0}, rows=(56, 140), envelope=True), 5.0))
+# The scorch round the wounds (2026-12-19): the wounds and the sprite's scorched pixels, blurred wide, so that it falls
+# off softly; where it passes each of SOFT_STEPS the fabric is one of its greys darker (scorched()).
+SOFT = Field(blur(grid({"c": 1.0, "e": 1.0, "E": 1.0, "-": 1.0, "s": 1.0, "g": 0.5}, rows=(56, 140), envelope=True),
+                  1.3))
+SOFT_STEPS = (0.2, 0.45, 0.7)
 WOUND_EDGE = 0.62             # the wound's outline (of the noisy field)
 CHAR_EDGE = 0.42              # the fabric charred from here to the outline,
 DARK_EDGE = 0.29              # darkly scorched from here,
@@ -243,9 +266,41 @@ def wound(x, y):
     """The wound field at (X, y) (arrays): the map's, its outline ragged."""
     x, y = np.atleast_1d(x), np.atleast_1d(y)
     base = OPEN(x, y)
-    rag = np.array([0.15 * noise.noise(Vector((a * 0.65, b * 0.65, 3.1))) +
-                    0.07 * noise.noise(Vector((a * 1.9, b * 1.9, 7.7))) for a, b in zip(x, y)])
+    rag = np.array([0.18 * noise.noise(Vector((a * 0.5, b * 0.5, 3.1))) +
+                    0.06 * noise.noise(Vector((a * 1.1, b * 1.1, 7.7))) for a, b in zip(x, y)])
     return base + rag * np.clip(base * 4.0, 0.0, 1.0)
+
+
+def scorched(x, y):
+    """The scorch field at (X, y) (arrays): SOFT, its contours wavering a little."""
+    x, y = np.atleast_1d(x), np.atleast_1d(y)
+    base = SOFT(x, y)
+    rag = np.array([0.1 * noise.noise(Vector((a * 0.45, b * 0.45, 17.0))) +
+                    0.04 * noise.noise(Vector((a * 1.2, b * 1.2, 29.0))) for a, b in zip(x, y)])
+    return base + rag * np.clip(base * 4.0, 0.0, 1.0)
+
+
+def split_fields(bm, fields, key, threshold):
+    """mk.split_along for one of several fields over a bmesh's vertices (fields: name -> dict): the faces cut along
+    the contour where fields[key] crosses threshold; a new vertex gets the threshold in that field and the others'
+    values from along its edge."""
+    made = set()
+    values = fields[key]
+    for e in list(bm.edges):
+        a, b = e.verts
+        fa, fb = values[a], values[b]
+        if (fa - threshold) * (fb - threshold) < 0:
+            t = (threshold - fa) / (fb - fa)
+            rest = {name: f[a] + (f[b] - f[a]) * t for name, f in fields.items()}
+            _, v = bmesh.utils.edge_split(e, a, t)
+            for name, f in fields.items():
+                f[v] = threshold if name == key else rest[name]
+            made.add(v)
+    for f in list(bm.faces):
+        ends = [v for v in f.verts if v in made]
+        if len(ends) == 2 and not any(ends[1] in e.verts for e in ends[0].link_edges):
+            bmesh.utils.face_split(f, ends[0], ends[1])
+    return made
 
 
 # The bite out of the lower left edge: how far the outline is pulled in (pixels) by y, the damaged sprite's left
@@ -340,14 +395,16 @@ def tear_envelope(obj, m):
                 v.co.x += d * pa.smoothstep(0.45, 0.98, -v.co.x / r)
     bm.normal_update()
     verts = list(bm.verts)
-    w = wound(np.array([v.co.x for v in verts]), np.array([v.co.y for v in verts]))
-    values = {}
-    for v, wv in zip(verts, w):
+    xs, ys = np.array([v.co.x for v in verts]), np.array([v.co.y for v in verts])
+    values, soft = {}, {}
+    for v, wv, sv in zip(verts, wound(xs, ys), scorched(xs, ys)):
         values[v] = float(wv) if v.normal.z > 0.05 else min(float(wv), CHAR_EDGE * 0.95)
+        soft[v] = float(sv) if v.normal.z > 0.05 else 0.0       # (the upper skin's scorch only)
+    fields = {"wound": values, "soft": soft}
     for threshold in (WOUND_EDGE, CHAR_EDGE):
-        mk.split_along(bm, values, threshold)
-        for v in bm.verts:
-            values.setdefault(v, threshold)
+        split_fields(bm, fields, "wound", threshold)
+    for threshold in SOFT_STEPS:
+        split_fields(bm, fields, "soft", threshold)
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
     gone = [f for f in bm.faces if sum(values[v] for v in f.verts) / len(f.verts) > WOUND_EDGE + 1e-4]
     bmesh.ops.delete(bm, geom=gone, context="FACES")
@@ -360,22 +417,18 @@ def tear_envelope(obj, m):
         if key not in slots:
             slots[key] = mk.slot_of(obj, m[key])
         return slots[key]
-    def banded(v):
-        """The wound field for the bands round the holes: noisier than the outline, so they don't follow it."""
-        return values[v] + (0.1 * noise.noise(Vector((v.co.x * 1.6, v.co.y * 1.6, 21.0))) +
-                            0.05 * noise.noise(Vector((v.co.x * 4.0, v.co.y * 4.0, 33.0))))
+    # The fabric's greys (polish_airship's FABRICS, dark to light) by slot: the scorch takes a face down them.
+    grey_of = {i: pa.FABRICS.index(key) for i, s in enumerate(obj.material_slots) for key in pa.FABRICS
+               if s.material == m[key]}
     for f in bm.faces:
         c = f.calc_center_median()
-        if max(values[v] for v in f.verts) >= CHAR_EDGE - 1e-4 and min(values[v] for v in f.verts) >= CHAR_EDGE - 1e-4:
+        if min(values[v] for v in f.verts) >= CHAR_EDGE - 1e-4:
             f.material_index = slot("char")
             continue
-        mean = sum(banded(v) for v in f.verts) / len(f.verts)
-        if mean > CHAR_EDGE:
-            f.material_index = slot("char")
-        elif mean > DARK_EDGE:
-            f.material_index = slot("burnt")
-        elif mean > SCORCH_EDGE or float(SCORCH(c.x, c.y)) + 0.2 * noise.noise(Vector((c.x, c.y, 41.0))) > 0.62:
-            f.material_index = slot("scorch")
+        mean = sum(soft[v] for v in f.verts) / len(f.verts)
+        steps = sum(1 for t in SOFT_STEPS if mean > t)
+        if steps and f.material_index in grey_of:
+            f.material_index = slot(pa.FABRICS[max(grey_of[f.material_index] - steps, 0)])
         elif f.normal.z < -0.05 and float(INSIDE(c.x, c.y)) > 0.04:
             f.material_index = slot("char")        # the lower skin, seen from inside through the wounds
     # The torn edges droop into the holes.
@@ -450,7 +503,8 @@ def pull_in(objects):
 FRAMES_Y = (-47.5, -41.0, -34.5, -28.0, -21.5, -15.0, -8.5, -2.0, 4.5, 11.0)
 GIRDERS = (-100.0, -84.0, -68.0, -52.0, -36.0, -20.0, -4.0, 12.0, 28.0, 44.0, 60.0, 76.0, 92.0)   # psi, degrees
 DEPTH = 2.0
-RAIL, RAIL_R, BRACE = 0.62, 0.26, 1.5     # the rails' half-spacing and radius, the braces' pitch
+RAIL, RAIL_R, BRACE = 0.8, 0.36, 2.0      # the rails' half-spacing and radius, the braces' pitch (2026-12-19:
+#                                           were 0.62, 0.26, 1.5 and three-sided: hairlines in the game)
 
 
 def inside_point(y, psi):
@@ -474,8 +528,8 @@ def lattice(name, points, normals, mat):
         side = t.cross(n).normalized()
         rails[0].append(p + side * RAIL)
         rails[1].append(p - side * RAIL)
-    parts = [mk.tube(name + "_a", rails[0], RAIL_R, mat, segments=3),
-             mk.tube(name + "_b", rails[1], RAIL_R, mat, segments=3)]
+    parts = [mk.tube(name + "_a", rails[0], RAIL_R, mat, segments=5),
+             mk.tube(name + "_b", rails[1], RAIL_R, mat, segments=5)]
     # braces: from one rail to the other every BRACE along the path
     length = sum((b - a).length for a, b in zip(points, points[1:]))
     steps = max(1, int(length / BRACE))
@@ -489,7 +543,7 @@ def lattice(name, points, normals, mat):
         return rails[rail][j].lerp(rails[rail][j + 1], min(max(f, 0.0), 1.0))
     for i in range(steps):
         s0, s1 = length * i / steps, length * (i + 1) / steps
-        parts.append(mk.tube(name + "_brace", [at(s0, i % 2), at(s1, 1 - i % 2)], RAIL_R * 0.75, mat, segments=3))
+        parts.append(mk.tube(name + "_brace", [at(s0, i % 2), at(s1, 1 - i % 2)], RAIL_R * 0.75, mat, segments=4))
     obj = parts[0]
     for extra in parts[1:]:
         extra.select_set(True)
@@ -804,10 +858,42 @@ def whole_mask(sheet):
     return mask
 
 
+def cut_facing(source, box, cap_mat, _cut=pa.cut):
+    """polish_arch.cut, then each face turned to face the way its normals (the uncut object's) point, a cap out of
+    its box. cut() winds the faces with bmesh's recalc_face_normals, which is sure only of a closed shell: of the
+    envelope torn open it turned a piece's whole skin, or an island of it between two wounds, inside out (2026-12-19:
+    all of zeppelin_123's and a third of zeppelin_125's, which the game then drew black from above: a black slab on
+    the left flank in 5:13 SAVARA), the normals still those of the uncut envelope."""
+    obj = _cut(source, box, cap_mat)
+    if obj is None:
+        return None
+    mesh = obj.data
+    x0, x1, y0, y1 = box
+    planes = ((0, x0, Vector((-1, 0, 0))), (0, x1, Vector((1, 0, 0))), (1, y0, Vector((0, -1, 0))),
+              (1, y1, Vector((0, 1, 0))))
+    corner = [Vector(cn.vector) for cn in mesh.corner_normals]
+    wanted = []
+    for poly in mesh.polygons:
+        verts = [mesh.loops[li].vertex_index for li in poly.loop_indices]
+        normals = {v: corner[li] for v, li in zip(verts, poly.loop_indices)}
+        facing = sum(normals.values(), Vector())
+        for axis, at, out in planes:
+            if all(abs(mesh.vertices[v].co[axis] - at) < 1e-4 for v in verts):       # a cap
+                normals, facing = {v: out for v in verts}, out
+        wanted.append(normals)
+        if facing.dot(poly.normal) < -0.1 * facing.length:
+            poly.flip()
+    mesh.update()
+    mesh.normals_split_custom_set([tuple(wanted[poly.index][mesh.loops[li].vertex_index])
+                                   for poly in mesh.polygons for li in poly.loop_indices])
+    return obj
+
+
 def build():
     k.reset()
     options = k.args()
     pa.STATS = "stats" in options
+    pa.cut = cut_facing           # (export_pieces cuts with it)
     out = mk.outdir(options)
     only = options["only"].split(",") if "only" in options else None
     whole, m = build_whole()

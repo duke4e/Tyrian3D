@@ -76,6 +76,31 @@ nosedrip_tongue() (its "^ 267, 269" section and their docstring line) with wave3
 wave3_l_parts.py's fire bowl (drip_bands(), BOWL, BOWL_PIECES, build_fire_bowl(), bowl_piece(), its PIECES entries and
 its w.whole("fire_bowl", ...) registration) with wave3_l_art.py's FIRE_BOWL.
 
+2026-12-19 (the critic's findings on rules 208-210 and 353: the nose's and the tongue's outlines ended in a comb
+fringe; the right tip, 210, read dark chocolate brown with a light-grey patch in its nostril): the nose's and the
+tongue's outlines are polish_gyges_wall.Contour's smooth curves (OUTLINE: the blur soft_mask cuts at a half, its
+contour itself), which Plate's border follows; the pieces meet along their cuts as before. The paint reads the pixels
+at the middle of each face's cell (Paint.keys' cell) and the inks run down to their darkest shades beside the dark
+pixels (Paint.rim, RIM): the sprite's dark rim and creases were rows of dark teeth, every other triangle. The nose's
+dark is matt (NOSE_DARK_ROUGH 1.0, it was 0.6): the nostrils' flat floors shone light grey in the game's sun. The
+right tip's skin is the left one's (one ink, one plate, its normals the heightfield's own: nothing is mirrored); it is
+darker because sprite 193 is (the sprite's light comes from the upper left), by as much as the sprite: nothing to
+change there (a matter skin, 0.0 / 0.6, was tried and read paler, not more golden: put back). The eye and the bowl of
+flames are as they were (not exported again).
+
+2026-12-19, the bowl of flames (the critic's finding on rules 369-370 in 4:25 NOSE DRIP: the crown of flames' outline
+stepped pixel by pixel, a dark red contour line round it, "an enlarged sprite"): its outline is Contour's smooth curve
+too (BOWL_OUTLINE, the blur its cells were cut from all along), which Plate's border follows; the tongues' tips, a
+pixel wide in the sprite, end about a pixel earlier. The dark contour is gone: the sprite draws its outline in its
+darkest reds (0x70-0x72), the model had them as its rim and 0x70 walls round it; now the fire's heat is at least
+BOWL_EDGE on the walls and for 1.2 pixels inward of the outline (the band 0x74, glowing red: the rounded rim, turned
+away from the camera, was a dark line again without it), and the sprite's own from 2.6 pixels in, read without the
+contour line's pixels (BOWL_LINE; with them a row of dark specks stood just inside the red edge). The gaps between
+the tongues, all nearer to the outline than that, are that red too, no longer dark. The top is level for half a
+pixel inside the outline (BOWL_RIM; the rounding began at the outline itself, its first half pixel nearly upright)
+and the normals of the points next to the outline are the fire's own slope a little inside it (rim_normals(): they
+lay nearly flat, every other one a dark speck in the game's light, which the dark paint had hidden).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the outlines as the camera
 sees them against the sprites' pixels, each object and each piece), --preview <prefix>, --only <name,...>.
 """
@@ -96,6 +121,10 @@ import polish_green_eye as ge  # noqa: E402  (the eyeball: 5 270 is 5 79's pixel
 from polish_green_shell import edt, limit_materials  # noqa: E402
 
 S = 4                             # the fine grid of the fields: S cells a pixel
+RIM = 5.0                         # the nose's skin this many shades darker beside the dark pixels (Paint.rim), the
+TONGUE_RIM = 2.5                  # tongue's flesh (its root is full of dark pixels: more would darken all of it)
+OUTLINE = 0.8                     # the nose's and the tongue's outline: the pixels blurred this much (soft_mask's
+#                                   blur; polish_gyges_wall.Contour: its contour itself, which Plate's border follows)
 
 
 # --- The eye (5 270) ----------------------------------------------------------------------------------------------------
@@ -298,8 +327,9 @@ class Ink:
 
 
 class Paint:
-    def __init__(self, pic, inks, dark_mask, prefix, dark_index):
+    def __init__(self, pic, inks, dark_mask, prefix, dark_index, dark_rough=0.6):
         self.pic, self.inks, self.prefix, self.dark_index = pic, inks, prefix, dark_index
+        self.dark_rough = dark_rough
         self.soft, self.weight = [], []
         for ink in inks:
             soft = gw.blur(gw.fill(pic.shade, ink.mask), ink.sigma)
@@ -307,9 +337,24 @@ class Paint:
             self.weight.append(pic.coarse(gw.blur(ink.mask.astype(float), 0.6)))
         self.dark = pic.coarse(gw.blur(dark_mask.astype(float), 0.55))
 
-    def keys(self, Xa, Ya, normals, force=None, offset=None):
+    def rim(self, Xa, Ya, shades, cell=None):
+        """Shades to take off faces beside the dark pixels (an offset for keys(); cell as there): the ink runs down to
+        its darkest shades towards them, so that the dark's border, which follows the grid's cells, is not a row of
+        dark steps on a light ink."""
+        if cell:
+            Xa = (np.floor(np.asarray(Xa, float) / cell) + 0.5) * cell
+            Ya = (np.floor(np.asarray(Ya, float) / cell) + 0.5) * cell
+        return -shades * smoothstep(0.15, 0.6, self.dark(Xa, Ya))
+
+    def keys(self, Xa, Ya, normals, force=None, offset=None, cell=None):
         """Each face's key: (ink name, palette index) or "dark". force: an ink's name per face (or None) to use that
-        ink there; offset: shades added per face."""
+        ink there; offset: shades added per face; cell: the grid's step, to read the pixels at the middle of each
+        face's cell and not at the face's own middle (a cell's two triangles then take the same ink and the dark's
+        border runs along the cells' sides: read at the triangles' middles, a border along a row of cells is a row of
+        teeth, every other triangle dark)."""
+        if cell:
+            Xa = (np.floor(np.asarray(Xa, float) / cell) + 0.5) * cell
+            Ya = (np.floor(np.asarray(Ya, float) / cell) + 0.5) * cell
         lit_by = gw.sun_on(normals)
         weights = np.stack([w(Xa, Ya) for w in self.weight], 0)
         which = weights.argmax(0)
@@ -332,7 +377,7 @@ class Paint:
     def material(self, key):
         if key == "dark":
             return k.material("%s_dark_%x" % (self.prefix, self.dark_index), palette=self.dark_index, metallic=0.0,
-                              roughness=0.6)
+                              roughness=self.dark_rough)
         ink = next(i for i in self.inks if i.name == key[0])
         glow = ink.glows.get(key[1], 0.0)
         extra = dict(emission=k.level_palette()[key[1]], emission_strength=glow) if glow > 0 else {}
@@ -445,6 +490,7 @@ class Nose:
         self.fine_inside = pic.soft_mask(body)
         self.inside = pic.fine(self.fine_inside.astype(float))
         self.depth = pic.fine(edt(self.fine_inside, 1.0 / S))
+        self.outline = gw.Contour(pic, body, sigma=OUTLINE, fine=S)   # (the same blur's contour, without the steps)
         dark = (a == 0x01) | (a == 0x10)
         nostril = np.zeros_like(body)
         for c0, c1, r0, r1 in NOSTRILS:
@@ -489,7 +535,7 @@ class Nose:
         return smoothstep(0.15, 0.55, self.nostril(X, Y))
 
     def cells(self, X, Y):
-        return self.inside(X, Y) > 0.5
+        return self.outline.inside(X, Y)
 
 
 NOSE_INKS = lambda pic: [   # noqa: E731
@@ -497,6 +543,7 @@ NOSE_INKS = lambda pic: [   # noqa: E731
                                                     0x1d], (0.12, 0.38), lift=1.6, comp=1.5),
 ]
 NOSE_DARK = 0x10
+NOSE_DARK_ROUGH = 1.0                            # (matt: at 0.6 the nostrils' flat floors shone light grey in the sun)
 NOSE_WALL = "dark"                               # (the walls round the outline: the sprite's dark rim)
 
 
@@ -507,14 +554,16 @@ def nose_models(out, options, only):
         sheets = options["check"]
         coverage_check("the nose (its 48 x 56 picture)", pic, nose.cells, NOSE_LAYOUT,
                        os.path.join(sheets, "enemy_5.png"))
-    plate = gw.Plate((pic.left, -pic.left, -pic.top, pic.top), nose.heights, cells=nose.cells)
+    plate = gw.Plate((pic.left, -pic.left, -pic.top, pic.top), nose.heights, cells=nose.cells,
+                     outline=nose.outline.signed)
     dark = (pic.a == 0x01) | (pic.a == 0x10) | (pic.a == 0x11)
-    paint = Paint(pic, NOSE_INKS(pic), dark, "nose", NOSE_DARK)
+    paint = Paint(pic, NOSE_INKS(pic), dark, "nose", NOSE_DARK, dark_rough=NOSE_DARK_ROUGH)
 
     def paint_faces(obj, kinds, wall_z):
         centres, normals = gw.face_data(obj)
         centres, normals = np.round(centres, 4), np.round(normals, 4)
-        top = paint.keys(centres[:, 0], centres[:, 1], normals)
+        top = paint.keys(centres[:, 0], centres[:, 1], normals, cell=gw.STEP,
+                         offset=paint.rim(centres[:, 0], centres[:, 1], RIM, gw.STEP))
         pit = nose.pit(centres[:, 0], centres[:, 1]) > 0.4          # the nostrils dark all through
         paint.assign(obj, [NOSE_WALL if kinds[i] != 0 or pit[i] else top[i] for i in range(len(kinds))])
     export_pieces(pic, plate, NOSE_LAYOUT, paint_faces, out, options, only)
@@ -543,6 +592,7 @@ class Tongue:
         self.fine_inside = pic.soft_mask(body)
         self.inside = pic.fine(self.fine_inside.astype(float))
         self.depth = pic.fine(edt(self.fine_inside, 1.0 / S))
+        self.outline = gw.Contour(pic, body, sigma=OUTLINE, fine=S)
         self.sore_mask = pic.ramp == 7
         self.sore = pic.fine(gw.blur(pic.up(self.sore_mask.astype(float)), 0.6 * S))
         known = body & (pic.ramp == 4) & (a != 0x40)
@@ -572,7 +622,7 @@ class Tongue:
             (1.0 - smoothstep(GROOVE_ROWS[1] - 4.0, GROOVE_ROWS[1], rows))
 
     def cells(self, X, Y):
-        return self.inside(X, Y) > 0.5
+        return self.outline.inside(X, Y)
 
 
 # The sores glow in the fire's reds (polish_drip.py's strengths for these shades).
@@ -597,7 +647,8 @@ def tongue_models(out, options, only):
         sheets = options["check"]
         coverage_check("the tongue (its 24 x 56 picture)", pic, tongue.cells, TONGUE_LAYOUT,
                        os.path.join(sheets, "enemy_x5e.png"))
-    plate = gw.Plate((pic.left, -pic.left, -pic.top, pic.top), tongue.heights, cells=tongue.cells)
+    plate = gw.Plate((pic.left, -pic.left, -pic.top, pic.top), tongue.heights, cells=tongue.cells,
+                     outline=tongue.outline.signed)
     dark = (pic.a == 0x40) | (pic.a == 0x01) | (pic.a == 0x41)
     paint = Paint(pic, TONGUE_INKS(pic), dark, "tongue", TONGUE_DARK)
 
@@ -606,7 +657,11 @@ def tongue_models(out, options, only):
         centres, normals = np.round(centres, 4), np.round(normals, 4)
         g = tongue.groove(centres[:, 0], centres[:, 1])
         force = ["groove" if v > 0.3 else None for v in g]
-        top = paint.keys(centres[:, 0], centres[:, 1], normals, force=force, offset=-GROOVE_SHADE * g)
+        # (the rim's shade not on the sores, which lie among dark pixels: they keep their shades and their glow)
+        flesh = 1.0 - smoothstep(0.05, 0.25, tongue.sore(centres[:, 0], centres[:, 1]))
+        rim = paint.rim(centres[:, 0], centres[:, 1], TONGUE_RIM, gw.STEP) * flesh
+        top = paint.keys(centres[:, 0], centres[:, 1], normals, force=force, cell=gw.STEP,
+                         offset=-GROOVE_SHADE * g + rim)
         paint.assign(obj, [top[i] if kinds[i] == 0 else "dark" for i in range(len(kinds))])
     export_pieces(pic, plate, TONGUE_LAYOUT, paint_faces, out, options, only)
 
@@ -624,6 +679,14 @@ BOWL_FALL = 1.2
 BOWL_LOW, BOWL_HIGH = 2.4, 7.4
 BOWL_FACING = 0.9                 # (a heightfield's faces mostly face up: the drip's FACING about this normal's z)
 BOWL_COOL = 0.5                   # and the whole a little cooler than the drip's tubes (their sides turn away)
+BOWL_OUTLINE = 0.6                # the fire's outline: the pixels blurred this much (polish_gyges_wall.Contour)
+BOWL_EDGE = (3.8, 1.2, 2.6)       # the fire's edge glows: its heat (the bands' scale) at least this on the walls round
+#                                   the outline and this many pixels inward, none from that many on (2026-12-19: the
+#                                   sprite's dark contour line, 0x70-0x72, was the model's rim and its walls)
+BOWL_LINE = 3                     # that contour line: the outline's pixels of shades under this, left out of the paint
+BOWL_RIM = 0.5                    # the rounding of the outline starts at its height this far inside: nearer to the
+#                                   outline the top is level (the wall stands there), so the rim's normals do not lie flat
+BOWL_RIM_NORMALS = (0.75, 0.9)    # the points nearer to the outline than the first take the top's slope the second inside
 
 
 class Bowl:
@@ -631,33 +694,63 @@ class Bowl:
         pic = self.pic = Picture(BOWL, BOWL_W, BOWL_H_PX, 0)
         a = pic.a
         body = a >= 0
-        self.fine_inside = pic.soft_mask(body, 0.6)
+        self.fine_inside = pic.soft_mask(body, BOWL_OUTLINE)
         self.inside = pic.fine(self.fine_inside.astype(float))
         self.depth = pic.fine(edt(self.fine_inside, 1.0 / S))
+        self.outline = gw.Contour(pic, body, sigma=BOWL_OUTLINE, fine=S)   # (the same blur's contour, no steps)
         heat = gw.blur(gw.fill(pic.shade, body), 0.9)
         self.heat = pic.coarse(heat)
-        self.raw = pic.coarse(gw.blur(gw.fill(pic.shade, body), 0.7))
+        # The paint's heat without the sprite's contour line (the outline's darkest pixels): the fire's own heat runs
+        # out to its edge. (The heights keep the line: the shape is as it was.)
+        h, w = body.shape
+        p = np.pad(body, 1)
+        edge = np.zeros_like(body)
+        for dr in (-1, 0, 1):
+            for dc in (-1, 0, 1):
+                edge |= ~p[1 + dr:1 + dr + h, 1 + dc:1 + dc + w]
+        line = body & edge & (pic.shade < BOWL_LINE)
+        self.raw = pic.coarse(gw.blur(gw.fill(pic.shade, body & ~line), 0.7))
 
     def heights(self, X, Y):
         X, Y = np.asarray(X, float), np.asarray(Y, float)
         h = self.heat(X, Y)
         z = BOWL_LOW + (BOWL_HIGH - BOWL_LOW) * smoothstep(1.0, 13.0, h)
-        z = np.minimum(z, rounded(self.depth(X, Y), 12.0, BOWL_FALL) * (0.35 + 0.65 * smoothstep(0.0, 3.0,
-                                                                                               self.depth(X, Y))))
+        depth = np.maximum(self.depth(X, Y), BOWL_RIM)
+        z = np.minimum(z, rounded(depth, 12.0, BOWL_FALL) * (0.35 + 0.65 * smoothstep(0.0, 3.0, depth)))
         return np.where(self.inside(X, Y) > 0.5, np.maximum(z, 0.05), 0.0)
 
     def cells(self, X, Y):
-        return self.inside(X, Y) > 0.5
+        return self.outline.inside(X, Y)
+
+
+def rim_normals(bowl, plate, e=0.15):
+    """The plate's normals next to the outline from the fire's own slope a little inside it. Plate takes a point's
+    normal from the grid's heights round it; a point less than a cell inside the outline has a neighbour outside, at
+    height 0, and its normal lies nearly flat (Plate's lip mends the outline's own points only): on a rim that glows
+    such points are dark specks, every other one, in the game's light."""
+    within, at = BOWL_RIM_NORMALS
+    X, Y = plate.X, plate.Y
+    depth = bowl.depth(X, Y)
+    ring = depth < within
+    g = plate.outline_slope(X[ring], Y[ring])
+    steep = np.maximum(np.hypot(g[:, 0], g[:, 1]), 1e-6)
+    push = at - depth[ring]
+    ex, ey = X[ring] + push * g[:, 0] / steep, Y[ring] + push * g[:, 1] / steep
+    top = bowl.heights
+    n = np.stack([-(top(ex + e, ey) - top(ex - e, ey)) / (2 * e), -(top(ex, ey + e) - top(ex, ey - e)) / (2 * e),
+                  np.ones(len(ex))], -1)
+    plate.N[ring] = n / np.linalg.norm(n, axis=-1)[..., None]
 
 
 def bowl_keys(bowl, Xa, Ya, normals):
     """polish_drip's bands of the heat: the sprites' shades (scaled and raised as the drip's), cooler where the surface
-    (sheared to the camera) turns away from it."""
+    (sheared to the camera) turns away from it; along the outline (and on the walls round it) at least BOWL_EDGE."""
     from polish_drip import BANDS, HEAT, FACING  # noqa: F401
     world = normals.copy()
     world[:, 2] += gw.TAN_T * world[:, 1]
     world /= np.maximum(1e-9, np.linalg.norm(world, axis=1))[:, None]
     value = HEAT[0] * bowl.raw(Xa, Ya) + HEAT[1] - BOWL_COOL + FACING[0] * (world[:, 2] - BOWL_FACING)
+    value = np.maximum(value, BOWL_EDGE[0] * (1.0 - smoothstep(BOWL_EDGE[1], BOWL_EDGE[2], bowl.depth(Xa, Ya))))
     borders = [lowest for lowest, _, _ in BANDS[1:]]
     return [BANDS[int(sum(v > t for t in borders))][1] for v in value]
 
@@ -677,13 +770,15 @@ def bowl_models(out, options, only):
         sheets = options["check"]
         coverage_check("the bowl of flames (its 48 x 28 picture)", pic, bowl.cells, BOWL_LAYOUT,
                        os.path.join(sheets, "enemy_5.png"))
-    plate = gw.Plate((pic.left, -pic.left, -pic.top, pic.top), bowl.heights, cells=bowl.cells)
+    plate = gw.Plate((pic.left, -pic.left, -pic.top, pic.top), bowl.heights, cells=bowl.cells,
+                     outline=bowl.outline.signed)
+    rim_normals(bowl, plate)
 
     def paint_faces(obj, kinds, wall_z):
         centres, normals = gw.face_data(obj)
         centres, normals = np.round(centres, 4), np.round(normals, 4)
         keys = bowl_keys(bowl, centres[:, 0], centres[:, 1], normals)
-        keys = [keys[i] if kinds[i] == 0 else 0x70 for i in range(len(kinds))]
+        keys = [keys[i] if kinds[i] != 2 else 0x70 for i in range(len(kinds))]   # (the walls as the edge: no dark rim)
         order = sorted(set(keys))
         mesh = obj.data
         mesh.materials.clear()

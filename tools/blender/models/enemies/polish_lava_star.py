@@ -25,6 +25,14 @@ across, invisible), so that they are tall enough for the game to set them on the
 in height on the ground enemies' layer, 4, and lifts them to 0.3 when they would reach lower: half of PIN_Z is more
 than 3.7) and every frame is placed alike.
 
+2026-12-19, the critic's finding (rule 192, "eight thin yellow-white petals, like a flower; the sprite is a stubby
+dark red star whose lobes only have orange cores, about half as bright"): the bands from 78 up glowed at 0.86-2.4
+times their colour on top of the sun's light, which the game's bloom burnt out to yellow-white along every petal.
+Now the bands glow at 0.03-0.55, the heat is cut about a shade lower from 77 up (white, 7f, only at the knob's and
+the two hottest petals' cores), the petals are broader (PETAL_W 2.1, 1.7 before) and all but the two hottest a
+little cooler, so that their red flanks (76-78) carry them, and the crust between them is darker (CRUST_HEAT 0.22:
+72-73), as the sprite's.
+
 Origin at the sprite's centre (pixel 12, 14); +X right, +Y up the sprite, +Z up from the ground (z = 0); column c is
 x = c + 0.5 - 12, row r is y = 13.5 - r.
 
@@ -64,28 +72,29 @@ TOP_Z, RIM_Z, RIM_T = 2.7, 1.0, 0.9
 KNOB = (Vector((-0.1, 0.35)), 2.3, 1.6, 1.55)
 # The petals: (direction in degrees, peak heat, swell), along the eight points; each from PETAL_FROM to PETAL_TO of
 # its point's reach, PETAL_W wide (half-width at its broadest; the corner ones a little narrower).
-PETALS = [(90, 1.22, 1.25), (45, 0.98, 1.05), (0, 0.7, 0.95), (-45, 0.98, 1.05),
-          (-90, 0.84, 1.1), (-135, 0.72, 1.0), (180, 1.16, 1.25), (135, 0.92, 1.05)]
-PETAL_FROM, PETAL_TO, PETAL_W = 0.22, 0.86, 1.7
+PETALS = [(90, 1.2, 1.25), (45, 0.9, 1.05), (0, 0.62, 0.95), (-45, 0.9, 1.05),
+          (-90, 0.8, 1.1), (-135, 0.64, 1.0), (180, 1.14, 1.25), (135, 0.86, 1.05)]
+PETAL_FROM, PETAL_TO, PETAL_W = 0.22, 0.86, 2.1
 CRACK_W, CRACK_DEPTH = 0.45, 0.55
-CRUST_HEAT = 0.27               # the crust between the petals (73-74), cooler on the lower half and at the edge
+CRUST_HEAT = 0.22               # the crust between the petals (72-73), cooler on the lower half and at the edge
 
-# The heat bands: (lowest heat, palette index, emission strength in the palette colour).
+# The heat bands: (lowest heat, palette index, emission strength in the palette colour). Under 0.6: the sun's light
+# comes on top, and past about 1.5 times its colour a band burns out to yellow under the game's bloom.
 BANDS = [
     (-9.0, 0x70, 0.0),
     (0.1, 0x71, 0.0),
-    (0.17, 0x72, 0.1),
-    (0.24, 0x73, 0.22),
-    (0.32, 0x74, 0.34),
-    (0.41, 0x75, 0.46),
-    (0.5, 0x76, 0.58),
-    (0.58, 0x77, 0.72),
-    (0.66, 0x78, 0.86),
-    (0.74, 0x79, 1.0),
-    (0.82, 0x7a, 1.2),
-    (0.92, 0x7b, 1.45),
-    (1.02, 0x7c, 1.7),
-    (1.12, 0x7f, 2.4),
+    (0.17, 0x72, 0.03),
+    (0.24, 0x73, 0.05),
+    (0.32, 0x74, 0.08),
+    (0.41, 0x75, 0.11),
+    (0.5, 0x76, 0.15),
+    (0.6, 0x77, 0.2),
+    (0.7, 0x78, 0.26),
+    (0.8, 0x79, 0.32),
+    (0.9, 0x7a, 0.38),
+    (1.0, 0x7b, 0.44),
+    (1.08, 0x7c, 0.5),
+    (1.16, 0x7f, 0.55),
 ]
 # The rings of the mesh: (share of the way out to the outline, vertices round it).
 RINGS = [(0.06, 12), (0.12, 24), (0.19, 24), (0.26, 48), (0.33, 48), (0.4, 48), (0.47, 96), (0.54, 96),

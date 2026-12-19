@@ -26,6 +26,20 @@ frame's colours and glow. One model per frame, the same shapes (279 adds a flash
 is symmetric about the sprite's column 11 (x = -0.5); the lamps are where the sprite draws them (columns 1-2 and
 21-22, so symmetric about x = 0).
 
+The colours, 2026-12-19 (the critic's finding: the cage flat pale cream where the sprite's is tan bronze with
+shading, and no blue-steel bars inside). The sprite's tan is ramp 10's shades 5 to 9 ((77, 56, 40) to (146, 121,
+97)), lighter (to 0xad) only along the bars' lit edges; the model's was 0xaa on its sides and 0xac on its tops,
+which the game shows as they are on faces that look up: three to four shades too light. Now the tops are 0xa8, the
+sides 0xa7 and the windows' walls 0xa5. The steel inside was dark and mostly metal (the floors 0x62 with metallic
+0.6, the pipes, the slat and the knobs 0x6a with 0.75), which in the game mirrors the dark round it: the windows
+black, the pipes a dim warm grey. Now the floors are 0x64 with metallic 0.2, and the pipes, the slat and the knobs
+0x6b with metallic 0.3, each with a glow in its own colour (0.3), so the windows show the sprite's dark blue and
+the pipes its light blue steel. The lens' ring, the gun's collar and the lamps' caps (0x67) are as they were: the
+sprite shows no caps on the lamps, and lighter steel made them stand out. On the critic's board the top went from
+(168, 147, 122) to (112, 94, 77) beside the sprite's (117, 99, 84); the windows' floors from (32, 27, 23) to (29,
+27, 34) beside the sprite's (31, 33, 36). polish_cage_turret_wreck.py takes these materials: exported again with
+them (its scorched tops are this script's tan_dark, now 0xa5).
+
 Origin at the sprite's centre (pixel 12, 14); +X right, +Y up the sprite, +Z up from the ground (z = 0); column c's
 left edge is x = c - 12, row r's top edge y = 14 - r. Tall enough (TOP, more than 7.4) for the game to set it on the
 ground (it centres ground models in height on the ground enemies' layer, 4, and lifts them to 0.3 when they would
@@ -111,12 +125,13 @@ def materials(frame):
         return k.material(name, palette=index, metallic=metallic, roughness=roughness, alpha=alpha)
     _, _, lamps, bore, lip, flash = frame
     m = {
-        "tan": mat("cage_tan", 0xaa, 0.25, 0.4),
-        "tan_top": mat("cage_tan_top", 0xac, 0.25, 0.36),
-        "tan_dark": mat("cage_tan_dark", 0xa7, 0.2, 0.45),
-        "inside": mat("cage_inside", 0x62, 0.6, 0.4),
+        # The tan and the steel: see the docstring, "The colours".
+        "tan": mat("cage_tan", 0xa7, 0.25, 0.4),
+        "tan_top": mat("cage_tan_top", 0xa8, 0.25, 0.36),
+        "tan_dark": mat("cage_tan_dark", 0xa5, 0.2, 0.45),
+        "inside": mat("cage_inside", 0x64, 0.2, 0.45, 0.3),
         "steel": mat("cage_steel", 0x67, 0.75, 0.25),
-        "steel_light": mat("cage_steel_light", 0x6a, 0.75, 0.2),
+        "steel_light": mat("cage_steel_light", 0x6b, 0.3, 0.25, 0.3),
         "lens": mat("cage_lens", 0x69, 0.2, 0.05, 0.3),
         "glint": mat("cage_glint", 0x6d, 0.1, 0.05, 0.8),
         "lamp": mat(f"cage_lamp_{lamps[0][0]:x}", lamps[0][0], 0.05, 0.15, lamps[0][1]),

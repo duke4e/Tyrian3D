@@ -15,6 +15,7 @@ LAYER1_ROWS = 300
 CLOCK_END = 8148          # layer 1 runs out here (EVENTS.md 3)
 ENEMY_D1 = W.SPAWNS | {33, 45, 59, 68}  # events whose d1 is an enemy
 COURIER_LINK = 40         # the secret couriers' (waves get links 1-39)
+CORE_VALUE = 200          # credits for a boss's part that left a data cube in its original (before build.py's VALUE_FACTOR)
 DATA_CUBE = 512           # the item data's data cube (value 1; sheet 21, always there)
 WARP_ORB = 593            # a warp orb (sheet 20); the build gives each secret level its own
 WARP_SHEET = 20
@@ -104,8 +105,14 @@ def place(template, start, links, ep):
                 # An original's data cube: episode 6's cubes are its own (story.py).
                 e["d1"], e["ep"] = 396, 5
             elif e["type"] in W.SPAWNS and W.tyrdata.load_items(ep)["enemies"].get(e["d1"], {}).get("value") == 1:
-                # (an original's cube made as an enemy: TYRIAN X's boss's 53; a coin instead)
-                e["d1"], e["ep"] = 396, 5
+                if W.tyrdata.load_items(ep)["enemies"][e["d1"]]["armor"] == 0:
+                    # (an original's cube made as an enemy, a pickup: a coin instead)
+                    e["d1"], e["ep"] = 396, 5
+                else:
+                    # (an enemy that leaves a cube when it is shot, TYRIAN's and TYRIAN X's boss's core, 53: the
+                    # enemy itself, worth a coin's credits. The coin instead of it left the boss a hole in its
+                    # middle through which the backdrop showed: the critic on THE HOARD, 2026-12-19.)
+                    e["worth"] = CORE_VALUE  # (build.py level_entries)
         out.append(e)
     return out
 

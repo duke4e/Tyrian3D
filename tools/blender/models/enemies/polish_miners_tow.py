@@ -39,6 +39,20 @@ those fields' contours). The tug is cut along its middle into its halves and the
 its quarters (polish_arch.py's cut(): the pieces keep the whole's shading across the cuts); ring and hook are whole.
 Each piece is moved so that its sprite's centre is its origin (models.cfg origin: base on the layer).
 
+The ore, the ring and the hook, 2026-12-19 (the critic's findings on rules 783-788). The ore read as glossy round
+pink berries, each outlined dark, where the sprite has a matte red-brown rock of uneven lumps that run into each
+other, soft dark creases, light on the lumps' upper left: the nodules are flatter and larger now (NODULE_HEIGHT 0.7,
+was 0.95; NODULE_GROW 0.8, was 0.35) on a lower mass (MASS_H 10, was 13.6) and smoothed more (ORE_SMOOTH 28, was
+10), so they merge; a crease is cut only where a slow noise allows it (crevice), the light is painted on the lumps'
+upper left shoulders (nodule_top, ORE_LIGHT; it was on every top), the rest is mottled in two reds (mottle); the
+reds are a shade darker (0x46 and 0x45, 0x48 on the shoulders, 0x44 in the creases; were 0x47, 0x48, 0x43), matte
+(roughness 0.9-0.95, was 0.5-0.7) and glow 0.15-0.22 in their own colour (the sun's sheen had greyed them pink).
+The ring was a fat dark doughnut: its tube is 1.05 thick now (was 1.52; the sprite's wall is two pixels), and ring
+and hook are of a lighter, less mirror-like steel (tow_link 0x0c and tow_link_dark 0x0a, metallic 0.25, roughness
+0.5; the tug's hitch keeps tow_steel). The grapple's edge and horns were pale blue already but mirror-dark: tow_blade
+is matte now and glows 0.35 in its own colour. Exported: miners_tow_ring, miners_tow_hook and the four miners_ore
+pieces; the tug's halves are as they were.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the ground; a pixel edge
 (column c, row r) of the tug's 48 x 28 picture is (c - 24, 14 - r); of the ore's 48 x 56 picture (c - 24, -14 - r).
 
@@ -58,7 +72,7 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -71,7 +85,7 @@ from polish_ring_machine import ccw, chaikin, relief, round_edge  # noqa: E402
 Z_TUG = 16.0          # the tug's wing (its middle) and its tanks' axes
 Z_RING = 14.1         # the ring's middle
 TANK_X = 18.0        # the tanks' axes (columns 2-9 and 38-45)
-RING_Y, RING_R, RING_TUBE = -16.0, 4.25, 1.52
+RING_Y, RING_R, RING_TUBE = -16.0, 4.0, 1.05
 PIN_Y = -14.0
 
 # name, sprite, large, the box it covers in the whole (x0, x1, y0, y1), the sprite's centre, the source
@@ -86,6 +100,12 @@ PIECES = [("miners_tug_l", 131, True, (-24.0, 0.0, -20.0, 16.0), (-12.0, 0.0), "
 
 
 def materials():
+    pal = k.level_palette()
+
+    def lit(name, index, roughness, glow):
+        """A matte material that glows a little in its own colour (it keeps its colour under the game's sun)."""
+        return k.material(name, palette=index, metallic=0.0, roughness=roughness, emission=pal[index],
+                          emission_strength=glow)
     return {
         "wing": k.material("tug_wing", palette=0xa6, metallic=0.12, roughness=0.5),
         "wing_dark": k.material("tug_wing_dark", palette=0xa4, metallic=0.12, roughness=0.55),
@@ -97,11 +117,14 @@ def materials():
         "bell_dark": k.material("tug_bell_dark", palette=0x32, metallic=0.4, roughness=0.45),
         "steel": k.material("tow_steel", palette=0x0b, metallic=0.7, roughness=0.22),
         "steel_dark": k.material("tow_steel_dark", palette=0x08, metallic=0.65, roughness=0.3),
-        "blade": k.material("tow_blade", palette=0x8c, metallic=0.35, roughness=0.2),
-        "ore": k.material("ore_red", palette=0x47, metallic=0.0, roughness=0.58),
-        "ore_light": k.material("ore_red_light", palette=0x48, metallic=0.0, roughness=0.5),
-        "ore_dark": k.material("ore_red_dark", palette=0x43, metallic=0.0, roughness=0.7),
-        "ore_rim": k.material("ore_rim", palette=0xa2, metallic=0.0, roughness=0.75),
+        "link": k.material("tow_link", palette=0x0c, metallic=0.25, roughness=0.5),        # the ring and the hook
+        "link_dark": k.material("tow_link_dark", palette=0x0a, metallic=0.25, roughness=0.5),
+        "blade": lit("tow_blade", 0x8c, 0.5, 0.35),
+        "ore": lit("ore_red", 0x46, 0.92, 0.22),
+        "ore_mid": lit("ore_red_mid", 0x45, 0.92, 0.22),
+        "ore_light": lit("ore_red_light", 0x48, 0.9, 0.22),
+        "ore_dark": lit("ore_red_dark", 0x44, 0.95, 0.15),
+        "ore_rim": k.material("ore_rim", palette=0xa2, metallic=0.0, roughness=0.95),
         "seam": k.material("tow_seam", palette=0x03, metallic=0.3, roughness=0.6),
     }
 
@@ -281,7 +304,7 @@ def tug(m):
 def ring(m):
     path = [Vector((RING_R * math.cos(2 * math.pi * i / 44), RING_Y + RING_R * math.sin(2 * math.pi * i / 44), Z_RING))
             for i in range(44)]
-    return [swept_loop("ring", path, RING_TUBE, m["steel"], segments=14, axis=Vector((0, 0, 1)))]
+    return [swept_loop("ring", path, RING_TUBE, m["link"], segments=14, axis=Vector((0, 0, 1)))]
 
 
 def stadium(centre, half_len, half_wid, u, v, count=28):
@@ -301,15 +324,15 @@ def hook(m, ore_hit):
     X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
     # Link 1 stands up (in the plane x = 0) round the ring's far side, its wire thick (the sprite draws it 2 pixels
     # wide); link 2 lies flat through link 1's far end.
-    made.append(swept_loop("link1", stadium(Vector((0.0, -20.4, Z_RING)), 2.45, 2.3, Y, Z), 0.72, m["steel"],
+    made.append(swept_loop("link1", stadium(Vector((0.0, -20.4, Z_RING)), 2.45, 2.3, Y, Z), 0.72, m["link"],
                            segments=10, axis=X))
     made.append(swept_loop("link2", stadium(Vector((0.0, -24.55, Z_RING - 0.3)), 1.6, 0.72, Y, X), 0.5,
-                           m["steel_dark"], segments=10, axis=Z))
+                           m["link_dark"], segments=10, axis=Z))
     # The grapple: the shank, the crown, and a crescent blade arched across, its back up the screen, its sharp pale
     # edge and horns turned down the screen and down into the ore.
     zc = Z_RING - 0.6
-    made.append(k.smooth(mk.tube("shank", [(0.0, -25.9, zc + 0.1), (0.0, -28.5, zc + 0.1)], 0.58, m["steel"], 12), 50))
-    made.append(k.smooth(k.ellipsoid("crown", (0.0, -28.7, zc + 0.35), (1.2, 0.85, 0.75), m["steel_dark"], 14, 8), 60))
+    made.append(k.smooth(mk.tube("shank", [(0.0, -25.9, zc + 0.1), (0.0, -28.5, zc + 0.1)], 0.58, m["link"], 12), 50))
+    made.append(k.smooth(k.ellipsoid("crown", (0.0, -28.7, zc + 0.35), (1.2, 0.85, 0.75), m["link_dark"], 14, 8), 60))
     made.append(crescent(m, ore_hit, zc))
     return made
 
@@ -352,20 +375,20 @@ def crescent(m, ore_hit, zc):
             ring.append(p + inward * a * (0.35 + 0.65 * end) + Vector((0, 0, z_line + zz)))
         rings.append(ring)
     first, last = pts[0], pts[-1]
-    obj = k.loft("crescent", rings, m["steel"], start_point=tuple(rings[0][5] * 0.5 + rings[0][1] * 0.5),
+    obj = k.loft("crescent", rings, m["link"], start_point=tuple(rings[0][5] * 0.5 + rings[0][1] * 0.5),
                  end_point=tuple(rings[-1][5] * 0.5 + rings[-1][1] * 0.5))
     k.recalc_normals(obj)
     k.smooth(obj, 38)
     ns = len(CRESCENT_SECTION)
     side = (n - 1) * ns
-    slots = {key: mk.slot_of(obj, m[key]) for key in ("steel", "steel_dark", "blade")}
+    slots = {key: mk.slot_of(obj, m[key]) for key in ("link", "steel_dark", "blade")}
     for poly in obj.data.polygons:
         if poly.index >= side:
             poly.material_index = slots["blade"]       # the horns' tips
             continue
         j = poly.index % ns
         poly.material_index = slots["steel_dark" if j in CRESCENT_SLOPE else "blade" if j in CRESCENT_EDGE else
-                                    "steel"]
+                                    "link"]
     return obj
 
 
@@ -381,10 +404,11 @@ NODULES = [(19.0, 23.6, 5.9, 3.5, 66), (21.0, 12.6, 3.9, 2.9, 25), (30.0, 11.0, 
            (16.2, 12.2, 2.9, 2.1, 18), (24.0, 22.0, 2.9, 2.3, 72), (25.6, 14.0, 2.8, 2.1, 8),
            (34.0, 35.0, 2.5, 2.1, 30), (23.0, 39.6, 2.6, 2.0, 10), (36.5, 26.6, 2.3, 1.9, 80),
            (31.6, 14.6, 2.6, 2.0, 30), (10.6, 28.0, 2.4, 1.9, 70)]
-NODULE_HEIGHT = 0.95    # their height, of their short half-length
-ORE_VOXEL, ORE_SMOOTH, ORE_DECIMATE = 0.3, 10, 0.12
+NODULE_HEIGHT = 0.7     # their height, of their short half-length
+NODULE_GROW = 0.8       # their half-lengths grown by this: they run into each other
+ORE_VOXEL, ORE_SMOOTH, ORE_DECIMATE = 0.3, 28, 0.12
 # The mass the nodules lie on: its middle (column, row), half-lengths, height; and its core, inside.
-MASS_C, MASS_RX, MASS_RY, MASS_H = (24.5, 25.0), 16.5, 17.0, 13.6
+MASS_C, MASS_RX, MASS_RY, MASS_H = (24.5, 25.0), 16.5, 17.0, 10.0
 CORE_SCALE = 0.8
 CREVICE_FAR, CREVICE_GAP, CREVICE_IN = 1.3, 0.1, 0.95  # crevice(): farther than this from every nodule; or within
 #                                                       this of two, beyond this into them
@@ -411,7 +435,7 @@ def nodules():
         height = b * NODULE_HEIGHT
         z = max(h - height * 0.92, height * 0.45)
         # Down the picture is -y here: the angle turns the other way.
-        out.append((Vector((x, y, z)), Vector((a + 0.35, b + 0.35, height)), -math.radians(ang)))
+        out.append((Vector((x, y, z)), Vector((a + NODULE_GROW, b + NODULE_GROW, height)), -math.radians(ang)))
     return out
 
 
@@ -472,13 +496,23 @@ def nodule_distances(p, nods):
 def crevice(p, nods):
     """Below 0 in a crevice: about as far out of one nodule as of the next, or away from all of them."""
     s1, s2 = nodule_distances(p, nods)
-    return min(CREVICE_FAR - s1, max(s2 - s1 - CREVICE_GAP, CREVICE_IN - s1))
+    # (Not between every two: where a slow noise is low the lumps run into each other without a crease.)
+    gap = CREVICE_GAP * max(0.0, min(1.0, 0.5 + 2.2 * noise.noise(Vector((p.x * 0.16 + 3.1, p.y * 0.16, 0.4)))))
+    return min(CREVICE_FAR - s1, max(s2 - s1 - gap, CREVICE_IN - s1))
+
+
+ORE_LIGHT = Vector((-0.45, 0.45, 0.77)).normalized()    # the sprite's light: from the upper left
 
 
 def nodule_top(p, normal, nods):
-    """Below 0 on a nodule's top."""
+    """Below 0 on a nodule's lit shoulder (its upper left, as the sprite lights the lumps)."""
     s1, _ = nodule_distances(p, nods)
-    return max(s1 - 1.1, 0.7 - normal.z)
+    return max(s1 - 1.15, 0.9 - normal.dot(ORE_LIGHT))
+
+
+def mottle(p):
+    """Below 0 in the rock's darker patches (a noise two to three pixels across)."""
+    return noise.noise(Vector((p.x * 0.33, p.y * 0.33, p.z * 0.45 + 7.3))) - 0.08
 
 
 def paint_ore(rock, m, nods):
@@ -486,14 +520,15 @@ def paint_ore(rock, m, nods):
     along those fields' contours first, so that the colours meet along smooth lines."""
     bm = bmesh.new()
     bm.from_mesh(rock.data)
-    fields = (lambda v: v.co.z - RIM_Z, lambda v: crevice(v.co, nods), lambda v: nodule_top(v.co, v.normal, nods))
+    fields = (lambda v: v.co.z - RIM_Z, lambda v: crevice(v.co, nods), lambda v: nodule_top(v.co, v.normal, nods),
+              lambda v: mottle(v.co))
     for field in fields:
         bm.normal_update()
         values = {v: field(v) for v in bm.verts}
         mk.split_along(bm, values, 0.0)
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
     bm.normal_update()
-    slots = {key: mk.slot_of(rock, m[key]) for key in ("ore", "ore_light", "ore_dark", "ore_rim")}
+    slots = {key: mk.slot_of(rock, m[key]) for key in ("ore", "ore_mid", "ore_light", "ore_dark", "ore_rim")}
     for f in bm.faces:
         c = f.calc_center_median()
         if c.z < RIM_Z or f.normal.z < -0.35:
@@ -503,7 +538,7 @@ def paint_ore(rock, m, nods):
         elif nodule_top(c, f.normal, nods) < 0:
             key = "ore_light"
         else:
-            key = "ore"
+            key = "ore_mid" if mottle(c) < 0 else "ore"
         f.material_index = slots[key]
     bm.to_mesh(rock.data)
     bm.free()

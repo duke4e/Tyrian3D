@@ -185,6 +185,9 @@ def level_entries(level, importer):
             sheets = {e["d1"], e["d2"], e["d3"], e["d4"]}
         if e["type"] == 12 and "ep" in e:
             d1 = importer.enemy_block(e["ep"], d1)
+        elif e["type"] in waves.SPAWNS and "ep" in e and e.get("worth"):
+            # (a boss's part that left a data cube in its original: worth credits here, compose.place)
+            d1 = importer.custom(e["ep"], d1, e["worth"], *unseen(e["ep"], d1, sheets))
         elif (e["type"] in waves.SPAWNS and "ep" in e and isinstance(e["ep"], int) and d1 > 0
               and any(unseen(e["ep"], d1, sheets))):  # (episode 7's own, "gbc" and "boss": its importer's)
             d1 = importer.unseen_left_out(e["ep"], d1, *unseen(e["ep"], d1, sheets))

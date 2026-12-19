@@ -15,9 +15,10 @@ red lamp on their backs (rows 6-7); under the caps red claws hook down the scree
 narrows down to the stem (columns 9-39 of row 16 to 13-35 of row 23), a grille of dark slats across its front
 (columns 17-31 of rows 19-23), small red lamps at its foot (columns 18-19 and 29-30 of rows 24-26). The stem, a
 fluted column of pale and green stripes (columns 20-27 of rows 23-38; narrower, 6 pixels, in its middle), stands
-on a broad oval plate (columns 2-46 of rows 35-52): its top light green with a light rim along its back and sides
-(columns 3-4 and 44-45), two pairs of ribs running up the screen (columns 11-12 and 14, 34 and 36-37), a flange
-round the stem's foot; its front face dark (rows 47-51), two light bars across its middle (rows 48 and 50).
+on a broad angular plate (columns 2-46 of rows 35-52: its back's corners stepped, its sides straight, its front a
+bow): its top light green with a light rim along its back and sides (columns 3-4 and 44-45), two pairs of ribs
+running up the screen (columns 11-12 and 14, 34 and 36-37), raised panels beside them, a flange round the stem's
+foot; its front face dark (rows 47-51), two light bars across its middle (rows 48 and 50).
 
 Built as the sprites lay it out, so that seen from straight above its silhouette matches theirs and the game's
 slanted camera sees it as they do: the plate on the ground at the front, the stem rising from it and leaning back
@@ -29,6 +30,19 @@ the whole's shading across the cuts) into the four pieces, each moved so its spr
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the ground (z = 0); the
 whole's origin is the corner where the four sprites meet (column c of the picture is x = c + 0.5 - 24, row r is
 y = 27.5 - r).
+
+2026-12-19, the visual critic's finding on rules 468-469 (export/critic/findings/models_0387.jsonl; the board
+export/critic/fixes/fire/models/page_0466.png): "The tower's base plate is a smooth oval dish with two short ribs and
+a few slats near the cut, its outline a plain ellipse. The sprite's plate is angular, stepped at its ends and covered
+with raised rectangular panels in pale green." The plate's plans are now the sprite's outline corner for corner
+(PLATE_PLAN): its back's corners step in a row at a time (rows 35-38), its sides are straight (rows 39-46), the
+foot's front is the sprite's bow (rows 47-52) under the top's straight front edge; the lip is a flat stepped rim
+along the back and the sides (the sprite's light pixels there: columns 3-4 and 44-45, the treads of rows 36-38); the
+round ribs are flat raised strips (columns 11-12 and 14, mirrored), and beside them lie the sprite's panels: an end
+panel and a bar above it (columns 5-10 of rows 42-43, 6-9 of row 40), an inner panel and its bar (columns 18-20 of
+rows 42-45, 17-20 of row 41), mirrored, all in the lighter green. The top's dome is a smooth function of the place
+(plate_top_z()), so it shows no creases towards the plan's corners. No new material; the two upper pieces are as
+they were.
 
 Replaces wave3_m.py's tower: remove TOWER_ORIGIN, tower_whole() (its @whole("tower", ...) registration),
 tower_piece() and the four model("green_tower_..") lines, and wave3_m_art.py's TOWER (nothing else uses it);
@@ -58,17 +72,35 @@ PIECES = [("green_tower_tl", 13, (-24.0, 0.0, 0.0, 28.0)), ("green_tower_tr", 15
           ("green_tower_bl", 51, (-24.0, 0.0, -28.0, 0.0)), ("green_tower_br", 53, (0.0, 24.0, -28.0, 0.0))]
 SPRITE_AT = {13: (0, 0), 15: (24, 0), 51: (0, 28), 53: (24, 28)}  # top left corners in the 48 x 56 picture
 
-# The plate: its plan at its foot (z = 0) and at its top's edge, superellipses: (centre y, half-width, half-depth
-# up the screen, its power, half-depth down the screen, its power). The back is a steep wall, the front an apron.
-PLATE_FOOT = (-15.8, 22.4, 8.6, 2.6, 9.0, 1.6)
-PLATE_TOP = (-13.5, 21.2, 6.2, 3.0, 6.0, 3.2)
+# The plate: its plan at its foot (z = 0) and at its top's edge, corner for corner ((foot x, y), (top x, y): the
+# right half from the front's middle round to the back's middle; mirrored). The back is a steep wall whose corners
+# step in as the sprite's do (rows 35-38), the sides are straight (rows 39-46), the foot's front is the sprite's bow
+# (rows 47-52) and the top's front a straight edge above it: the apron between them is the dark front face.
+PLATE_PLAN = [((0.0, -24.9), (0.0, -19.3)), ((2.5, -24.9), (2.5, -19.3)), ((7.5, -24.0), (7.5, -19.3)),
+              ((12.5, -23.0), (12.5, -19.3)), ((16.5, -22.0), (16.5, -19.3)), ((19.5, -21.0), (19.5, -19.3)),
+              ((21.5, -20.0), (20.9, -19.3)), ((22.4, -19.0), (21.5, -18.7)), ((22.4, -11.0), (21.5, -11.4)),
+              ((21.5, -11.0), (20.9, -11.4)), ((21.5, -10.0), (20.9, -10.4)), ((19.5, -10.0), (19.0, -10.4)),
+              ((19.5, -9.0), (19.0, -9.4)), ((15.5, -9.0), (15.1, -9.4)), ((15.5, -8.0), (15.1, -8.4)),
+              ((11.5, -8.0), (11.1, -8.4)), ((11.5, -7.1), (11.1, -7.45)), ((0.0, -7.1), (0.0, -7.45))]
+PLATE_MID = -13.4                       # the top's middle (y): the dome's crown, the rings shrink towards it
+PLATE_STEP = 1.6                        # points along the plan's edges, about this far apart
 PLATE_H, PLATE_DOME = 4.3, 0.9          # the top's edge, and how much more its middle rises
+PLATE_DOME_REACH = (21.5, 6.0)          # the dome's half-width and half-depth about the top's middle
 # The side profile from the foot to the top's edge: (share of the way from the foot's plan to the top's, z).
 PLATE_SIDE = [(0.0, 0.0), (0.03, 0.45), (0.3, 1.7), (0.62, 2.95), (0.84, 3.7), (0.93, 4.05), (0.98, 4.24),
               (1.0, PLATE_H)]
-LIP_ANGLES = (-28.0, 208.0)            # the lip runs round the back and sides (degrees round the top's middle)
-RIBS = [(-12.2, 0.42), (-9.8, 0.36)]   # x of the ribs on the plate's top (left; mirrored) and their half-width
-RIB_Y = (-8.9, -16.6)
+# The rim along the top's back and sides, a flat stepped band (the right half's outer edge from the back's middle to
+# the side's front end, its inner edge back again; mirrored); how proud of the top it and the panels stand.
+RIM_OUT = [(10.75, -7.8), (10.75, -8.75), (14.75, -8.75), (14.75, -9.75), (18.65, -9.75), (18.65, -10.75),
+           (20.55, -10.75), (20.55, -11.75), (21.15, -11.75), (21.15, -18.4)]
+RIM_IN = [(19.9, -18.4), (19.9, -11.6), (17.8, -11.6), (17.8, -10.6), (13.9, -10.6), (13.9, -9.6), (9.9, -9.6),
+          (9.9, -8.65)]
+PANEL_UP = 0.32
+# The raised panels on the top (the left ones; mirrored): x0, x1, y0, y1. The two ribs up the screen (columns 11-12
+# and 14), the end panel and the bar above it (columns 5-10 of rows 42-43, 6-9 of row 40), the inner panel and its
+# bar (columns 18-20 of rows 42-45, 17-20 of row 41).
+PANELS = [(-13.4, -11.6, -16.9, -10.2), (-10.45, -9.55, -17.6, -10.0), (-19.3, -14.0, -15.9, -14.1),
+          (-18.4, -14.6, -12.95, -12.15), (-6.4, -3.6, -17.9, -14.1), (-7.4, -3.6, -13.85, -13.1)]
 FRONT_BARS = [(-20.7, 4.4), (-22.9, 3.6)]  # the light bars across the plate's front: (y, half-length)
 
 # The stem: from its foot on the plate up and back to its top, its radius along it (distance from the foot,
@@ -136,26 +168,6 @@ def materials():
 
 # --- Helpers ----------------------------------------------------------------------------------------------------
 
-def superellipse_ring(params, z, segments=96, scale=1.0, centre_x=0.0):
-    """Points round a superellipse plan (centre y, half-width, up depth, its power, down depth, its power) at z,
-    scaled about its centre; the upper and lower halves have their own powers."""
-    cy, hw, top, ptop, bottom, pbottom = params
-    pts = []
-    for j in range(segments):
-        a = 2 * math.pi * j / segments
-        c, s = math.cos(a), math.sin(a)
-        p = ptop if s >= 0 else pbottom
-        depth = top if s >= 0 else bottom
-        x = math.copysign(abs(c) ** (2 / p), c) * hw * scale
-        y = math.copysign(abs(s) ** (2 / p), s) * depth * scale
-        pts.append(Vector((centre_x + x, cy + y, z)))
-    return pts
-
-
-def lerp_params(a, b, t):
-    return tuple(u + (v - u) * t for u, v in zip(a, b))
-
-
 def axis_frame(d):
     """Two directions across the axis d: along x, and the one perpendicular to both (pointing forward and up for
     an axis leaning back)."""
@@ -174,28 +186,51 @@ def rounded_rect_points(hw, hd, r, segments):
 
 # --- The parts --------------------------------------------------------------------------------------------------
 
+def plate_plan(t):
+    """The plate's plan between its foot's (t = 0) and its top's (t = 1): its corners, counter-clockwise from the
+    front's middle."""
+    half = [(fx + (tx - fx) * t, fy + (ty - fy) * t) for (fx, fy), (tx, ty) in PLATE_PLAN]
+    return half + [(-x, y) for x, y in reversed(half[1:-1])]
+
+
+def plate_cuts():
+    """How many pieces each of the plan's edges is cut into (the same in every ring: by the top's plan)."""
+    top = plate_plan(1.0)
+    return [max(1, round(math.hypot(b[0] - a[0], b[1] - a[1]) / PLATE_STEP))
+            for a, b in zip(top, top[1:] + top[:1])]
+
+
+def plate_ring(t, z, scale=1.0):
+    """The plan at t, its edges cut, at height z, shrunk towards the top's middle by scale."""
+    plan = plate_plan(t)
+    pts = []
+    for (a, b), count in zip(zip(plan, plan[1:] + plan[:1]), plate_cuts()):
+        for j in range(count):
+            x, y = a[0] + (b[0] - a[0]) * j / count, a[1] + (b[1] - a[1]) * j / count
+            pts.append(Vector((x * scale, PLATE_MID + (y - PLATE_MID) * scale, z)))
+    return pts
+
+
 def plate_top_z(x, y):
-    """The plate's top surface height inside its top's edge (the dome)."""
-    cy, hw, top, ptop, bottom, pbottom = PLATE_TOP
-    dy = y - cy
-    p = ptop if dy >= 0 else pbottom
-    depth = top if dy >= 0 else bottom
-    s = (abs(x / hw) ** p + abs(dy / depth) ** p) ** (1 / p)
-    return PLATE_H + PLATE_DOME * max(0.0, 1 - s * s)
+    """The plate's top surface height inside its top's edge: a low dome over its middle that dies away smoothly
+    towards the edge (a smooth function of the place, so the top shows no creases towards the plan's corners)."""
+    q = (x / PLATE_DOME_REACH[0]) ** 2 + ((y - PLATE_MID) / PLATE_DOME_REACH[1]) ** 2
+    return PLATE_H + PLATE_DOME * max(0.0, 1 - q) ** 2
 
 
 def plate(m):
-    """The plate: lofted from its foot's plan up its sides (a steep back, a sloping apron at the front), over a
-    rounded edge, to its domed top."""
-    segments = 84
+    """The plate: lofted from its foot's plan up its sides (a steep stepped back, straight sides, a sloping apron
+    at the front), over a rounded edge, to its domed top."""
     rings = []
     for t, z in PLATE_SIDE:
-        rings.append(superellipse_ring(lerp_params(PLATE_FOOT, PLATE_TOP, t), z, segments))
+        rings.append(plate_ring(t, z))
     for i in range(1, 9):  # the top, domed, in to its middle
-        f = 1 - i / 9
-        rings.append(superellipse_ring(PLATE_TOP, PLATE_H + PLATE_DOME * (1 - f * f), segments, scale=f))
-    body = k.loft("plate", rings, m["green_top"], start_point=(0, PLATE_FOOT[0], 0.0),
-                  end_point=(0, PLATE_TOP[0], PLATE_H + PLATE_DOME))
+        ring = plate_ring(1.0, PLATE_H, scale=1 - i / 9)
+        for point in ring:
+            point.z = plate_top_z(point.x, point.y)
+        rings.append(ring)
+    body = k.loft("plate", rings, m["green_top"], start_point=(0, PLATE_MID - 2.4, 0.0),
+                  end_point=(0, PLATE_MID, PLATE_H + PLATE_DOME))
     k.smooth(body, 50)
 
     def pick(c, n):
@@ -208,42 +243,34 @@ def plate(m):
     return body
 
 
+def on_plate(name, plan, up, mat):
+    """A plan standing up proud of the plate's top, following its dome."""
+    return mk.wedge(name, plan, 0.0, lambda x, y: plate_top_z(x, y) + up, mat,
+                    bottom=lambda x, y: plate_top_z(x, y) - 0.4)
+
+
 def plate_details(m, hit):
-    """The lip along the top's back and sides, the ribs up the screen, the stem's flange, the bars across the
-    front."""
-    # The lip: a rounded bead just inside the top's edge.
-    a0, a1 = (math.radians(a) for a in LIP_ANGLES)
-    pts = []
-    count = 30
-    for i in range(count + 1):
-        a = a0 + (a1 - a0) * i / count
-        cy, hw, top, ptop, bottom, pbottom = PLATE_TOP
-        c, s = math.cos(a), math.sin(a)
-        p = ptop if s >= 0 else pbottom
-        depth = top if s >= 0 else bottom
-        x = math.copysign(abs(c) ** (2 / p), c) * hw * 0.955
-        y = cy + math.copysign(abs(s) ** (2 / p), s) * depth * 0.93
-        h = hit(x, y)
-        z = h[0].z if h else PLATE_H
-        pts.append((x, y, z + 0.05, 0.42))
-    lip = mk.smooth_tube("lip", pts, m["light"], 8, iterations=1)
-    for v in lip.data.vertices:  # flattened a little: a bead, not a pipe
-        h = hit(v.co.x, v.co.y)
-        if h and v.co.z > h[0].z:
-            v.co.z = h[0].z + (v.co.z - h[0].z) * 0.75
-    k.smooth(lip, 60)
-    # The ribs: rounded bars following the top.
+    """The rim along the top's back and sides, the ribs up the screen and the panels beside them, the stem's flange,
+    the bars across the front."""
+    def front_shaded(c, n):
+        return m["green_side"] if n.y < -0.5 else None
+    # The rim: a flat stepped band just inside the top's edge.
+    plan = RIM_OUT + RIM_IN + [(-x, y) for x, y in reversed(RIM_IN)] + [(-x, y) for x, y in reversed(RIM_OUT)]
+    rim = on_plate("lip", list(reversed(plan)), PANEL_UP, m["light"])
+    mk.bevel(rim, 0.16, 2, 30)
+    mk.shade(rim, 35)
+    mk.paint(rim, front_shaded)
+    # The ribs and the panels: flat raised plates following the top.
     for side in (-1, 1):
-        for i, (x, hw) in enumerate(RIBS):
-            xs = side * abs(x)
-            ys = [RIB_Y[0] + (RIB_Y[1] - RIB_Y[0]) * j / 8 for j in range(9)]
-            points, ups = [], []
-            for y in ys:
-                h = hit(xs, y)
-                points.append(Vector((xs, y, h[0].z if h else PLATE_H)))
-                ups.append(h[1] if h else Vector((0, 0, 1)))
-            bar = mk.bar(f"rib{side}_{i}", points, ups, hw, 0.42, 0.3, m["light"], 10, 3.0)
-            k.smooth(bar, 50)
+        for i, (x0, x1, y0, y1) in enumerate(PANELS):
+            xa, xb = sorted((-side * x0, -side * x1))
+            # (cut across where they are long, so they follow the dome)
+            ys = [y0 + (y1 - y0) * j / 3 for j in range(4)] if y1 - y0 > 3 else [y0, y1]
+            panel = on_plate(f"panel{side}_{i}", [(xa, y) for y in ys] + [(xb, y) for y in reversed(ys)], PANEL_UP,
+                             m["light"])
+            mk.bevel(panel, 0.16, 2, 30)
+            mk.shade(panel, 35)
+            mk.paint(panel, front_shaded)
     # The flange round the stem's foot: a low collar plate, bolted.
     fx, fy = STEM_FOOT.x, STEM_FOOT.y
     zf = plate_top_z(fx, fy)

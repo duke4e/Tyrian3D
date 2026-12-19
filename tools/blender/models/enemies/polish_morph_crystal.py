@@ -49,13 +49,13 @@ jumps, the camera sees no move).
   p-norm of their faces (the larger p, the sharper), the molten ball a little lumpy (LUMPS), each blend scaled and
   moved to its sprite's outline; on an icosphere of even triangles (built here by halving edges: the same every run),
   smooth.
-- Painted by heat in HEAT bands of ramp 7, cut along smooth contours (band_split), every band glowing a little in its
-  own colour (0.16 for the darkest to 0.6 for the white-hot: the game's slanted camera shows dark reds brown and the
-  ball's shaded side black otherwise): the faces dark red, the hot edges glowing (EDGE_W wide; white-hot at the hot
+- Painted by heat in HEAT bands of ramp 7, cut along smooth contours (band_split), every band a glowing metal in its
+  own colour (see 2026-12-19 below): the faces dark red, each the shade the sprite's light gives it, the hot edges
+  glowing (EDGE_W wide; white-hot at the hot
   corner, CORE, through yellow and orange to red EDGE_FAR along them), the other edges barely (OTHER_EDGES); on the
   ball the hot spot at its upper left (HOT_SPOT) and the crescent of light inside its lower right rim (CRESCENT);
   the blends take each shape's heat by its weight, the rounded edges' glow smoothed over the triangles (HEAT_SMOOTH)
-  and brought back to its peak. Glossy (roughness 0.22), a little metallic sheen.
+  and brought back to its peak. Glossy (roughness 0.3).
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; origin at the
 sprite's centre (pixel 12, 14): column c is x = c + 0.5 - 12, row r is y = 13.5 - r (before the turn).
@@ -65,6 +65,17 @@ origin); sprite g 77 molten_crystal yaw=0 glow=18:0.3:120; frame g 79 molten_cry
 molten_crystal_119. Replaces nothing that builds a model: wave3_r_beasts.py's docstring paragraph on G 77 and
 wave3_r_art.py's MORPH_PYRAMID, MORPH_SPHERE and MORPH_CUBE (pixels nothing reads) go; polish_violet_shell.py (round
 34) deletes wave3_r_beasts.py, wave3_r_kit.py and wave3_r_art.py whole, these with them.
+
+2026-12-19, the visual critic's finding on rule 575 (export/critic/findings/levels_e2.jsonl, MISTAKES f1300; the
+board export/critic/fixes/fire/models/page_0575.png): "bare primitives: a plain dark red cube ... and a plain dark red
+pyramid ..., flat faces with only the edges lit orange, dark on the dark sky ... neither is its sprite: a round, bright
+lump". The shapes are the sprite's own (93 is the cube, 119 the pyramid at rest: the critic's board then stood the
+first frame's model beside another frame's sprite, the ball) and stay. What was wrong is the finish: the faces, the
+darkest band alone under a glossy dielectric's grey sheen, showed brown-black (56 25 16 on the board where the
+sprite's reds are 129 7 0). Now each face takes the shade the sprite paints it, by how it faces the sprite's light
+(SHADE_LIGHT, from the upper left: 0x71 away from it, 0x72, 0x73 towards it; the ball a shade lighter, SPHERE_WARM),
+and every band is a glowing metal showing its own colour (metallic 1, the dark reds' emission 0.85, the hot edges' up
+to 1.5), as polish_lava_bubble.py's since the same day. 9 materials at most.
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each frame's outline as the
 camera sees it against its sprite in enemy_G.png), --preview <prefix>, --only <model,...>.
@@ -231,15 +242,26 @@ HEAT_SMOOTH = 2              # passes of averaging the edges' heat over the blen
 GRID_STEP = 0.55             # the polyhedra's faces: grid triangles this big
 ICO_SUBDIVISIONS = 4
 
-# Heat bands: (palette index, lowest heat, emission strength).
-HEAT = [(0x72, -99.0, 0.16), (0x74, 0.2, 0.22), (0x76, 0.36, 0.3), (0x78, 0.5, 0.38), (0x7a, 0.63, 0.46),
-        (0x7c, 0.76, 0.53), (0x7e, 0.89, 0.6)]
-FINISH = dict(metallic=0.25, roughness=0.22)
+# Heat bands: (palette index, lowest heat, emission strength). The three lowest are the faces' shades (SHADE), the
+# rest the glow of the edges and of the ball's spots.
+HEAT = [(0x71, -99.0, 0.85), (0x72, 0.05, 0.85), (0x73, 0.12, 0.85), (0x74, 0.2, 0.88), (0x76, 0.36, 0.95),
+        (0x78, 0.5, 1.05), (0x7a, 0.63, 1.2), (0x7c, 0.76, 1.35), (0x7e, 0.89, 1.5)]
+FINISH = dict(metallic=1.0, roughness=0.3)
+# The faces' shades: a face's heat is SHADE times how squarely it faces the sprite's light (SHADE_LIGHT, in the
+# picture's plane: from the upper left, towards the viewer), which stays under the edges' bands; the ball's share of a
+# blend adds SPHERE_WARM (the sprite's ball is a shade lighter than the solids' faces).
+SHADE, SHADE_LIGHT, SPHERE_WARM = 0.19, np.array([-0.45, 0.6, 0.65]), 0.07
 
 
 def smoothstep(e0, e1, x):
     t = np.clip((np.asarray(x, float) - e0) / (e1 - e0), 0.0, 1.0)
     return t * t * (3 - 2 * t)
+
+
+def shade(normals, warm=0.0):
+    """The faces' heat by how they face the sprite's light (see SHADE)."""
+    light = SHADE_LIGHT / np.linalg.norm(SHADE_LIGHT)
+    return SHADE * np.clip(np.asarray(normals) @ light, 0.0, 1.0) + warm
 
 
 def shapes():
@@ -326,7 +348,8 @@ def blended(frame, polys):
         edges = acc / count
     if edges.max() > 0:
         edges = np.clip(edges * (peak / edges.max()), 0.0, 1.0)
-    return pts, tris, normals, np.maximum(heat, edges)
+    warm = SPHERE_WARM * sum(w for s, w, _ in parts if s == "sphere")
+    return pts, tris, normals, np.maximum(np.maximum(heat, edges), shade(normals, warm))
 
 
 def faceted(poly):
@@ -343,7 +366,7 @@ def faceted(poly):
     fn = np.cross(pts[tris[:, 1]] - pts[tris[:, 0]], pts[tris[:, 2]] - pts[tris[:, 0]])
     flip = (fn * normals[tris[:, 0]]).sum(-1) < 0
     tris[flip] = tris[flip][:, ::-1]
-    return pts, tris, normals, poly.heat(pts, EDGE_W)
+    return pts, tris, normals, np.maximum(poly.heat(pts, EDGE_W), shade(normals))
 
 
 def grid_face(corners, n, pts, tris, normals):

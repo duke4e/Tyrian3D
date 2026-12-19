@@ -17,8 +17,9 @@ drums mirrored, but not their pillars' shading: built as one pillar with its dru
   from its lowest corner. Built as a truncated icosahedron turned for the game camera (the pentagon's middle 9 degrees
   from straight up, down the screen: where the camera, 20 degrees off straight down, sees it 11 degrees up from the
   ball's middle, as the sprites draw it; the angles from it stretched 1.22 times, as the sprites draw the panels large):
-  domed panels inset from the frame (0x38-0x3c by the light they get, glowing a little: 0.08-0.14), a white glint
-  where the game's sun shines back, raised ribs along every edge (0x3b, 0x3d), a dark core under them; its middle 3.5
+  domed panels inset from the frame (0x38-0x3c by the light they get, glowing a little: 0.08-0.14), a small white
+  glint where the sprites draw it (see "The ball's glint" below), raised ribs along every edge (0x3b, 0x3d), a dark
+  core under them; its middle 3.5
   over the floor, cut flat at it. Not sheared (a ball looks a ball to the camera): cut in four along the sprites' edges.
 - fruit_pillar_r, fruit_pillar_l (% 205, 243; enemies 1259, 1260, armour 25, placed on their own at t 2456-3156; each
   launches FRUIT's electric bolt (% 279, polish_launched_fruit.py) sideways out of its drum every 5 ticks): a square slate
@@ -75,6 +76,19 @@ gets height=-4, the orb a glow (glow=8:0.22:248:0:4), the capsule's light one (s
 Replaces wave3_al.py (all of it: the orb, the glyph tree and hook, the pillars, the crystal and the capsule are all it
 still builds; nothing imports it), wave3_al_ball.py (all of it) and wave3_al_art.py's BALL, EYE, EYE_2, EYE_3, CRYSTAL,
 CAPSULE, PIPE_A, PIPE_B, GLYPH_G1-G3 and GLYPH_R1-R3 (read only by those two; DOME stays for wave3_al_citadel.py).
+
+The ball's glint, 2026-12-19, the critic's finding (rule 1220, fruit_geoball_tl: "at the ball's middle, where its four
+pieces meet, a hard-edged jagged white patch straddles a strut; the sprite has one small soft white dash there"):
+the patch was two things in one place, the mirror direction of the game's sun, which lies on a rib at the top
+pentagon's upper left corner: the painted glint (every face within 7 degrees of it white: 6 pixels across, its edge
+the faces' own), and the sun's own glint on the glass, in whole triangles, since band_split() had left the panels'
+faces flat. Now: the painted glint is where the sprites draw it (GLINT_AT: the white dash at columns 23-24 of rows
+24-25, in the pentagon, clear of the ribs; ball_seen_at() finds the point of the ball the camera sees there) and
+small (glint_spot(): a white middle 1.6 across in two paler steps to 3.8, 0x3f 0x3e 0x3c, cut into the panel along
+circles); the panels are smooth again after their painting; the glass is less glossy (roughness 0.4, was 0.24), so
+the sun leaves a soft pale sheen on it, not a second white glint. The glint lies in the lower two pieces' meshes now
+(the point is 26 up: the camera sees it 9.5 pixels up the screen from where it stands, in the upper pieces'
+sprites); all four pieces were exported again (7, 7, 10 and 10 materials).
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each model's silhouette, and
 each pair's whole's, against enemy_x25.png, as the camera sees it; the socket's blues left out but where they are the
@@ -198,6 +212,11 @@ PHI = (1 + 5 ** 0.5) / 2
 FRAME_HW = 0.8                    # the frame's ribs: half-width of the gap they fill, their radius
 RIB_R = 0.88
 PANEL_DOME = 0.75
+# The white glint (2026-12-19, see the docstring): where the sprites draw it (the picture's column and row: the white
+# dash in the top pentagon, at columns 23-24 of rows 24-25) and how big (the radius of its white middle, of the pale
+# step round it and of its rim: 0x3f, 0x3e, 0x3c as the sprite's dash fades).
+GLINT_AT = (24.0, 25.0)
+GLINT_R = (0.8, 1.35, 1.9)
 
 
 def pattern_top():
@@ -270,6 +289,47 @@ def ball_point(d, r):
     return BALL_C + warp(d) * r
 
 
+def ball_seen_at(col, row):
+    """The direction from the ball's middle of the point of it the game's camera sees at the picture's column and row
+    (pixel edges; the picture's middle (24, 28) is the whole's origin)."""
+    start = Vector((col - 24.0, 28.0 - row, 0.0)) - BALL_C      # the line of sight through that pixel, from the floor
+    b = start.dot(TOWARDS_VIEW)
+    t = -b + math.sqrt(max(0.0, b * b - start.length_squared + BALL_R * BALL_R))
+    return (start + TOWARDS_VIEW * t).normalized()
+
+
+def glint_spot(obj, towards, bands):
+    """A round spot on a panel about the direction `towards` from the ball's middle: bands [(radius, material)],
+    widest first, each cut into the mesh along its circle (so its edge is a smooth line, not the faces' own; the
+    faces round it are cut finer first, so that the circle is round) and painted inside it."""
+    def value(co):
+        return (co - BALL_C).normalized().angle(towards) * BALL_R
+    if min(value(v.co) for v in obj.data.vertices) >= bands[0][0]:
+        return obj
+    slots = [mk.slot_of(obj, mtl) for _, mtl in bands]
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if any(value(v.co) < bands[0][0] + 3.0 for v in f.verts)])
+    for _ in range(3):
+        near = [e for e in bm.edges if e.calc_length() > 0.5 and
+                all(value(v.co) < bands[0][0] + 1.5 for v in e.verts)]
+        if not near:
+            break
+        bmesh.ops.subdivide_edges(bm, edges=near, cuts=1)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    for radius, _ in bands:
+        mk.split_along(bm, {v: value(v.co) for v in bm.verts}, radius)
+    for f in bm.faces:
+        d = value(f.calc_center_median())
+        for (radius, _), slot in zip(bands, slots):
+            if d < radius:
+                f.material_index = slot
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+    return obj
+
+
 def panel(name, centre, corners, mtl_fn, rings=4, per_edge=4):
     """A glass panel: the face's polygon inset from its edges, on the sphere, domed, a skirt down into the ball."""
     n = len(corners)
@@ -327,13 +387,15 @@ def clip_below(obj, z=0.0):
 
 def geoball(m):
     faces, edges = truncated_icosahedron()
-    glass = [mat(m, f"ball{i:x}", 0x30 + i, 0.3, 0.24, 0.08 + 0.014 * (i - 8)) for i in (8, 9, 10, 11, 12)]
-    glint = mat(m, "ball_glint", 0x3f, 0.1, 0.1, 0.4)
+    # (roughness 0.4, 2026-12-19: at 0.24 the game's sun made a second, white glint beside the painted one)
+    glass = [mat(m, f"ball{i:x}", 0x30 + i, 0.3, 0.4, 0.08 + 0.014 * (i - 8)) for i in (8, 9, 10, 11, 12)]
+    glint = mat(m, "ball_glint", 0x3f, 0.1, 0.45, 0.4)
+    glint_mid = mat(m, "ball_glint_mid", 0x3e, 0.1, 0.45, 0.3)
+    glint_rim = mat(m, "ball_glint_rim", 0x3c, 0.2, 0.45, 0.15)
     frame = mat(m, "ball_frame", 0x3d, 0.4, 0.24, 0.14)
     frame_dark = mat(m, "ball_frame_dark", 0x3b, 0.4, 0.3, 0.08)
     core = mat(m, "ball_core", 0x33, 0.3, 0.5)
-    sun = LIGHT
-    half = (sun + TOWARDS_VIEW).normalized()       # where the sun's glints sit (the mirror direction)
+    shine = ball_seen_at(*GLINT_AT)                # where the sprites draw the glint
     parts = []
     inner = k.ellipsoid("ball_core", tuple(BALL_C), (BALL_R - 0.9,) * 3, core, 40, 20)
     parts.append(clip_below(k.smooth(inner, 60)))
@@ -343,7 +405,7 @@ def geoball(m):
             continue
         obj = panel(f"ball_panel{count}", c, corners, glass[2])
         count += 1
-        # painted by the light it gets (the pentagons a shade lighter), a glint where the sun shines back
+        # painted by the light it gets (the pentagons a shade lighter), the glint where the sprites draw it
         mesh = obj.data
         values = []
         for v in mesh.vertices:
@@ -351,7 +413,8 @@ def geoball(m):
             values.append(light_value(n, 6.3 + (0.5 if kind == "pent" else 0.0), 3.4, 1.4))
         from polish_orb_red import band_split
         band_split(obj, values, [(-99, glass[0]), (5.0, glass[1]), (5.9, glass[2]), (6.7, glass[3]), (7.4, glass[4])])
-        mk.paint(obj, lambda cc, nn: glint if (cc - BALL_C).normalized().dot(half) > 0.992 else None)
+        glint_spot(obj, shine, [(GLINT_R[2], glint_rim), (GLINT_R[1], glint_mid), (GLINT_R[0], glint)])
+        k.smooth(obj, 60)       # (band_split makes the mesh anew, its faces flat: the dome smooth again)
         parts.append(clip_below(obj))
     for i, (a, b) in enumerate(edges):
         pa, pb = ball_point(a, BALL_R + 0.05), ball_point(b, BALL_R + 0.05)

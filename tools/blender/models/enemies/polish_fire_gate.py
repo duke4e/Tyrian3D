@@ -72,6 +72,17 @@ its docstring, "housing|" from its --whole usage and its math import; wave3_q_ar
 else reads them). wave3_q_kit.py's HalfDome, ellipse_dent, clamp_poly and rib are then unused (only the housings
 called them).
 
+2026-12-19, the critic's finding (rules 239-242, "a thin dull-red slab seen nearly edge-on with a faint orange
+smear; the sprite's is a bar of fire"): the board showed the standing flap beside frame 235's sprite (the viewer now
+shows a frame's own model), but the frame models had the fault too. Every gate stands at an edge of the screen, and
+the game's camera looks at it from the screen's middle (about 0.25 sideways for 1 down): it saw the flap swung up 66
+degrees almost edge-on, its fire a sliver 2 pixels wide beside the red rod of its far edge, where frame 235 draws 5
+pixels of fire. The two frames between standing and flat now swing up 53 and 34 degrees (SWING_65, SWING_45), where
+that camera sees the fire reach 5 and 8 pixels from the hinge as the frames draw it (from straight above it reaches
+7 and 9: --check's overlap of these frames falls to 0.7 and 0.88, the price). The fire's glow is a third stronger
+(BANDS, 0.13-0.84, still under 1): the right gate's fire face is turned from the sun and read as matt mustard. The
+standing flap and the flat one are as they were but for that glow.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of each
 whole gate and each piece against enemy_A.png), --preview <prefix> (each gate's top and 3/4 views, frame by frame;
 --pieces 1 also each piece's), --only <name,...>, --sides left,right (which gates), --stats 1 (the housing's
@@ -106,7 +117,11 @@ HOUSINGS = {"left": [("fire_housing_l_top", 229, (-12.0, 14.0)), ("fire_housing_
             "right": [("fire_housing_r_top", 9, (12.0, 14.0)), ("fire_housing_r_bottom", 47, (12.0, -14.0))]}
 # The flap's frames: degrees up from lying flat, then (model, sprite) of the left gate's flap (top, bottom) and of the
 # right gate's (top, bottom). The first frame, standing on edge, is the enemies' sprite; the others are frame models.
-SWING_65, SWING_45 = 66.0, 46.0
+# (53 and 34 degrees since 2026-12-19, the names kept: seen from straight above the fire face reaches 5 and 8 pixels
+# from the hinge at 66 and 46 degrees, but every gate stands at an edge of the screen, where the game's camera looks
+# at it from the screen's middle (about 0.25 sideways for 1 down), and saw the flap at 66 degrees nearly edge-on: a
+# red rod with a sliver of fire. At 53 and 34 degrees it sees the fire as wide as the frames draw it.)
+SWING_65, SWING_45 = 53.0, 34.0
 FRAMES = [(90.0, [("fire_flap_r_top", 237), ("fire_flap_r_bottom", 275)], [("fire_flap_l_top", 7), ("fire_flap_l_bottom", 45)]),
           (SWING_65, [("fire_flap_235", 235), ("fire_flap_273", 273)], [("fire_flap_5", 5), ("fire_flap_43", 43)]),
           (SWING_45, [("fire_flap_233", 233), ("fire_flap_271", 271)], [("fire_flap_3", 3), ("fire_flap_41", 41)]),
@@ -256,9 +271,10 @@ FACE_TOP_ROW = 9
 
 # The heat bands: (lowest heat, palette index, emission strength in the palette colour), heat as the sprites' shades
 # of the fire ramp (0-15). Kept well under 1: the game's bloom brightens them (the fire wall burned white at 2.2).
-BANDS = [(-99.0, 0x72, 0.1), (3.5, 0x74, 0.14), (5.0, 0x75, 0.17), (6.0, 0x76, 0.2), (7.0, 0x77, 0.24),
-         (8.0, 0x78, 0.28), (9.0, 0x79, 0.32), (10.0, 0x7a, 0.36), (11.0, 0x7b, 0.4), (12.0, 0x7c, 0.45),
-         (13.0, 0x7d, 0.5), (14.0, 0x7e, 0.56), (14.8, 0x7f, 0.62)]
+# (A third more since 2026-12-19: the right gate's fire face is turned from the sun and read as matt mustard.)
+BANDS = [(-99.0, 0x72, 0.13), (3.5, 0x74, 0.19), (5.0, 0x75, 0.23), (6.0, 0x76, 0.27), (7.0, 0x77, 0.32),
+         (8.0, 0x78, 0.38), (9.0, 0x79, 0.43), (10.0, 0x7a, 0.49), (11.0, 0x7b, 0.54), (12.0, 0x7c, 0.61),
+         (13.0, 0x7d, 0.68), (14.0, 0x7e, 0.76), (14.8, 0x7f, 0.84)]
 CAP = 0x77                  # the flap's cuts (inside the fire)
 
 

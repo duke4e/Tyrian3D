@@ -17,6 +17,17 @@ y = 14 - (r + 0.5); +Y up the screen, +Z towards the camera, standing on z = 0.
 
 Polish (2026-10-18): replaces marker.py (a slab, a box and two ellipsoids).
 
+2026-12-19, the critic's finding (rule 61, "at the top middle sits a round lamp burnt out to pure white,
+with a halo; the sprite has a silver box with two dark slots there and no light; the body under it is
+near-black slate where the sprite's is a mid blue-grey"): what was read above as a white light is steel,
+all of it the steel ramp 6: between the rails a bright bar (columns 11-12 of rows 6-10: 6c 6e 6f 6f 6d)
+with a darker groove either side (columns 10 and 13: 68-6d). The domed lens glowing at 0.8 and 2.0 is
+gone; in the channel lies a polished silver bar (BAR, shade 6f, a glow of 0.1 so that it stays the
+housing's lightest part in shadow) and the channel's floor beside it is the grooves (shade 67). The
+greys were the sprite's own indices, which the game's light shows darker (the base 67 read as slate): the
+base, the housing's walls and front, the chamfers and frames and the edges are two shades lighter now
+(69, 6a, 66, 6c) and less metallic (0.25, 0.4 before). The red lamps are as they were.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the
 silhouette against enemy_V.png sprite 8), --preview <prefix>.
 """
@@ -117,10 +128,9 @@ FRONT_RISE = 1.45       # per pixel up the screen
 RAIL_X = (2.12, 3.1)    # the rails' light tops, |x|
 RAIL_FRONT = 3.15       # where the rails' light ends (the slope cuts them off)
 CHANNEL_FRONT = 2.75    # where the channel's floor meets the slope
-LENS = (0.0, 5.4)       # the white light (columns 10-13, rows 7-10)
-LENS_R = 1.95
-LENS_STRETCH = 1.15     # an oval, longer up the screen
-LENS_CORE = 1.25        # its white-hot middle
+BAR = (1.0, 3.25, 7.45)  # the silver bar in the channel (columns 11-12, rows 6-10): its half-width, from y, to y
+BAR_Z = 8.0             # its top, as high as the rails'
+BAR_EDGE = 0.4          # its edges' rounding
 
 # --- The lamps ------------------------------------------------------------------------------------
 LAMP_FRAME = (-11.0, -4.0, -0.2, 7.0)  # the dark frame round the left lamp: x0, x1, y0, y1
@@ -285,7 +295,9 @@ def housing(mats):
             return "light"  # the cap
         if u > RAIL_X[0]:
             return "light" if c.y > RAIL_FRONT else "channel"
-        return "channel"  # the channel's floor and the front slope below it
+        if c.y > RAIL_FRONT:
+            return "groove"  # the channel's floor: the grooves either side of the bar
+        return "channel"  # the front slope below it
     paint(obj, mats, key)
     mod = obj.modifiers.new("dissolve", "DECIMATE")
     mod.decimate_type = "DISSOLVE"
@@ -294,39 +306,13 @@ def housing(mats):
     return k.smooth(obj, 38)
 
 
-def revolve(name, profile, centre, segments=32, sy=1.0):
-    """A round part about a vertical axis at centre (x, y): profile [(radius, z)], from its rim in to
-    the axis (closed there by a fan); sy stretches it along y."""
-    cx, cy = centre
-    bm = bmesh.new()
-    rings = [[bm.verts.new((cx + r * math.cos(2 * math.pi * s / segments),
-                            cy + r * sy * math.sin(2 * math.pi * s / segments), z)) for s in range(segments)]
-             for r, z in profile[:-1]]
-    for a, b in zip(rings, rings[1:]):
-        for s in range(segments):
-            bm.faces.new((a[s], a[(s + 1) % segments], b[(s + 1) % segments], b[s]))
-    apex = bm.verts.new((cx, cy, profile[-1][1]))
-    for s in range(segments):
-        bm.faces.new((rings[-1][s], rings[-1][(s + 1) % segments], apex))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return mesh_from_bmesh(name, bm)
-
-
-def lens(mats):
-    """The white light in the channel: a domed oval lens, white-hot in its middle, in a grey gasket."""
-    z = CHANNEL_Z
-    profile = [(LENS_R + 0.3, z - 0.1), (LENS_R + 0.3, z + 0.12), (LENS_R + 0.15, z + 0.32), (LENS_R, z + 0.34),
-               (LENS_R - 0.12, z + 0.3)]
-    profile += [(LENS_R * math.cos(a), z + 0.3 + 0.75 * math.sin(a))
-                for a in (math.radians(d) for d in (12, 25, 38, 50, 62, 74, 86))]
-    profile += [(0.0, z + 1.05)]
-    obj = revolve("lens", profile, LENS, sy=LENS_STRETCH)
-
-    def key(poly):
-        r = math.hypot(poly.center.x - LENS[0], (poly.center.y - LENS[1]) / LENS_STRETCH)
-        return "tower" if r > LENS_R - 0.05 else "lens_core" if r < LENS_CORE else "lens"
-    paint(obj, mats, key)
-    return k.smooth(obj, 50)
+def bar(mats):
+    """The silver bar in the channel, between the two grooves: a polished block with rounded edges."""
+    half, y0, y1 = BAR
+    z0 = CHANNEL_Z - 0.2
+    obj = k.box("bar", (0.0, (y0 + y1) / 2, (z0 + BAR_Z) / 2), (2 * half, y1 - y0, BAR_Z - z0), mats["silver"])
+    k.bevel(obj, BAR_EDGE, 3)
+    return k.smooth(obj, 40)
 
 
 def rounded_rect(x0, x1, y0, y1, corner, steps=6):
@@ -411,16 +397,16 @@ def slot_details(mats):
 def materials():
     lp = k.level_palette()
     return {
-        "base": k.material("marker_base", palette=0x67, metallic=0.4, roughness=0.4),
-        "edge": k.material("marker_edge", palette=0x6b, metallic=0.4, roughness=0.3),
-        "tower": k.material("marker_tower", palette=0x68, metallic=0.4, roughness=0.36),
-        "channel": k.material("marker_channel", palette=0x6a, metallic=0.4, roughness=0.32),
+        "base": k.material("marker_base", palette=0x69, metallic=0.25, roughness=0.4),
+        "edge": k.material("marker_edge", palette=0x6c, metallic=0.25, roughness=0.3),
+        "tower": k.material("marker_tower", palette=0x6a, metallic=0.25, roughness=0.36),
+        "channel": k.material("marker_channel", palette=0x6b, metallic=0.25, roughness=0.32),
+        "groove": k.material("marker_groove", palette=0x67, metallic=0.3, roughness=0.4),
         "light": k.material("marker_rail", palette=0x6d, metallic=0.4, roughness=0.26),
-        "dark": k.material("marker_dark", palette=0x64, metallic=0.35, roughness=0.5),
+        "dark": k.material("marker_dark", palette=0x66, metallic=0.3, roughness=0.5),
         "slot": k.material("marker_slot", palette=0x61, metallic=0.2, roughness=0.6),
-        "lens": k.material("marker_lens", palette=0x6d, roughness=0.2, emission=lp[0x6d], emission_strength=0.8),
-        "lens_core": k.material("marker_lens_core", palette=0x6f, roughness=0.15, emission=lp[0x6f],
-                                emission_strength=2.0),
+        "silver": k.material("marker_silver", palette=0x6f, metallic=0.45, roughness=0.2, emission=lp[0x6f],
+                             emission_strength=0.1),
         "lamp_core": k.material("marker_lamp_core", palette=0x7b, roughness=0.2, emission=lp[0x7b],
                                 emission_strength=2.4),
         "lamp_mid": k.material("marker_lamp_mid", palette=0x77, roughness=0.2, emission=lp[0x77],
@@ -451,7 +437,7 @@ def build():
     mats = materials()
     base(mats)
     housing(mats)
-    lens(mats)
+    bar(mats)
     for part in lamp(mats):
         k.mirror_x(part, part.name + "_right")
     slot_details(mats)

@@ -21,6 +21,18 @@ colours, glowing) standing in it, the gold rim and the frame swept tubes. Coordi
 pixel, +X right, +Y up the screen, +Z towards the camera; column c and row r of the sprite are x = c + 0.5 - 12,
 y = 13.5 - r.
 
+The pod's plating (2026-12-19, the critic's finding on rules 188-189: "the pod is a bare smooth grey teardrop ...
+the sprite's pod is plated: light and dark panels, a bright collar round its rear, a dark belly, white edges"). As
+the sprite draws it: a light band round the pod just in front of the gold rim (columns 9-10: 0x0b-0x0c), a dark seam
+round it where the nose section begins (column 16: 0x02-0x05 from row 8 to row 18, the column after it lighter), the
+half up the screen light (0x08-0x0a), the half down the screen dark (0x04-0x05), the axis' row lighter than the rows
+beside it from the blade to the tip, light pixels along the nose's lower edge ((21, 14), (20, 15), (19, 16)). Built so:
+the lathe's profile stands out 0.22 for the collar (COLLAR) and is cut in 0.24 for the seam (SEAM), with a ring either
+side of each step; the pod is painted by plate (the collar 0x0d, the seam 0x03, the flank up the screen 0x0b, the
+top 0x09 as before, the flank down the screen and the underside 0x06); a low ridge along the nose's top (RIDGE) and
+two light strakes along its flanks (STRAKES). The silhouette, the socket, the lamps, the rim and the frame are
+unchanged.
+
 Replaces wave2_g.py's boom ship: remove boom_ship() with its section header and its two model("boom_ship_...") lines,
 mirror_objects() (only boom_ship() calls it), the boom ship's lines of its docstring, and E2_269 with its comment in
 wave2_g_art.py (nothing reads it).
@@ -49,6 +61,16 @@ POD = Curve([(-8.45, 0.0), (-8.38, 1.6), (-8.15, 2.75), (-7.75, 3.75), (-7.2, 4.
              (-4.8, 6.8), (-3.8, 7.12), (-2.5, 7.2), (1.0, 7.2), (2.8, 7.12), (3.9, 6.75), (5.0, 6.05), (6.2, 5.2),
              (7.4, 4.35), (8.6, 3.5), (9.6, 2.7), (10.5, 1.9), (11.15, 1.15), (11.55, 0.5), (11.68, 0.0)])
 POD_REAR, POD_NOSE = -8.45, 11.68
+# The pod's plating (2026-12-19): the light collar round its rear in front of the gold rim (the sprite's columns 9-10:
+# from x, to x, how far it stands out), the seam round it where the nose section begins (column 16: its middle x, its
+# half width, its depth), the ridge along the nose's top from the blade to the tip (from x, to x, half width, height),
+# the light strakes along the nose's flanks (from x, to x, their angle round from the top, their radius), and where
+# the flanks' greys change (the face's normal's y: lighter up the screen, darker down it).
+COLLAR = (-2.9, -1.25, 0.22)
+SEAM = (4.5, 0.26, 0.24)
+RIDGE = (3.9, 11.0, 0.34, 0.32)
+STRAKES = (5.2, 10.6, 104.0, 0.26)
+FLANK = 0.42
 # The socket: its middle (x, y), half-lengths along x and y, how deep it is cut into the pod's top.
 SOCKET = (-3.45, 1.0, 3.6, 2.25, 0.9)
 SOCKET_TILT = math.radians(18.0)   # its rear end tipped down (degrees)
@@ -66,6 +88,8 @@ def materials():
     return {
         "pod": k.material("boom_pod", palette=0x09, metallic=0.45, roughness=0.3),
         "pod_dark": k.material("boom_pod_dark", palette=0x06, metallic=0.45, roughness=0.35),
+        "pod_light": k.material("boom_pod_light", palette=0x0b, metallic=0.45, roughness=0.32),
+        "collar": k.material("boom_collar", palette=0x0d, metallic=0.4, roughness=0.34),
         "socket": k.material("boom_socket", palette=0x02, metallic=0.15, roughness=0.55),
         "lamp": k.material("boom_lamp", palette=0x77, metallic=0.0, roughness=0.3, emission=glow[0x77],
                            emission_strength=1.2),
@@ -86,18 +110,74 @@ def pod_point(x, angle, lift=0.0):
     return Vector((x, AXIS_Y + r * math.sin(a), r * math.cos(a) * SQUASH))
 
 
+def pod_radius(x):
+    """The pod's radius at x with its plating: the collar standing out, the seam cut in."""
+    r = POD(min(max(x, POD_REAR), POD_NOSE))
+    c0, c1, out = COLLAR
+    if c0 <= x <= c1:
+        r += out
+    sx, sw, deep = SEAM
+    if abs(x - sx) <= sw:
+        r -= deep
+    return r
+
+
 def pod(m):
-    xs = [POD_REAR + (POD_NOSE - POD_REAR) * (0.5 - 0.5 * math.cos(math.pi * i / 44)) for i in range(45)]
+    c0, c1, _out = COLLAR
+    sx, sw, _deep = SEAM
+    edges = [c0, c1, sx - sw, sx + sw]
+    xs = [POD_REAR + (POD_NOSE - POD_REAR) * (0.5 - 0.5 * math.cos(math.pi * i / 44)) for i in range(45)][1:-1]
+    xs = [x for x in xs if all(abs(x - e) > 0.2 for e in edges)]
+    for e in edges:                # a ring either side of every step, so that the steps are crisp
+        xs += [e - 0.06, e + 0.06]
     rings = []
-    for x in xs[1:-1]:
-        r = POD(x)
+    for x in sorted(xs):
+        r = pod_radius(x)
         rings.append([Vector((x, AXIS_Y + r * math.sin(2 * math.pi * j / SEGMENTS),
                               r * SQUASH * math.cos(2 * math.pi * j / SEGMENTS))) for j in range(SEGMENTS)])
     obj = k.loft("pod", rings, m["pod"], start_point=(POD_REAR, AXIS_Y, 0.0), end_point=(POD_NOSE, AXIS_Y, 0.0))
-    k.smooth(obj, 50)
-    # The underside a shade darker (the sprite's lower half).
-    mk.paint(obj, lambda c, n: m["pod_dark"] if n.z < -0.55 else None)
+    k.smooth(obj, 35)
+
+    # Painted by plate: the collar light, the seam dark, the flank up the screen lighter, the flank down the screen
+    # and the underside darker (the sprite's light upper half and dark belly).
+    def pick(c, n):
+        if abs(c.x - sx) < sw + 0.07:
+            return m["joint"]
+        if c0 - 0.07 < c.x < c1 + 0.07:
+            return m["collar"]
+        if n.z < -0.55 or n.y < -FLANK:
+            return m["pod_dark"]
+        if n.y > FLANK:
+            return m["pod_light"]
+        return None
+    mk.paint(obj, pick)
     return obj
+
+
+def plating(m):
+    """The ridge along the nose's top and the light strakes along its flanks."""
+    made = []
+    x0, x1, hw, high = RIDGE
+    rings = []
+    for i in range(13):
+        x = x0 + (x1 - x0) * i / 12
+        f = min(1.0, (x - x0) / 0.8, (x1 - x) / 1.6)
+        f = max(f, 0.05)
+        base = surface_z(x, AXIS_Y) - 0.25
+        rings.append([Vector((x, AXIS_Y + hw * f * math.cos(2 * math.pi * j / 10),
+                              base + (0.25 + high * f) * (0.5 + 0.5 * math.sin(2 * math.pi * j / 10))))
+                      for j in range(10)])
+    made.append(k.smooth(k.loft("ridge", rings, m["pod_light"]), 50))
+    s0, s1, angle, radius = STRAKES
+    for side in (-1, 1):
+        pts, radii = [], []
+        for i in range(15):
+            x = s0 + (s1 - s0) * i / 14
+            pts.append(pod_point(x, side * angle, 0.02))
+            radii.append(radius * max(0.3, min(1.0, (x - s0) / 0.6, (s1 - x) / 1.2)))
+        strake = mk.tube(f"strake{side:+d}", pts, radius, m["collar"], 8, radii=radii)
+        made.append(k.smooth(strake, 50))
+    return made
 
 
 def socket(m, pod_obj):
@@ -204,6 +284,7 @@ def build_ship(m):
     socket(m, pod(m))
     rim(m)
     blade(m)
+    plating(m)
     frame(m)
     objs = mk.meshes()
     for obj in objs:

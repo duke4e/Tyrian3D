@@ -46,6 +46,16 @@ turned and moved per frame. 4, 4, 3 and 3 materials; 448, 448, 384 and 576 trian
 Each shot line's glow= (in place of the automatic glow, 13 pixels at 0.7 in the sprite's brightest colour) puts a halo
 of the pearls' pale colour round them, a little wider than they are.
 
+2026-12-19, the pale pearl (the critic's finding, 4:10 ICE EXIT: about 25 enemy shots on screen, "pale blue-white
+pearls on pale blue-white ice", only a thin dark rim setting a pearl off from the floor): the sprites' dark rim (0x80-
+0x82 round 244, 0x82 round 227, a pixel of the 3.5 of its radius) is a ring of its own round the pearl's foot now
+(Look.rim: its colour, how wide; foot_ring()), dark teal and matt, the glass smaller inside it (0.8 of the radius):
+the pearl is as wide as before, 5 materials, 736 triangles. Its lines' halo is weaker (0.2, from 0.45 and 0.5): the
+halo is added light, and at 0.45 it lit the ring up to the ice's own shade (with 0x80 for the ring and that halo the
+ring could not be told from the floor). So the pale pearl is a light bead in a dark ring on pale ground, and on dark
+ground a light bead with a fainter halo (the Protron's own shots are this model too). The blue pearls and the turning
+ones, which no finding names, are as they were.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; the origin at the
 sprite's centre (pixel 6, 7 of the cell: column c is x = c + 0.5 - 6, row r is y = 6.5 - r); the pearls stand on z = 0
 (the game centres shot models in height on the player's layer). The single pearls are authored 7 pixels across at the
@@ -146,11 +156,15 @@ class Look:
 # The pearls that do not turn: the light from the upper left and above (the sprites' and the game's sun's), 37 degrees
 # from straight up: the highlight at the upper left, the crescent of bright glass on the far side (the lower right).
 LIGHT = Vector((-0.42, 0.42, 0.8)).normalized()
+# The pale pearl's rim: ramp 8's darkest (0x80, 36 85 109) taken darker still, since the pearl's own light and its
+# halo fall on it (as 0x80 it came out the ice's own shade).
+RIM_TEAL = (10, 36, 50)
 # (The shadow a deep teal, 0x85 as the sprites' darker lower right, so that the pale pearls stand out of pale ground:
 # ice, white clouds.)
+# (rim: the sprites' dark rim as a ring round the foot, its colour and its width in the pearl's radius; 2026-12-19.)
 PALE = Look(axis=LIGHT, step=14.0, segments=16, height=0.92, roughness=0.22,
             bands=[(22.0, 0x8e, 0.56), (50.0, 0x8c, 0.5), (82.0, 0x8a, 0.44), (104.0, 0x85, 0.34),
-                   (138.0, 0x8c, 0.5), (180.0, 0x85, 0.34)])
+                   (138.0, 0x8c, 0.5), (180.0, 0x85, 0.34)], rim=(RIM_TEAL, 0.27))
 BLUE = Look(axis=LIGHT, step=14.0, segments=16, height=0.92, roughness=0.22,
             bands=[(22.0, 0x9f, 0.56), (50.0, 0x9d, 0.5), (82.0, 0x9b, 0.46), (104.0, 0x99, 0.42),
                    (138.0, 0x9d, 0.5), (180.0, 0x99, 0.42)])
@@ -178,13 +192,14 @@ MODELS = [
 # The shot lines: (sheet, sprite, model, yaw (degrees clockwise from up), scale, at (dx, dy: game pixels, dy down the
 # screen), glow (size, strength, palette index, dx, dy), comment). The pair's yaws are the angles the sprites draw it at
 # (its middle on the cell's); the triangle's turn 20 degrees a frame, its middle moved as each frame draws it.
+# (The pale pearls' halo is weak, 0.2: a stronger one lights their dark ring up; 2026-12-19.)
 PALE_GLOW, BLUE_GLOW, TURNING_GLOW = 0x8d, 0x9e, 0x9d
 SHOTS = [
-    ("shots", 225, "shot_protron", 0, 4 / 7, None, (9, 0.45, PALE_GLOW, 0, 0), "a small pale pearl (Protron front)"),
-    ("shots", 226, "shot_protron", 0, 5 / 7, (-0.5, -0.5), (10, 0.45, PALE_GLOW, -0.5, -0.5), "a pale pearl"),
-    ("shots", 227, "shot_protron", 0, 1.0, (-0.5, -0.5), (12, 0.45, PALE_GLOW, -0.5, -0.5),
+    ("shots", 225, "shot_protron", 0, 4 / 7, None, (9, 0.2, PALE_GLOW, 0, 0), "a small pale pearl (Protron front)"),
+    ("shots", 226, "shot_protron", 0, 5 / 7, (-0.5, -0.5), (10, 0.2, PALE_GLOW, -0.5, -0.5), "a pale pearl"),
+    ("shots", 227, "shot_protron", 0, 1.0, (-0.5, -0.5), (12, 0.2, PALE_GLOW, -0.5, -0.5),
      "a pale pearl (Protron rear, Protron Z)"),
-    ("shots", 244, "shot_protron", 0, 11 / 7, (-0.5, -0.5), (16, 0.5, PALE_GLOW, -0.5, -0.5), "a large pale pearl"),
+    ("shots", 244, "shot_protron", 0, 11 / 7, (-0.5, -0.5), (16, 0.2, PALE_GLOW, -0.5, -0.5), "a large pale pearl"),
     ("shots", 228, "shot_protron_blue", 0, 1.0, (-0.5, -0.5), (12, 0.45, BLUE_GLOW, -0.5, -0.5),
      "a blue pearl (Protron Wave)"),
     ("shots", 247, "shot_protron_blue", 0, 5 / 7, (-0.5, -0.5), (10, 0.45, BLUE_GLOW, -0.5, -0.5),
@@ -288,10 +303,41 @@ def pearl(name, look, centre, radius, materials):
     return k.smooth(obj, 60)
 
 
+def foot_ring(name, centre, outer, width, mat, segments=24, sides=6):
+    """A dark ring round a pearl's foot: the upper half of a hoop lying on z = 0, `width` wide, its outer edge at the
+    radius `outer`."""
+    cx, cy = centre
+    minor = width / 2
+    major = outer - minor
+    verts, faces = [], []
+    for i in range(segments):
+        a = 2 * math.pi * i / segments
+        for j in range(sides + 1):
+            b = math.pi * j / sides
+            r = major + minor * math.cos(b)
+            verts.append((cx + r * math.cos(a), cy + r * math.sin(a), minor * math.sin(b)))
+    for i in range(segments):
+        ii = (i + 1) % segments
+        for j in range(sides):
+            faces.append((i * (sides + 1) + j, ii * (sides + 1) + j, ii * (sides + 1) + j + 1, i * (sides + 1) + j + 1))
+    obj = k.mesh_object(name, verts, faces, mat)
+    k.recalc_normals(obj)
+    return k.smooth(obj, 60)
+
+
 def build_model(name, pearls):
     parts = []
     cache = {}
     for i, (look, centre, radius) in enumerate(pearls):
+        rim = getattr(look, "rim", None)
+        if rim is not None:
+            # The ring where the pearl's edge was, the glass inside it (reaching a little under the ring).
+            colour, width = rim[0], rim[1] * radius
+            key = (colour, "rim")
+            if key not in cache:
+                cache[key] = k.material("protron_rim", colour, metallic=0.0, roughness=0.7)
+            parts.append(foot_ring(f"{name}_rim{i}", centre, radius, width, cache[key]))
+            radius -= 0.75 * width
         mats = []
         for _, index, glow in look.bands:
             if index in [m[0] for m in mats]:

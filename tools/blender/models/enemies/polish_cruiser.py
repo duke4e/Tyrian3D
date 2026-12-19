@@ -34,10 +34,10 @@ ship is symmetric about the middle of row 13, the light from the top of the scre
 - The tail fins (columns 38-54, rows 1-9 and 17-25): two swept fins at the hull's end, pale blue above, teal below,
   their tips reaching out behind the hull.
 
-Built as bodies of revolution (the head's bulbs: one lathe whose radius is the largest of the bulbs', creased where
-they meet; the hull: a lathe, its groove cut by an exact boolean; the ring, the rod and its sleeve), the scales as
-superellipsoid plates bent round the axis (their inner edges straight along the bulbs, their outer edges curved), the
-studs and the fairing as ellipsoids, the wings and fins as plates (prisms, the panels' recesses cut by booleans,
+Built as bodies of revolution (the head's segments: one lathe whose radius is the largest of the segments', on a
+core; the hull: a lathe, its groove cut by an exact boolean; the ring, the rod and its sleeve), the head's fins as
+flat bevelled plates (see "The head slimmed" below; they were superellipsoid scales bent round the axis, with
+ellipsoid studs), the fairing an ellipsoid, the wings and fins as plates (prisms, the panels' recesses cut by booleans,
 bevelled). Colours are the sprites' palette indices (ramp 3's blues, ramp 13's teals): the round parts in bands of
 how much they face the light from the top of the screen and above (polish_orb_red.band_split; the band light has no x
 part, so the mirrored pieces are painted alike): the hull and scales 0x34 0x36 0x37 0x39, the bulbs 0x35 0x37 0x39
@@ -51,6 +51,21 @@ its sprite's centre is its origin; 206, 204 and 203 are those pieces mirrored (t
 them). The right ship's 198 sits 2 pixels into 200: what it has in its last two columns (the third bulb, the
 fairing's end) lies inside 200's cone and wing roots. Every mesh is triangulated before the export
 (polish_k_pod.triangulate), each piece's parts joined into one mesh.
+
+The head slimmed (2026-12-19, the critic's finding on rules 325 and 328: "a cluster of smooth balls like a bunch of
+grapes, about 70 px tall; the sprite is a slim ribbed tail about 55 px tall with small fins and a bright spine down
+its middle"). The head was four fat bulbs (4.65 at the widest: nine rows, where the sprite's segments are five to
+seven) under two domed scales a side, bent round the axis and standing as high as the bulbs, with bead studs: seen
+from the side it stood a quarter taller than its sprite and every part was a glossy ball. Now: slim segments on a
+dark core (BULBS, CORE: the front segment 3.9, a thin rib, two segments 3.3 and 3.4, the core 1.9 showing black in
+the creases between them), banded by the light as before (the brightest band along their top is the sprite's bright
+line down the axis); on each flank two flat swept fins (FINS: bevelled plates 0.7 thick, their plans the sprite's
+rows 6-9, drooping 16 degrees from their roots; matt 0x3a with pale bevels above the axis, dark 0x34 below it, as the
+sprite's unlit lower side), a small dark lug at the second fin's front corner (the sprite's columns 16-18 of row 6)
+in place of the studs; the pale fairing before the wing's root as it was. The silhouette from above covers less of
+the sprite's black outline than the fat bulbs did (0.86 of the piece's pixels, from 0.95). Only cruiser_rear and
+cruiser_rear_l change (the head lies wholly in sprite 198 / 206, but for the third segment's end inside the hull's
+cone); the other four pieces were not exported again.
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up (towards the camera) from the
 layer; the whole's origin is the picture's middle (pixel edge 30, 14): column c's left edge is x = c - 30, row r's
@@ -117,6 +132,7 @@ def materials():
         "panel": mat("panel", 0x3a, 0.25, 0.5),
         "panel_s": mat("panel_s", 0xd4, 0.25, 0.5),
         "fin_s": mat("fin_s", 0xd8, 0.4, 0.3),
+        "scale_s": mat("scale_s", 0x34, 0.25, 0.5),      # the head's lower fins (the upper ones: "panel")
     }
 
 
@@ -147,24 +163,6 @@ def lathe_x(name, profile, mat, segments=40, squash=SQ, power=2.0, y0=0.0, z0=ZC
     return k.loft(name, rings, mat, start_point=(profile[0][0], y0, z0), end_point=(profile[-1][0], y0, z0))
 
 
-def pillow(name, centre, radii, tilt, mat, power=2.6, lift=2.6, segments=36, rings=14):
-    """A scale: a superellipsoid of half-lengths radii (a along x, b across, c thick), its plan a superellipse of
-    power, its section fuller (lift), turned about its x axis by tilt (radians, positive raises its +y side) and
-    moved to centre."""
-    a, b, c = radii
-    unit = [mk.superellipse_point(2 * math.pi * j / segments, power) for j in range(segments)]
-    loops = []
-    for i in range(1, rings):
-        t = -math.pi / 2 + math.pi * i / rings
-        s = math.copysign(abs(math.sin(t)) ** (2 / lift), math.sin(t))
-        w = abs(math.cos(t)) ** (2 / lift)
-        loops.append([Vector((a * w * u, b * w * v, c * s)) for u, v in unit])
-    obj = k.loft(name, loops, mat, start_point=(0, 0, -c), end_point=(0, 0, c))
-    obj.data.transform(Matrix.Translation(centre) @ Matrix.Rotation(tilt, 4, "X"))
-    k.recalc_normals(obj)
-    return obj
-
-
 def mirror_y(obj, name):
     """A copy of obj mirrored across Y = 0 (the ship's axis)."""
     copy = obj.copy()
@@ -178,20 +176,23 @@ def mirror_y(obj, name):
     return copy
 
 
-# --- The head: the bulbs, the scales and their studs -----------------------------------------------------------------
-# Each bulb: (middle x, half-length in front, behind, radius, superellipse powers of its profile in front, behind):
-# the big front bulb, a neck, the second bulb and the third.
-BULBS = [(-25.15, 3.95, 4.7, 4.65, 2.2, 2.7), (-19.15, 2.45, 2.45, 3.25, 3.0, 3.0), (-13.75, 2.95, 2.95, 4.0, 2.3, 2.3),
-         (-7.6, 3.4, 3.4, 4.2, 2.3, 2.3)]
+# --- The head: its segments and its fins -----------------------------------------------------------------------------
+# (2026-12-19: slim segments and flat fins; it was four fat bulbs, 4.65 at the widest, under domed scales bent round
+# the axis with bead studs.) Each segment: (middle x, half-length in front, behind, radius, superellipse powers of
+# its profile in front, behind): the front segment (the sprite's columns 1-8, rows 10-16), a thin rib (columns 9-10),
+# the second segment (13-19, rows 11-15) and the third (20-25), on a core (CORE: its radius, the creases' floor).
+BULBS = [(-25.1, 3.75, 3.8, 3.9, 2.4, 3.4), (-19.9, 1.15, 1.15, 2.75, 3.0, 3.0), (-13.8, 3.2, 3.2, 3.3, 3.2, 3.2),
+         (-7.3, 3.1, 3.4, 3.4, 3.2, 2.3)]
+CORE = 1.9
 HEAD_SQ = 0.95
-# The scales on the upper flank (the lower ones mirrored): bent round the line along X through SCALE_ARC (y, z over
-# the axis) at a radius, from the angle phi0 to phi1 (degrees from straight up towards +y); (middle x, half-length,
-# radius, phi0, phi1, thickness, how much narrower in front than behind).
-SCALE_ARC = (0.9, -4.3)
-SCALES = [(-18.75, 5.05, 7.4, 16.0, 59.0, 1.15, 0.3), (-10.95, 3.75, 7.4, 16.0, 62.0, 1.15, 0.1)]
-# The studs on the scales' outer edges: (x, y, half-length); and the fairing in front of the wing's root (centre,
-# radii).
-STUDS = [(-16.3, 7.5, 1.5), (-12.5, 7.55, 1.5)]
+# The fins on the upper flank (the lower ones mirrored): flat swept plates (the sprite's rows 6-9: columns 7-15 and
+# 17-23), their plans (x, y; their roots inside the segments), their top at the root over the axis, their thickness,
+# how far their outer side droops (degrees); a dark lug at the second fin's front corner (columns 16-18 of row 6: x0,
+# x1, y0, y1, its top over the axis); the pale fairing in front of the wing's root (centre, radii).
+FINS = [[(-23.4, 3.0), (-23.4, 4.6), (-18.3, 7.6), (-15.0, 7.6), (-14.0, 6.6), (-14.0, 3.0)],
+        [(-13.6, 3.0), (-13.6, 4.4), (-11.2, 6.5), (-7.0, 6.5), (-6.0, 5.5), (-6.0, 3.0)]]
+FIN_ROOT, FIN_TOP, FIN_THICK, FIN_DROOP = 3.0, 2.3, 0.7, 16.0
+LUG = (-13.9, -11.3, 6.3, 7.5, 1.3)
 FAIRING = ((-7.9, 7.75, ZC + 0.9), (2.1, 1.55, 1.0))
 
 
@@ -203,11 +204,14 @@ def bulb_profile(bulb, x):
 
 
 def bulb_radius(x):
-    return max(bulb_profile(b, x) for b in BULBS)
+    r = max(bulb_profile(b, x) for b in BULBS)
+    if x > BULBS[0][0]:             # (behind the front segment's middle: the core between the segments)
+        r = max(r, CORE)
+    return r
 
 
 def head_stations():
-    """The x of the bulbs' rings: closer where their outline turns (the ends and the creases)."""
+    """The x of the segments' rings: closer where their outline turns (the ends and the creases)."""
     front, back = BULBS[0][0] - BULBS[0][1], BULBS[-1][0] + BULBS[-1][2]
     xs = []
     x = front + 0.03
@@ -215,37 +219,22 @@ def head_stations():
         xs.append(x)
         h = 0.02
         slope = abs(bulb_radius(x + h) - bulb_radius(x - h)) / (2 * h)
-        x += max(0.14, min(0.7, 0.7 / (1.0 + 0.9 * slope)))
-    creases = []
-    for a, b in zip(BULBS, BULBS[1:]):
-        lo, hi = b[0] - b[1], a[0] + a[2]      # where the two overlap: the crease is where their radii are equal
-        for _ in range(50):
-            mid = (lo + hi) / 2
-            lo, hi = (mid, hi) if bulb_profile(a, mid) > bulb_profile(b, mid) else (lo, mid)
-        creases.append((lo + hi) / 2)
-    xs = sorted([x for x in xs if all(abs(x - c) > 0.08 for c in creases)] + creases)
+        x += max(0.1, min(0.7, 0.7 / (1.0 + 0.9 * slope)))
     return front, back, xs
 
 
-def shell_plate(name, xc, a, radius, phi0, phi1, thick, skew, mat, power=2.0, lift=2.2, segments=32, rings=10):
-    """A scale bent round the line along X through SCALE_ARC: 2a long, its inner edge a straight line along X at the
-    angle phi0 (from straight up towards +y) at radius (its underside), its outer edge reaching phi1 at its middle
-    and coming back to the inner edge at its ends (a superellipse of power), the back further out than the front by
-    skew, thick at its middle and domed (lift)."""
-    p0, p1 = math.radians(phi0), math.radians(phi1)
-    b = 1.0
-    obj = pillow(name, (0.0, 0.0, 0.0), (a, b, thick / 2), 0.0, mat, power, lift, segments, rings)
-    yc, zc = SCALE_ARC
-    for v in obj.data.vertices:
-        X, Y, Z = v.co
-        w = (1.0 - min(1.0, abs(X / a)) ** power) ** (1.0 / power)     # the outermost ring's half-width here
-        f = (Y + b * w) / (2 * b) * (1.0 + skew * X / a)               # 0 on the inner edge, w at the outer one
-        phi = p0 + (p1 - p0) * f
-        r = radius + thick / 2 + Z
-        v.co = Vector((xc + X, yc + r * math.sin(phi), ZC + zc + r * math.cos(phi)))
-    obj.data.update()
-    k.recalc_normals(obj)
-    return obj
+def head_fin(name, plan, m):
+    """A fin of the upper flank: a bevelled plate, its outer side drooping from its root."""
+    z1 = ZC + FIN_TOP
+    body = mk.prism(name, plan, z1 - FIN_THICK, z1, m["panel"])
+    mk.cleanup(body)
+    mk.bevel(body, 0.22, segments=2, angle=30.0)
+    paint_plate(body, m["panel"], m["rim"], m["hull2"], m["deep"])
+    pivot = Vector((0.0, FIN_ROOT, z1))
+    body.data.transform(Matrix.Translation(pivot) @ Matrix.Rotation(-math.radians(FIN_DROOP), 4, "X") @
+                        Matrix.Translation(-pivot))
+    body.data.update()
+    return k.smooth(body, 30.0)
 
 
 def head(m):
@@ -253,18 +242,18 @@ def head(m):
     prof = [(front, 0.0)] + [(x, bulb_radius(x)) for x in xs] + [(back, 0.0)]
     bulbs = lathe_x("bulbs", prof, m["bulb2"], segments=30, squash=HEAD_SQ)
     bake_bands(bulbs, bulb_bands(m), 38.0)
+    for poly in bulbs.data.polygons:        # the creases between the segments: the core, dark
+        x = poly.center.x
+        if x > BULBS[0][0] and max(bulb_profile(b, x) for b in BULBS) < CORE + 0.03:
+            poly.material_index = mk.slot_of(bulbs, m["black"])
     parts = [bulbs]
-    for i, (xc, a, radius, phi0, phi1, thick, skew) in enumerate(SCALES):
-        scale = shell_plate("scale%d" % i, xc, a, radius, phi0, phi1, thick, skew, m["hull3"], segments=28, rings=9)
-        bake_bands(scale, hull_bands(m), 50.0)
-        parts.append(scale)
-    yc, zc = SCALE_ARC
-    for i, (x, y, r) in enumerate(STUDS):
-        phi = math.asin(min(1.0, (y - yc) / 8.0))
-        z = ZC + zc + 8.0 * math.cos(phi) + 0.1
-        stud = k.ellipsoid("stud%d" % i, (x, y, z), (r, 0.98, 0.68), m["hull3"], 14, 7)
-        bake_bands(stud, hull_bands(m), 60.0)
-        parts.append(stud)
+    for i, plan in enumerate(FINS):
+        parts.append(head_fin("scale%d" % i, plan, m))
+    x0, x1, y0, y1, top = LUG
+    lug = mk.box("stud0", x0, x1, y0, y1, ZC + top - 0.9, ZC + top, m["hull2"])
+    mk.bevel(lug, 0.2, segments=1, angle=30.0)
+    paint_plate(lug, m["hull2"], m["hull3"], m["hull1"], m["deep"])
+    parts.append(k.smooth(lug, 30.0))
     centre, radii = FAIRING
     fairing = k.ellipsoid("fairing", centre, radii, m["hull4"], 18, 9)
     fairing.data.transform(Matrix.Translation(centre) @ Matrix.Rotation(math.radians(-18.0), 4, "X") @
@@ -272,7 +261,15 @@ def head(m):
     bake_bands(fairing, [(-9.0, m["hull2"]), (0.3, m["hull3"]), (0.65, m["hull4"]), (0.88, m["rim"])], 60.0)
     parts.append(fairing)
     for obj in parts[1:]:
-        parts.append(mirror_y(obj, obj.name + "_s"))
+        low = mirror_y(obj, obj.name + "_s")
+        if obj.name.startswith("scale"):    # the lower fins dark, as the sprite draws them (unlit)
+            for poly in low.data.polygons:
+                name = low.data.materials[poly.material_index].name
+                if name == m["panel"].name:
+                    poly.material_index = mk.slot_of(low, m["scale_s"])
+                elif name == m["rim"].name:
+                    poly.material_index = mk.slot_of(low, m["hull3"])
+        parts.append(low)
     return parts
 
 

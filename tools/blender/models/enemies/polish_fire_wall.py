@@ -16,13 +16,13 @@ fire ramp 7's 7f), yellow and orange flame tongues streaking along its sides (7b
 (73-77), its ends rounded, the tail's top and the head's bottom ending in two flame tips (the gap at columns 39-41 of
 the 72).
 
-The model: a billowing mass of fire rushing down the screen. A low bed of embers covers the sprites' outline,
-glowing orange in the creases; on it lie flame lobes like overlapping scales, each a billow rounded at its front
-(down the screen) that tapers back up the screen into a tongue whose tip lifts and curls over (the flames swept back
-as the wall rushes down), its edges rippling: white-hot along the crest down the middle, where a layer of taller
-flames rises from the billows, yellow, orange and red towards the sides; every lobe hottest on its front and its top,
-its flanks a few shades cooler, its tongue cooling to orange and red at the tip, and all of it cooler where it meets
-the layer (the base deep red). Along each side a column of low tongues leans out over the rim, their tips flicking
+The model: a billowing mass of fire rushing down the screen. A low bed covers the sprites' outline, white-hot down
+its middle, yellow in the creases towards the sides; on it lie flame lobes like overlapping scales, all of one size,
+each a billow rounded at its front (down the screen) that tapers back up the screen into a tongue whose tip lifts and
+curls over (the flames swept back as the wall rushes down), its edges rippling: white-hot over the inner two thirds,
+yellow and orange only towards the rim; every lobe hottest on its front and its top, its flanks a shade or two cooler
+(the sprites' web of yellow veins), its tongue cooling to yellow, at the rim to orange, and all of it cooler where it
+meets the layer (the foot deep red: the sprites' thin rim). Along each side a column of low tongues leans out over the rim, their tips flicking
 out; the head's front is a row of billows rising from the layer, their fronts cooler; the tail ends in tongues
 trailing off its back, the two biggest making the sprites' two tips. The heat is cut into bands of the fire ramp's
 own palette indices (smooth contours, polish_orb_red.band_split), each glowing in its own colour, more the hotter
@@ -47,6 +47,26 @@ Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z 
 z = 0, its flames reach about 15 up: on the sky layer, 22, they stay under the player's 44); the whole's origin is the
 middle row's centre (the middle sprites' pixel 12, 14), the head row's centre at y = -24, the tail's at +24, the
 columns' at x = -24, 0, 24. Each piece's origin is its sprite's centre.
+
+2026-12-19, the critic's finding (rules 395-403, severity 3: "a flat see-through slab in tan and terracotta ... a few
+glassy teardrop bubbles"; the sprite an opaque sheet, white-hot inside with yellow veins and a thin orange-red rim):
+- Opaque: models.cfg's nine model lines lose "flame" (since handoff item 100 the game added a quarter of the wall's
+  light to the ground behind it and let 70 % of the ground show: the slab the critic saw; its overlapping pieces and
+  the bed's cuts showed through as seams too). Before item 100 the opaque wall had read as plastic lumps: that was
+  its orange bed, its glossy teardrops and their size, changed here.
+- The heat follows the sprites: core_heat keeps the inner two thirds white-hot and falls to orange only over the last
+  tenth; the bed is white-hot down the middle and the veins' yellow (0x7c) from half way out (it was the embers'
+  orange, 0x79-0x7b, all over); a lobe's flanks are the web between the white cells (lobe_paint), its tip yellow, orange
+  only at the rim; the foot's cooling reaches 3 pixels up, not 6 (the rim stays thin).
+- The lobes at one size (LOBE_*): the middle's billows were up to 7 wide, its upper layer of flames 15 high, the head's
+  front row 8.5: three times the side tongues, and they reached over the row above. Now every lobe is 4.3-5.2 wide,
+  10-13 long and rises 3 to 4 pixels over the bed (the whole 6.7 high, was 15); the upper layer is gone, the crest
+  has 15 lobes instead of 9 + 6.
+- Matte (roughness 0.9, was 0.55 on the hot bands: a sheen on each tongue), the bands' glow 0.2-0.42 (see BANDS).
+- The bed's cuts are capped in the white-hot band (they are inside the wall in play; alone on a board the orange cap
+  drew the slab's box).
+Checked on the board (export/critic/fixes/fire/models/page_0395.png) and in LAVA RUN (4:4 f2180) and FLEET (3:12
+f2800): a white-hot column with a yellow web and a thin orange-red rim of tongues, as the sprites and the 2D game.
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's silhouette
 against enemy_K.png), --preview <prefix> (the whole's and each piece's top and 3/4 views), --only <name,...>,
@@ -161,31 +181,41 @@ def bend(co, periodic=False):
 # --- Heat and materials -------------------------------------------------------------------------------------------
 
 # The heat bands: (lowest heat, palette index, emission strength in the palette colour); heat as the sprites' shades
-# (0-15 of the fire ramp, 7), the hotter the more it glows. Kept well under 1: the game's bloom and the pieces'
-# glow brighten it further, and stronger bands (up to 2.2) burnt the flames into one white blob in LAVA RUN.
-BANDS = [(-99.0, 0x72, 0.1), (3.5, 0x74, 0.14), (5.0, 0x75, 0.17), (6.0, 0x76, 0.2), (7.0, 0x77, 0.24),
-         (8.0, 0x78, 0.28), (9.0, 0x79, 0.32), (10.0, 0x7a, 0.36), (11.0, 0x7b, 0.4), (12.0, 0x7c, 0.45),
-         (13.0, 0x7d, 0.5), (14.0, 0x7e, 0.56), (14.8, 0x7f, 0.65)]
-CAP = 0x78  # the bed's cuts (the embers inside)
-BASE_COOL = 5.0     # how much cooler the fire is where it meets the layer (its base, deep red)
+# (0-15 of the fire ramp, 7). The pieces are drawn opaque (models.cfg: no "flame"), so a face shows its colour
+# times the light on it plus this: 0.2 to 0.42 keeps the white-hot body at about 1.4 (a little bloom, the lobes' form
+# still there) and the shaded flanks bright, as fire has no shaded side. Up to 0.65 over the white body burnt the
+# whole column into one white blob in LAVA RUN (2026-12-19), as bands up to 2.2 had before.
+BANDS = [(-99.0, 0x72, 0.2), (3.5, 0x74, 0.22), (5.0, 0x75, 0.24), (6.0, 0x76, 0.26), (7.0, 0x77, 0.28),
+         (8.0, 0x78, 0.3), (9.0, 0x79, 0.31), (10.0, 0x7a, 0.32), (11.0, 0x7b, 0.33), (12.0, 0x7c, 0.34),
+         (13.0, 0x7d, 0.36), (14.0, 0x7e, 0.38), (14.8, 0x7f, 0.42)]
+CAP = 0x7f  # the bed's cuts (inside the wall when the pieces are drawn together: the white-hot body's colour)
+BASE_COOL = 5.0     # how much cooler the fire is where it meets the layer (its foot, the sprites' thin red rim)
+BASE_REACH = 3.0    # up to this height above the layer
 
 
 def materials():
-    """The bands' materials: (lowest heat, material). Fire has no gloss to speak of."""
+    """The bands' materials: (lowest heat, material). Fire has no gloss: every band matte (the hot ones' 0.55 put
+    a sheen on each tongue, which read as glass or plastic)."""
     pal = k.level_palette()
-    return [(lowest, k.material("fire_wall_%02x" % index, palette=index, metallic=0.0,
-                                roughness=0.75 if index < 0x78 else 0.55, emission=pal[index], emission_strength=glow))
+    return [(lowest, k.material("fire_wall_%02x" % index, palette=index, metallic=0.0, roughness=0.9,
+                                emission=pal[index], emission_strength=glow))
             for lowest, index, glow in BANDS]
 
 
 def base_cooling(z):
-    return BASE_COOL * (1 - smoothstep(0.0, 6.0, z)) ** 1.3
+    return BASE_COOL * (1 - smoothstep(0.0, BASE_REACH, z)) ** 1.3
 
 
 def core_heat(u):
-    """The heat across the column (u: -1 at the left edge, 1 at the right): white-hot down the middle, falling
-    off to red over the outer fifth."""
-    return 15.8 - 8.6 * abs(u) ** 2.4
+    """The heat across the column (u: -1 at the left edge, 1 at the right), as the sprites paint it: white-hot
+    over the inner two thirds, yellow beyond, falling to orange only over the last tenth before the rim."""
+    return 15.9 - 7.5 * abs(u) ** 5
+
+
+def veins(u):
+    """How far a point across the column lies in the sprites' web of yellow veins (0 in the solid white middle, 1
+    from half way out to the rim)."""
+    return smoothstep(0.3, 0.55, abs(u))
 
 
 # --- The bed ------------------------------------------------------------------------------------------------------
@@ -203,10 +233,11 @@ def bed_z(u, y=0.0):
 
 
 def bed_heat(u, y):
-    """The bed's heat: the embers' orange glowing in the creases between the lobes, yellower under the crest,
-    cooler towards the column's ends; its rim (where it meets the layer) is cooled further by base_cooling."""
+    """The bed's heat (what shows between the lobes): white-hot down the middle as the lobes on it, the yellow of
+    the sprites' veins (0x7c) from half way out, cooler towards the column's ends; its rim (where it meets the
+    layer) is cooled further by base_cooling."""
     end = smoothstep(BED_ENDS[1], BED_ENDS[1] - 4.0, y) * smoothstep(BED_ENDS[0], BED_ENDS[0] + 4.0, y)
-    return 9.0 + 2.6 * (1 - u * u) - 3.0 * (1 - end)
+    return min(core_heat(u), 15.6 - 3.0 * veins(u)) - 3.0 * (1 - end)
 
 
 def build_bed(bands):
@@ -289,13 +320,25 @@ def scatter(rnd, count, s_range, spacing, stretch=1.6, avoid=(), tries=6000):
 
 
 SIDE_REACH, CORE_REACH = 15.0, 26.0  # how far above its row's centre a middle lobe may reach: at the sides, inside
+# Every lobe the same size (2026-12-19: the middle's billows were up to 7 wide and its upper layer of flames stood 15
+# high, three times the side tongues, and reached over the row above): half-width, length, thickness (of the
+# half-width) and how far the spine rises: low scales of flame on the bed, 3 to 4 pixels over it.
+LOBE_WIDTH, LOBE_LENGTH, LOBE_THICK, LOBE_LIFT = (4.3, 5.2), (10.0, 13.0), (0.5, 0.6), (1.6, 2.6)
+
+
+def lobe_paint(u):
+    """A lobe's flank and tip cooling by where it lies across the column: in the solid white middle the flanks'
+    feet are pale yellow (0x7e: a fine web that keeps the middle from being a blank) and the tips yellow, in the sprites' web the flanks are its veins' yellow (0x7c), the tips
+    orange towards the rim."""
+    w = veins(u)
+    return dict(flank=2.0 + 1.5 * w, cool=1.4 + 2.2 * w + 1.4 * smoothstep(0.75, 0.95, abs(u)))
 
 
 def periodic_lobes():
     """The middle row's lobes (fronts within y -12 .. 12 of its centre), seeded: along each side a column of low
-    tongues leaning out over the rim (their tips flicking out and curling), inside it a column of broad flank
-    billows between them, broad billows scattered over the crest and a layer of smaller, hotter, taller flames on
-    them down the middle. Those at the sides end by SIDE_REACH, the others by CORE_REACH."""
+    tongues leaning out over the rim (their tips flicking out and curling), inside it a column of flank billows
+    between them, and billows scattered over the crest: all of one size. Those at the sides end by SIDE_REACH, the
+    others by CORE_REACH."""
     rnd = random.Random(2024)
     lobes = []
     taken = []
@@ -303,55 +346,50 @@ def periodic_lobes():
     def reach(y, length, side):
         return min(length, (SIDE_REACH if side else CORE_REACH) - y)
 
+    def size():
+        return rnd.uniform(*LOBE_WIDTH), rnd.uniform(*LOBE_LENGTH), rnd.uniform(*LOBE_THICK), rnd.uniform(*LOBE_LIFT)
+
     for side in (-1, 1):
         start = -12.0 if side < 0 else -10.0
         for i in range(3):
-            # The edge: low, red-orange tongues hooking outwards.
-            y = start + 8.0 * i + rnd.uniform(0.0, 1.2)
-            width = rnd.uniform(4.2, 5.0)
-            s = side * (W0 - width * 0.6 - rnd.uniform(0.0, 0.6))
+            # The edge: low, yellow-orange tongues hooking outwards.
+            y = start + 8.0 * i + rnd.uniform(0.0, 2.6)
+            width, length, thick, lift = size()
+            length *= rnd.uniform(0.8, 1.0)
+            s = side * (W0 - width * 0.6 - rnd.uniform(0.0, 1.4))
+            u = s / W0
             taken.append((s, y))
-            lobes.append(Lobe(s, y, reach(y, rnd.uniform(11.0, 13.0), True), width, rnd.uniform(0.8, 0.95),
-                              bed_z(0.9) - 0.8, rnd.uniform(2.5, 3.5), side * rnd.uniform(1.2, 2.0),
-                              side * rnd.uniform(0.0, 0.8), core_heat(0.88) + rnd.uniform(-0.4, 0.4),
-                              rnd.uniform(3.5, 4.5), hook=side * rnd.uniform(1.4, 2.4), droop=rnd.uniform(0.8, 1.4),
-                              wave=rnd.uniform(0.08, 0.16), wave_phase=rnd.uniform(0, 2 * math.pi)))
-            # The flank, between the edge's tongues: broad orange-yellow billows.
+            lobes.append(Lobe(s, y, reach(y, length, True), width, thick, bed_z(u) - 0.3, lift,
+                              side * rnd.uniform(1.2, 2.0), side * rnd.uniform(0.0, 0.8),
+                              core_heat(u) + rnd.uniform(-0.3, 0.3), 4.2,
+                              hook=side * rnd.uniform(1.4, 2.4), droop=rnd.uniform(0.6, 1.0),
+                              wave=rnd.uniform(0.08, 0.16), wave_phase=rnd.uniform(0, 2 * math.pi), flank=3.2))
+            # The flank, between the edge's tongues.
             y = start + 4.0 + 8.0 * i + rnd.uniform(-0.8, 0.8)
             u = side * rnd.uniform(0.58, 0.66)
-            width = rnd.uniform(5.0, 6.0)
+            width, length, thick, lift = size()
             taken.append((u * W0, y))
-            lobes.append(Lobe(u * W0, y, reach(y, rnd.uniform(13.0, 16.0), True), width, rnd.uniform(0.8, 0.92),
-                              bed_z(u) - 1.4, rnd.uniform(3.5, 4.8), side * rnd.uniform(0.6, 1.6),
-                              rnd.uniform(-0.8, 0.8), core_heat(u) - 0.5 + rnd.uniform(-0.4, 0.4),
-                              rnd.uniform(4.5, 5.5), hook=rnd.choice((-1, 1)) * rnd.uniform(0.8, 1.6),
-                              droop=rnd.uniform(0.8, 1.6), front=0.3, wave=rnd.uniform(0.06, 0.14),
-                              wave_phase=rnd.uniform(0, 2 * math.pi)))
-    for s, y in scatter(rnd, 9, (-0.42 * W0, 0.42 * W0), 6.6, avoid=taken):
+            lobes.append(Lobe(u * W0, y, reach(y, length, True), width, thick, bed_z(u) - 0.9, lift,
+                              side * rnd.uniform(0.6, 1.6), rnd.uniform(-0.8, 0.8),
+                              core_heat(u) + rnd.uniform(-0.3, 0.3), lobe_paint(u)["cool"],
+                              hook=rnd.choice((-1, 1)) * rnd.uniform(0.8, 1.6), droop=rnd.uniform(0.6, 1.0),
+                              front=0.3, wave=rnd.uniform(0.06, 0.14), wave_phase=rnd.uniform(0, 2 * math.pi),
+                              flank=lobe_paint(u)["flank"]))
+    for s, y in scatter(rnd, 15, (-0.44 * W0, 0.44 * W0), 5.6, avoid=taken):
         u = s / W0
-        width = rnd.uniform(5.0, 7.0)
-        lobes.append(Lobe(s, y, reach(y, rnd.uniform(13.0, 18.0), False), width, rnd.uniform(0.82, 0.95),
-                          bed_z(u) - 1.6, rnd.uniform(4.5, 6.0), rnd.uniform(-1.0, 1.0), rnd.uniform(-1.0, 1.0),
-                          core_heat(u) - 0.5 + rnd.uniform(-0.4, 0.4), rnd.uniform(4.0, 5.2),
-                          hook=rnd.choice((-1, 1)) * rnd.uniform(0.8, 1.8), droop=rnd.uniform(0.8, 1.8), front=0.3,
-                          wave=rnd.uniform(0.06, 0.14), wave_phase=rnd.uniform(0, 2 * math.pi),
-                          flank=2.0 + 2.2 * abs(u)))
-    for s, y in scatter(rnd, 6, (-0.38 * W0, 0.38 * W0), 7.0):
-        u = s / W0
-        width = rnd.uniform(3.4, 4.5)
-        lobes.append(Lobe(s, y, reach(y, rnd.uniform(10.0, 13.0), False), width, rnd.uniform(0.85, 1.0),
-                          bed_z(u) + 2.6 - 2.0 * abs(u), rnd.uniform(7.0, 9.0), rnd.uniform(-1.4, 1.4),
-                          rnd.uniform(-0.8, 0.8), core_heat(u) + 0.3 + rnd.uniform(-0.3, 0.3),
-                          rnd.uniform(3.5, 4.8), hook=rnd.choice((-1, 1)) * rnd.uniform(0.8, 1.6),
-                          droop=rnd.uniform(1.0, 2.0), front=0.3, wave=rnd.uniform(0.06, 0.12),
-                          wave_phase=rnd.uniform(0, 2 * math.pi), flank=2.0 + 2.2 * abs(u)))
+        width, length, thick, lift = size()
+        lobes.append(Lobe(s, y, reach(y, length, False), width, thick, bed_z(u) - 0.9, lift,
+                          rnd.uniform(-1.0, 1.0), rnd.uniform(-1.0, 1.0), core_heat(u) + rnd.uniform(-0.2, 0.2),
+                          lobe_paint(u)["cool"], hook=rnd.choice((-1, 1)) * rnd.uniform(0.8, 1.8),
+                          droop=rnd.uniform(0.6, 1.0), front=0.3, wave=rnd.uniform(0.06, 0.14),
+                          wave_phase=rnd.uniform(0, 2 * math.pi), flank=lobe_paint(u)["flank"]))
     return lobes
 
 
 def head_lobes():
-    """The head's front row: four broad billows rising from the layer at the column's front edge, overlapping (their
-    rounded fronts make it, scalloped, cooler than their tops), their tongues sweeping back and up over the top;
-    their widths are given as they are on the narrowing outline there."""
+    """The head's front row: four billows rising from the layer at the column's front edge, overlapping (their
+    rounded fronts make it, scalloped, cooler than their tops), their tongues sweeping back over the top; their
+    widths are given as they are on the narrowing outline there, their height the other lobes'."""
     rnd = random.Random(89)
     lobes = []
     for u in (-0.64, -0.21, 0.22, 0.65):
@@ -360,12 +398,12 @@ def head_lobes():
         y = Y_BOTTOM + 0.2 + 2.6 * edge ** 2 + rnd.uniform(0.0, 0.5)
         squeeze = OUTLINE.frame(y)[1] / W0
         width = rnd.uniform(5.0, 5.6) * (1 - 0.15 * edge) / squeeze
-        lobes.append(Lobe(u * W0, y, rnd.uniform(13.0, 15.0), width, 0.6, -0.3,
-                          rnd.uniform(7.0, 8.5) * (1 - 0.35 * edge),
+        lobes.append(Lobe(u * W0, y, rnd.uniform(12.0, 13.0), width, 0.42, -0.3,
+                          rnd.uniform(3.4, 4.0) * (1 - 0.3 * edge),
                           math.copysign(1.2, u) * edge + rnd.uniform(-0.8, 0.8),
-                          rnd.uniform(-0.8, 0.8), core_heat(u) - 0.6, rnd.uniform(4.0, 5.0),
-                          hook=rnd.choice((-1, 1)) * 1.2, droop=1.2, front=0.34, wave=0.1,
-                          wave_phase=rnd.uniform(0, 2 * math.pi), front_cool=2.6))
+                          rnd.uniform(-0.8, 0.8), core_heat(u * 0.8), lobe_paint(u)["cool"],
+                          hook=rnd.choice((-1, 1)) * 1.2, droop=0.8, front=0.34, wave=0.1,
+                          wave_phase=rnd.uniform(0, 2 * math.pi), front_cool=2.6, flank=lobe_paint(u)["flank"]))
     return lobes
 
 
@@ -376,10 +414,10 @@ def tail_lobes():
     lobes = []
     for u, y, length, width in ((-0.47, 21.0, 12.8, 5.0), (0.42, 20.0, 13.8, 5.4), (-0.85, 17.0, 11.5, 3.8),
                                 (0.85, 16.0, 12.0, 4.0)):
-        lobes.append(Lobe(u * W0, y, length, width, 0.85, bed_z(u) - 0.8, rnd.uniform(3.0, 4.0),
-                          math.copysign(0.6, u), rnd.uniform(-0.5, 0.5), core_heat(u) - 0.5, 5.0,
+        lobes.append(Lobe(u * W0, y, length, width, 0.6, bed_z(u) - 0.6, rnd.uniform(1.8, 2.4),
+                          math.copysign(0.6, u), rnd.uniform(-0.5, 0.5), core_heat(u * 0.8), 5.0,
                           hook=math.copysign(0.8, -u), droop=0.6, front=0.28, wave=0.08,
-                          wave_phase=rnd.uniform(0, 2 * math.pi)))
+                          wave_phase=rnd.uniform(0, 2 * math.pi), flank=lobe_paint(u)["flank"]))
     return lobes
 
 

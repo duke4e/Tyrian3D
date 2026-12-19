@@ -37,6 +37,18 @@ the game's bloom adds), so their bounds are the same: the game, which draws them
 place. models.cfg's glow (glow=12:0.25:198 on h 39) lit the pit even while its eye is dark (frame 39, most of the
 time: the animation plays only when it fires): the frame models light it now, so the glow is best dropped.
 
+2026-12-19, the critic's findings (the bone eyes in 2:4 GYGES: "every creature that lies in the ground brings a
+square of ground with it", grey and glossy on the matt blue-grey ground, its tubes not running on into the ground's;
+and "the eye is a near-black ball where the sprite's is a bright green light"):
+- The square of wall is left out (GROUND False): the model is the hoop, the pit's bowl under it (pit(): the slab's
+  bowl alone, out to under the hoop's crest) and the eye. The tile under it, which draws the same ring in the same
+  place, is the ground round it and runs up to the hoop. slab() stays for GROUND True (the model as it was) and
+  polish_gyges_wall.py still takes the slab's heights and materials from here.
+- The eye at rest stays dark: H 39's pit is 0x20-0x22, near black (the critic's board showed frame 3 beside the
+  resting model); it lights when the eye fires, as the sprite's does (frames 1 and 3). Those glowed too little to be
+  the brightest thing in the tile, as the sprite's lit eye is: their emission is raised (frame 1: 0.22-0.42 to
+  0.32-0.7; frame 3: 0.38-0.6 to 0.6-1.3, its white core a little larger).
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; origin at the
 sprite's centre (pixel 12, 14): column c is x = c + 0.5 - 12, row r is y = 13.5 - r. The slab's bottom is z = 0.
 
@@ -98,6 +110,8 @@ GRID = [[int(row[2 * c:2 * c + 2], 16) for c in range(24)] for row in PIXELS.spl
 # The ring's middle (x, y) and the pit: its radius and its floor's height.
 CENTRE = (0.9, 1.0)
 PIT_R, PIT_FLOOR = 4.0, 0.45
+# The square of tube wall round the ring: False leaves it out (2026-12-19: the terrain's own tile is the ground there).
+GROUND = False
 # The slab: its top's height, the tubes' relief (pixels per unit of the wall's normalised shade, its limits), how far
 # in from the edges the relief fades in (the edges flat, as the tile's plane round it), the grid's step.
 SLAB_TOP = 1.6
@@ -133,8 +147,8 @@ SUN = Vector((-0.6, 0.6, 1.0)).normalized()      # towards the game's sun (from 
 RIM_FACING = 0.62
 FRAMES = [
     ("gyges_bone_eye", 39, (0x21, 0.0), (0x22, 0.0), (0x23, 0.0, 0.9), 0x21),
-    ("gyges_bone_eye_1", 1, (0xc1, 0.22), (0xc4, 0.3), (0xc9, 0.42, 0.75), 0x21),
-    ("gyges_bone_eye_3", 3, (0xc8, 0.38), (0xcc, 0.45), (0x0f, 0.6, 1.05), 0x24),
+    ("gyges_bone_eye_1", 1, (0xc1, 0.32), (0xc4, 0.5), (0xc9, 0.7, 0.75), 0x21),
+    ("gyges_bone_eye_3", 3, (0xc8, 0.6), (0xcc, 0.9), (0x0f, 1.3, 1.2), 0x24),
 ]
 
 
@@ -279,6 +293,35 @@ def slab(m, pit_rim):
     for key in keys:
         obj.data.materials.append(m[key])
     obj.data.materials.append(pit_rim)
+    return k.smooth(obj, 45)
+
+
+def pit(m, pit_rim):
+    """The pit's bowl without the slab round it (GROUND False): the slab's bowl from the pit's middle out to under the
+    hoop's crest (its rim inside the hoop, unseen), open below; no relief of the wall's on it."""
+    inner, outer, _ = ring_profile()
+    sections, steps = len(inner), 8
+    verts = [(CENTRE[0], CENTRE[1], PIT_FLOOR)]
+    for i in range(sections):
+        a = math.radians(i * RAY_STEP)
+        reach = (inner[i] + outer[i]) / 2
+        for s in range(1, steps + 1):
+            r = reach * s / steps
+            bowl = smoothstep(PIT_R + 0.6, PIT_R - 1.4, r)
+            verts.append((CENTRE[0] + r * math.cos(a), CENTRE[1] + r * math.sin(a),
+                          SLAB_TOP - (SLAB_TOP - PIT_FLOOR) * bowl))
+    faces = []
+    for i in range(sections):
+        a, b = 1 + i * steps, 1 + (i + 1) % sections * steps
+        faces.append((0, a, b))
+        for s in range(steps - 1):
+            faces.append((a + s, a + s + 1, b + s + 1, b + s))
+    obj = k.mesh_object("pit", verts, faces, m["pit"])
+    obj.data.materials.append(pit_rim)
+    obj.data.materials.append(m["bone_dark"])
+    for poly in obj.data.polygons:
+        d = math.hypot(poly.center.x - CENTRE[0], poly.center.y - CENTRE[1])
+        poly.material_index = 0 if d < PIT_R - 1.2 else (1 if d < PIT_R + 0.4 else 2)
     return k.smooth(obj, 45)
 
 
@@ -484,13 +527,13 @@ def build():
         eye_mats, pit_rim = frame_materials(frame)
         ring_ = [ring(m)]
         paint_bone(ring_, m)
-        parts = [slab(m, pit_rim)] + ring_ + eye(eye_mats, frame)
+        parts = [slab(m, pit_rim) if GROUND else pit(m, pit_rim)] + ring_ + eye(eye_mats, frame)
         triangulate(parts)
         if sheet and frame is FRAMES[0]:
             mk.compare("%s's ring (bone pixels)" % name, mk.coverage(ring_, 24, 28), bone_mask(sheet))
         model = join(parts, name)
         bpy.context.scene.view_settings.view_transform = "Standard"
-        if sheet:
+        if sheet and GROUND:    # (the sprite is the whole cell: without the wall only the ring's pixels are compared)
             mk.compare("%s (H %d)" % (name, sprite), mk.coverage([model], 24, 28), k.sprite_mask(sheet, sprite))
         mk.report(name, [model], os.path.join(out, name + ".glb"))
         if "preview" in options:

@@ -125,17 +125,19 @@ def materials():
                           emission_strength=glow)
     pal = k.level_palette()
     return {
-        "beer": amber("mug_beer", 0x18, (214, 132, 28), 0.3),
-        "beer_light": amber("mug_beer_light", 0x1b, (240, 170, 60), 0.36),
-        "beer_dark": amber("mug_beer_dark", 0x17, (200, 112, 18), 0.28),
-        "beer_base": amber("mug_beer_base", 0x1c, (240, 176, 70), 0.34),
+        # (2026-12-19, the QA report on ALE: with shades 7 to 12 and a glow of 0.3 the beer was a pale beige in the
+        # game, as light as its foam; the sprite's is a dark amber with thin light stripes. Darker shades, less glow.)
+        "beer": amber("mug_beer", 0x15, (168, 92, 14), 0.2),
+        "beer_light": amber("mug_beer_light", 0x1a, (232, 160, 52), 0.3),
+        "beer_dark": amber("mug_beer_dark", 0x13, (120, 62, 8), 0.14),
+        "beer_base": amber("mug_beer_base", 0x18, (214, 140, 40), 0.26),
         "foam": k.material("mug_foam", palette=0x1e, roughness=0.85, emission=pal[0x1e], emission_strength=0.08),
         "foam_shade": k.material("mug_foam_shade", palette=0x1d, roughness=0.85, emission=pal[0x1d],
                                  emission_strength=0.06),
         "bubble": k.material("mug_bubble", palette=0x1c, roughness=0.15, emission=(250, 214, 140),
                              emission_strength=0.25),
         "handle": k.material("mug_handle", palette=0x0c, metallic=0.0, roughness=0.05, alpha=0.5),
-        "glass": k.material("mug_glass", palette=0x0d, metallic=0.0, roughness=0.14, alpha=0.16),
+        "glass": k.material("mug_glass", palette=0x0d, metallic=0.0, roughness=0.14, alpha=0.1),
         "lip": k.material("mug_lip", palette=0x0e, metallic=0.0, roughness=0.1, alpha=0.45),
     }
 
@@ -222,7 +224,7 @@ def beer(mats):
             if ys[i + 1] <= BASE_TOP + 1e-6:
                 key = "beer_base"
             else:
-                key = "beer_light" if g < 0.12 else "beer_dark" if g > 0.45 else "beer"
+                key = "beer_light" if g < 0.05 else "beer_dark" if g > 0.45 else "beer"
             f.material_index = order.index(key)
     for j in range(AROUND):
         jj = (j + 1) % AROUND

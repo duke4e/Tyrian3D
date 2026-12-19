@@ -49,6 +49,17 @@ darkest colour, the faces' winding kept), each piece moved so that its sprite's 
 (polish_k_pod.triangulate: the same output with and without --check) and joined (polish_deli_boss.join: a primitive
 per material). No random numbers, no booleans.
 
+The legs thinned and bent at knees (2026-12-19, the critic's finding on rules 743-744: "thick, smooth, evenly curved
+horns in pale tan, so the model reads as a cluster of tusks"; the sprite's legs are one or two tan pixels wide inside
+a dark outline, angular, bent at knees, golden brown). The legs had been fitted to the whole outline, its dark ring
+included (three or four pixels wide), along Chaikin-smoothed curves. Now each leg runs along straight segments between
+its control points (angular(): the sprite's thigh, knee and shin; leg 1 up the thorax's side, out to its knee at
+column 13 row 4 and straight up; leg 2 along rows 12-14 to its knee at column 10 and up; leg 3 along rows 18-19 to its
+knee at column 6 and up column 5; leg 4 down column 13, along rows 23-24 to its knee at column 3 and up column 1) and is
+as wide as the sprite's tan pixels (LEG_IN: the outline left out; at least 1.2 pixels: MIN_HW), the spur thinner with
+them; the frames move the shins' three points along the shin, the knees staying. The tans are 0x12-0x1a instead of
+0x12-0x1c (the ramp's top shades are pale and read as bone in the game's light). The fangs keep their smooth curve.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the layer. The whole's origin is
 the picture's middle (column 24, row 14): column c is x = c + 0.5 - 24, row r is y = 13.5 - r; the pieces' origins (their
 sprites' middles) are (-12, 0) (229) and (12, 0) (231).
@@ -225,28 +236,30 @@ class Picture:
 # ((fraction of the length, half-width); the other way FLAT of it), and how a frame step moves the tip (columns, rows):
 # legs 1 and 3 shorter, 2 and 4 longer, a row a step (the second one's tip leaning out a little).
 LEGS = [
-    ("leg1", [(19.7, 12.9, 3.6), (18.5, 11.5, 5.4), (17.6, 9.6, 6.6), (16.7, 7.5, 6.9), (15.3, 5.9, 6.2),
-              (14.1, 4.3, 4.6), (13.5, 2.7, 2.9), (13.4, 1.4, 1.5)],
-     [(0.0, 2.2), (0.3, 2.2), (0.45, 3.0), (1.0, 3.0)], (0.0, 1.0)),
-    ("leg2", [(19.8, 15.1, 3.8), (17.4, 14.0, 5.8), (14.5, 13.4, 6.8), (11.7, 12.7, 6.8), (10.2, 11.5, 5.6),
-              (9.5, 10.1, 3.8), (9.3, 8.8, 2.0)],
-     [(0.0, 2.1), (0.35, 2.1), (0.5, 3.0), (1.0, 3.0)], (-0.35, -1.0)),
-    ("leg3", [(19.2, 18.3, 3.6), (16.6, 18.7, 5.6), (12.5, 18.8, 6.7), (8.7, 18.5, 6.8), (6.6, 17.5, 6.0),
-              (5.6, 15.7, 4.4), (5.4, 13.7, 2.8), (5.45, 12.2, 1.5)],
-     [(0.0, 1.9), (0.3, 1.9), (0.42, 3.0), (1.0, 3.0)], (0.0, 1.0)),
-    ("leg4", [(15.0, 19.8, 3.4), (13.4, 21.1, 4.8), (12.2, 22.9, 6.0), (9.0, 23.6, 6.6), (5.6, 23.5, 6.6),
-              (3.3, 22.8, 5.8), (2.0, 21.4, 4.0), (1.5, 19.3, 1.6)],
-     [(0.0, 1.7), (0.22, 1.7), (0.32, 3.0), (1.0, 3.0)], (0.0, -1.0)),
+    ("leg1", [(17.8, 12.6, 3.6), (17.0, 9.6, 5.6), (16.6, 7.3, 6.6), (13.7, 4.5, 5.2), (13.1, 3.3, 3.8),
+              (13.0, 2.2, 2.6), (13.0, 1.1, 1.5)],
+     [(0.0, 1.5), (0.4, 1.5), (0.52, 0.95), (1.0, 0.7)], (0.0, 1.0)),
+    ("leg2", [(19.0, 13.2, 3.8), (15.5, 13.0, 5.8), (12.0, 12.8, 6.6), (10.2, 11.6, 5.8), (9.4, 10.6, 4.4),
+              (9.05, 9.8, 3.2), (9.0, 8.9, 2.0)],
+     [(0.0, 1.6), (0.55, 1.5), (0.72, 0.9), (1.0, 0.7)], (-0.2, -1.0)),
+    ("leg3", [(18.0, 17.6, 3.6), (15.0, 18.4, 5.2), (10.0, 18.5, 6.6), (6.2, 18.0, 6.4), (5.15, 15.8, 4.8),
+              (5.0, 13.9, 3.1), (5.0, 12.1, 1.5)],
+     [(0.0, 1.1), (0.6, 1.05), (0.75, 0.8), (1.0, 0.7)], (0.0, 1.0)),
+    ("leg4", [(13.2, 19.4, 3.4), (13.0, 21.4, 4.8), (12.5, 23.3, 6.0), (8.0, 23.5, 6.6), (3.1, 23.1, 6.0),
+              (1.45, 21.6, 4.4), (1.0, 20.3, 3.0), (1.0, 19.1, 1.6)],
+     [(0.0, 0.9), (0.2, 1.05), (0.75, 1.05), (0.86, 0.8), (1.0, 0.7)], (0.0, -1.0)),
 ]
 FLAT = 0.74
 SNAP, SNAP_STEPS = 1.2, 12      # how far across a limb's middle is looked for (pixels), in steps
-OUTLINE_IN = 0.15               # a limb reaches nearly through the sprite's outline (its staircases: the corners)
+OUTLINE_IN = 0.15               # a fang reaches nearly through the sprite's outline (its staircases: the corners)
+LEG_IN = 0.9                    # a leg stays inside the sprite's dark outline: as wide as its tan pixels (1 or 2)
+LEG_STEP, KNEE = 0.8, 0.4       # a leg's straight segments in steps this long, a point this far either side of a knee
 TIP_REACH = 0.35                # its tip's last section that far from the sprite's edge (its cap reaches 0.3 beyond)
-MIN_HW = 0.45
+MIN_HW = 0.6
 WIDTH_SMOOTH = 3                # the fitted widths averaged over this many sections either side
 TIP_Z = 1.2                     # the tips' lowest middle (their sections reach down to about 0.4)
 # The spur under the fourth leg (columns 10-11 of rows 24-25): from, to, radius.
-SPUR = ((10.9, 23.8, 5.6), (11.1, 25.6, 3.4), 0.95)
+SPUR = ((10.9, 23.8, 5.6), (11.1, 25.4, 3.4), 0.65)
 # The fangs: control points (column, row, z) from the root under the heart's side to the point, their half-widths
 # along them, and how far a frame step moves their lower part out (columns) between which rows.
 FANG = ([(18.3, 16.5, 3.4), (17.6, 18.5, 3.0), (16.9, 20.2, 2.6), (16.7, 21.4, 2.2), (17.3, 22.4, 1.8), (18.2, 23.3, 1.45),
@@ -275,7 +288,7 @@ SPIKE = ((23.0, 8.9, 4.6), (23.0, 2.75, 5.9), [(0.0, 0.8), (0.14, 1.3), (0.28, 2
                                                 (0.74, 1.3), (0.9, 0.85), (1.0, 0.04)])
 
 # Colours (palette index; the light thresholds from polish_tan_crab.light's value).
-TAN = ((0.2, 0.36, 0.52, 0.72), (0x12, 0x15, 0x17, 0x1a, 0x1c))
+TAN = ((0.2, 0.36, 0.52, 0.72), (0x12, 0x14, 0x16, 0x18, 0x1a))   # (a shade or two under 0x12-0x1c: golden brown)
 REDS = ((0.3, 0.52, 0.8, 0.98), (0x43, 0x46, 0x48, 0x4b, 0x4e))
 RED_GLOW = {0x43: 0.12, 0x46: 0.16, 0x48: 0.2, 0x4b: 0.24, 0x4e: 0.3}
 GREY = ((0.36, 0.6), (0x07, 0x0a, 0x0c))
@@ -360,14 +373,35 @@ def fitted(path, picture):
     return out
 
 
-def tube_along(name, ctrl, widths, mat, picture=None, per_point=2.5, around=12):
-    """An oval tube (polish_tan_crab.oval_tube: broad across) along a smooth curve through the control points; with a
-    picture, fitted to the sprite: on its limb's middle, its half-width the distance to the sprite's edge less a third
-    of a pixel (two thirds into the outline), at most the widths table's (where limbs meet the body or each other);
-    without, the widths table's."""
-    path = resample(chaikin_open([tuple(P(c, r, z)) for c, r, z in ctrl], 3), 4 + int(per_point * len(ctrl)))
+def angular(points):
+    """A path of straight segments through the points, in steps of LEG_STEP, a point KNEE before and after each knee:
+    the leg bends there and nowhere else."""
+    pts = [Vector(p) for p in points]
+    out = [pts[0]]
+    for i, (a, b) in enumerate(zip(pts, pts[1:])):
+        length = (b - a).length
+        stops = [KNEE] if i > 0 and length > 2.5 * KNEE else []
+        steps = max(1, int(round(length / LEG_STEP)))
+        stops += [length * j / steps for j in range(1, steps) if KNEE * 1.5 < length * j / steps < length - KNEE * 1.5]
+        if i < len(pts) - 2 and length > 2.5 * KNEE:
+            stops.append(length - KNEE)
+        out += [a.lerp(b, s / length) for s in stops] + [b]
+    return out
+
+
+def tube_along(name, ctrl, widths, mat, picture=None, per_point=2.5, around=12, straight=False):
+    """An oval tube (polish_tan_crab.oval_tube: broad across) along a smooth curve through the control points (straight:
+    along straight segments between them, bent at them); with a picture, fitted to the sprite: on its limb's middle,
+    its half-width the distance to the sprite's edge less OUTLINE_IN (a leg: LEG_IN, inside the outline), at most the
+    widths table's (where limbs meet the body or each other); without, the widths table's."""
+    if straight:
+        path = angular([tuple(P(c, r, z)) for c, r, z in ctrl])
+    else:
+        path = resample(chaikin_open([tuple(P(c, r, z)) for c, r, z in ctrl], 3), 4 + int(per_point * len(ctrl)))
     if picture is not None:
-        path = resample(fitted(path, picture), len(path))
+        path = fitted(path, picture)
+        if not straight:
+            path = resample(path, len(path))
     lengths = [0.0]
     for a, b in zip(path, path[1:]):
         lengths.append(lengths[-1] + (b - a).length)
@@ -375,7 +409,7 @@ def tube_along(name, ctrl, widths, mat, picture=None, per_point=2.5, around=12):
     for p, s in zip(path, lengths):
         hw = interp(widths, s / lengths[-1])
         if picture is not None:
-            hw = min(hw, max(MIN_HW, picture.inside(*CR(p)) - OUTLINE_IN))
+            hw = min(hw, max(MIN_HW, picture.inside(*CR(p)) - (LEG_IN if straight else OUTLINE_IN)))
         hws.append(hw)
     if picture is not None:   # (smoothed along the tube: the sprite's staircases are no bulges; the tip kept)
         n = len(hws)
@@ -386,7 +420,7 @@ def tube_along(name, ctrl, widths, mat, picture=None, per_point=2.5, around=12):
 
 
 def leg(m, name, ctrl, widths, step, frame, picture):
-    return tube_along(name, moved_tip(ctrl, step, frame), widths, m[TAN[1][2]], picture)
+    return tube_along(name, moved_tip(ctrl, step, frame), widths, m[TAN[1][2]], picture, around=10, straight=True)
 
 
 def spur(m):

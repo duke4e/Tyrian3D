@@ -25,6 +25,15 @@ again (polish_redjet.py's method, the pieces keeping the whole's shading across 
 closed in the fire's white-hot yellow: the two pieces are enemies of their own, and one may fly on
 alone).
 
+2026-12-19, the critic's finding (rule 92, "the head's core is flat white inside a soft orange rim: about a
+third of it is pure white (a tenth of the sprite), the flame's streaks are gone"): the comet glowed in
+polish_flame_drop.py's bands (FIRE_BANDS, up to 2.3 times the colour for the head's shades 13-15), which with
+the sun's light on top burnt the whole head out to white under the game's bloom. It has bands of its own now
+(COMET_BANDS: the glow strongest in the oranges and falling to 0.3 for white, and white only from heat 14.5),
+so that 7d and 7e stay yellow and only the sprite's 7f streaks are white; tail and head are cut from one body
+and share them (the tail's foot is the head's top). The cuts have a material of their own, glowing at 1: with
+the bands' weaker glow the tail's cut showed as a dull mustard disc when a piece is seen alone.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +Y up the screen, +Z towards the camera; the whole
 comet's origin is where the two sprites meet (the tail's bottom edge, the head's top edge, column
 12); its underside is on z = 0.
@@ -183,6 +192,13 @@ TAIL_BOX, HEAD_BOX = (-12.0, 12.0, 0.0, 28.0), (-12.0, 12.0, -28.0, 0.0)
 DEPTH = (0.66, 0.5)
 STEP = 0.42      # the rings' spacing (a longer body than the drop's)
 CAP = 0x7c       # the cut's colour (the fire's inside): its band's material
+# The heat bands: polish_flame_drop.py's shades and its borders up to 7c; the glow (emission strength in the
+# palette colour) its own, and white (7f) only where the sprite's streaks are (heat 14.5, 7e from 13.5:
+# flame_drop's 14.0 and 13.1 made the head, shades 13-15 nearly all over, one white lump): see the docstring.
+COMET_BANDS = [(-99.0, 0x70, 0.35), (1.2, 0x72, 0.45), (2.6, 0x74, 0.55), (4.0, 0x76, 0.62), (5.4, 0x77, 0.66),
+               (6.8, 0x78, 0.68), (8.0, 0x79, 0.68), (9.1, 0x7a, 0.64), (10.2, 0x7b, 0.58), (11.2, 0x7c, 0.52),
+               (12.3, 0x7d, 0.44), (13.5, 0x7e, 0.34), (14.5, 0x7f, 0.3)]
+CUT_GLOW = 1.0   # the cuts glow as the fire's inside (they face along the screen: little of the sun's light)
 
 
 def whole(tail_art, head_art, bands):
@@ -208,8 +224,9 @@ def build():
         if only is not None and tail_name not in only and head_name not in only:
             continue
         k.reset()
-        bands = fire.fire_materials("comet")
-        cap = next(mat for _, mat in bands if mat.name.endswith("@%d" % CAP))
+        bands = fire.fire_materials("comet", COMET_BANDS)
+        cap = k.material("comet_cut", palette=CAP, metallic=0.0, roughness=0.26, emission=k.level_palette()[CAP],
+                         emission_strength=CUT_GLOW)
         body = whole(tail_art, head_art, bands)
         print("whole comet (%d above %d): %d triangles" % (tail_sprite, head_sprite, mk.triangles([body])))
         if sheet:

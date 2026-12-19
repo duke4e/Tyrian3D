@@ -79,8 +79,26 @@ delete it), wave3_ad_art.py's BLUE_A, BLUE_A_C, BLUE_B and PURPLE, wave3_ap_art.
 and wave3_ad_kit.py's tube_wall() and luminance(), and field_slab() with them (its other user, wave3_ad_fall.py, is
 gone).
 
+2026-12-19 (the critic's finding: the reliefs cut out along their sprites' pixels had staircases for outlines, a saw's
+teeth along every slanted edge): Contour, a mask's outline as a smooth curve (the 0.5 contour of its blur on a fine
+grid), and Plate's outline, which moves the grid's points where a plate's cells end onto that curve (pieces still meet
+along their cuts: a point on a cut moves only along it) and gives the walls an even height along it. Both are asked
+for by name: a Plate without outline, these creatures' and every other script's, is made as before, face for face.
+Used by polish_spike_hand, polish_brick_bulb (and its wreck), polish_rock_machine, polish_nose_drip_face (the nose and
+the tongue) and polish_brain.
+
+2026-12-19 (the critic's finding, 2:4 GYGES: "every creature that lies in the ground brings a square of ground with
+it": the squares' wall was grey where the ground round it is blue-grey, glossy where the ground is matt, its tubes not
+running on into the ground's, so the creatures read as tiles laid on the flesh): the squares' wall is left out (GROUND
+False). Each creature is its own heightfield alone (WallCreature.plate(): a Plate whose outline is the creature's
+region, its walls along that outline in the creature's dark; the lurker's eye, the stalk's stem and cap as before): the
+ground round it, the dark hollows and their strands are background 2's own tile under it (which draws the same
+creature wounded: little of that shows past the living one, a red gash at the lurker's left hand). The pieces' origins
+are their sprites' middles as before (models.cfg origin); their bounds are the creature's part in each. GROUND True
+builds the squares whole, as until then. The stalk's root, built the same way, loses its square with them.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each creature's own pixels
-as the camera sees it against its sprites' (the wall covers each square)), --preview <prefix>, --only <model,...>.
+as the camera sees it against its sprites'), --preview <prefix>, --only <model,...>.
 """
 import math
 import os
@@ -506,6 +524,67 @@ class Region:
         return np.where(self.inside(X, Y), d, -d)
 
 
+class Contour(Region):
+    """A mask of pixels as a smooth shape without the pixels' steps (the critic's finding, 2026-12-19: Region blurs the
+    pixels themselves by about half a pixel, which keeps every step of a stepped slope): its outline the 0.5 contour of
+    the mask blurred by sigma on a grid `fine` cells a pixel. At sigma 0.9 a slope the sprite draws in steps is a
+    straight line and a corner is round, within about a third of a pixel of the pixels' outline; a single loose pixel is
+    not part of it, and what is thinner than a pixel and a half is lost: such parts want a field of their own (soft: the
+    field itself on the fine grid, in place of the blurred mask). signed(): the field less a half (positive inside:
+    what Plate's outline takes); depth() measures to points on the contour itself. Where the mask runs off the picture
+    the shape goes on (the blur's edges are clamped): no outline there."""
+
+    def __init__(self, pic, mask, sigma=0.9, fine=4, step=0.2, soft=None):
+        self.pic, self.fine = pic, fine
+        if soft is None:
+            soft = blur(np.repeat(np.repeat(np.asarray(mask, float), fine, 0), fine, 1), sigma * fine)
+        self.soft = soft
+        xs = np.arange(pic.left + step / 2, pic.left + pic.w, step)
+        ys = np.arange(pic.top - pic.h + step / 2, pic.top, step)
+        X, Y = np.meshgrid(xs, ys)
+        inside = self.value(X, Y) > 0.5
+        p = np.pad(inside, 1, mode="edge")
+        h, w = inside.shape
+        edge = np.zeros_like(inside)
+        for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            edge |= p[1 + dr:1 + dr + h, 1 + dc:1 + dc + w] != inside
+        pts = np.stack([X[edge], Y[edge]], 1)
+        for _ in range(4):                      # onto the contour (Newton's steps down the field's slope)
+            f = self.signed(pts[:, 0], pts[:, 1])
+            g = self.slope(pts[:, 0], pts[:, 1])
+            move = -(f / np.maximum((g * g).sum(1), 1e-9))[:, None] * g
+            far = np.hypot(move[:, 0], move[:, 1])
+            pts = pts + move * np.minimum(1.0, 0.15 / np.maximum(far, 1e-9))[:, None]
+        self.pts = pts
+
+    def value(self, X, Y):
+        """The blurred mask at points (bilinear between the fine grid's cells)."""
+        pic, f = self.pic, self.fine
+        h, w = self.soft.shape
+        fc = np.clip((np.asarray(X, float) - pic.left) * f - 0.5, 0.0, w - 1.0)
+        fr = np.clip((pic.top - np.asarray(Y, float)) * f - 0.5, 0.0, h - 1.0)
+        c0 = np.minimum(np.floor(fc).astype(int), w - 2)
+        r0 = np.minimum(np.floor(fr).astype(int), h - 2)
+        tc, tr = fc - c0, fr - r0
+        v = self.soft
+        return ((v[r0, c0] * (1 - tc) + v[r0, c0 + 1] * tc) * (1 - tr) +
+                (v[r0 + 1, c0] * (1 - tc) + v[r0 + 1, c0 + 1] * tc) * tr)
+
+    def signed(self, X, Y):
+        return self.value(X, Y) - 0.5
+
+    def slope(self, X, Y, e=0.05):
+        X, Y = np.asarray(X, float), np.asarray(Y, float)
+        return np.stack([self.value(X + e, Y) - self.value(X - e, Y),
+                         self.value(X, Y + e) - self.value(X, Y - e)], -1) / (2 * e)
+
+    def inside(self, X, Y):
+        pic = self.pic
+        X, Y = np.asarray(X, float), np.asarray(Y, float)
+        within = (X >= pic.left) & (X <= pic.left + pic.w) & (Y <= pic.top) & (Y >= pic.top - pic.h)
+        return within & (self.value(X, Y) > 0.5)
+
+
 # --- Shapes in the picture's plane (heights over the wall) ------------------------------------------------------------
 
 def dome(X, Y, centre, radii, height, angle=0.0, power=0.5):
@@ -535,12 +614,30 @@ def tube(X, Y, points, power=0.5):
 GRID0 = (-24.0, -28.0)            # the grid's origin: the squares' lower left corner (the pieces' edges are grid lines)
 
 
+SNAP_REACH = 0.5                  # how far a point of the grid is moved onto a plate's outline (a cell's side)
+AROUND = ((slice(None, -1), slice(None, -1)), (slice(None, -1), slice(1, None)),
+          (slice(1, None), slice(None, -1)), (slice(1, None), slice(1, None)))   # of a padded array of cells: the cells
+#                                   round each point of the grid (lower left, lower right, upper left, upper right)
+
+
 class Plate:
     """A heightfield solid in the picture's plane on the grid STEP apart from GRID0, over box (aligned with it): its
     top top(X, Y) over the cells it holds (cells(X, Y) of their middles), its bottom base(X, Y) (z 0 if none), walls
-    between them round its cells."""
+    between them round its cells.
 
-    def __init__(self, box, top, base=None, cells=None, bottom=True):
+    outline (the critic's finding, 2026-12-19: the cells' steps showed as a saw's teeth along every slanted edge):
+    a smooth field outline(X, Y), positive inside the solid and 0 along its outline (Contour.signed). Without cells,
+    the plate holds the cells whose middles lie inside it. The grid's points where the cells end are moved onto that
+    outline (the nearest point of it, at most SNAP_REACH away; a point on the box's edge or on the cut between two
+    pieces only along that line, so the pieces' cuts stay where they are and the pieces meet): the walls stand along
+    the smooth outline and not along the cells' steps. Every point nearer to the outline than `lip` (the moved ones
+    and those just inside) takes the top's height and slope `lip` inside the outline, so the walls are evenly high
+    along it and the top has no ragged shoulder (a top that falls to nothing at its outline is cut off `lip` inside
+    it, as the cells' walls cut it before, at a depth that changed from cell to cell). A plate without outline is as
+    it always was. (A single loose pixel is no part of a Contour; what a piece's edge cuts off its neighbour's part
+    is not loose, the neighbour continues it.)"""
+
+    def __init__(self, box, top, base=None, cells=None, bottom=True, outline=None, lip=0.3):
         self.bottom = bottom              # False: no bottom (never seen from above: a plate standing over others)
         self.x0, self.x1, self.y0, self.y1 = box
         self.i0 = int(round((self.x0 - GRID0[0]) / STEP))
@@ -550,6 +647,7 @@ class Plate:
         xs = GRID0[0] + STEP * (self.i0 + np.arange(self.nx + 1))
         ys = GRID0[1] + STEP * (self.j0 + np.arange(self.ny + 1))
         self.X, self.Y = np.meshgrid(xs, ys)
+        self.X0, self.Y0 = self.X, self.Y   # (the grid itself: with an outline, X and Y have its points moved)
         self.Z = top(self.X, self.Y)
         self.B = base(self.X, self.Y) if base is not None else None
         # The top's normals from the whole heightfield (its slopes), so that pieces cut from it meet without seams.
@@ -557,10 +655,82 @@ class Plate:
         n = np.stack([-gx, -gy, np.ones_like(gx)], -1)
         self.N = n / np.linalg.norm(n, axis=-1)[..., None]
         cx, cy = self.cell_centres()
-        self.cells = cells(cx, cy) if cells is not None else np.ones(cx.shape, bool)
+        if cells is not None:
+            self.cells = cells(cx, cy)
+        else:
+            self.cells = outline(cx, cy) > 0.0 if outline is not None else np.ones(cx.shape, bool)
+        self.outline, self.top_fn, self.base_fn, self.lip = outline, top, base, lip
+        self.moved = None
+        if outline is not None:
+            # The points where the cells end (some cell round them held, some cell of the box not), moved.
+            held = np.pad(self.cells, 1)
+            there = np.pad(np.ones(self.cells.shape, bool), 1)
+            some = np.zeros(self.X.shape, bool)
+            gap = np.zeros(self.X.shape, bool)
+            for q in AROUND:
+                some |= held[q]
+                gap |= there[q] & ~held[q]
+            self.border = some & gap
+            self.edge_x = np.zeros(self.X.shape, bool)
+            self.edge_y = np.zeros(self.X.shape, bool)
+            self.edge_x[:, 0] = self.edge_x[:, -1] = True
+            self.edge_y[0, :] = self.edge_y[-1, :] = True
+            self.X, self.Y, self.moved = self.snapped(self.border, self.edge_x, self.edge_y)
+            self.Z, self.B, self.N = self.lipped(self.X, self.Y, some, self.Z, self.B, self.N)
+            print("plate: %d of %d points of its outline moved onto it (%.2f pixels at most)" % (
+                int(self.moved.sum()), int(self.border.sum()),
+                float(np.hypot(self.X - self.X0, self.Y - self.Y0).max())))
 
     def cell_centres(self):
-        return self.X[:-1, :-1] + STEP / 2, self.Y[:-1, :-1] + STEP / 2
+        return self.X0[:-1, :-1] + STEP / 2, self.Y0[:-1, :-1] + STEP / 2
+
+    def outline_slope(self, X, Y, e=0.05):
+        F = self.outline
+        return np.stack([F(X + e, Y) - F(X - e, Y), F(X, Y + e) - F(X, Y - e)], -1) / (2 * e)
+
+    def snapped(self, which, lock_x, lock_y):
+        """The grid with the points `which` moved onto the outline (not in x where lock_x, not in y where lock_y; a
+        point whose way there is longer than SNAP_REACH stays): its X, Y and which points were moved."""
+        F = self.outline
+        X, Y = self.X0.copy(), self.Y0.copy()
+        P0 = np.stack([X[which], Y[which]], 1)
+        free = np.stack([~lock_x[which], ~lock_y[which]], 1).astype(float)
+        P = P0.copy()
+        for _ in range(16):
+            g = self.outline_slope(P[:, 0], P[:, 1]) * free
+            move = -(F(P[:, 0], P[:, 1]) / np.maximum((g * g).sum(1), 1e-9))[:, None] * g
+            far = np.hypot(move[:, 0], move[:, 1])
+            P = P + move * np.minimum(1.0, 0.12 / np.maximum(far, 1e-9))[:, None]
+        g = self.outline_slope(P[:, 0], P[:, 1]) * free
+        off = np.abs(F(P[:, 0], P[:, 1])) / np.maximum(np.sqrt((g * g).sum(1)), 1e-9)   # still this far from it
+        ok = (off < 0.03) & (np.hypot(P[:, 0] - P0[:, 0], P[:, 1] - P0[:, 1]) <= SNAP_REACH)
+        P = np.where(ok[:, None], P, P0)
+        moved = np.zeros(X.shape, bool)
+        X[which], Y[which], moved[which] = P[:, 0], P[:, 1], ok
+        return X, Y, moved
+
+    def lipped(self, X, Y, which, Z, B, N, e=0.15):
+        """Z, B and N with those of the points `which` that lie nearer to the outline than the lip (or outside it)
+        taken from the top and the bottom `lip` inside the outline (the point pushed in along the field's slope)."""
+        Z, N = Z.copy(), N.copy()
+        B = None if B is None else B.copy()
+        x, y = X[which], Y[which]
+        g = self.outline_slope(x, y)
+        steep = np.maximum(np.hypot(g[:, 0], g[:, 1]), 1e-6)
+        depth = self.outline(x, y) / steep                        # how far inside the outline (its first estimate)
+        near = depth < self.lip
+        push = np.clip(self.lip - depth[near], 0.0, self.lip + SNAP_REACH)
+        ex = x[near] + push * g[near, 0] / steep[near]
+        ey = y[near] + push * g[near, 1] / steep[near]
+        top = self.top_fn
+        idx = np.argwhere(which)[near]
+        Z[idx[:, 0], idx[:, 1]] = top(ex, ey)
+        if B is not None:
+            B[idx[:, 0], idx[:, 1]] = self.base_fn(ex, ey)
+        n = np.stack([-(top(ex + e, ey) - top(ex - e, ey)) / (2 * e), -(top(ex, ey + e) - top(ex, ey - e)) / (2 * e),
+                      np.ones(len(ex))], -1)
+        N[idx[:, 0], idx[:, 1]] = n / np.linalg.norm(n, axis=-1)[..., None]
+        return Z, B, N
 
     def mesh(self, name, owns):
         """The cells it holds that owns(X, Y) of their middles accepts, as a closed solid: the top (each cell split
@@ -573,19 +743,36 @@ class Plate:
             return None, None, None
         verts, faces, kinds, wall_z = [], [], [], []
         top, low = {}, {}
-        B = self.B
+        X, Y, Z, B, N, moved = self.X, self.Y, self.Z, self.B, self.N, self.moved
+        if self.outline is not None:
+            # The outline's points on this piece's cuts (a side between two held cells of which it owns one) move
+            # along the cut only: every piece of the plate finds the same place for them.
+            held, own = np.pad(self.cells, 1), np.pad(owned, 1)
+            h, o = [held[q] for q in AROUND], [own[q] for q in AROUND]
+            cut_x = (h[0] & h[1] & (o[0] != o[1])) | (h[2] & h[3] & (o[2] != o[3]))
+            cut_y = (h[0] & h[2] & (o[0] != o[2])) | (h[1] & h[3] & (o[1] != o[3]))
+            again = self.border & (cut_x | cut_y)
+            if again.any():
+                X2, Y2, moved2 = self.snapped(again, self.edge_x | cut_x, self.edge_y | cut_y)
+                X, Y, moved = X.copy(), Y.copy(), moved.copy()
+                X[again], Y[again], moved[again] = X2[again], Y2[again], moved2[again]
+                Z, B, N = self.lipped(X, Y, again, Z, B, N)
 
         def vt(i, j):
             if (i, j) not in top:
                 top[(i, j)] = len(verts)
-                verts.append((float(self.X[j, i]), float(self.Y[j, i]), float(self.Z[j, i])))
+                verts.append((float(X[j, i]), float(Y[j, i]), float(Z[j, i])))
             return top[(i, j)]
 
         def vb(i, j):
             if (i, j) not in low:
                 low[(i, j)] = len(verts)
-                verts.append((float(self.X[j, i]), float(self.Y[j, i]), 0.0 if B is None else float(B[j, i])))
+                verts.append((float(X[j, i]), float(Y[j, i]), 0.0 if B is None else float(B[j, i])))
             return low[(i, j)]
+
+        def area(p, q, r):
+            return 0.5 * ((X[q[1], q[0]] - X[p[1], p[0]]) * (Y[r[1], r[0]] - Y[p[1], p[0]]) -
+                          (X[r[1], r[0]] - X[p[1], p[0]]) * (Y[q[1], q[0]] - Y[p[1], p[0]]))
 
         ny, nx = owned.shape
         for j in range(ny):
@@ -593,22 +780,36 @@ class Plate:
                 if not owned[j, i]:
                     continue
                 a, b, c, d = vt(i, j), vt(i + 1, j), vt(i + 1, j + 1), vt(i, j + 1)
-                za, zb, zc, zd = self.Z[j, i], self.Z[j, i + 1], self.Z[j + 1, i + 1], self.Z[j + 1, i]
-                if abs(za - zc) <= abs(zb - zd):
-                    faces += [(a, b, c), (a, c, d)]
+                za, zb, zc, zd = Z[j, i], Z[j, i + 1], Z[j + 1, i + 1], Z[j + 1, i]
+                first = abs(za - zc) <= abs(zb - zd)
+                if moved is not None and (moved[j, i] or moved[j, i + 1] or moved[j + 1, i + 1] or moved[j + 1, i]):
+                    # A cell with a moved corner: the split that leaves no triangle turned over or flat (the moved
+                    # corner may lie on the other diagonal); a triangle without area is left out.
+                    ga, gb, gc, gd = (i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)
+                    ac = (area(ga, gb, gc), area(ga, gc, gd))
+                    bd = (area(ga, gb, gd), area(gb, gc, gd))
+                    if abs(min(ac) - min(bd)) > 1e-6:
+                        first = min(ac) > min(bd)
+                    tris = [t for t, s in zip(((a, b, c), (a, c, d)) if first else ((a, b, d), (b, c, d)),
+                                              ac if first else bd) if s > 1e-5]
+                elif first:
+                    tris = [(a, b, c), (a, c, d)]
                 else:
-                    faces += [(a, b, d), (b, c, d)]
-                kinds += [0, 0]
-                wall_z += [0.0, 0.0]
+                    tris = [(a, b, d), (b, c, d)]
+                faces += tris
+                kinds += [0] * len(tris)
+                wall_z += [0.0] * len(tris)
                 for (pi, pj), (qi, qj), (ni, nj) in (((i, j), (i + 1, j), (i, j - 1)),
                                                      ((i + 1, j), (i + 1, j + 1), (i + 1, j)),
                                                      ((i + 1, j + 1), (i, j + 1), (i, j + 1)),
                                                      ((i, j + 1), (i, j), (i - 1, j))):
                     if 0 <= ni < nx and 0 <= nj < ny and owned[nj, ni]:
                         continue
+                    if moved is not None and B is None and Z[pj, pi] <= 1e-6 and Z[qj, qi] <= 1e-6:
+                        continue                  # (the top is on the bottom at both ends: no wall)
                     faces.append((vt(pi, pj), vb(pi, pj), vb(qi, qj), vt(qi, qj)))
                     kinds.append(1)
-                    wall_z.append(0.5 * (self.Z[pj, pi] + self.Z[qj, qi]))
+                    wall_z.append(0.5 * (Z[pj, pi] + Z[qj, qi]))
                 if B is not None and self.bottom:
                     faces.append((vb(i, j), vb(i, j + 1), vb(i + 1, j + 1), vb(i + 1, j)))
                     kinds.append(2)
@@ -632,7 +833,7 @@ class Plate:
         obj = bpy.data.objects.new(name, mesh)
         bpy.context.scene.collection.objects.link(obj)
         # Shading: the top smooth with the heightfield's normals, its walls and bottom flat.
-        vertex_normal = {index: tuple(self.N[j, i]) for (i, j), index in top.items()}
+        vertex_normal = {index: tuple(N[j, i]) for (i, j), index in top.items()}
         mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
         loops = []
         for poly, kind in zip(mesh.polygons, kinds):
@@ -703,6 +904,9 @@ COMP = 2.0                        # and lighter where the game's sun lights them
 LIT_MEAN = 0.72                   # its light and the sprite's drawn light don't add up
 GLOW_LIFT = 0.8                   # the lit frames' glowing shades: this much lighter than the frame draws them
 SQUARE = (-24.0, 24.0, -28.0, 28.0)
+# The squares' tube wall: False leaves it out (the critic's finding, 2026-12-19: the terrain's own tile is the ground
+# round each creature, see the record above); True builds each square whole, as until then.
+GROUND = False
 
 
 class WallCreature:
@@ -784,8 +988,15 @@ class WallCreature:
     def heights(self, X, Y):
         return self.wall_top(X, Y) + self.creature(X, Y)
 
+    def outline(self, X, Y):
+        """Positive inside the creature's outline (its region's), 0 along it: what Plate's outline takes."""
+        return self.pic.sample(self.region.soft, X, Y) - 0.5
+
     def plate(self):
-        return Plate(self.box, self.heights)
+        if GROUND:
+            return Plate(self.box, self.heights)
+        # The creature alone, its walls along its outline (the hollows beside it are the terrain's tile's).
+        return Plate(self.box, self.heights, outline=self.outline)
 
 
 class Ink:
@@ -901,7 +1112,9 @@ def paint_square(obj, look, mesh_obj, kinds, wall_z, wall_mats, extra):
     mats.update(extra)
     keys = []
     for i in range(len(X)):
-        if kinds[i] == 2:
+        if not GROUND and not (kinds[i] == 0 and inside[i] and (hc[i] > 0.05 or on_core[i])):
+            keys.append(look.dark[0])     # (no wall: the creature's walls along its outline, and its rim, are its dark)
+        elif kinds[i] == 2:
             keys.append(be.WALL_SHADES[1])
         elif kinds[i] == 1:
             keys.append(look.dark[0] if wall_z[i] > be.SLAB_TOP + 0.6 else be.WALL_SHADES[1])

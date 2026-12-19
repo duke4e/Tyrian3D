@@ -33,6 +33,22 @@ glossy black charred black (the cuts' dark, one material fewer per piece) or sco
 charred to 0x11 or scorched to 0x13, red to its darkest; only the engines' round housings are pressed in where
 charred (on the flat plates the dents broke up the shading).
 
+The critic's finding (2026-12-19, tusk_boss_240 in 6:30 THE HOARD f1300 and f2100, where it is seen alone, its
+neighbours shot away: "a flat slab: plain black cut-out shapes with stepped outlines and on them a wedge with brown
+and tan camouflage blots ... no thickness, edges or metal to it"). What it was and what is there now, on both sides
+(240 and 244; the other pieces are as they were):
+- the scraps were one jagged flat plate a side of the darkest grey (0x03), its top never lit: now each side is
+  wreckage of the claw's arm in the boss's own steel (SHARDS, STRUTS): three or four torn shards of its plate, each a
+  sheet of its own tilt, twist and height hanging under the shield, so that they catch the light differently and
+  show their edges and the gaps between them, their torn walls charred, and on them the arm's frame bars, their
+  ends bent down and torn (where the sprites draw the scraps' lighter greys);
+- the shields' burns were the whole boss's field, in which the sprites' "darker" pixels (most of a shield) lay just
+  under the charring threshold: with the ragged noise the gold came out in blots of two browns. The yokes now have
+  a field of their own (BURN_GOLD: the darker pixels do not scorch; wider and less ragged), so that the browns lie
+  in rings round the two holes the sprites burn into each shield: charred, a scorched rim, then gold a shade
+  darker (gold_dark, DULL), then the gold;
+- the shields' lower ends are bent down (SHIELD_BEND, from row 62.5 on), a bronze plate buckled by the blast.
+
 Coordinates as in polish_tusk_boss.py, after its move onto the picture's axis: pixel (c, r) covers x c - 60..c - 59,
 y 55 - r..56 - r.
 
@@ -47,7 +63,7 @@ import sys
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Vector, noise
+from mathutils import Matrix, Vector, noise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -203,6 +219,13 @@ class Field:
 # The burns: black, scorched, darker; where parts were torn away, charred. Blurred a little, then made ragged.
 BURN = Field(blur(grid({"c": 1.0, "s": 0.75, "t": 0.42, "-": 0.9}), 0.7))
 CHAR, SCORCH = 0.46, 0.2         # charred above this, scorched above that
+# The yokes' gold (2026-12-19): its darker pixels do not scorch (in BURN they lay at 0.42, a noise's breadth under
+# CHAR: blots of two browns all over the shields); where DULL passes 0.5 the gold is a shade darker.
+# Both blurred wider than BURN and less ragged (GOLD_RAG of the noise), so that the browns lie in rings round the
+# holes: gold, dark gold, scorched, charred.
+BURN_GOLD = Field(blur(grid({"c": 1.0, "s": 0.75, "t": 0.1, "-": 0.9}), 1.0))
+DULL = Field(blur(grid({"c": 1.0, "s": 1.0, "t": 0.3}), 1.5))
+DULL_EDGE, GOLD_RAG = 0.3, 0.4
 GRID = 1.4                       # how fine the burnt faces are cut
 # The burnt objects (name prefixes) and how far their burns are pressed in (only the engines' round housings: on the
 # flat plates the dents broke up the shading; the holes there are cut).
@@ -210,12 +233,12 @@ DENT = {"wing": 0.0, "yoke": 0.0, "engine": 0.35, "pylon": 0.0, "tip_block": 0.0
         "side_plate": 0.0, "root": 0.0, "floor": 0.0, "hull": 0.0, "cable": 0.0, "tip_pod": 0.0}
 
 
-def ragged(x, y, value):
+def ragged(x, y, value, amount=1.0):
     """The burn field made ragged along its borders (seeded noise: the same every run)."""
     if value <= 0.0:
         return value
     n = 0.13 * noise.noise(Vector((x * 0.7, y * 0.7, 4.1))) + 0.06 * noise.noise(Vector((x * 2.1, y * 2.1, 7.7)))
-    return value + n * min(1.0, value * 4.0)
+    return value + amount * n * min(1.0, value * 4.0)
 
 
 def fade(x, y):
@@ -230,15 +253,40 @@ def fade(x, y):
 GONE = ["claw", "claw_frame0", "claw_frame1", "claw_panel0", "claw_panel1", "claw_gold", "sleeve", "tusk", "hook",
         "claw_arm"]
 GONE_RIGHT = ["cable_r", "tip_pod_r", "tip_block_r"]
-# What is left of the claws' arms: torn scraps of grey plate hanging from the yokes' shields, under them (plans as
-# the damaged sprites draw them, jagged; their top).
-SCRAPS = {"scrap": [(25.0, 57.8), (31.6, 57.8), (33.6, 62.0), (35.8, 64.4), (35.6, 67.4), (37.4, 69.0), (37.6, 71.8),
-                    (33.6, 72.8), (30.6, 72.4), (29.6, 71.0), (31.0, 69.2), (28.4, 68.6), (27.6, 67.0), (26.0, 66.6),
-                    (24.4, 65.8), (23.8, 62.8)],
-          "scrap_r": [(88.0, 57.0), (91.6, 57.2), (94.2, 59.0), (94.8, 62.6), (96.6, 64.6), (97.0, 67.8),
-                      (94.6, 68.2), (93.2, 72.0), (93.6, 74.6), (90.4, 74.8), (87.2, 73.8), (84.8, 75.0),
-                      (82.8, 72.6), (83.6, 68.2), (85.0, 65.6), (87.4, 62.4)]}
-SCRAP_JAG, SCRAP_TOP, SCRAP_HANG = 0.35, tb.ZC + 3.0, 0.22    # (hanging: how much they fall per row down)
+# What is left of the claws' arms (2026-12-19; one flat jagged plate a side before): torn shards of the arms' grey
+# plate hanging from the yokes' shields, and the arms' frame bars on them. The damaged sprites draw the scraps as
+# dark greys (0x02-0x05) with lighter runs (0x06-0x09): the shards' plans cover the dark, the bars run where the
+# lighter runs are. SHARDS: (plan in pixel edges, the height of its top over ZC at the plan's first point (the one
+# by the shield), how much it falls per pixel to the right and per pixel down the picture, its twist). STRUTS: (the
+# shard a bar lies on, its path in columns and rows from under the shield to past the shard's edge).
+SHARDS = {
+    "scrap": [
+        ([(31.8, 59.2), (31.8, 62.6), (29.4, 63.2), (26.8, 63.4), (25.6, 63.7), (24.2, 62.8), (24.2, 59.2),
+          (25.2, 58.0), (30.6, 58.0)], 3.3, -0.27, 0.10, 0.05),
+        ([(33.4, 62.6), (35.6, 64.6), (35.8, 67.2), (33.8, 67.0), (32.0, 66.6), (31.0, 68.4), (28.2, 68.8),
+          (27.8, 67.0), (28.6, 65.2), (29.2, 62.4)], 2.9, -0.10, 0.34, -0.06),
+        ([(37.4, 69.2), (37.6, 71.8), (35.6, 72.9), (33.0, 72.9), (30.8, 72.6), (29.6, 71.2), (31.0, 70.0),
+          (32.0, 68.8), (34.6, 68.6)], 2.2, -0.24, 0.16, 0.05)],
+    "scrap_r": [
+        ([(89.8, 59.0), (93.0, 58.8), (94.0, 60.0), (93.8, 62.4), (91.0, 62.8), (89.6, 61.6)], 3.3, 0.30, 0.08,
+         -0.06),
+        ([(87.0, 63.0), (90.0, 62.6), (94.6, 63.2), (95.6, 64.2), (95.6, 67.6), (94.2, 67.8), (93.6, 66.0),
+          (91.6, 65.8), (90.8, 67.4), (86.8, 67.6), (86.2, 65.4)], 3.0, 0.14, 0.30, 0.04),
+        ([(86.0, 67.0), (89.6, 67.2), (90.2, 70.8), (87.0, 71.4), (86.8, 74.6), (84.2, 74.6), (83.6, 72.4),
+          (84.6, 69.0)], 2.3, -0.16, 0.22, 0.05),
+        ([(90.0, 68.0), (93.0, 68.0), (93.2, 71.0), (92.4, 71.6), (93.8, 72.2), (93.6, 74.6), (90.6, 74.8),
+          (89.8, 72.0), (90.4, 70.4)], 2.0, 0.12, 0.24, -0.05)]}
+STRUTS = {
+    "scrap": [(0, [(33.2, 60.2), (28.2, 60.4), (23.6, 61.9)]),
+              (1, [(34.4, 63.6), (31.6, 65.2), (28.6, 68.9)]),
+              (2, [(36.8, 69.4), (34.0, 70.6), (29.6, 72.4)])],
+    "scrap_r": [(0, [(86.8, 60.4), (90.5, 60.2), (94.4, 61.2)]),
+                (1, [(87.4, 64.4), (91.5, 64.4), (96.0, 65.9)]),
+                (2, [(88.0, 67.4), (87.4, 70.2), (85.2, 75.0)]),
+                (3, [(91.4, 67.6), (91.5, 70.6), (92.0, 75.0)])]}
+SCRAP_JAG, SHARD_THICK, STRUT_R, STRUT_LIFT, STRUT_DROOP = 0.3, 1.3, 0.6, 0.15, 0.6
+# The shields' lower ends bent down by the blast: from this row on, this much lower per row.
+SHIELD_BEND = (62.5, 0.3)
 # The right wing torn off outside this line (column, row from its top down; jagged).
 TEAR = [(104.6, 18.0), (104.2, 26.0), (103.8, 28.6), (104.8, 31.2), (105.8, 32.8), (106.6, 34.2), (107.0, 36.4),
         (106.8, 38.4), (109.0, 41.0), (112.0, 46.0)]
@@ -260,8 +308,6 @@ def materials():
         "char": m["core"],             # the steel burnt black: the cuts' dark (one material fewer per piece)
         "char_gold": mat("char_gold", 0x11, 0.1, 0.8),
         "scorch_gold": mat("scorch_gold", 0x13, 0.25, 0.6),
-        "scrap": mat("scrap", 0x03, 0.15, 0.75),           # the torn plates' dull dark grey (the sprites' 0x01-0x05)
-        "scrap_lit": mat("scrap_lit", 0x05, 0.2, 0.6),
     })
     return m
 
@@ -310,14 +356,64 @@ def shoot_away(m):
 
 
 def scraps(m):
-    """The torn scraps of the claws' arms: jagged grey plates under the shields, their torn walls charred."""
-    for i, (name, outline) in enumerate(sorted(SCRAPS.items())):
-        pts = tb.ccw(jagged_path(outline + outline[:1], 20 + i, SCRAP_JAG, step=0.8)[:-1])
-        y_top = max(p[1] for p in pts)
-        body = tb.plate(name, pts, [lambda x, y: SCRAP_TOP - SCRAP_HANG * (y_top - y)], m["scrap"], bevel=0.3,
-                        segments=2, bottom=tb.ZC - 3.6)
-        mk.paint(body, lambda c, n: m["scrap_lit"] if n.dot(Vector((-0.55, 0.45, 0.7)).normalized()) > 0.78 else
-                 m["scrap"] if n.z > 0.5 else m["char"])
+    """The wreckage of the claws' arms under the shields: torn shards of their plate, each a sheet of its own tilt
+    and twist (its plan jagged, its walls charred), and their frame bars lying on them, in the boss's steel."""
+    made = []
+    for i, name in enumerate(sorted(SHARDS)):
+        tops = []
+        for j, (outline, z0, right, down, twist) in enumerate(SHARDS[name]):
+            pts = tb.ccw(jagged_path(outline + outline[:1], 20 + 7 * i + j, SCRAP_JAG, step=0.8)[:-1])
+            body = tb.plate("%s_%d" % (name, j), pts, [tb.level(SHARD_THICK)], m["steel_dark"], bevel=0.25,
+                            segments=2, bottom=0.0)
+            mk.apply(body)
+            # the flat sheet sheared to its tilt and twisted about its middle (its plan is kept)
+            x0, y0 = XF(outline[0][0]), YF(outline[0][1])
+            xc = sum(XF(c) for c, _ in outline) / len(outline)
+            yc = sum(YF(r) for _, r in outline) / len(outline)
+
+            def top(x, y, z0=z0, right=right, down=down, twist=twist, x0=x0, y0=y0, xc=xc, yc=yc):
+                return tb.ZC + z0 - right * (x - x0) + down * (y - y0) + twist * (x - xc) * (y - yc)
+            for v in body.data.vertices:
+                v.co.z += top(v.co.x, v.co.y) - SHARD_THICK
+            body.data.update()
+            tb.paint_steel(body, m, dark="char", base="steel_dark", lit="steel", light="steel", keep=())
+            tops.append(top)
+            made.append(body)
+        for j, (on, path) in enumerate(STRUTS[name]):
+            pts = [Vector((XF(c), YF(r), tops[on](XF(c), YF(r)) + STRUT_LIFT)) for c, r in path]
+            pts[-1].z -= STRUT_DROOP
+            # each bar's knee rounded a little, its torn end thinner
+            mid = [pts[0], pts[0].lerp(pts[1], 0.8), pts[1].lerp(pts[2], 0.2), pts[2]]
+            bar = mk.tube("%s_bar%d" % (name, j), mid, STRUT_R, m["steel"], segments=4,
+                          radii=[STRUT_R, STRUT_R, STRUT_R * 0.92, STRUT_R * 0.6])
+            k.recalc_normals(bar)
+            tb.paint_steel(bar, m, dark="steel_dark", base="steel", lit="steel_lit", light=None, keep=())
+            tip = mk.slot_of(bar, m["char"])
+            for poly in bar.data.polygons:
+                if (poly.center - pts[2]).length < 0.45:
+                    poly.material_index = tip
+            made.append(bar)
+    return made
+
+
+def bend_shields(m):
+    """The shields' lower ends bent down: the yokes cut along the bend's line, what lies below it lowered by its
+    distance from the line (their plans are kept)."""
+    row, fall = SHIELD_BEND
+    y0 = YF(row)
+    for obj in objects(["yoke", "yoke_r"]):
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=(0, y0, 0),
+                               plane_no=(0, 1, 0))
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+        for v in bm.verts:
+            if v.co.y < y0:
+                v.co.z -= fall * (y0 - v.co.y)
+        bm.to_mesh(obj.data)
+        bm.free()
+        obj.data.update()
+        k.smooth(obj, 40)
 
 
 def tear_wing(m):
@@ -429,9 +525,13 @@ FAMILY = {"gold": ("char_gold", "scorch_gold"), "brown": ("char_gold", "scorch_g
           "steel": ("char", "steel_dark"), "black": ("char", "steel_dark"), "red": ("char", "red_dark")}
 
 
-def burn(obj, m, dent, cut=True):
+def burn(obj, m, dent, cut=True, field=None, dull=None):
     """Paints the burns on an object (its faces facing up, by the family of their material: gold chars dark brown,
-    steel black), along smooth ragged borders, and presses the charred parts in (not near the pieces' edges)."""
+    steel black), along smooth ragged borders, and presses the charred parts in (not near the pieces' edges).
+    field: the burns' field if not BURN; dull: a field above whose DULL_EDGE the gold left is gold_dark (cut along
+    it), both then with GOLD_RAG of the noise."""
+    field = field or BURN
+    rag = GOLD_RAG if dull is not None else 1.0
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     names = [mm.name if mm is not None else "" for mm in obj.data.materials]
@@ -440,7 +540,9 @@ def burn(obj, m, dent, cut=True):
         refine(bm, GRID, skip)
     else:
         bmesh.ops.triangulate(bm, faces=bm.faces[:])
-    values = {v: ragged(v.co.x, v.co.y, BURN(v.co.x, v.co.y)) for v in bm.verts}
+    if dull is not None:
+        mk.split_along(bm, {v: ragged(v.co.x, v.co.y, dull(v.co.x, v.co.y), rag) for v in bm.verts}, DULL_EDGE)
+    values = {v: ragged(v.co.x, v.co.y, field(v.co.x, v.co.y), rag) for v in bm.verts}
     for threshold in (SCORCH, CHAR):
         mk.split_along(bm, values, threshold)
         for v in bm.verts:
@@ -464,6 +566,10 @@ def burn(obj, m, dent, cut=True):
             f.material_index = slot(family[0])
         elif value > SCORCH:
             f.material_index = slot(family[1])
+        elif dull is not None and name.startswith("tusk_gold") and f.normal.z > 0.3:
+            c = f.calc_center_median()
+            if ragged(c.x, c.y, dull(c.x, c.y), rag) > DULL_EDGE:
+                f.material_index = slot("gold_dark")
     if dent:
         for co, no in [((s, 0, 0), (1, 0, 0)) for s in SEAMS_X] + [((0, s, 0), (0, 1, 0)) for s in SEAMS_Y]:
             res = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=co,
@@ -487,6 +593,8 @@ def burns(m):
         for obj in prefixed([prefix]):
             if obj.name.startswith("hull") or obj.name.startswith("cable") or obj.name.startswith("tip_pod"):
                 burn(obj, m, 0.0, cut=False)
+            elif obj.name.startswith("yoke"):
+                burn(obj, m, dent, cut=True, field=BURN_GOLD, dull=DULL)
             else:
                 burn(obj, m, dent, cut=True)
 
@@ -501,6 +609,7 @@ def build_whole():
     tear_wing(m)
     holes(m)
     burns(m)
+    bend_shields(m)
     bpy.context.view_layer.update()
     whole = [o for o in mk.meshes() if len(o.data.polygons) > 0]
     return whole, m

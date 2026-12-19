@@ -16,6 +16,15 @@ patches raised a little as plates with cracks between them, the rune's strokes s
 hot spot swelling out. The heat painted on it is cut into bands of the sprite's own palette indices (ramp 7),
 the hot bands glowing in their own colour (polish_orb_red.band_split).
 
+2026-12-19 (the critic's finding, 4:45 SQUADRON, 4:6 CORE, 4:40 TIME WAR: "each ball carries the same glowing yellow
+figure shaped like a capital M, and every ball shows it upright towards the camera": a letter printed on the balls;
+the sprite is a ball mottled with small hot spots, no figure): the rune is gone. Its strokes (a bar over the top and
+three legs, broad sunk channels glowing yellow) joined the sprite's hot pixels into one figure; they are now what
+the sprite draws, separate hot spots (SPOTS, the sprite's 0x78-0x7c pixels), over a net of thin glowing cracks
+between the crust's plates all over the ball's upper side (NET: here open and orange, there closed, by a smooth
+noise). The white-hot spot and the cool crust are as they were. models.cfg turns the ball (spin=1): each ball at
+its own turn, tumbling slowly.
+
 Origin at the sprite's centre (pixel 6, 7), the ball standing on z = 0; +Y up the sprite, +Z towards the camera.
 The game centres the ball in height on its layer (models.cfg has no origin for it).
 
@@ -51,14 +60,14 @@ def P(c, r):
     return Vector((c + 0.5 - 6.0, 7.0 - (r + 0.5)))
 
 
-# The rune's strokes as the sprite draws them (pixel centres, smoothed): the bar across the top, the legs.
-STROKES = [
-    [P(2.2, 4.6), P(3.4, 4.9), P(4.6, 4.4), P(5.6, 3.7), P(6.8, 3.8), P(7.8, 4.3)],  # the bar over the top
-    [P(2.4, 4.8), P(1.9, 6.4), P(1.8, 7.8), P(2.1, 9.2), P(2.4, 10.0)],            # the left leg
-    [P(4.6, 5.8), P(5.1, 7.0), P(5.2, 8.2), P(5.5, 9.4), P(6.0, 10.4)],            # the middle leg
-    [P(6.6, 5.2), P(7.4, 6.0), P(8.4, 6.9), P(9.0, 8.0)],                          # the curve down the right
-]
-STROKE_HALF_WIDTH = 0.62
+# The hot spots the sprite scatters over the ball (its pixels of 0x78-0x7c; 0x7d is HOT_SPOT): centre, radius,
+# heat. (Until 2026-12-19 strokes joined them into a rune, which read as a letter M: see the record above.)
+SPOTS = [(P(4.5, 2.0), 0.55, 0.72), (P(5.0, 3.4), 0.55, 0.92), (P(7.0, 4.0), 0.65, 0.8), (P(2.0, 4.0), 0.5, 0.88),
+         (P(6.0, 5.0), 0.45, 0.88), (P(2.0, 6.0), 0.5, 0.88), (P(4.0, 6.0), 0.42, 0.88), (P(7.0, 6.0), 0.5, 0.96),
+         (P(1.7, 7.0), 0.5, 0.86), (P(5.3, 7.0), 0.6, 1.02), (P(9.0, 7.8), 0.5, 0.96), (P(5.0, 8.0), 0.4, 0.8),
+         (P(1.8, 9.0), 0.5, 0.96), (P(5.0, 9.0), 0.4, 0.72), (P(2.0, 10.0), 0.4, 0.8), (P(6.0, 10.9), 0.5, 0.96)]
+# The net of glowing cracks between the crust's plates: half width (pixels), the heat of an open crack.
+NET = (0.42, 0.8)
 HOT_SPOT = (P(3.4, 5.0), 1.05)  # the white-hot spot at the upper left: centre, radius
 # The cooler crust in the hollows between the strokes (the sprite's 70-73): centre, radius, how cool.
 CRUST = [(P(3.5, 7.8), 1.1, 1.0), (P(4.0, 9.4), 0.8, 0.8), (P(7.3, 8.4), 1.5, 1.0), (P(8.2, 5.8), 0.7, 0.7),
@@ -87,23 +96,6 @@ BANDS = [
 FRAMES = [("molten_rock", 134, 0), ("molten_rock_135", 135, 2)]
 
 
-def segment_distance(p, a, b):
-    ab = b - a
-    t = max(0.0, min(1.0, (p - a).dot(ab) / max(ab.dot(ab), 1e-9)))
-    return (a + ab * t - p).length
-
-
-STROKE_PATHS = [mk.chaikin([tuple(q) for q in s], 2, closed=False) for s in STROKES]
-
-
-def stroke_distance(p):
-    best = 1e9
-    for path in STROKE_PATHS:
-        for a, b in zip(path, path[1:]):
-            best = min(best, segment_distance(p, Vector(a), Vector(b)))
-    return best
-
-
 class Crust:
     """Plates of the crust: Voronoi cells of points on the ball, the cracks between them."""
 
@@ -125,7 +117,7 @@ def heat_and_lift(crust, point, d):
     xy = point.to_2d()
     lift = 0.32 * noise.noise(d * 1.5 + Vector((3.0, 7.0, 1.0))) + 0.12 * noise.noise(d * 4.0 + Vector((9.0, 2.0, 5.0)))
     heat = 0.53 + 0.08 * noise.noise(d * 2.4 + Vector((1.0, 5.0, 2.0))) + 0.05 * noise.noise(d * 6.0)
-    seen = smoothstep(-0.1, 0.35, d.z)  # the strokes and patches as the camera sees the ball, from above
+    seen = smoothstep(-0.1, 0.35, d.z)  # the spots and patches as the camera sees the ball, from above
     # The cooler crust in the hollows: raised plates with hot cracks between them.
     cool = 0.0
     for centre, radius, amount in CRUST:
@@ -137,12 +129,18 @@ def heat_and_lift(crust, point, d):
     heat -= 0.36 * cool * inside
     heat += 0.1 * cool * (1 - inside)
     lift += 0.26 * cool * inside * crust.lift[plate] - 0.1 * cool * (1 - inside)
-    # The rune's strokes: sunk channels glowing orange to yellow.
-    s = stroke_distance(xy)
-    core = math.exp(-(s / STROKE_HALF_WIDTH) ** 4) * seen  # a broad channel with a hot floor
-    halo = math.exp(-(s / (2.2 * STROKE_HALF_WIDTH)) ** 2) * seen
-    heat = max(heat + 0.1 * halo, 0.64 + 0.3 * core if core > 0.05 else -9.0)
-    lift -= 0.38 * core
+    # The net of cracks between the plates, all over the upper side: thin sunk lines, open and glowing orange in
+    # some stretches, closed in others.
+    half_width, hot = NET
+    line = math.exp(-(edge / half_width) ** 2) * smoothstep(-0.3, 0.1, d.z)
+    crack = line * (0.25 + 0.75 * smoothstep(-0.3, 0.25, noise.noise(d * 2.6 + Vector((4.0, 1.0, 8.0)))))
+    heat = max(heat, heat + (hot - heat) * crack)
+    lift -= 0.3 * crack
+    # The sprite's hot spots, each a small glowing pool.
+    for centre, radius, hot in SPOTS:
+        pool = math.exp(-((xy - centre).length / radius) ** 2) * seen
+        heat = max(heat, heat + (hot - heat) * pool)
+        lift -= 0.12 * pool
     # The white-hot spot swelling out.
     centre, radius = HOT_SPOT
     r = (xy - centre).length

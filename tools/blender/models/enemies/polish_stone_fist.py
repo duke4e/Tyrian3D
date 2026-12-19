@@ -27,8 +27,8 @@ rows 12-17, mid greys) parted from the dark lower left (by a crease down column 
 crease along row 17 to column 12 and down to the bottom edge at column 14); the heel at the lower right (columns
 14-22 of rows 14-22), rounded, parted from the thumb by a crease in from the right edge at row 14.
 
-Built as the asteroids' grey rock is (polish_asteroids.py's machinery, as polish_sky_rocks.py's fist of five lumps,
-D 43): each lump a convex block over its part of the outline (its walls rising steeply from the floor and curving in,
+Until 2026-12-19 it was built as the asteroids' grey rock is (polish_asteroids.py's machinery, as
+polish_sky_rocks.py's fist of five lumps, D 43): each lump a convex block over its part of the outline (its walls rising steeply from the floor and curving in,
 roof planes leaning towards the light where the sprite lights it, a rounded cap of large facets on the heel and the
 middle lump, a few chips), the blocks joined, the creases cut in as V-shaped grooves of dark stone (0x04), the
 hairlines finer (0x06), the thumb's knob laid on; the faces the game's camera sees retriangulated evenly and
@@ -36,9 +36,34 @@ weathered by smooth noise. Greys are the sprite's own indices (ramp 0: the knuck
 0x0b, the middle 0x07, the thumb's notch 0x05, the dark left side and the bottom 0x04), matte stone; the dark red
 outline is the sprite's edge against the floor, not modelled. 83's model is 81's mirrored (x -> -x).
 
+A FIST, NOT A BOULDER (2026-12-19, the critic's finding on rules 377-378: "a cracked egg-shaped boulder, pointed at
+both ends; the sprite is a fist: a square block of knuckles with a narrower rounded wrist behind it ... Nothing tells
+the model from an asteroid"). The asteroids' machinery (lumps over the outline, parted by cracks, chipped) made an
+asteroid of it. Built again as a carved stone fist, lying palm down on the sprite's diagonal and punching to the upper
+left, in a frame of its own (X to the fist's right, Y the way it punches, turned 45 degrees and set on the sprite's
+diagonal):
+
+- the hand: a squared block (12.9 wide, 11.8 long, 7.7 high, its back a low ridged roof falling a little to the
+  wrist, its front a shallow chevron under the knuckles), its edges bevelled: the sprite's broad lit face;
+- four fingers across its front, each a rounded bar of its own bent down from its knuckle (the knuckles stand 0.2-0.9
+  over the back of the hand, the middle finger's highest and foremost, the little finger's lowest and 1.6 further
+  back), falling forward to their ends, which are cut along the sprite's upper left corner (the row and the column
+  where its outline turns; the middle fingers' ends blunt), shallow grooves between them (0.55 wide, 0.3 deep, 0x06)
+  from behind the knuckles on through their ends;
+- the thumb along its right side behind the knuckles (the sprite's dark notch, columns 17-21 of rows 9-14), a
+  rounded bar lower than the hand (5.9), its knuckle a low boss (0x0b): the notch's small lit knob;
+- behind it the wrist: a round stub (9.4-9.8 wide where the hand is 12.9, 6.2 high where it is 7.2), rounded at its
+  end.
+
+Stone as before: the sprite's greys (the hand and its fingers 0x0a, the wrist 0x09, the thumb 0x08), matte, the faces
+the camera sees retriangulated and weathered (polish_asteroids.roughen, 0.12), mottled a shade lighter and darker in
+small patches (polish_asteroids.mottle); no cracks, no chips. The silhouette's overlap with the sprite's is 0.83: the
+model leaves out the sprite's dark red rim and the near-black strip along the wrist's lower left (its shadow side,
+shades 0x01-0x04), which drew the wrist as wide as the hand. On the board (export/critic/fixes/rocks, page 371) it
+reads as a fist at once; one round.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; origin at the
-sprite's centre (pixel 12, 14). The specs give pixel corners (column, row) of the 24 x 28 sprite
-(polish_asteroid_lumpy.P() moves them into polish_asteroids' picture). Flat underneath, about 8 pixels high.
+sprite's centre (pixel 12, 14). Flat underneath, 8.5 pixels high.
 
 Replaces wave3_l.py's stone_fist() (its section "# --- 5 81, 5 83: BRAINIAC's stone fists": stone_fist() and the
 model("stone_fist", 81) and model("stone_fist_r", 83) registrations, and the stone_fist, stone_fist_r line of its
@@ -48,11 +73,13 @@ models.
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <dir with enemy_5.png> (each model's
 silhouette against its sprite), --preview <prefix> (top and 3/4 views), --only <name,...>.
 """
+import math
 import os
 import sys
 
+import bmesh
 import bpy
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
@@ -61,85 +88,117 @@ import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
 import polish_asteroids as pa  # noqa: E402
 import polish_asteroid_lumpy as lumpy  # noqa: E402
-from polish_asteroid_lumpy import P, crack  # noqa: E402
 from polish_k_pod import triangulate  # noqa: E402
-from polish_sky_rocks import block  # noqa: E402  (RockBlock: chips cut against the tops only)
 
 NAME, SPRITE, MIRROR_NAME, MIRROR_SPRITE = "stone_fist", 81, "stone_fist_r", 83
-REACH = 0.55           # how far a block reaches across a crease it borders
-# The walls (inset, height): steep from the floor, curving in towards the top (the lumps are 4-9 pixels across and
-# about 8 high); at a border between blocks, steeper.
-OUTER = [(0.0, 0.0), (0.35, 2.2), (1.0, 4.2), (2.0, 5.8), (3.3, 6.9), (5.0, 7.7)]
-INNER = [(0.0, 0.0), (0.12, 2.8), (0.38, 5.4), (0.85, 7.0), (1.5, 7.9)]
 ROUGHNESS, METALLIC = 0.6, 0.04
 
-# The creases (pixel corners): from the brow down the knuckles' left side to where they meet the others (J1), from
-# there to the thumb's notch in the right edge, down column 9, along row 17 and down to the bottom edge, and in from
-# the right edge between the thumb and the heel, on (as a border only) to the middle lump's foot.
-J1 = (10.5, 13.4)
-CRACKS = {
-    "cl": crack([(4.5, 4.6), (4.7, 6.4), (5.6, 8.2), (6.6, 10.0), (8.0, 11.7), (9.3, 12.8), J1], 1.1, 1.9),
-    "cm": crack([J1, (12.6, 13.0), (14.6, 12.0), (16.4, 11.0), (17.6, 10.2), (18.9, 9.0)], 1.1, 1.9, ("in", "out")),
-    "cv": crack([J1, (9.8, 14.6), (9.6, 16.0), (9.7, 17.5)], 0.95, 1.6),
-    "cb": crack([(5.3, 17.3), (8.0, 17.6), (10.4, 17.6), (12.4, 18.0), (13.4, 19.0), (14.0, 20.4), (14.5, 22.6)],
-                1.05, 1.8, ("out", "out")),
-    "ch1": crack([(22.6, 14.1), (20.6, 14.1), (18.4, 14.4)], 1.0, 1.7, ("out", "in")),
-    "ch2": crack([(18.4, 14.4), (16.2, 14.7), (14.4, 15.0)], 0.6, 0.6, cut=False),
-    "ch3": crack([(14.4, 15.0), (13.4, 16.0), (12.8, 17.2), (12.5, 18.0)], 0.95, 1.5),
-}
-HAIRLINES = [
-    crack([(5.6, 4.4), (7.4, 4.5), (9.0, 5.3), (10.4, 6.5)], 0.6, 0.75),     # the dent under the brow (row 4)
-    crack([(16.8, 16.6), (17.6, 18.4), (17.8, 20.4)], 0.38, 0.45),             # a streak on the heel
-]
+# The fist's own frame: X to its right (up and right on the screen), Y the way it punches (up and left), Z up; its
+# origin on the sprite's diagonal, at pixel corner (12.5, 12.5).
+ORIGIN = Vector((0.5, 1.5, 0.0))
+PLACE = Matrix.Translation(ORIGIN) @ Matrix.Rotation(math.radians(45.0), 4, "Z")
+LEAN = 0.07                      # how much the blocks' walls lean in per unit of height
+APEX = 14.1                      # where the fingers' ends meet: the sprite's upper left corner (X + Y, Y - X <= APEX)
+NOSE = 12.6                      # the middle fingers' blunt ends (Y)
+HAND = (-6.7, 6.2)               # the hand's sides (X)
+FRONT = (6.6, 1.0, 0.3)          # the hand's front under the knuckles: Y <= FRONT[0] - FRONT[2] * |X - FRONT[1]|
+# The fingers, the little one first: (from X, to X, its knuckle's Y, its knuckle's height).
+FINGERS = [(-6.7, -3.5, 5.0, 7.9), (-3.5, -0.3, 6.4, 8.3), (-0.3, 2.9, 6.6, 8.6), (2.9, 6.2, 5.4, 8.4)]
+GROOVE = (0.55, 0.3)             # the grooves between the fingers: width, depth
+SHADES = {"hand": 0x0a, "finger": 0x0a, "thumb": 0x08, "knob": 0x0b, "wrist": 0x09, "groove": 0x06}
 
-FIST = {
-    "prefix": NAME, "sprite": SPRITE, "cracks": CRACKS, "hairlines": HAIRLINES, "outer": OUTER, "inner": INNER,
-    "crack_shade": 0x04, "hairline_shade": 0x06,
-    "blocks": [
-        # The knuckles: the brow along the top edge, the broad lit face under it leaning to the upper left, falling to
-        # the thumb's notch and to the middle lump.
-        block("knuckles", [(3.0, 2.0), (11.0, 2.0), (12.5, 2.6), (14.0, 3.0), (15.2, 3.5), (16.0, 4.0), (17.0, 5.0),
-                           (18.0, 6.2), (18.0, 7.6), (18.9, 9.0)], ["cl", "cm"],
-              [(11.0, 7.0, 8.0, -0.14, 0.22), (6.4, 3.6, 7.4, -0.3, 0.55), (15.6, 6.4, 7.2, 0.5, 0.2),
-               (12.4, 11.0, 7.0, 0.15, -0.45), (8.0, 8.8, 7.5, -0.5, -0.1)], 0x0b, seed=3),
-        # The left side, in shadow: from the top left corner down the left edge to the bottom crease.
-        block("left", [(2.4, 2.6), (2.0, 3.6), (2.0, 10.4), (2.5, 11.0), (3.0, 11.4), (3.0, 13.4), (3.6, 14.2),
-                       (4.0, 15.0), (4.4, 16.0), (5.0, 16.6), (5.3, 17.3)], ["cl", "cv", "cb"],
-              [(4.6, 11.4, 6.2, -0.75, -0.1), (3.6, 6.0, 6.5, -0.8, 0.12), (7.0, 15.0, 5.8, -0.4, -0.55)], 0x04,
-              seed=5),
-        # The middle lump under the knuckles, rounded.
-        block("middle", [], ["cm", "cv", "cb", "ch2", "ch3"], [(12.6, 15.2, 6.3, -0.08, 0.06)], 0x07,
-              cap=(12.8, 15.0, 4.0, 3.6, 6.6, -0.4, 18), chips=2, seed=7),
-        # The thumb: the dark notch in the right edge, falling away to the right.
-        block("thumb", [(18.9, 9.0), (19.5, 8.6), (20.5, 9.5), (21.5, 10.5), (22.0, 11.2), (22.0, 13.6), (22.6, 14.1)],
-              ["cm", "ch1"], [(19.6, 11.6, 5.6, 0.45, 0.05), (18.4, 13.4, 5.4, 0.1, -0.45)], 0x05, seed=11),
-        # The heel at the lower right: a rounded cap, highest towards its upper left.
-        block("heel", [(22.6, 14.1), (23.0, 15.6), (23.0, 19.6), (22.0, 20.6), (20.8, 21.5), (20.2, 22.2), (19.6, 23.0),
-                       (15.4, 23.0), (15.0, 22.5), (14.5, 22.6)], ["ch1", "ch2", "ch3", "cb"],
-              [(18.0, 17.4, 7.0, -0.22, 0.2), (20.8, 18.8, 6.4, 0.32, -0.1), (16.8, 21.0, 5.8, -0.05, -0.5)], 0x0a,
-              cap=(18.0, 17.8, 5.6, 5.4, 7.6, -1.8, 24), seed=13),
-        # The bottom strip at the lower left, in shadow.
-        block("bottom", [(5.3, 17.3), (6.2, 17.8), (7.4, 18.2), (8.4, 18.8), (9.0, 19.4), (9.6, 20.0), (10.2, 20.6),
-                         (10.8, 21.2), (11.4, 21.8), (13.0, 22.0), (14.5, 22.6)], ["cb"],
-              [(10.6, 19.6, 5.0, -0.4, -0.5)], 0x04, seed=17),
-    ],
-    "bowls": [],
-    "ridges": [],
-    # The thumb's lit knob (pixel corner, radius, height, grey).
-    "knobs": [(*P(20.4, 11.6), 0.75, 0.42, 0x0b)],
-}
+
+def stone(name, x0, x1, y0, y1, tops, mat, extra=(), bevel=0.7):
+    """A carved block in the fist's frame: its walls at x0, x1, y0, y1 (leaning in by LEAN), its top the roof planes
+    tops ((x, y, z), nx, ny: through that point, leaning as (nx, ny, 1)), more planes (n, d: n . p <= d), its edges
+    bevelled."""
+    planes = [(Vector((-1.0, 0.0, LEAN)), -x0), (Vector((1.0, 0.0, LEAN)), x1),
+              (Vector((0.0, -1.0, LEAN)), -y0), (Vector((0.0, 1.0, LEAN)), y1)]
+    planes += [pa.roof(point, nx, ny) for point, nx, ny in tops] + list(extra)
+    obj = pa.solid(name, planes, mat)
+    mk.bevel(obj, bevel, segments=3, angle=30.0)
+    return obj
+
+
+WRIST_X = -0.3                   # the wrist's middle (X)
+
+
+def wrist(mat):
+    """The wrist: a round stub along the fist's axis behind the hand, a little wider away from it, rounded at its
+    end, flat underneath."""
+    rings = []
+    for y, f in ((-12.25, 0.42), (-11.9, 0.66), (-11.4, 0.84), (-10.8, 0.95), (-10.2, 1.0), (-7.0, 1.0), (-4.0, 1.0)):
+        wide = 4.9 - 0.05 * (y + 12.4)
+        rings.append(k.ring(y, wide * f, 6.2 * f, 28, z=0.0, x=WRIST_X, power=2.4))
+    obj = k.loft("wrist", rings, mat, start_point=(WRIST_X, -12.4, 0.0))
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6, plane_co=(0, 0, 0),
+                           plane_no=(0, 0, -1), clear_outer=True)
+    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(obj.data)
+    bm.free()
+    return pa.outward(obj)
+
+
+def corner(x, y):
+    """A point of the fist's frame as polish_asteroids' pixel corner (its px() gives the world point back)."""
+    w = PLACE @ Vector((x, y, 0.0))
+    return (w.x + 24.0, 28.0 - w.y)
 
 
 def build_fist(mirror):
     """The fist (one object, triangulated), 83's mirrored."""
-    pa.REACH = REACH
-    rock, _ = pa.build_rock(FIST)
+    grey = pa.greys(NAME)
+    m = {key: grey(index) for key, index in SHADES.items()}
+    wedge = [(Vector((1.0, 1.0, 0.1)), APEX), (Vector((-1.0, 1.0, 0.1)), APEX), (Vector((0.0, 1.0, 0.1)), NOSE)]
+    y0, x_mid, slope = FRONT
+    front = [(Vector((slope, 1.0, LEAN)), y0 + slope * x_mid), (Vector((-slope, 1.0, LEAN)), y0 - slope * x_mid)]
+    parts = [
+        # The hand: its front part between the knuckles (its front a shallow chevron under them) and the thumb's notch,
+        # its back a low ridged roof falling a little towards the wrist; behind it the part beside the thumb.
+        stone("hand", HAND[0], HAND[1], -0.5, y0 + 1.0, [((0.0, 6.0, 7.7), 0.0, -0.07), ((-3.0, 4.0, 7.62), -0.1, 0.0),
+                                                           ((3.0, 4.0, 7.62), 0.1, 0.0)], m["hand"], extra=front,
+              bevel=0.8),
+        stone("hand_rear", HAND[0] + 0.3, 3.6, -5.2, 0.5, [((0.0, 0.0, 7.2), 0.0, -0.1), ((-3.0, 0.0, 7.15), -0.1, 0.0),
+                                                            ((2.0, 0.0, 7.15), 0.12, 0.0)], m["hand"], bevel=0.8),
+        # The thumb along the hand's right side, lower, a rounded bar falling forward from its knuckle.
+        stone("thumb", 3.0, 6.75, -5.8, 2.2, [((5.0, -4.4, 5.9), 0.0, 0.2), ((5.0, -4.4, 5.9), 0.22, 0.0),
+                                               ((5.0, -4.4, 5.9), 0.0, -0.5)], m["thumb"], bevel=1.1),
+    ]
+    for i, (x0, x1, ky, top) in enumerate(FINGERS):
+        knuckle = ((x0 + x1) / 2, ky, top)
+        # A rounded bar bent down from its knuckle: falling forward to its end, and back into the hand.
+        parts.append(stone("finger%d" % i, x0 - 0.25, x1 + 0.25, ky - 1.6, APEX + 2.0,
+                           [(knuckle, 0.0, 0.38), (knuckle, 0.0, -0.4)], m["finger"], extra=wedge, bevel=1.3))
+    knob = mk.ball("thumb_knuckle", (5.2, -4.4, 5.45), (1.4, 1.8, 0.62), m["knob"], segments=16, rings=8)
+    parts += [knob, wrist(m["wrist"])]
+    for obj in parts:
+        obj.data.transform(PLACE)
+    rock = parts[0]
+    pa.boolean(rock, parts[1:], "UNION")
+    pa.tidy(rock)
+    # The grooves between the fingers, from behind their knuckles on through their ends.
+    surface = pa.Surface(rock)
+    cutters = []
+    for i, (x0, _, ky, _) in enumerate(FINGERS[1:]):
+        end = min(NOSE, APEX - abs(x0)) - 0.5
+        line = pa.Crack([corner(x0, ky - 1.2), corner(x0, (ky + end) / 2), corner(x0, end)], GROOVE[0], GROOVE[1],
+                        ("in", "out"))
+        cutters.append(pa.crack_cutter("groove%d" % i, surface, line, m["groove"], seed=i + 1))
+    pa.boolean(rock, cutters, "DIFFERENCE")
+    pa.tidy(rock)
+    pa.roughen(rock, spacing=0.9, amount=0.12, seed=4)
+    pa.mottle(rock, grey, [(-9.0, -1), (-0.24, 0), (0.28, 1)], scale=0.8, fine=0.3, seed=4, lowest=0x06,
+              highest=0x0c)
+    k.smooth(rock, 34)
     lumpy.finish_materials(rock)
     for mat in rock.data.materials:
         bsdf = mat.node_tree.nodes["Principled BSDF"]
         bsdf.inputs["Roughness"].default_value = ROUGHNESS
         bsdf.inputs["Metallic"].default_value = METALLIC
-    rock.data.validate()  # the joined knob leaves a duplicate face
+    rock.data.validate()
     if mirror:
         rock.data.transform(Matrix.Scale(-1.0, 4, (1.0, 0.0, 0.0)))
         rock.data.flip_normals()

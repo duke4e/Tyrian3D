@@ -1541,6 +1541,81 @@ static float terrain_height(const B3DTerrain *t, int sx, int sy, float hole_dept
 	return t->holes && h == B3D_TERRAIN_HOLE ? -hole_depth : (float)h;
 }
 
+// How much of what is round a sample stands above a level (0..1; holes never do): a soft bell over FOOT_REACH samples
+// each way.
+#define FOOT_REACH 3
+#define FOOT_STEP 6.0f  // a sample's neighbour this much higher (game pixels) is a wall over it, not a slope
+static float foot_weight[2 * FOOT_REACH + 1], foot_level = -1;  // (the bell; the share at a foot beside a straight wall)
+
+static float terrain_share_above(const B3DTerrain *t, int sx, int sy, float level)
+{
+	if (foot_level < 0)
+	{
+		float sum = 0, beyond = 0;
+		for (int i = -FOOT_REACH; i <= FOOT_REACH; ++i)
+		{
+			sum += foot_weight[i + FOOT_REACH] = expf(-(float)(i * i) / (2 * 1.5f * 1.5f));
+			if (i >= 1)
+				beyond += foot_weight[i + FOOT_REACH];
+		}
+		for (int i = 0; i <= 2 * FOOT_REACH; ++i)
+			foot_weight[i] /= sum;
+		foot_level = beyond / sum;
+	}
+	float share = 0;
+	for (int j = -FOOT_REACH; j <= FOOT_REACH; ++j)
+		for (int i = -FOOT_REACH; i <= FOOT_REACH; ++i)
+			if (!terrain_hole(t, sx + i, sy + j) && terrain_height(t, sx + i, sy + j, 0) > level)
+				share += foot_weight[i + FOOT_REACH] * foot_weight[j + FOOT_REACH];
+	return share;
+}
+
+// Where the foot of a wall stands, off its sample's place in the grid (game pixels): on the smooth line through its
+// neighbours, where the share of what stands over it is what it is beside a straight wall. A foot is a hole's sample
+// beside the surface (a chasm's wall, a floating rock's underside) or a sample with a neighbour FOOT_STEP higher (a
+// cliff, a coast). So a wall's foot is a line with round corners, not the samples' stairs and square corners under a
+// rounded lip (the QA report of 2026-12-19: MINES and MINEMAZE against the bright planet, SAVARA II's coast on its
+// water). The same for the same sample in every tile and row, so their meshes still meet.
+static void terrain_foot_offset(const B3DTerrain *t, int sx, int sy, float *dx, float *dz)
+{
+	*dx = *dz = 0;
+	static int on = -1;  // (TYR3D_FOOT=0: the feet where their samples are, to compare)
+	if (on < 0)
+		on = SDL_getenv("TYR3D_FOOT") == NULL || SDL_atoi(SDL_getenv("TYR3D_FOOT")) != 0;
+	if (!on)
+		return;
+	float level = -1000;  // (a hole's sample: all that isn't a hole stands over it)
+	if (!terrain_hole(t, sx, sy))
+	{
+		const float h = terrain_height(t, sx, sy, 0);
+		bool wall = false;
+		for (int k = 0; k < 8 && !wall; ++k)
+		{
+			static const int nx[8] = { 1, -1, 0, 0, 1, -1, 1, -1 }, ny[8] = { 0, 0, 1, -1, 1, 1, -1, -1 };
+			wall = !terrain_hole(t, sx + nx[k], sy + ny[k]) && terrain_height(t, sx + nx[k], sy + ny[k], 0) >= h + FOOT_STEP;
+		}
+		if (!wall)
+			return;
+		level = h + FOOT_STEP / 2;
+	}
+	const float gx = (terrain_share_above(t, sx + 1, sy, level) - terrain_share_above(t, sx - 1, sy, level)) / 2;
+	const float gz = (terrain_share_above(t, sx, sy + 1, level) - terrain_share_above(t, sx, sy - 1, level)) / 2;
+	const float g2 = gx * gx + gz * gz;
+	if (g2 < 1e-5f)
+		return;
+	// Along the share's slope to where it is the level's (in samples), no further than a sample and a half.
+	const float along = (foot_level - terrain_share_above(t, sx, sy, level)) / g2;
+	float x = along * gx, z = along * gz;
+	const float far = sqrtf(x * x + z * z);
+	if (far > 1.5f)
+	{
+		x *= 1.5f / far;
+		z *= 1.5f / far;
+	}
+	*dx = x * t->sample;
+	*dz = z * t->sample;
+}
+
 // A terrain row's mesh; for a solid (lid not NULL) also its top alone, without its walls, in *lid.
 static BTBHGPUCustomMesh *build_terrain_row(const B3DTerrain *t, int set, int map_row, float hole_depth,
                                             BTBHGPUCustomMesh **lid)
@@ -1633,6 +1708,12 @@ static BTBHGPUCustomMesh *build_terrain_row(const B3DTerrain *t, int set, int ma
 				v->position[0] = (float)(c * B3D_TILE_W + i * t->sample);
 				v->position[1] = h;
 				v->position[2] = (float)(j * t->sample);
+				{
+					float dx, dz;
+					terrain_foot_offset(t, sx, sy, &dx, &dz);
+					v->position[0] += dx;
+					v->position[2] += dz;
+				}
 				memcpy(v->normal, n, sizeof(n));
 				const float px = (float)(pi * t->sample), py = (float)(pj * t->sample);
 				// In the map's texture (terrain_ring): the row's slot, the tile's place in it. A whole texture further on (it

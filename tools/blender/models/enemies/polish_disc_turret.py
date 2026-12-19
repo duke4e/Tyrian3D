@@ -20,6 +20,17 @@ sprite's outline is.
 One model per frame, the same geometry: disc_turret (39) and disc_turret_41, the eye's colours and
 glow changed.
 
+2026-12-19, the critic's finding ("its dome is cream where the sprite's is bronze", the fault bronze_whorl
+had): the dome is bronze (DOME_BRONZE: 0x1b, metallic 0.25, roughness 0.3; it was the cream 0x1d, metallic
+0.4, roughness 0.18). The sprite's dome (157 pixels without the eye, the knob and the gun) is ramp 1's
+0x14-0x19 for the most part, its blue 0.41 of its red; the white glare at its upper left (0x1c-0x1f, a
+fifth of it) is the light on it, which the game's sun makes, and the cream had taken the glare's colour for
+the dome's. On the critic's board the model's dome averages (119, 100, 68), its blue 0.57 of its red,
+beside the sprite's (131, 108, 69) without its glare and (147, 126, 90) with it (0.52 and 0.61); it was
+(133, 122, 95), 0.72. Only that material changed (12 materials, the geometry byte for byte). The wreck
+(polish_disc_turret_wreck.py) takes this script's materials and was exported again, so that the turret
+keeps its colour when it is destroyed; polish_bronze_whorl.py sets its own dome and is as it was.
+
 Origin at the sprite's centre (pixel 12, 14); +Y up the sprite, +Z up from the ground (z = 0).
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the
@@ -99,6 +110,11 @@ FRAMES = [
     ("disc_turret_41", 41, [(0x7f, 3.0), (0x7d, 2.6), (0x7b, 2.1), (0x78, 1.5)]),
 ]
 EYE_BANDS = (0.32, 0.58, 0.82)  # the glass's rings (fractions of its radius) where the colour changes
+# The dome's bronze (2026-12-19): palette index, metallic, roughness. A shade lighter than the ring's 0x1a, as the
+# sprite's dome is the paler of the two; the metallic and roughness are polish_bronze_whorl.py's DOME_BRONZE, found
+# there: more metallic and it reads as dull olive on the dome's slopes (little of a metal's colour comes from the
+# light). It was the cream 0x1d (metallic 0.4, roughness 0.18).
+DOME_BRONZE = (0x1b, 0.25, 0.3)
 
 
 def ring_points(r, z, power=PLAN_POWER, centre=AXIS):
@@ -118,7 +134,8 @@ def materials(eye):
     m = {
         "ring": k.material("discturret_ring", palette=0x1a, metallic=0.5, roughness=0.3),
         "foot": k.material("discturret_foot", palette=0x13, metallic=0.3, roughness=0.55),
-        "dome": k.material("discturret_dome", palette=0x1d, metallic=0.4, roughness=0.18),
+        "dome": k.material("discturret_dome", palette=DOME_BRONZE[0], metallic=DOME_BRONZE[1],
+                           roughness=DOME_BRONZE[2]),
         "lip": k.material("discturret_lip", palette=0x18, metallic=0.5, roughness=0.28),
         "socket": k.material("discturret_socket", palette=0x10, metallic=0.2, roughness=0.6),
         "rivet": k.material("discturret_rivet", palette=0x1c, metallic=0.6, roughness=0.25),

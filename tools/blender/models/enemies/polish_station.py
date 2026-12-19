@@ -2,8 +2,9 @@
 looks) and TIME WAR's grey capsule (sheet L 1 3 above 39 41 above 77 79). The halves rebuilt (2026-10-23, round 38, the
 quality redo) as machined parts: round 36's halves (one heightfield of each half's picture on polish_gyges_wall.Plate's
 grid, painted by the sprites' shades, the damaged looks the same heightfield dented where the wreck is darker) read as
-a dark noisy relief, their damaged looks as noise. The capsule is round 36's, kept as it was (its code below, its
-models unchanged). Round 36's models replaced wave3_z_station.py, wave3_ap_station.py and wave2_e.py's station_end.
+a dark noisy relief, their damaged looks as noise. The capsule is round 36's (its code below; its outline, panel
+lines and paint made again 2026-12-19, see below). Round 36's models replaced wave3_z_station.py,
+wave3_ap_station.py and wave2_e.py's station_end.
 
 Where they appear (as round 36 found it): TIME WAR (episode 4) t120, event 7 (the top layer): half A, 659 (L 11) and
 660 (13) at x 10 and 34, y -28, 661 (49) and 662 (51) at x 10 and 34, y 0, 663 (its axle end, 34) at x 58, y -14 (link
@@ -44,6 +45,39 @@ ramps: the axle's steel 0x0a, its darker parts 0x07, the flanges 0x0b, the strut
 wreck's soot 0x02 and scorch 0x05, the torn plates 0x03. Heights: the halves z -4.7 to 7.5 (the flanges; the collar
 5.4, the housing 4.0, the saddles 4.5, the panels up to 3.2), as round 36's (-4.7 to 6.5). Deterministic: no random
 numbers, no booleans; every mesh triangulated before the export.
+
+The slanted panels, 2026-12-19 (the critic's finding on rules 807, 809, 810 and 812: pale grey frames round four
+big cells, the upper pair almost white (150 beside the sprite's 63), the lower pair mid grey (90 beside 29)). The
+sprites draw them as dark plates with a fine grid, two-pixel cells between dark lines, lit only along their upper
+left edge, the lower pair nearly black. Now each has a 4 x 4 grid of small cells (grid_boxes, SLANT_GRID) on a sooty
+plate (0x02), matte: the upper pair's cells 0x05 in a frame of 0x07 (pv_cell, pv_frame: roughness 0.85, no metal),
+the lower pair's cells 0x02 in a frame of 0x04 (SLANT_LOOK). The upper slanted panel's stub on the damaged look has
+the same frame and cells. The panels that stand straight up and the dock are as they were. Exported: station_l_tr,
+station_l_br, station_r_tl, station_r_bl, station_l_tr_damaged, station_r_tl_damaged (11 materials at most).
+
+The capsule, 2026-12-19 (the critic's finding on rules 814-819: a lumpy hull covered in jagged patches of two greys
+like camouflage, a stepped outline, a tangle of dark blobs in the lower part of 815, the red channel of 816 a flat
+bright red band with darker blotches and no lamps; the sprite is smooth machined grey metal with clean panel lines and
+a dark red channel with orange lamps). Its outline is its mask's smooth contour (polish_gyges_wall's Contour,
+CAP_OUTLINE 0.9 pixels) given to the Plate as its outline (opt-in there; the helper itself is unchanged): the grid's
+border points lie on the curve and the walls are evenly high. That contour closes the sprite's see-through slits a
+pixel wide (between the body and the right channel, beside the right pod): those of CAP_SLIT pixels or more are cut
+out again cell by cell, straight along the pixels as the sprite has them, the smaller ones are closed and painted as
+panel lines. The hull was creased wherever a pixel was dark, which dented whole dark panels and the hull's shadowed
+side (the lumps): now only the panel lines are creased (Capsule.line: dark pixels in lines up to two pixels wide that
+are CAP_LINE shades darker than the hull round them, inside the outline, three pixels or more), CAP_GROOVE 0.4 deep.
+The paint (CapPaint, the capsule's own; round 36's Paint and its inks, which nothing else used, are gone) is read at
+the middle of each face's cell, so a cell's two triangles are one colour (read triangle by triangle, a border between
+two shades was a comb: the jagged patches). The greys: the sprite's shades smoothed over CAP_SHADE_BLUR 2 pixels, the
+panel lines left out of them, in every shade from 0x03 to 0x0f (they were every second one, a visible step), made
+lighter where the game's sun lights the smooth hull less (not each face: the grooves' sides were flecks) and running
+down 1.5 shades beside a line; the lines 0x01, matt. The channels: dark red 0x71-0x75 (metallic 0.6, roughness 0.7,
+glowing 0.2-0.4 in their own colour: with less metal and no glow the game's light turned the dark red pale pink),
+their lamps (the sprite's reds from shade 5 up, a streak down the channel's right side) orange 0x77-0x7a glowing
+0.4-0.65, as the exhaust is. The materials are named capsule_* (they were station_*, the halves' names). Outline as
+the camera sees it against the sprite: the whole 0.986 (0.999 with the pixels' steps), the pieces 0.962-1.000: the
+smooth curve rounds the flanges' one-pixel tips. 15 materials a piece at most. Exported: grey_capsule_tl, _tr, _ml,
+_mr, _bl, _br.
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera. A half's origin is
 its picture's middle (its pixel edge 36, 28): column c's left edge is x = c - 36, row r's top edge y = 28 - r; its
@@ -118,7 +152,9 @@ MATS = {
     "strut": (0x08, 0.45, 0.3, 0.0),      # the struts and stems
     "frame": (0x0a, 0.3, 0.42, 0.0),      # the panels' frames, the saddles, the dock
     "cell": (0x09, 0.3, 0.28, 0.0),       # the panels' cells
-    "groove": (0x04, 0.2, 0.5, 0.0),      # the dark grooves between the cells
+    "groove": (0x04, 0.2, 0.5, 0.0),      # the dark grooves between the cells; the lower slanted panels' frames
+    "pv_frame": (0x07, 0.0, 0.85, 0.0),   # the upper slanted panels' frames (matte)
+    "pv_cell": (0x05, 0.0, 0.85, 0.0),    # their cells
     "red": (0x76, 0.1, 0.3, 0.45),        # the lamps and the clamp at the axle's end
     "red_pad": (0x73, 0.15, 0.35, 0.3),   # the collar's red pads
     "blue": (0x39, 0.3, 0.25, 0.25),      # the blue band in the neck
@@ -267,23 +303,40 @@ def tile_boxes(w, h):
             (DIVIDER, iu, -iv, -DIVIDER)]
 
 
-def panel_parts(name, w, h, m, base, fragment=None):
+def grid_boxes(w, h, across, along, gap):
+    """A finer grid of cells inside a panel's frame (the slanted panels'): their plans (u0, u1, v0, v1)."""
+    iu, iv = w / 2 - FRAME_W, h / 2 - FRAME_W
+    cu, cv = (2 * iu - (across - 1) * gap) / across, (2 * iv - (along - 1) * gap) / along
+    return [(-iu + i * (cu + gap), -iu + i * (cu + gap) + cu, -iv + j * (cv + gap), -iv + j * (cv + gap) + cv)
+            for j in range(along) for i in range(across)]
+
+
+# The slanted panels' looks (2026-12-19): the plate's, the cells' and the frame's materials, upper and lower panel,
+# and their grid (cells across, along, the groove between them).
+SLANT_LOOK = {False: ("soot", "pv_cell", "pv_frame"), True: ("soot", "soot", "groove")}
+SLANT_GRID = (4, 4, 0.45)
+
+
+def panel_parts(name, w, h, m, base, fragment=None, look=None, grid=None):
     """A panel in its own plane (u across, v out along its arm; the cells' tops at 0): a dark plate, four cells on it
     with the dark grooves between them, a bevelled frame round them. fragment: (outline, frame bars kept as
-    (side, from, to) fractions, cells kept): what is left of a panel shot to pieces, its plate torn and sooty."""
+    (side, from, to) fractions, cells kept): what is left of a panel shot to pieces, its plate torn and sooty.
+    look: the plate's, the cells' and the frame's materials if not the usual ones; grid: a finer grid_boxes one (a
+    whole panel only)."""
     parts = []
+    plate_mat, cell_mat, frame_mat = [m[key] for key in (look or ("groove", "cell", "frame"))]
     outline = rect_outline(w, h) if fragment is None else fragment[0]
-    plate = mk.prism("%s_plate" % name, outline, -base, -0.2, m["groove"] if fragment is None else m["torn"])
+    plate = mk.prism("%s_plate" % name, outline, -base, -0.2, plate_mat if fragment is None else m["torn"])
     parts.append(bevelled(plate, 0.12, 1))
-    cells = range(4) if fragment is None else fragment[2]
-    boxes = tile_boxes(w, h)
+    boxes = tile_boxes(w, h) if grid is None or fragment is not None else grid_boxes(w, h, *grid)
+    cells = range(len(boxes)) if fragment is None else fragment[2]
     for i in cells:
         u0, u1, v0, v1 = boxes[i]
-        tile = mk.prism("%s_cell%d" % (name, i), [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], -0.35, 0.0, m["cell"])
+        tile = mk.prism("%s_cell%d" % (name, i), [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], -0.35, 0.0, cell_mat)
         parts.append(bevelled(tile, 0.14, 1))
     if fragment is None:
         ring = ring_prism("%s_frame" % name, rect_outline(w, h, 6), rect_outline(w, h, 6, FRAME_W), -0.3, FRAME_UP,
-                          m["frame"])
+                          frame_mat)
         parts.append(bevelled(ring, 0.22, 2, 30.0, 40.0))
     else:
         hw, hh, fw_ = w / 2, h / 2, FRAME_W
@@ -294,7 +347,7 @@ def panel_parts(name, w, h, m, base, fragment=None):
             p0 = (ax + (bx - ax) * t0, ay + (by - ay) * t0)
             p1 = (ax + (bx - ax) * t1, ay + (by - ay) * t1)
             q0, q1 = (p0[0] + nx * fw_, p0[1] + ny * fw_), (p1[0] + nx * fw_, p1[1] + ny * fw_)
-            bar = mk.prism("%s_bar_%s" % (name, side), [p0, p1, q1, q0], -0.3, FRAME_UP, m["frame"])
+            bar = mk.prism("%s_bar_%s" % (name, side), [p0, p1, q1, q0], -0.3, FRAME_UP, frame_mat)
             parts.append(bevelled(bar, 0.2, 2, 30.0, 40.0))
     for obj in parts:
         mk.apply(obj)
@@ -421,15 +474,15 @@ def half(m, damaged=False):
         for lower in (False, True):
             parts += place_panel(panel_parts("panel_top_%d" % lower, w, h, m, PANEL_BASE), PANEL_TOP, lower,
                                  (-h / 2, DROOP))
-            parts += place_panel(panel_parts("panel_diag_%d" % lower, wd, hd, m, PANEL_BASE), PANEL_DIAG, lower,
-                                 (-hd / 2, DROOP))
+            parts += place_panel(panel_parts("panel_diag_%d" % lower, wd, hd, m, PANEL_BASE, None, SLANT_LOOK[lower],
+                                             SLANT_GRID), PANEL_DIAG, lower, (-hd / 2, DROOP))
         parts += place_panel(dock_parts(m), DOCK)
     else:
         parts += place_panel(panel_parts("panel_top_0", w, h, m, PANEL_BASE, TOP_SHARD), PANEL_TOP, False, TOP_BEND)
         parts += place_panel(panel_parts("panel_top_1", w, h, m, PANEL_BASE, BOTTOM_TORN), PANEL_TOP, True,
                              BOTTOM_BEND)
-        parts += place_panel(panel_parts("panel_diag_0", wd, hd, m, PANEL_BASE, DIAG_SHARD), PANEL_DIAG, False,
-                             DIAG_BEND)
+        parts += place_panel(panel_parts("panel_diag_0", wd, hd, m, PANEL_BASE, DIAG_SHARD, SLANT_LOOK[False]),
+                             PANEL_DIAG, False, DIAG_BEND)
         parts += place_panel(dock_parts(m, DOCK_STUB), DOCK)
         for obj in parts:
             if len(obj.data.materials) == 1 and obj.data.materials[0] not in (m["red"], m["blue"], m["red_pad"]):
@@ -538,16 +591,9 @@ def build_halves(options, only, sheet):
     return results
 
 
-# --- TIME WAR's grey capsule: round 36's, kept as it was (a heightfield over its sprites' pixels, painted by their
-# shades: the capsule's own models are unchanged by round 38) ---------------------------------------------------------
+# --- TIME WAR's grey capsule: round 36's (a heightfield over its sprites' pixels, painted by their shades; round 38
+# left it as it was), its outline, panel lines and paint made again 2026-12-19 (the docstring) ----------------------
 
-INKS = {   # shades, (metallic, roughness), glow strengths by shade, lift, contrast (about shade 7), comp
-    "metal": ([0x03, 0x05, 0x07, 0x09, 0x0b, 0x0d, 0x0f], (0.3, 0.32), {}, 1.6, 1.1, 2.0),
-    "red": ([0x72, 0x74, 0x76, 0x78], (0.1, 0.3), {0x72: 0.3, 0x74: 0.4, 0x76: 0.5, 0x78: 0.58}, 1.5, 1.0, 0.8),
-    "blue": ([0x33, 0x36, 0x39, 0x3c], (0.4, 0.28), {}, 1.5, 1.0, 1.5),
-    "soot": ([0x01, 0x02, 0x03], (0.0, 0.8), {}, 0.6, 1.0, 0.6),   # the damaged look's burns (black over intact steel)
-}
-RAMPS = {"metal": 0, "red": 7, "blue": 3}
 WALL = ("metal", 0x05)            # the sides (seen off the screen's middle)
 LIT_MEAN = 0.72
 
@@ -557,48 +603,6 @@ def pal(prefix, index, metallic, roughness, glow=0.0):
     return k.material("%s_%x" % (prefix, index), palette=index, metallic=metallic, roughness=roughness, **extra)
 
 
-def mat_of(key):
-    shades, (met, rough), glows, _, _, _ = INKS[key[0]]
-    return pal("station_" + key[0], key[1], met, rough, glows.get(key[1], 0.0))
-
-
-class Paint:
-    def __init__(self, a, intact, mirror=False):
-        self.mirror = mirror
-        shade = np.where(a >= 0, a & 15, 0).astype(float)
-        ramp = np.where(a >= 0, a >> 4, -1)
-        burnt = (a == 1) & (intact > 1)
-        self.inks = []
-        for name, (shades, _, _, lift, contrast, comp) in INKS.items():
-            if name == "soot":
-                mask = burnt
-            else:
-                mask = (ramp == RAMPS[name]) & (a >= 1) & ~burnt
-            if not mask.any():
-                continue
-            soft = gw.blur(gw.fill(shade, mask), 0.5)
-            self.inks.append((name, shades, gw.blur(mask.astype(float), 0.6), 7.0 + contrast * (soft - 7.0), lift,
-                              comp))
-
-    def sample(self, field, Xa, Ya):
-        Xa = -np.asarray(Xa, float) if self.mirror else np.asarray(Xa, float)
-        fc = np.clip(Xa - LEFT - 0.5, 0.0, W - 1.0)
-        fr = np.clip(TOP - np.asarray(Ya, float) - 0.5, 0.0, H - 1.0)
-        c0 = np.minimum(np.floor(fc).astype(int), W - 2)
-        r0 = np.minimum(np.floor(fr).astype(int), H - 2)
-        tc, tr = fc - c0, fr - r0
-        return ((field[r0, c0] * (1 - tc) + field[r0, c0 + 1] * tc) * (1 - tr) +
-                (field[r0 + 1, c0] * (1 - tc) + field[r0 + 1, c0 + 1] * tc) * tr)
-
-    def keys(self, Xa, Ya, normals):
-        lit_by = gw.sun_on(normals)
-        weights = np.stack([self.sample(ink[2], Xa, Ya) for ink in self.inks], 0)
-        which = weights.argmax(0)
-        per = [gw.nearest(self.sample(soft, Xa, Ya) + lift + comp * (LIT_MEAN - lit_by), shades)
-               for name, shades, _, soft, lift, comp in self.inks]
-        return [(self.inks[w][0], int(per[w][i])) for i, w in enumerate(which)]
-
-
 def assign(obj, keys):
     keys = limit_materials(keys)
     order = sorted(set(keys), key=lambda key: str(key))
@@ -606,7 +610,7 @@ def assign(obj, keys):
     mesh = obj.data
     mesh.materials.clear()
     for key in order:
-        mesh.materials.append(mat_of(key))
+        mesh.materials.append(cap_mat_of(key))
     mesh.polygons.foreach_set("material_index", [slot[key] for key in keys])
     mesh.update()
 
@@ -617,7 +621,58 @@ CW, CH = 48, 84                   # its picture; its origin its middle, the pixe
 CAP_AXIS = 24.5                   # its axis (a pixel-edge column: x 0.5)
 CAP_SQUASH = 0.62                 # its sections: this flat (as the station's)
 CAP_SLOT = 0.55                   # its red slots and lights sunk this deep into the hull
-CAP_GROOVE = 0.55                 # its dark lines (black, the darkest greys) creased this deep
+CAP_GROOVE = 0.4                  # its panel lines creased this deep
+CAP_LINE = (2.5, 1.5, 3)          # a panel line: dark pixels in a line up to two pixels wide, this many shades darker
+                                  # than the hull round them (a dark panel, the hull's dark side are no lines), the
+                                  # line's other pixels that are the second number darker; of this many pixels or more
+CAP_OUTLINE = 0.9                 # its outline: its mask's contour smoothed this much (pixels; gw.Contour)
+CAP_SLIT = 3                      # the sprite's slits (see-through pixels inside that outline, a pixel wide) of this
+                                  # many pixels or more stay open; a smaller one is closed and painted as a panel line
+CAP_LAMP = 5                      # the channels' lamps: the reds from this shade up
+CAP_SHADE_BLUR = 2.0              # the hull's greys: the sprite's shades smoothed this much (even panels)
+CAP_RIM = (0.25, 0.5, 1.5)        # beside a panel line (from this much of it up to where it is painted) the grey runs
+                                  # down this many shades
+CAP_INKS = {   # shades, (metallic, roughness), glow strengths by shade, lift, comp
+    "metal": (list(range(0x03, 0x10)), (0.3, 0.32), {}, 1.6, 2.0),
+    "red": ([0x71, 0x72, 0x73, 0x74, 0x75], (0.6, 0.7), {0x71: 0.2, 0x72: 0.25, 0x73: 0.3, 0x74: 0.35, 0x75: 0.4},
+            0.75, 0.0),
+    "lamp": ([0x77, 0x78, 0x79, 0x7a], (0.1, 0.45), {0x77: 0.4, 0x78: 0.5, 0x79: 0.58, 0x7a: 0.65}, 2.0, 0.0),
+    "line": ([0x01], (0.0, 0.8), {}, 0.0, 0.0),
+}
+
+
+class CapFrame:
+    """The capsule's picture in the plane (what polish_gyges_wall's Contour reads of a Pic)."""
+    left, top, w, h = -24.0, 42.0, CW, CH
+
+
+def cap_mat_of(key):
+    _, (met, rough), glows, _, _ = CAP_INKS[key[0]]
+    return pal("capsule_" + key[0], key[1], met, rough, glows.get(key[1], 0.0))
+
+
+def big_enough(mask, least):
+    """mask without its groups (pixels touching, corners too) of fewer than `least` pixels."""
+    out = np.zeros_like(mask)
+    seen = np.zeros_like(mask)
+    h, w = mask.shape
+    for r0, c0 in zip(*np.nonzero(mask)):
+        if seen[r0, c0]:
+            continue
+        group, todo = [], [(r0, c0)]
+        seen[r0, c0] = True
+        while todo:
+            r, c = todo.pop()
+            group.append((r, c))
+            for rr in range(max(0, r - 1), min(h, r + 2)):
+                for cc in range(max(0, c - 1), min(w, c + 2)):
+                    if mask[rr, cc] and not seen[rr, cc]:
+                        seen[rr, cc] = True
+                        todo.append((rr, cc))
+        if len(group) >= least:
+            for r, c in group:
+                out[r, c] = True
+    return out
 
 
 class Capsule:
@@ -644,17 +699,44 @@ class Capsule:
         hull = CAP_SQUASH * np.sqrt(np.clip(R * R - dx * dx, 0.0, None))
         ramp = np.where(a >= 0, a >> 4, -1)
         shade = np.where(a >= 0, a & 15, 0)
+        # Its outline a smooth curve (what the Plate's outline takes). The sprite's slits a pixel wide close in it:
+        # they are cut out again cell by cell (straight along the pixels, as the sprite has them).
+        self.outline = gw.Contour(CapFrame, opaque, sigma=CAP_OUTLINE)
+        soft = self.outline.soft > 0.5          # (Contour's fine grid is this one: S cells a pixel)
+        PX, PY = np.meshgrid(-24.0 + np.arange(CW) + 0.5, 42.0 - np.arange(CH) - 0.5)
+        gap = ~opaque & (self.outline.value(PX, PY) > 0.5)
+        self.slit = big_enough(gap, CAP_SLIT)
+        slit = gap & ~self.slit                 # (the closed ones)
+        # The panel lines: the dark pixels in lines up to two pixels wide, clearly darker than the hull round them,
+        # inside the outline (the sprite's dark outline is the hull's edge, no line), and the slits.
+        dark = ((a == 1) | ((ramp == 0) & (shade <= 2))) & opaque
+        hull_shade = gw.blur(gw.fill(shade.astype(float), (ramp == 0) & (shade >= 3)), 1.5)
+        inner = gw.erode(opaque | slit, 1)
+        thin = dark & ~gw.dilate(gw.erode(dark, 1), 1) & inner
+        line = thin & (hull_shade - shade >= CAP_LINE[0])
+        for _ in range(4):               # (along the line: its pixels that stand out less)
+            line |= gw.dilate(line, 1, diagonal=False) & thin & (hull_shade - shade >= CAP_LINE[1])
+        self.line = big_enough(line | slit, CAP_LINE[2])
+        self.lamp = (ramp == 7) & (shade >= CAP_LAMP)
         red = gw.blur(up_c(ramp == 7).astype(float), 0.4 * S)
-        dark = gw.blur(up_c(((a == 1) | ((ramp == 0) & (shade <= 2))) & opaque).astype(float), 0.4 * S)
-        top = hull - CAP_SLOT * np.clip(red * 1.5, 0.0, 1.0) - CAP_GROOVE * np.clip(dark * 1.3, 0.0, 1.0)
-        soft = gw.blur(up_c(opaque).astype(float), 0.45 * S) > 0.5
+        groove = gw.blur(up_c(self.line).astype(float), 0.4 * S)
+        top = hull - CAP_SLOT * np.clip(red * 1.5, 0.0, 1.0) - CAP_GROOVE * np.clip(groove * 1.3, 0.0, 1.0)
         top = np.where(soft, np.maximum(top, 0.0), 0.0)
-        self.cells_f = CapField(soft.astype(float))
         self.top_f = CapField(top)
+        self.hull_f = CapField(hull)
         self.base_f = CapField(np.where(soft, -hull, 0.0))
 
     def cells(self, cx, cy):
-        return self.cells_f(cx, cy) > 0.5
+        c = np.clip(np.floor(cx + 24.0).astype(int), 0, CW - 1)
+        r = np.clip(np.floor(42.0 - cy).astype(int), 0, CH - 1)
+        return self.outline.inside(cx, cy) & ~self.slit[r, c]
+
+    def hull_normals(self, Xa, Ya, e=0.25):
+        """The smooth hull's normals (without its slots and grooves)."""
+        f = self.hull_f
+        n = np.stack([-(f(Xa + e, Ya) - f(Xa - e, Ya)) / (2 * e), -(f(Xa, Ya + e) - f(Xa, Ya - e)) / (2 * e),
+                      np.ones(len(Xa))], -1)
+        return n / np.linalg.norm(n, axis=-1)[:, None]
 
     def heights(self, Xa, Ya):
         return self.top_f(Xa, Ya)
@@ -685,11 +767,44 @@ class CapField:
                 (v[r0 + 1, c0] * (1 - tc) + v[r0 + 1, c0 + 1] * tc) * tr)
 
 
-class CapPaint(Paint):
-    """polish_station.Paint on the capsule's picture."""
+class CapPaint:
+    """The capsule's paint, read at the middle of each face's cell: the hull the sprite's greys smoothed over
+    CAP_SHADE_BLUR (its panel lines left out of them), lighter where the game's sun lights the smooth hull less (not
+    each face: the grooves' sides would be flecks), running down a little beside the lines; the lines black; the
+    channels dark red, their lamps (the reds from shade CAP_LAMP up) orange and glowing."""
 
-    def __init__(self, a):
-        Paint.__init__(self, a, a)
+    def __init__(self, a, cap):
+        self.cap = cap
+        shade = np.where(a >= 0, a & 15, 0).astype(float)
+        ramp = np.where(a >= 0, a >> 4, -1)
+        red = ramp == 7
+        self.metal = gw.blur(gw.fill(shade, (ramp == 0) & (a >= 1) & ~cap.line), CAP_SHADE_BLUR)
+        self.red = gw.blur(gw.fill(shade, red & ~cap.lamp), 0.6)
+        self.lamp = gw.blur(gw.fill(shade, cap.lamp), 0.6)
+        self.red_w = CapField(gw.blur(up_c(red).astype(float), 0.5 * S))
+        self.lamp_w = CapField(gw.blur(up_c(cap.lamp).astype(float), 0.45 * S))
+        self.line_w = CapField(gw.blur(up_c(cap.line).astype(float), 0.45 * S))
+
+    def keys(self, Xa, Ya):
+        lit_by = gw.sun_on(self.cap.hull_normals(Xa, Ya))
+        red_w, lamp_w, line_w = self.red_w(Xa, Ya), self.lamp_w(Xa, Ya), self.line_w(Xa, Ya)
+
+        def pick(ink, field, extra=0.0):
+            shades, _, _, lift, comp = CAP_INKS[ink]
+            return gw.nearest(self.sample(field, Xa, Ya) + lift + comp * (LIT_MEAN - lit_by) + extra, shades)
+        metal = pick("metal", self.metal, -CAP_RIM[2] * gw.smoothstep(CAP_RIM[0], CAP_RIM[1], line_w))
+        red, lamp = pick("red", self.red), pick("lamp", self.lamp)
+        out = []
+        for i in range(len(Xa)):
+            if lamp_w[i] > 0.4:
+                out.append(("lamp", int(lamp[i])))
+            elif red_w[i] > 0.5:
+                out.append(("red", int(red[i])))
+            elif line_w[i] > CAP_RIM[1]:
+                out.append(("line", 0x01))
+            else:
+                out.append(("metal", int(metal[i])))
+        return out
 
     def sample(self, field, Xa, Ya):
         fc = np.clip(np.asarray(Xa, float) + 24.0 - 0.5, 0.0, CW - 1.0)
@@ -717,6 +832,15 @@ CAPSULE_PIECES = [("grey_capsule_tl", 1, (-24.0, 0.0, 14.0, 42.0)), ("grey_capsu
                   ("grey_capsule_br", 79, (0.0, 24.0, -42.0, -14.0))]
 
 
+def cell_middles(obj):
+    """The middle (x, y) of each face's cell of the plate's grid: read there, a cell's two triangles take the same
+    colour (read at each triangle's own middle, with its own normal, a border between two shades was a comb of
+    triangles: jagged patches)."""
+    centres, _ = gw.face_data(obj)
+    centres = np.round(centres, 4)
+    return ((np.floor(centres[:, 0] / gw.STEP) + 0.5) * gw.STEP, (np.floor(centres[:, 1] / gw.STEP) + 0.5) * gw.STEP)
+
+
 def check_capsule(cap, sheet):
     covered = gw.own_coverage(lambda Xa, Ya: cap.cells(Xa, Ya), CW, CH, -24.0, 42.0)
     mask = [[False] * CW for _ in range(CH)]
@@ -741,16 +865,15 @@ def build_capsule(options, only, out, sheet):
     cap = Capsule(a)
     if sheet and only is None:
         check_capsule(cap, sheet)
-    plate = gw.Plate((-24.0, 24.0, -42.0, 42.0), cap.heights, base=cap.bases, cells=cap.cells, bottom=False)
-    paint = CapPaint(a)
+    plate = gw.Plate((-24.0, 24.0, -42.0, 42.0), cap.heights, base=cap.bases, cells=cap.cells, bottom=False,
+                     outline=cap.outline.signed)
+    paint = CapPaint(a, cap)
     for name, sprite, box in CAPSULE_PIECES:
         if only is not None and name not in only:
             continue
         k.reset()
         obj, kinds, _ = plate.mesh(name, gw.piece_owner(box))
-        centres, normals = gw.face_data(obj)
-        centres, normals = np.round(centres, 4), np.round(normals, 4)
-        top = paint.keys(centres[:, 0], centres[:, 1], normals)
+        top = paint.keys(*cell_middles(obj))
         keys = [top[i] if kinds[i] == 0 else WALL for i in range(len(kinds))]
         assign(obj, keys)
         gw.finish_piece(name, [obj], box, out, options)

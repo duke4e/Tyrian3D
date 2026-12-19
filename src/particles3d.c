@@ -230,10 +230,26 @@ static void fireball(float x, float y, float height, int count, float size, floa
 		p->grow = size * random_range(0.03f, 0.06f);
 		p->age = -random_range(0, 3);
 		p->life = life * random_range(0.75f, 1.2f);
+		// A fireball has a body and a heart: the last puff, drawn over the others, thin, at the middle, pale yellow
+		// and soon gone; the puffs before it darker the earlier they are, burning out to a dark red. (All of one
+		// orange, a big blast was a flat orange cloud with no middle: the critics on six episodes, 2026-12-19.)
+		const bool heart = count > 1 && i == count - 1;
+		if (heart)
+		{
+			p->x = x + random_range(-spread, spread) * 0.3f;
+			p->y = y + random_range(-spread, spread) * 0.3f;
+			p->vx *= 0.3f;
+			p->vy *= 0.3f;
+			p->size = size * 0.85f;
+			p->grow = size * 0.03f;
+			p->life = life * 0.6f;
+		}
 		p->height = SDL_max(p->height, p->size * 0.5f);  // a puff facing the camera, not cut by the ground
-		// The first puffs hottest.
-		const float heat = i == 0 ? 1.0f : random_range(0.55f, 0.85f);
-		set_colors(p, 255, (Uint8)(190 * heat), (Uint8)(90 * heat), 170, 140, 30, 6, 0);
+		const float heat = heart ? 1.0f : count > 1 ? 0.5f + 0.35f * i / (count - 1) + random_range(-0.05f, 0.05f) : 0.85f;
+		if (heart)
+			set_colors(p, 255, 222, 120, 110, 255, 150, 40, 0);
+		else
+			set_colors(p, 255, (Uint8)(190 * heat), (Uint8)(90 * heat), 170, (Uint8)(60 + 80 * heat), 18, 4, 0);
 	}
 }
 
@@ -483,9 +499,11 @@ void p3d_trail(float x, float y, float dx, float dy, float height, P3DTrail kind
 	if (kind == P3D_TRAIL_VAPOUR)
 	{
 		// From the wingtips, a little behind them, lingering and spreading; the engine glowing between. Puffs
-		// every pixel and a half along the way it came this frame, so the trails are lines, not beads.
+		// every pixel along the way it came this frame, so the trails are lines, not beads. (Every pixel and a
+		// half, of 1.7-2.2, they were rows of dots with gaps, "dotted guide lines": the critics on SAVARA V and
+		// SAVARA II, 2026-12-19. A puff's pale middle is half its size.)
 		const float ux = dx / speed, uy = dy / speed;
-		const int steps = SDL_min(8, (int)ceilf(speed / 1.5f));
+		const int steps = SDL_min(10, (int)ceilf(speed / 1.0f));
 		for (int k = 0; k < steps; ++k)
 		{
 			const float back = 3.0f + speed * k / steps;
@@ -498,10 +516,10 @@ void p3d_trail(float x, float y, float dx, float dy, float height, P3DTrail kind
 				p->vy = random_range(-0.03f, 0.03f);
 				p->drag = 0.9f;
 				// (Thin and short: 2.6-3.2 growing 0.1 for 18-24 frames made two thick white worms behind every jet.)
-				p->size = random_range(1.7f, 2.2f);
-				p->grow = 0.06f;
-				p->life = random_range(12, 16) - k * 0.4f;
-				set_colors(p, 235, 240, 245, 36, 235, 240, 245, 0);
+				p->size = random_range(2.3f, 2.6f);
+				p->grow = 0.05f;
+				p->life = random_range(10, 13) - k * 0.3f;
+				set_colors(p, 235, 240, 245, 26, 235, 240, 245, 0);
 			}
 		}
 		P3DParticle *glow = spawn(P3D_GLOW, x - ux * 6.0f, y - uy * 6.0f, height);

@@ -29,6 +29,7 @@ float l3d_side_shift = 0;
 bool l3d_field_wide = false;
 int l3d_view_x = L3D_PLAYFIELD_X;
 bool l3d_capturing = false;
+bool l3d_no_hud = false;
 static bool frame_ready = false;
 
 L3DFrame l3d_frame;
@@ -827,6 +828,12 @@ void l3d_last_glow_light(float share)
 		l3d_frame.glows[l3d_frame.glow_count - 1].light = share;
 }
 
+void l3d_last_glow_lift(float lift)
+{
+	if (l3d_capturing && l3d_frame.glow_count > 0)
+		l3d_frame.glows[l3d_frame.glow_count - 1].lift = lift;
+}
+
 void l3d_pointer_last_glow(void)
 {
 	if (l3d_capturing && l3d_frame.glow_count > 0)
@@ -978,6 +985,7 @@ static void add_glow(float x, float y, float size, float strength, Uint8 color)
 	glow->has_rgb = false;
 	glow->pointer = false;
 	glow->light = 1.0f;
+	glow->lift = 0.0f;
 }
 
 #define SHIELD_FRAMES 12

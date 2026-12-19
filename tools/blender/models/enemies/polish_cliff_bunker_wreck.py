@@ -95,7 +95,17 @@ def burn(co):
     return value + 0.18 * noise.noise(co * 0.5 + Vector((2.3, 5.1, -0.7)))
 
 
+# The live box's greys as they were when the wreck was made (2026-12-19: polish_cliff_bunker.py's went lighter for the
+# critic's finding on the live box, a table now, GREYS; the burnt wreck keeps the ones it was built and judged with).
+WRECK_GREYS = {
+    "box": (0x05, 0.5, 0.42), "box_top": (0x06, 0.5, 0.4), "frame": (0x08, 0.55, 0.3), "dark": (0x03, 0.45, 0.5),
+    "shutter": (0x04, 0.45, 0.42), "lip": (0x08, 0.55, 0.3), "roll": (0x09, 0.55, 0.26), "knob": (0x07, 0.6, 0.3),
+    "steel": (0x05, 0.55, 0.36),
+}
+
+
 def materials():
+    cb.GREYS.update(WRECK_GREYS)
     m = cb.materials(((0x70, 0.0), (0x71, 0.0)), None)
     m["soot"] = k.material("soot", palette=0x10, metallic=0.2, roughness=0.8)
     m["stone"] = k.material("cbunker_stone", palette=0x09, metallic=0.1, roughness=0.7)

@@ -40,6 +40,13 @@ models.cfg: the model and sprite lines of brain_top_l ... brain_bot_r stay as th
 Replaces wave3_l_parts.py's brain (BRAIN, BRAIN_PIECES, build_brain(), brain_piece(), their PIECES entries and the
 w.whole("brain", ...) registration) and wave3_l_art.py's BRAIN.
 
+2026-12-19 (the critic's finding on rules 384-386: the brain's outline stepped pixel by pixel, the top of 385 a comb
+fringe): the outline is polish_gyges_wall.Contour's smooth curve (the mass's, the glands' and the nerves' blurs, their
+own 0.5 contour, where the fine masks cut them on the fine grid's cells), which Plate's border follows; all ten pieces
+are one plate, so all ten are made again, and they meet along their cuts as before. The paint reads the pixels at the
+middle of each face's cell and the flesh runs down to its darkest shades beside the dark pixels (polish_nose_drip_face's
+Paint.keys' cell and Paint.rim, RIM): the dark rim along the top was a row of dark teeth, every other triangle.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the outline as the camera
 sees it against the sprites' pixels, the whole and each piece), --preview <prefix>, --only <name,...>.
 """
@@ -76,6 +83,7 @@ GLAND_ROWS = (63, 75)
 NERVE_ROWS = 69                  # the nerves: the pixels below this row (but the glands; the dark band over them,
 #                                  rows 62-68, is the brain's underside, where they hang from)
 NERVE = (1.3, 1.9, 1.3)          # their strands' foot height, rise, and the half-width they rise over
+RIM = 4.0                        # the inks this many shades darker beside the dark pixels (Paint.rim)
 
 
 class Brain:
@@ -130,6 +138,11 @@ class Brain:
         zn = NERVE[0] + NERVE[1] * np.sqrt(1.0 - (1.0 - np.clip(e_n / NERVE[2], 0.0, 1.0)) ** 2)
         Z = np.where(fine_mass, z_mass, np.where(fine_glands, zg, np.where(fine_nerves, zn, 0.0)))
         self.inside_fine = fine_mass | fine_glands | fine_nerves
+        # The outline without the pixels' steps (polish_gyges_wall.Contour): the same blurs' own 0.5 contour, which
+        # Plate's border follows (the fine masks above are these fields cut at a half on the fine grid's cells).
+        soft = lambda mask, sigma: gw.blur(pic.up(mask.astype(float)), sigma * S)   # noqa: E731
+        self.outline = gw.Contour(pic, None, fine=S, soft=np.minimum(
+            soft(body, 0.8), np.maximum(soft(mass, 1.0), np.maximum(soft(glands, 0.6), soft(nerves, 0.5)))))
         self.field = pic.fine(Z)
         self.inside = pic.fine(self.inside_fine.astype(float))
         self.glands = pic.fine(fine_glands.astype(float))
@@ -138,7 +151,7 @@ class Brain:
         return self.field(X, Y)
 
     def cells(self, X, Y):
-        return self.inside(X, Y) > 0.5
+        return self.outline.inside(X, Y)
 
 
 GLAND_GLOWS = {0x35: 0.14, 0x37: 0.18, 0x39: 0.22, 0x3b: 0.26}
@@ -161,7 +174,8 @@ def build():
         sheets = options["check"]
         coverage_check("the brain (its 96 x 84 picture)", pic, brain.cells, LAYOUT,
                        os.path.join(sheets, "enemy_5.png") if os.path.isdir(sheets) else sheets)
-    plate = gw.Plate((pic.left, -pic.left, -pic.top, pic.top), brain.heights, cells=brain.cells)
+    plate = gw.Plate((pic.left, -pic.left, -pic.top, pic.top), brain.heights, cells=brain.cells,
+                     outline=brain.outline.signed)
     paint = Paint(pic, INKS(pic), brain.dark, "brain", DARK)
 
     def paint_faces(obj, kinds, wall_z):
@@ -171,7 +185,8 @@ def build():
         gland = gw.blur(brain.gland_pixels.astype(float), 0.6)
         near = pic.coarse(gland)(centres[:, 0], centres[:, 1]) > 0.3
         force = ["gland" if g and n else None for g, n in zip(on_gland, near)]
-        top = paint.keys(centres[:, 0], centres[:, 1], normals, force=force)
+        top = paint.keys(centres[:, 0], centres[:, 1], normals, force=force, cell=gw.STEP,
+                         offset=paint.rim(centres[:, 0], centres[:, 1], RIM, gw.STEP))
         paint.assign(obj, [top[i] if kinds[i] == 0 else "dark" for i in range(len(kinds))])
     export_pieces(pic, plate, LAYOUT, paint_faces, out, options, only)
 

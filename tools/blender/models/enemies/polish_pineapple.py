@@ -45,15 +45,16 @@ the camera sees every point where the sprites draw it, however high it stands (t
   over the flank, the big ones running from inside the flank along it to points by the crown;
 - the pineapple: rings of a smooth fruit round its axis (its outline R(y): two superellipse arcs fitted to the sprites'
   (rms 0.35 px); height 0.75 times its half-width over an axis 4 up), about 2 pixels apart along its surface, cut
-  along the scales' creases (the lattice (s +- y) / 8.4, s the arc round it) and along the window's outline and the
-  halo round the figure (polish_coral_manta.split_contour: mesh lines), each scale raised 0.4 in its middle, the scales
+  along the scales' creases (the lattice (s +- y) / SCALE, s the arc round it) and along the window's outline and the
+  halo round the figure (polish_coral_manta.split_contour: mesh lines), each scale raised in its middle, the scales
   fading out at the fruit's tips; painted in four browns by the creases and the light (band_split: contours along the
-  cushions), its flat bottom at z 0; inside the window's outline the skin stays smooth and is painted as the window's
+  cushions), its flat bottom at z 0 (the scales' size and colours: "The skin and the crown" below); inside the
+  window's outline the skin stays smooth and is painted as the window's
   floor (0x01, lighter round the figure: 0x04, 0x07, glowing a little); over it the smoky glass (0x02, alpha 0.3) bulging
   up to 2.9 over the skin, a dark rolled rim round it, and between them the figure, a flattened loft along the sprites'
   S of light glowing white (0x0f at 0.6, its edges 0x0b at 0.4);
-- the crown: a stem out of the fruit's narrow end and 17 lens-sectioned leaves along quadratic curves to where the
-  sprites' leaves end, the middle ones rising along the stem (z up to 12.5), painted in four greens by the light.
+- the crown: a fir branch (see "The skin and the crown" below; until 2026-12-19 a stem and 17 broad lens-sectioned
+  leaves).
 Each part's faces are painted by how they face the game's sun (light_value, polish_fruit_pods.py's). The whole is cut
 into the 31 pieces in the picture's plane along the sprites' edges (polish_coral_manta.cut: the caps the part's inside
 colour, the fruit's flesh 0x7b; the boxes of the picture's edge pieces reach out past it, so the fruit's blunt end
@@ -61,10 +62,41 @@ stays whole), before the shear; each piece moved so that its sprite's middle is 
 mesh triangulated (polish_k_pod.triangulate). Deterministic (md5 identical over runs, with and without --check): no
 random numbers, no booleans.
 
+The skin and the crown, 2026-12-19 (the critic's finding on rules 941-969: "the skin is light tan with scales about
+three times the size of the sprite's diamond lattice; the sprite's skin is dark chestnut with small gold glints, about
+two thirds as bright", "the crown is a few broad flat blades in pale grey-green; the sprite's is dark saturated green
+fronds with many narrow spikes and light veins"):
+- the scales: the sprites' lattice is finer than the first reading of it. Their glints lie 8 pixels apart in a row,
+  the rows 4 apart and shifted by 4, but between the glints the creases repeat every 4 pixels and every 2 rows (the
+  skin's brightness correlates with itself at (4, 0) and (2, 2) as strongly as at (8, 0)): the scales are diamonds 4
+  across, every second one of every second row with a glint. SCALE is now 4.2 (was 8.4), the scales stand out 0.45
+  (was 0.8), the fruit's mesh is finer (104 points round it, rings 1.6 apart; was 80 and 2.0) and is cut along the
+  lines through the scales' middles too, so that every scale has a point in its middle; the glint is a small band of
+  the lightest brown round that point on the scales whose two lattice numbers are even (GLINT).
+- the skin's colour: the sprites' is ramp 1's shades 0-6 (the same colours as ramp 11's), the glints 7-11; the model's
+  was 0xb2 in the creases and 0xb5, 0xb7, 0xb9 on the scales. Now 0xb1, 0xb3 and 0xb5, the glint 0xb9, the browns
+  matt (roughness 0.85-0.95, was 0.42-0.6: at 0.5 the sun's sheen, 0.04 of its light over a wide lobe, lays a grey
+  veil over a dark colour) and glowing in their own colour (0.2-0.3) for the flank the sun leaves dark; the bands
+  follow the light less (SKIN_LIGHT 1.4, was 2.6: the game's sun shades the fruit itself).
+- the crown: the sprites draw a fir branch, one dense dark mass with fronds standing clear of it only near their
+  points (see the notes at FRONDS). Now: the stem, bending left to its end as the sprites' does; five dark sepals
+  lying on the fruit's end, their points up the screen (the sprites' crown starts 9 rows up the fruit); nine fronds
+  (six to the right, three to the left), each a narrow ridged blade with a light vein along its middle and small
+  needles along both edges pointing towards its tip, over a dark wedge of a leaf that gives it the sprites' breadth
+  where it leaves the middle; 15 veined needles leaving the stem down the screen over 12 dark leaves that fill the
+  middle. All flat shaded but the stem; one object. The greens are the sprites' (0x21, 0x23, 0x25, the veins 0x27;
+  were 0x22, 0x24, 0x26, 0x28), matt (roughness 0.85-0.95, was 0.6-0.75) and glowing in their own colour (0.25-0.3,
+  was 0.06-0.12).
+On the critic's board (the model, then its sprite): the skin of 942 (73, 51, 29) beside (81, 54, 16), was (98, 74,
+45); the crown of 968 (32, 59, 28) beside (15, 55, 16), was (50, 72, 45). The pieces' silhouettes as the camera sees
+them: the whole 0.988 (was 0.984), 274 0.971 (0.945), 281 0.869 (0.845), 283 0.864 (0.705). The skin's pieces have
+6000-11000 triangles now (were 3000-5400); no piece has more than 15 materials (199, 237 and 276 have 15).
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up. The whole's origin is the picture's
 middle (its pixel edge 96, 70): column c's left edge is x = c - 96, row r's top edge y = 70 - r; a piece whose sprite's
 top left pixel is (c0, r0) has its origin at (c0 + 12 - 96, 56 - r0). Heights in the picture's plane: the plate 0-5,
-the pylons 4.6-17.5, the bolts' tops to 24, the pineapple to 30.9, the glass to 33.8, the crown 1-12.5; drawn at the
+the pylons 4.6-17.5, the bolts' tops to 24, the pineapple to 30.9, the glass to 33.8, the crown 4-10 (its sepals on the
+fruit's end to 22); drawn at the
 pieces' origins on the ground layer (models.cfg origin: 4 over the terrain; FRUIT's fight is over open space).
 
 models.cfg: the model lines stay (model pineapple_<sprite> enemies/pineapple_<sprite>.glb origin); the sprite lines get
@@ -146,16 +178,17 @@ MATS = [
     # the banana claws (ramp 7's yellows, glowing a little in their own colour as the lemon beetle's); 0x7b is also the
     # pineapple's flesh where the pieces are cut
     ("yb", 0x7b, 0.15, 0.3, 0.09, None), ("yc", 0x7c, 0.15, 0.28, 0.11, None), ("yd", 0x7d, 0.15, 0.26, 0.13, None),
-    # the pineapple's skin
-    ("s0", 0xb2, 0.0, 0.6, 0.0, None), ("s3", 0xb5, 0.0, 0.5, 0.0, None), ("s5", 0xb7, 0.0, 0.46, 0.0, None),
-    ("s7", 0xb9, 0.0, 0.42, 0.0, None),
+    # the pineapple's skin: the creases, the scales' flanks and tops, the glints (dark chestnut, matt: see "The skin
+    # and the crown, 2026-12-19" above)
+    ("s0", 0xb1, 0.0, 0.95, 0.2, None), ("s3", 0xb3, 0.0, 0.9, 0.25, None), ("s5", 0xb5, 0.0, 0.85, 0.25, None),
+    ("s7", 0xb9, 0.0, 0.6, 0.3, None),
     # the window: its dark floor (lighter round the figure), the glowing figure, the smoky glass
     ("cav", 0x01, 0.1, 0.6, 0.0, None), ("cav2", 0x04, 0.1, 0.6, 0.12, None), ("cav4", 0x07, 0.1, 0.6, 0.22, None),
     ("fig", 0x0f, 0.0, 0.2, 0.6, None), ("fig_edge", 0x0b, 0.0, 0.25, 0.4, None),
     ("glass", 0x02, 0.3, 0.05, 0.0, 0.3),
-    # the crown
-    ("c2", 0x22, 0.0, 0.75, 0.06, None), ("c4", 0x24, 0.0, 0.7, 0.08, None), ("c6", 0x26, 0.0, 0.65, 0.1, None),
-    ("c8", 0x28, 0.0, 0.6, 0.12, None),
+    # the crown: the undersides, the fronds' shaded and lit flanks, their veins (dark greens, matt)
+    ("c2", 0x21, 0.0, 0.95, 0.25, None), ("c4", 0x23, 0.0, 0.95, 0.3, None), ("c6", 0x25, 0.0, 0.9, 0.3, None),
+    ("c8", 0x27, 0.0, 0.85, 0.3, None),
 ]
 
 
@@ -686,11 +719,13 @@ def claws(m, side):
 
 
 # --- The pineapple --------------------------------------------------------------------------------------------------
-SCALE = 8.4                       # the diamond scales' size (pixels across and along; the sprites' lattice)
+SCALE = 4.2                       # the diamond scales' size (pixels across and along; the sprites' lattice: 4 x 4)
 R0 = 32.0                         # the scale lattice's radius: arc length round the fruit is v * R0
-SCALE_AMP = 0.8                   # how far a scale's middle stands out over its creases
+SCALE_AMP = 0.45                  # how far a scale's middle stands out over its creases
 WIN_C, WIN_R, WIN_P = (0.5, 16.5), (11.6, 26.6), 2.15   # the window (columns 85-107 of rows 27-79)
 GLASS_LIFT, GLASS_BULGE = 0.3, 2.6                      # the glass lens over it: at its rim, in its middle
+GLINT = 2.4                       # a glinting scale's middle: this much over the lightest brown's band
+SKIN_LIGHT = 1.4                  # how much the skin's bands follow the light (the game's sun shades it besides)
 FIG_LIFT = 1.0                    # the figure's axis over the window's floor (the skin)
 HALO = (1.2, 3.4)                 # the floor lighter within these distances of the figure
 
@@ -725,7 +760,8 @@ def body_point(v, y):
     return Vector((x, y, z)), (n.normalized() if n.length > 1e-9 else Vector((0.0, 0.0, 1.0)))
 
 
-RING_STEP = 2.0                   # the fruit's rings this far apart along its surface
+RING_STEP = 1.6                   # the fruit's rings this far apart along its surface
+SKIN_SEG = 104                    # and this many points round it
 
 
 def end_fade(y):
@@ -756,10 +792,10 @@ def pineapple(m):
     the halo round the figure (the mesh's lines), the scales raised in their middles; painted by the creases and the
     light, the window's floor dark, lighter round the figure; its bottom cut flat at z 0."""
     bm = bmesh.new()
-    names = ("v", "y", "g1", "g2", "win", "fig")
+    names = ("v", "y", "g1", "g2", "h1", "h2", "win", "fig")
     vals = {n_: {} for n_ in names}
     ys = ring_positions(RING_STEP)
-    seg = 80
+    seg = SKIN_SEG
     rings = []
     for y in ys:
         ring = []
@@ -772,6 +808,8 @@ def pineapple(m):
             vals["y"][vert] = y
             vals["g1"][vert] = math.sin(math.pi * a)
             vals["g2"][vert] = math.sin(math.pi * b)
+            vals["h1"][vert] = math.cos(math.pi * a)
+            vals["h2"][vert] = math.cos(math.pi * b)
             vals["win"][vert] = window_e(p.x, p.y)
             vals["fig"][vert] = figure_distance(p.x, p.y)
             ring.append(vert)
@@ -797,7 +835,10 @@ def pineapple(m):
     inside = set(bm.faces) - outside
     outside = {f for f in outside if end_fade(sum(vals["y"][v] for v in f.verts) / len(f.verts)) > 0.05}
     outside = split_contour(bm, vals, "g1", 0.0, outside)
-    split_contour(bm, vals, "g2", 0.0, outside)
+    outside = split_contour(bm, vals, "g2", 0.0, outside)
+    # and the lines through the scales' middles, so that each scale has a point where it stands highest and glints
+    outside = split_contour(bm, vals, "h1", 0.0, outside)
+    split_contour(bm, vals, "h2", 0.0, outside)
     inside = split_contour(bm, vals, "fig", HALO[0], inside)
     split_contour(bm, vals, "fig", HALO[1], inside)
     # the scales: each vertex moved out along the smooth skin's normal by its cushion (none in the window)
@@ -810,10 +851,12 @@ def pineapple(m):
         c = 0.5 + (cushion(a, b) - 0.5) * end if vals["win"][v] > 0.0 else 0.5
         fade = smoothstep(0.0, 0.25, vals["win"][v])
         v.co = p + n * (SCALE_AMP * (c - 0.5) * fade)
-        values.append(light_value(n, 1.6 + 3.2 * c, 2.6, 1.0))
+        # the sprites' gold glint: a point on the middle of every second scale of every second row
+        glint = GLINT * smoothstep(0.86, 1.0, c) if math.floor(a) % 2 == 0 and math.floor(b) % 2 == 0 else 0.0
+        values.append(light_value(n, 1.9 + 2.2 * c, SKIN_LIGHT, 0.6) + glint * end)
     obj = mesh_from_bm("pineapple", bm, m, ["s5"] * len(bm.faces))
     # band_split by the values (it rebuilds the faces: the window's floor is painted after it, by position)
-    band_split(obj, values, [(-99, m["s0"]), (2.3, m["s3"]), (3.6, m["s5"]), (4.6, m["s7"])])
+    band_split(obj, values, [(-99, m["s0"]), (2.5, m["s3"]), (3.75, m["s5"]), (5.0, m["s7"])])
 
     def floor(c, n):
         if window_e(c.x, c.y) < -0.002:
@@ -937,57 +980,167 @@ def figure(m):
 
 
 # --- The crown --------------------------------------------------------------------------------------------------------
-# Leaves from the crown's stem (it comes out of the fruit's end, y Y_END): (base x, base y, tip x, tip y, z at the
-# base, the middle and the tip, half-width): four pairs going out and down the screen from the stem (the sprites'
-# leaves ending at columns 76 and 113 of rows 109-116, 75 and 114 of rows 121-125, 79 and 112 of rows 128-132, 90 and
-# 108 of rows 136-137), the inner ones rising along it (the sprites' lighter middle, columns 84-103), short ones at
-# its foot.
-LEAVES = [
-    # the middle: overlapping leaves rising along the stem, fanning out down the screen (columns 84-106)
-    (0.0, -30.0, -7.5, -50.0, 6.0, 11.0, 8.5, 3.0), (0.0, -31.0, 6.5, -49.0, 6.0, 11.0, 8.5, 3.0),
-    (0.0, -34.0, -9.5, -57.0, 6.5, 12.0, 9.0, 2.9), (0.0, -35.0, 7.5, -56.5, 6.5, 12.0, 9.0, 2.9),
-    (0.0, -38.0, -4.5, -62.5, 7.0, 12.5, 9.5, 2.6), (0.0, -38.0, 4.0, -61.5, 7.0, 12.5, 9.5, 2.6),
-    (0.0, -42.0, -1.0, -66.5, 7.0, 11.5, 8.5, 2.2),
-    # out to the left (short, rows 113-116, 122-125, 130-132) and the right (longer, rows 107-109, 118-121,
-    # 125-128, 132-136)
-    (-2.0, -41.0, -19.5, -46.5, 5.5, 7.0, 4.5, 1.7), (-2.0, -50.0, -20.5, -55.5, 6.0, 7.4, 4.8, 1.7),
-    (-2.0, -57.5, -17.0, -62.5, 6.2, 7.6, 5.0, 1.6),
-    (2.0, -34.0, 17.5, -39.0, 5.2, 6.8, 4.2, 1.6), (2.0, -45.0, 18.5, -51.0, 5.8, 7.2, 4.6, 1.6),
-    (2.0, -53.0, 17.5, -58.0, 6.0, 7.5, 4.8, 1.6), (1.5, -58.0, 13.0, -66.0, 6.3, 7.6, 5.2, 1.5),
-    # the stalk's end (columns 90-92 of rows 132-137) and short ones at the foot
-    (-1.0, -55.0, -5.5, -68.0, 6.0, 7.0, 5.5, 1.2),
-    (-2.0, -30.0, -11.0, -35.5, 4.8, 5.6, 3.6, 1.5), (2.0, -30.0, 11.0, -35.0, 4.8, 5.6, 3.6, 1.5),
+# A fir branch, as the sprites draw it (the picture's columns and rows; x = column - 96, y = 70 - row): a dark stem
+# from over the fruit's end (columns 94-99 of row 94) down the screen, bending left to its end (columns 91-92 of row
+# 137); fronds three rows thick leaving it out and down the screen, the right ones straight (to columns 115, 110, 116,
+# 115, 108, 111 of rows 110, 113, 122, 129, 131, 137), the left ones mirroring them (to columns 78, 77, 80 of rows 117,
+# 126, 133), each a wedge broad where it leaves the middle (its upper edge falling three rows in four columns, its
+# lower edge one in three) and three rows thick near its point; between them a dense middle of short needles
+# (columns 85-105).
+# The stem: (x, y, z, radius), out of the fruit's end.
+STEM = [(1.0, -31.0, 5.0, 2.3), (1.0, -36.0, 6.6, 2.1), (0.2, -42.0, 6.9, 1.9), (-1.2, -49.0, 7.0, 1.6),
+        (-2.8, -56.0, 6.8, 1.2), (-4.0, -62.0, 6.2, 0.85), (-4.6, -67.6, 5.4, 0.3)]
+# The sepals lying on the fruit's end, their points up the screen (the sprites' dark point over the skin, columns
+# 94-99 of row 94 widening to columns 90-103 of row 103): (base x, y, tip x, y, half-width), SEPAL_LIFT over the skin.
+SEPALS = [(1.0, -33.2, 1.0, -23.6, 2.3), (-1.5, -33.4, -3.4, -27.2, 1.9), (3.5, -33.4, 5.6, -27.6, 1.9),
+          (-3.0, -33.6, -6.6, -30.6, 1.5), (5.0, -33.6, 8.6, -31.0, 1.5)]
+SEPAL_LIFT = 0.25
+# The fronds: (base x, y, where it bends x, y (None: straight), tip x, y, z at its base, middle and tip, half-width).
+FRONDS = [
+    (2.5, -32.2, None, None, 19.2, -40.9, 6.8, 8.6, 5.2, 1.05), (4.5, -38.3, None, None, 13.6, -42.9, 7.4, 8.2, 6.0, 0.85),
+    (2.0, -44.2, None, None, 20.2, -52.9, 7.0, 8.8, 5.2, 1.05), (2.0, -51.2, None, None, 19.2, -59.9, 7.0, 8.8, 5.2, 1.05),
+    (2.5, -56.5, None, None, 11.6, -60.9, 7.2, 8.0, 6.0, 0.85),
+    (-1.5, -59.2, None, None, 14.8, -67.3, 6.8, 8.4, 5.2, 1.05),
+    (-1.0, -38.3, None, None, -18.7, -47.3, 7.0, 8.6, 5.2, 1.05),
+    (-2.5, -47.0, None, None, -19.7, -56.3, 7.0, 8.6, 5.2, 1.05),
+    (-3.5, -57.0, None, None, -16.7, -63.0, 7.0, 8.4, 5.2, 0.95),
 ]
-STEM = [(0.0, -26.0, Z0 + 0.5, 4.2), (0.0, -31.0, Z0 + 1.5, 3.8), (0.0, -38.0, Z0 + 2.4, 3.0),
-        (0.0, -46.0, Z0 + 3.0, 2.2), (0.0, -54.0, Z0 + 3.2, 1.4), (0.0, -59.0, Z0 + 3.2, 0.6), (0.0, -60.5, Z0 + 3.2, 0.2)]
+NEEDLE = (2.9, 0.5, 42.0, 1.6)    # the fronds' needles: length, half-width, degrees off the frond, how far apart
+UNDER = (3.6, 0.9)                # the dark wedge of a leaf under each frond: its half-width where it leaves the stem
+#                                   (over the frond's own of 1.05), how far under the frond it lies
+# The dark leaves under the middle (the sprites' crown is one dense mass, its fronds clear of one another only at
+# their ends): pairs fanning out from the stem, (y on the stem, how far out to the left and to the right, how far down
+# the screen, half-width).
+UNDER_MIDDLE = [(-29.5, 6.5, 6.5, 7.5, 2.6), (-34.0, 8.5, 8.0, 8.5, 3.0), (-39.5, 9.5, 8.5, 9.0, 3.1),
+                (-45.0, 9.5, 8.5, 9.0, 3.1), (-50.5, 8.5, 8.0, 8.5, 3.0), (-55.5, 4.5, 7.0, 6.0, 2.4)]
+# The middle's needles, leaving the stem down the screen and out, rising over the fronds: (y on the stem, side,
+# length, degrees off the stem).
+MIDDLE = [(-33.0, -1, 6.0, 42.0), (-34.0, 1, 5.5, 46.0), (-37.0, -1, 7.0, 40.0), (-38.5, 1, 6.6, 38.0),
+          (-41.0, -1, 7.4, 44.0), (-42.5, 1, 7.2, 34.0), (-45.5, -1, 7.4, 38.0), (-47.0, 1, 7.0, 42.0),
+          (-49.5, -1, 7.2, 44.0), (-51.0, 1, 7.0, 34.0), (-54.0, -1, 6.6, 38.0), (-55.5, 1, 6.4, 40.0),
+          (-58.0, -1, 5.6, 42.0), (-59.5, 1, 5.4, 30.0), (-62.0, -1, 4.4, 36.0)]
+
+
+def stem_at(y):
+    """The stem's (x, z) at y."""
+    pts = STEM
+    if y >= pts[0][1]:
+        return pts[0][0], pts[0][2]
+    for (x0, y0, z0, _r0), (x1, y1, z1, _r1) in zip(pts, pts[1:]):
+        if y >= y1:
+            t = (y0 - y) / (y0 - y1)
+            return x0 + (x1 - x0) * t, z0 + (z1 - z0) * t
+    return pts[-1][0], pts[-1][2]
+
+
+def blade(name, base, bend, tip, hw, m, count=9, thick=0.36, vein=True, dark=False, wedge=False):
+    """A narrow pointed leaf along a quadratic curve from base over bend to tip: a ridged section (its two flanks
+    falling from a flat strip along its middle, the vein, to thin edges; a shallow keel below), widest a third along
+    it; painted by the light its faces get, the vein lighter, the underside dark (dark: a leaf in the shade of the
+    others, in the two darkest greens; wedge: widest at its base, narrowing evenly to its point)."""
+    rings, frames = [], []
+    for j in range(count):
+        t = 0.985 * j / (count - 1)
+        p = (1 - t) ** 2 * base + 2 * t * (1 - t) * bend + t * t * tip
+        d = (2 * (1 - t) * (bend - base) + 2 * t * (tip - bend)).normalized()
+        side = d.cross(Vector((0.0, 0.0, 1.0))).normalized()
+        up = side.cross(d).normalized()
+        if wedge:
+            w = max(0.05, hw * (1.0 - t) ** 0.9)
+        else:
+            w = max(0.05, hw * (0.6 + 0.4 * min(1.0, t / 0.25)) * min(1.0, (1.0 - t) / 0.5) ** 0.8)
+        h = max(0.05, thick * (1.0 - 0.75 * t) * min(1.0, w / (0.5 * hw)))
+        if vein:
+            rings.append([p + side * w, p + side * (0.26 * w) + up * h, p - side * (0.26 * w) + up * h, p - side * w,
+                          p - up * (0.45 * h)])
+        else:
+            rings.append([p + side * w, p + up * h, p - side * w, p - up * (0.45 * h)])
+        frames.append((p, side, w))
+    obj = k.loft(name, rings, m["c4"], start_point=base, end_point=tip)
+
+    def pick(c, n):
+        if n.z < -0.05:
+            return m["c2"]
+        if vein:
+            p_, side_, w_ = min(frames, key=lambda f: (f[0] - c).length_squared)
+            if abs((c - p_).dot(side_)) < 0.27 * w_ and n.z > 0.6:
+                return m["c8"]
+        if dark:
+            return m[pick_band(light_value(n, 6.0), [(-99, "c2"), (6.2, "c4")])]
+        return m[pick_band(light_value(n, 6.0), [(-99, "c2"), (4.6, "c4"), (6.0, "c6")])]
+    mk.paint(obj, pick)
+    return obj
+
+
+def frond(name, m, bx, by, cx, cy, tx, ty, zb, zm, zt, hw):
+    """A frond: a blade from the stem to its tip and needles along both its edges, pointing out and towards its tip."""
+    base, tip = Vector((bx, by, zb)), Vector((tx, ty, zt))
+    if cx is None:
+        bend = base.lerp(tip, 0.5)
+    else:
+        bend = Vector((cx, cy, 0.0))
+    bend.z = 2 * zm - (zb + zt) / 2               # (so the curve's middle is at zm)
+    out = [blade(name, base, bend, tip, hw, m, count=10)]
+    drop = Vector((0.0, 0.0, UNDER[1]))
+    out.append(blade(name + "_under", base - drop, bend - drop, tip - drop, UNDER[0] * hw / 1.05, m, count=10,
+                     thick=0.3, vein=False, dark=True, wedge=True))
+    length, half, off, apart = NEEDLE
+    total = (bend - base).length + (tip - bend).length
+    n = max(2, int(total / apart))
+    for i in range(1, n):
+        t = i / n
+        p = (1 - t) ** 2 * base + 2 * t * (1 - t) * bend + t * t * tip
+        d = (2 * (1 - t) * (bend - base) + 2 * t * (tip - bend)).normalized()
+        side = d.cross(Vector((0.0, 0.0, 1.0))).normalized()
+        for s_ in (-1, 1):
+            if (i + (s_ > 0)) % 2:                # (the two edges' needles alternate along it)
+                continue
+            a = math.radians(off)
+            reach = length * (1.0 - 0.45 * t)
+            direction = (d * math.cos(a) + side * (s_ * math.sin(a))).normalized()
+            n_base = p + side * (s_ * 0.3 * hw) - Vector((0.0, 0.0, 0.05))
+            n_tip = n_base + direction * reach - Vector((0.0, 0.0, 0.25 * reach))
+            n_bend = n_base.lerp(n_tip, 0.5) + Vector((0.0, 0.0, 0.12 * reach))
+            out.append(blade(f"{name}_n{i}{'l' if s_ < 0 else 'r'}", n_base, n_bend, n_tip, half, m, count=4, thick=0.3,
+                             vein=False))
+    return out
 
 
 def crown(m):
+    """The crown: the stem, the sepals on the fruit's end, the fronds with their needles and the dark leaves under
+    them, the middle's needles; joined into one object."""
     out = []
-    st = [(x, y, z, r, r * 0.85, 2.0) for x, y, z, r in STEM]
-    stem = section_loft("stem", st, m["c4"], segments=14)
+    st = [(x, y, z, r, r * 0.8, 2.0) for x, y, z, r in STEM]
+    stem = section_loft("stem", densified(st, 1.5), m["c4"], segments=12)
     k.smooth(stem, 60)
-    paint_light(stem, m, [(-99, "c2"), (5.2, "c4"), (6.3, "c6")], 6.0)
+    paint_light(stem, m, [(-99, "c2"), (5.6, "c4"), (6.9, "c6")], 6.0)
     out.append(stem)
-    for i, (bx, by, tx, ty, zb, zm, zt, hw) in enumerate(LEAVES):
-        base = Vector((bx, by, zb))
-        tip = Vector((tx, ty, zt))
-        mid = base.lerp(tip, 0.5)
-        mid.x += 0.04 * (tx - bx)
-        mid.z = zm
-        st = []
-        count = 11
-        for j in range(count):
-            t = j / (count - 1)
-            p = (1 - t) ** 2 * base + 2 * t * (1 - t) * mid + t * t * tip
-            w = 1.3 * hw * min(1.0, (1.0 - t) / 0.32) ** 0.8 * (0.72 + 0.28 * math.sin(math.pi * t))
-            h = 0.42 * (1 - t) + 0.08
-            st.append((p.x, p.y, p.z, max(w, 0.06), max(h, 0.06), 1.35))
-        leaf = section_loft(f"leaf{i}", st, m["c4"], segments=10)
-        k.smooth(leaf, 60)
-        paint_light(leaf, m, [(-99, "c2"), (4.9, "c4"), (6.0, "c6"), (7.0, "c8")], 6.0)
-        out.append(leaf)
-    return out
+    for i, (bx, by, tx, ty, hw) in enumerate(SEPALS):
+        def on_skin(x, y):
+            return Vector((x, y, (skin_z(x, y) or Z0) + SEPAL_LIFT))
+        base, tip, mid = on_skin(bx, by), on_skin(tx, ty), on_skin((bx + tx) / 2, (by + ty) / 2)
+        bend = 2 * mid - (base + tip) / 2          # (so the leaf's middle lies on the skin too)
+        out.append(blade(f"sepal{i}", base, bend, tip, hw, m, count=9, thick=0.3, vein=False, dark=True, wedge=True))
+    for i, f in enumerate(FRONDS):
+        out += frond(f"frond{i}", m, *f)
+    for i, (y, side, length, off) in enumerate(MIDDLE):
+        x, z = stem_at(y)
+        a = math.radians(off)
+        base = Vector((x + side * 0.4, y, z + 0.6))
+        tip = base + Vector((side * math.sin(a) * length, -math.cos(a) * length, 1.2))
+        bend = base.lerp(tip, 0.5) + Vector((0.0, 0.0, 2.2))
+        out.append(blade(f"needle{i}", base, bend, tip, 1.15, m, count=8, thick=0.4))
+    for i, (y, left, right, down, hw) in enumerate(UNDER_MIDDLE):
+        x, z = stem_at(y)
+        for side, reach in ((-1, left), (1, right)):
+            base = Vector((x, y, z - 0.4))
+            tip = Vector((x + side * reach, y - down, z - 1.2))
+            bend = base.lerp(tip, 0.5) + Vector((side * 0.12 * reach, 0.0, 0.9))
+            out.append(blade(f"under{i}{'l' if side < 0 else 'r'}", base, bend, tip, hw, m, count=9, thick=0.5,
+                             vein=False, dark=True))
+    for obj in out[1:]:
+        k.smooth(obj, 35)
+    return [join(out, "leaf_crown")]
 
 
 # --- The whole --------------------------------------------------------------------------------------------------------

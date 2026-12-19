@@ -56,6 +56,13 @@ Replaces wave3_i.py's hands: HAND, HAND_R, SPIKES, SPIKES_R, hand_whole(), its t
 "hand_r") and the two loops registering spike_hand_* and spike_hand_r_*, the spike_hand paragraph of its docstring
 ("hand,hand_r" in its --whole usage line), and wave3_i_art.py's HAND and HAND_R (only hand_whole() reads them).
 
+2026-12-19 (the critic's findings on rules 343-351: the spikes' and the palms' outlines were staircases, a saw's teeth
+along every slanted edge, and the grey read wet where the sprite is matt): the outline is polish_gyges_wall.Contour's
+smooth curve (the pixels blurred OUTLINE on a grid FINE cells a pixel; along each spike blurred along the spike only,
+so that its thin tip is kept), which Plate's border follows (outline=): the spikes are cones with straight sides and
+the palm's long edges straight lines; the pieces meet along their cuts as before. The grey's finish matt (FINISH:
+metallic 0.1, roughness 0.62; it was 0.32, 0.34).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's outline as the
 camera sees it against its sprite's pixels), --preview <prefix>, --only <name,...>.
 """
@@ -72,7 +79,7 @@ sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
 import polish_sheet9_kit as nk  # noqa: E402
-from polish_sheet9_kit import Pic, parse, blur, smoothstep, smax, Region, Zone, Painter, round_rise  # noqa: E402
+from polish_sheet9_kit import Pic, parse, blur, smoothstep, smax, Zone, Painter, round_rise  # noqa: E402
 
 MIRROR = 60.0                     # the right hand's shapes: the left one's at u' = MIRROR - u
 SHIFT = (2.0, (26.5, 29.5), (34.5, 38.0))  # over 92's box: this far right; blended over these rows and columns
@@ -94,6 +101,9 @@ SPIKE_ZONE = (0.8, 1.8)           # along a spike short of this share of it from
                                   # within this of its edge: its outline smoothed along it (SPIKE_BLUR, so that the
                                   # pixels' steps don't show along it) and its section round to that outline
 SPIKE_BLUR = 1.5                  # how far along a spike its outline is smoothed (sigma, pixels)
+OUTLINE = 0.9                     # the rest of the outline (the gauntlet's): the pixels blurred this much
+#                                   (polish_gyges_wall.Contour: its stepped slopes straight, its corners round)
+FINE = 4                          # the outline's field: this many cells a pixel
 SPIKE_POWER = 0.5
 KNUCKLES = [((34.6, 24.0), (3.6, 3.0), 6.6), ((29.4, 27.0), (3.5, 3.0), 6.4), ((24.0, 30.4), (3.4, 3.0), 6.2),
             ((20.6, 35.0), (3.2, 2.8), 5.6)]   # domes over the spikes' roots: middle, radii, height
@@ -110,7 +120,7 @@ GREY = list(range(0x01, 0x0e))
 BLUE = [0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e]
 BLUE_GLOW = {0x31: 0.2, 0x32: 0.21, 0x33: 0.22, 0x34: 0.24, 0x35: 0.25, 0x36: 0.27, 0x37: 0.29, 0x38: 0.31,
              0x39: 0.33, 0x3a: 0.35, 0x3b: 0.38, 0x3c: 0.4, 0x3d: 0.43, 0x3e: 0.45}
-FINISH = {"grey": (0.32, 0.34), "blue": (0.1, 0.08), "dark": (0.2, 0.5)}
+FINISH = {"grey": (0.1, 0.62), "blue": (0.1, 0.08), "dark": (0.2, 0.5)}   # (the grey matt: 0.32, 0.34 looked wet)
 HANDS = {
     "l": ("LEFT_ART", False, [("spike_hand_tl", (0, 0), True), ("spike_hand_tr", (24, 0), True),
                               ("spike_hand_tip", (0, 28), False), ("spike_hand_bl", (12, 28), True),
@@ -275,24 +285,6 @@ def spike_fields(u, v, thin):
     return hw, lift, du_, dv_, zone, best
 
 
-class SmoothRegion(Region):
-    """polish_gyges_wall.Region of a field already smooth (its outline the field's 0.5 contour)."""
-
-    def __init__(self, pic, soft, step=0.25):
-        self.pic = pic
-        self.soft = soft
-        xs = np.arange(pic.left + step / 2, pic.left + pic.w, step)
-        ys = np.arange(pic.top - pic.h + step / 2, pic.top, step)
-        X, Y = np.meshgrid(xs, ys)
-        inside = pic.sample(self.soft, X, Y) > 0.5
-        p = np.pad(inside, 1, mode="edge")
-        h, w = inside.shape
-        edge = np.zeros_like(inside)
-        for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-            edge |= p[1 + dr:1 + dr + h, 1 + dc:1 + dc + w] != inside
-        self.pts = np.stack([X[edge], Y[edge]], 1)
-
-
 def inside_polygon(u, v, poly):
     inside = np.zeros(u.shape, bool)
     n = len(poly)
@@ -312,23 +304,24 @@ class Hand:
         a = self.pic.a
         own = a >= 0
         self.thin = SPIKE_THIN if right else 0.0
-        # The outline: the pixels' (blurred a little), along the spikes smoothed along their midlines.
+        # The outline, a field FINE cells a pixel (polish_gyges_wall.Contour): the pixels blurred by OUTLINE, which
+        # draws the gauntlet's stepped edges straight; along the spikes the pixels smoothed along their midlines.
         pic = self.pic
-        cols, rows = np.meshgrid(np.arange(pic.w) + 0.5, np.arange(pic.h) + 0.5)
+        cols, rows = np.meshgrid((np.arange(pic.w * FINE) + 0.5) / FINE, (np.arange(pic.h * FINE) + 0.5) / FINE)
         X, Y = cols - 30.0, 28.0 - rows
         u, v = self.uv(X, Y)
         _, _, du, dv, zone, _ = spike_fields(u, v, self.thin)
         if right:
             du = -du                    # the shapes are mirrored
-        mask = own.astype(float)
-        along = np.zeros_like(mask)
+        narrow = nk.gw.Contour(pic, own, sigma=0.4, fine=FINE)
+        along = np.zeros(X.shape)
         total = 0.0
         for i in range(-8, 9):
             w = math.exp(-0.5 * (i * 0.5 / SPIKE_BLUR) ** 2)
-            along += w * pic.sample(mask, X + i * 0.5 * du, Y - i * 0.5 * dv)
+            along += w * narrow.value(X + i * 0.5 * du, Y - i * 0.5 * dv)
             total += w
-        soft = blur(mask, 0.5) * (1.0 - zone) + (along / total) * zone
-        self.region = SmoothRegion(pic, soft)
+        wide = nk.gw.Contour(pic, own, sigma=OUTLINE, fine=FINE)
+        self.region = nk.gw.Contour(pic, None, fine=FINE, soft=wide.soft * (1.0 - zone) + (along / total) * zone)
         shade = np.where(own, a & 15, 0).astype(float)
         grey = own & (a >> 4 == 0)
         h, w = a.shape
@@ -411,7 +404,8 @@ def build():
                                      lift=1.0, comp=0.8),
                                 Zone("dark", own, [0x01, 0x02], FINISH["dark"], lift=0.0, comp=0.0, pick=False)],
                           "hand_" + side)
-        plate = nk.gw.Plate((-30.0, 30.0, -28.0, 28.0), hand.heights, cells=hand.region.inside)
+        plate = nk.gw.Plate((-30.0, 30.0, -28.0, 28.0), hand.heights, cells=hand.region.inside,
+                            outline=hand.region.signed)
         (ec, er), radii, ez, _, _ = EYE
         eu = MIRROR - ec if right else ec
         lens = nk.ellipsoid("spike_hand_eye_%s" % side, (eu - 30.0, 28.0 - er, ez), radii, count=10, around=28,

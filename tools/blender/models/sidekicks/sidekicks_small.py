@@ -1,14 +1,14 @@
 """The small sidekicks: 1x1 sprites of the ships sheet (12 x 14 pixels), seen beside the player's ship.
 
-- sk_single (sprite 168): Single Shot Option, a grey gun pod with a muzzle at its nose and a row of
-  white lamps along its spine
+- sk_single (sprite 168): Single Shot Option, a grey gun pod with a muzzle at its nose, its hull in
+  bands of light and dark steel
 - sk_dual (169): Dual Shot Option, two such pods side by side on a common base
 - sk_charge (258): Charge Cannon, a steel-blue spool with two flanges round a glowing core
 - sk_vulcan (167): Vulcan Shot Option, three barrels in a clamp over a bronze drum between grey cheeks
 - sk_wobbley (246): Wobbley, a glossy blue blob of energy with a curling tail
 - sk_canister (165): Atom Bombs, Buster Rocket, MicroBomb, 8-Way MicroBomb and Post-It Mine, a bronze
   bomb (a bottle with a round belly) in a bronze hoop
-- sk_phoenix (171): Phoenix Device, a fireball
+- sk_phoenix (171): Phoenix Device, a fireball (unlit: it only glows)
 - sk_plasma (224): Plasma Storm, a green plasma bell on a grey saucer
 - sk_minimissile (163): Mini-Missile, a grey cup on a round foot holding a glowing warhead, a red core
   in its stem
@@ -20,6 +20,25 @@
 - sk_bubblegum (95): Bubble Gum-Gun, a dark glass globe of gum balls in a steel-blue rim, a nozzle on top
 - sk_punch (2): Flying Punch, a red fist, knuckles up the screen
 
+2026-12-19, the critic's findings on the sidekicks' picture:
+- sk_single, sk_dual ("each pod is a near-black glossy ball with a neck and a cap, and on its front a hard white
+  mark shaped like a letter E; the sprite is a mid-grey steel pod of four or five horizontal bands, lighter down its
+  middle, with no mark; its orange lamp shows only in the firing frames"): the hull was one grey (0x07, metallic
+  0.45, roughness 0.28: near black under the game's light) and the E was three glowing lamps on its spine (the
+  sprite's white pixels there are its light bands' shine). The hull is now cut and painted in the sprite's bands
+  (band_hull: POD_BANDS from the muzzle down, five matt steels 0x0d 0x0b 0x08 0x05 0x03, a band's flanks a shade
+  darker; on the wide pod the bands lie on a column down its middle, a dark channel either side, as the sprite's
+  between its body and its cheeks), the lamps are gone, the trim (barrel, flank plates) is matt. Shape, size and
+  place as before (the silhouettes' overlaps unchanged: 1.000 and 0.877); 8 materials each.
+- sk_phoenix ("a solid glossy orange ball: a white shine off-centre like light on a billiard ball, its underside in
+  shadow, flat yellow petals at its lower right and round its edge; the sprite is fire: white-hot in the middle, then
+  yellow, then a mottled orange-red rim, with no lit and no shadowed side"): it was four nested balls of lit, glossy,
+  faintly glowing materials, a crescent and four flares. Now domes one on the other, from a ragged dark red rim
+  (flame_outline: licks of flame all round, in place of the petals) through red, orange and yellow to a white-hot
+  middle where the sprite has it, and the sprite's hot crescent along the lower right; every material black under
+  its own glow (1.0 to 1.2) and matt: no light, no shade, no shine. Silhouette overlap 0.938 (0.980 with the round
+  rim: the licks' gaps); 5 materials.
+
 Pixel (column c, row r) of a sprite covers x = c - 6 .. c - 5, y = 6 - r .. 7 - r (sx, sy: its centre).
 Run: Blender -b --factory-startup -P sidekicks_small.py -- [--only ...] [--preview <dir>] [--check <sheets dir>]
 """
@@ -27,6 +46,7 @@ import math
 import os
 import sys
 
+import bmesh
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -42,10 +62,59 @@ POD_SHAPE = [  # (fraction of the length from the back, half-width / 5, top / he
     (0.69, 0.66, 0.84, 0.8), (0.79, 0.6, 0.78, 0.74), (0.86, 0.48, 0.62, 0.6)]
 
 
-def gun_pod(prefix, x, y_bottom, y_top, half, height, hull, dark, trim, lamp, muzzle):
+# The pod's steel bands down its length (the sprites' rows from the muzzle's: light head, dark seam, pale band, dark,
+# mid, deep, mid, deep foot): (how far below the muzzle the band ends, its steel); the shade a band's flanks and
+# underside take (the sprite's bands are lighter down the pod's middle); on the wide pod the bands lie on a column
+# down its middle (half as wide as POD_COLUMN at the pod's widest), a dark channel either side of it out to
+# POD_CHEEK, where the sprite's cheeks begin.
+POD_BANDS = [(4.0, "light"), (5.0, "dark"), (6.0, "pale"), (7.0, "dark"), (8.0, "mid"), (9.0, "deep"), (11.0, "mid"),
+             (99.0, "deep")]
+POD_FLANK = {"light": "mid", "pale": "mid", "mid": "dark", "dark": "deep", "deep": "deep"}
+POD_COLUMN, POD_CHEEK = 2.2, 3.25
+
+
+def band_hull(body, x, y_top, f, steel):
+    """Paints a pod's hull in its bands: the mesh is cut along the bands' ends (and, on the wide pod, along the
+    column's and the cheeks' edges), then each face takes its band's steel, its flank shade where it turns away
+    from the camera."""
+    names = list(steel)
+    for key in names:
+        body.data.materials.append(steel[key])
+    first = len(body.data.materials) - len(names)
+    wide = f >= 0.8
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+
+    def cut(co, no):
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=co, plane_no=no)
+    for below, _ in POD_BANDS[:-1]:
+        cut((x, y_top - below, 0.0), (0.0, 1.0, 0.0))
+    if wide:
+        for edge in (POD_COLUMN, POD_CHEEK):
+            for side in (-1, 1):
+                cut((x + side * edge * f, 0.0, 0.0), (1.0, 0.0, 0.0))
+    bm.normal_update()
+    for face in bm.faces:
+        c = face.calc_center_median()
+        key = next(steel_key for below, steel_key in POD_BANDS if y_top - c.y < below)
+        across = abs(c.x - x) / f
+        if wide and across > POD_CHEEK:
+            key = "mid"
+        elif wide and across > POD_COLUMN:
+            key = "deep"
+        if face.normal.z < 0.35:
+            key = POD_FLANK[key]
+        face.material_index = first + names.index(key)
+    bm.to_mesh(body.data)
+    bm.free()
+    body.data.update()
+    return body
+
+
+def gun_pod(prefix, x, y_bottom, y_top, half, height, steel, dark, trim, muzzle):
     """A grey gun pod from y_bottom to its muzzle at y_top, `half` wide at its widest (half-width):
-    a round body, a narrower head (a dark seam between them) and a short barrel, white lamps along
-    the spine, curved plates on its flanks."""
+    a round body, a narrower head (a dark seam between them) and a short barrel, its hull in bands of
+    steel (band_hull), curved plates on its flanks."""
     length = y_top - y_bottom
     f = half / 5.0
 
@@ -60,9 +129,10 @@ def gun_pod(prefix, x, y_bottom, y_top, half, height, hull, dark, trim, lamp, mu
     segments = 22 if f >= 0.8 else 16
     rings = [k.ring(y, 5.0 * f * w, 1.0, segments, x=x, top=height * tp, bottom=1.8 * b, power=2.4)
              for y, w, tp, b in samples]
-    body = k.loft(prefix + "hull", rings, hull, start_point=(x, y_bottom - 0.1, 0.2),
+    body = k.loft(prefix + "hull", rings, steel["mid"], start_point=(x, y_bottom - 0.1, 0.2),
                   end_point=(x, samples[-1][0] + 0.2, height * 0.3))
     k.smooth(body, 50)
+    band_hull(body, x, y_top, f, steel)
     # The seam between head and body.
     t = 0.635
     w, tp, b = section(t)
@@ -78,11 +148,8 @@ def gun_pod(prefix, x, y_bottom, y_top, half, height, hull, dark, trim, lamp, mu
                                      (reach, r * 0.8)], trim, (x, y0, z), (0, 1, 0), segments=18)
     s.lathe_axis(prefix + "bore", [(0, r * 0.6), (0.3, r * 0.6)], dark, (x, y_top - 0.29, z), (0, 1, 0), segments=14)
     s.sphere(prefix + "flash", (x, y_top - 0.1, z), (r * 0.45, 0.16, r * 0.45), muzzle, 12, 6)
-    # Lamps along the spine (the sprite's white highlights).
-    for t, size in ((0.74, 0.72), (0.49, 1.0), (0.27, 0.82)):
-        w, tp, b = section(t)
-        s.sphere(prefix + "lamp", (x, y_bottom + length * t, height * tp - 0.1),
-                 (1.15 * size * min(1.0, f * 1.4), 0.62 * size, 0.42), lamp, 12, 6)
+    # (No lamps on the spine: the sprite's white pixels there are its light bands' shine; its orange lamp, at the
+    # muzzle, shows only in the firing frames.)
     # Curved plates on the flanks.
     for side in (-1, 1):
         if f < 0.8:
@@ -99,28 +166,30 @@ def gun_pod(prefix, x, y_bottom, y_top, half, height, hull, dark, trim, lamp, mu
 
 
 def pod_materials():
-    hull = s.pal("pod_hull", 0x07, metallic=0.45, roughness=0.28)
-    dark = s.pal("pod_dark", 0x02, metallic=0.3, roughness=0.5)
-    trim = s.pal("pod_trim", 0x0b, metallic=0.5, roughness=0.2)
-    lamp = s.light("pod_lamp", (225, 240, 255), 1.8)
+    # The bands' steels: matt mid greys a shade or two over the sprite's (the game's light reads them darker; glossy
+    # and at the sprite's own 0x07 the hull came out near black).
+    steel = {key: s.pal("pod_" + key, index, metallic=0.3, roughness=0.5)
+             for key, index in (("light", 0x0d), ("pale", 0x0b), ("mid", 0x08), ("dark", 0x05), ("deep", 0x03))}
+    dark = s.pal("pod_seam", 0x02, metallic=0.3, roughness=0.5)
+    trim = s.pal("pod_trim", 0x0b, metallic=0.35, roughness=0.45)
     muzzle = s.light("pod_muzzle", (255, 120, 30), 3.0)
-    return hull, dark, trim, lamp, muzzle
+    return steel, dark, trim, muzzle
 
 
 @model("sk_single", "ships", 168)
 def single():
     """Rows 0-11, columns 1-10: a round body (rows 4-11), the head and barrel (rows 0-3)."""
-    hull, dark, trim, lamp, muzzle = pod_materials()
-    gun_pod("", 0.0, -5.0, 7.0, 5.0, 3.4, hull, dark, trim, lamp, muzzle)
+    steel, dark, trim, muzzle = pod_materials()
+    gun_pod("", 0.0, -5.0, 7.0, 5.0, 3.4, steel, dark, trim, muzzle)
 
 
 @model("sk_dual", "ships", 169)
 def dual():
     """Two narrower pods (columns 0-5 and 6-11, rows 1-12) joined at the back."""
-    hull, dark, trim, lamp, muzzle = pod_materials()
+    steel, dark, trim, muzzle = pod_materials()
     for x in (-3.0, 3.0):
-        gun_pod("l_" if x < 0 else "r_", x, -5.6, 6.0, 3.0, 3.0, hull, dark, trim, lamp, muzzle)
-    s.rbox("base", (0, -3.4, 0.5), (9.0, 4.2, 2.4), hull, bevel=0.8, segments=3)
+        gun_pod("l_" if x < 0 else "r_", x, -5.6, 6.0, 3.0, 3.0, steel, dark, trim, muzzle)
+    s.rbox("base", (0, -3.4, 0.5), (9.0, 4.2, 2.4), steel["mid"], bevel=0.8, segments=3)
     s.rbox("base_rail", (0, -5.3, 1.0), (6.4, 1.0, 1.6), dark, bevel=0.4)
 
 
@@ -247,25 +316,55 @@ def canister():
 
 # --- Phoenix device -------------------------------------------------------------------------------
 
+def flame_outline(cx, cy, radius, tongues, reach, seed):
+    """A ragged round outline: `tongues` licks of flame round a circle, each rising slowly to a tip up to `reach`
+    beyond it and falling back steeply (so they lean one way round, as flames blown about a ball), their widths and
+    heights uneven (the same every run: seed)."""
+    state = [seed * 7919 + 17]
+
+    def rand():
+        state[0] = (1103515245 * state[0] + 12345) & 0x7FFFFFFF
+        return state[0] / 0x7FFFFFFF
+    widths = [0.7 + 0.6 * rand() for _ in range(tongues)]
+    scale = 2 * math.pi / sum(widths)
+    out = []
+    a = 2 * math.pi * rand()
+    for w in widths:
+        span = w * scale
+        height = reach * (0.55 + 0.45 * rand())
+        for i in range(8):
+            t = i / 8
+            lift = height * (t / 0.78) ** 1.6 if t < 0.78 else height * (1 - (t - 0.78) / 0.22) ** 0.7
+            out.append((cx + (radius + lift) * math.cos(a + span * t), cy + (radius + lift) * math.sin(a + span * t)))
+        a += span
+    return out
+
+
 @model("sk_phoenix", "ships", 171)
 def phoenix():
-    """A fireball (rows 1-11, columns 1-11): a bright core upper left, a hot rim lower right."""
-    rim = s.pal("phoenix_rim", 0x73, metallic=0.0, roughness=0.35, glow=(170, 20, 0), strength=0.5)
-    fire = s.pal("phoenix_fire", 0x7a, metallic=0.0, roughness=0.3, glow=(255, 120, 15), strength=0.55)
-    hot = s.pal("phoenix_hot", 0x7c, metallic=0.0, roughness=0.3, glow=(255, 200, 60), strength=0.8)
-    core = s.light("phoenix_core", (255, 245, 190), 2.4, color=(255, 250, 225))
-    s.sphere("rim", (0.5, 0.5, 2.0), (5.5, 5.5, 2.6), rim, 32, 14)
-    s.sphere("fire", (0.3, 0.7, 2.6), (4.7, 4.7, 4.0), fire, 32, 16)
-    s.sphere("hot", (-0.4, 1.4, 3.5), (3.5, 3.5, 3.4), hot, 28, 14)
-    s.sphere("core", (-0.8, 1.8, 5.1), (2.2, 2.2, 1.9), core, 24, 12)
-    crescent = s.sphere("crescent", (0, 0, 0), (3.0, 1.1, 1.3), hot, 20, 10)
-    crescent.data.transform(Matrix.Translation((3.2, -3.0, 2.4)) @ Matrix.Rotation(math.radians(45), 4, "Z"))
-    # Flares licking off the ball.
-    for a, length in ((35, 1.8), (150, 1.4), (250, 1.6), (310, 1.8)):
-        r = math.radians(a)
-        p0 = Vector((0.5 + 4.6 * math.cos(r), 0.5 + 4.6 * math.sin(r), 2.6))
-        p1 = p0 + Vector((math.cos(r + 0.6), math.sin(r + 0.6), -0.2)) * length
-        s.tube("flare", [p0, (p0 + p1) / 2, p1], [0.9, 0.6, 0.15], fire, 8, squash=0.6)
+    """A fireball (rows 1-11, columns 1-11): white-hot in its middle (up and left of the disc's: columns 3-7 of rows
+    3-7), yellow and orange round that, a ragged dark red rim, and a hot crescent along the rim's lower right
+    (from column 10 of row 7 round to column 6 of row 11). Fire: every part glows in its own colour and takes no
+    light (black under the glow, matt), so it has no lit side, no shaded one and no shine."""
+    def fire(name, rgb, strength):
+        return s.light("phoenix_" + name, rgb, strength, color=(0, 0, 0), roughness=1.0)
+    ember = fire("rim", (190, 14, 0), 1.2)
+    red = fire("red", (228, 62, 0), 1.0)
+    orange = fire("fire", (240, 150, 28), 1.0)
+    yellow = fire("hot", (255, 225, 60), 1.1)
+    white = fire("core", (255, 252, 190), 1.2)
+    # From the rim up to the core: domes one on the other, each smaller and hotter; the lower two ragged.
+    s.puff("rim", flame_outline(0.5, 0.5, 5.1, 11, 0.8, 3), 0.6, 2.0, ember, side=0.2, bottom=1.8)
+    s.puff("red", flame_outline(0.3, 0.6, 4.2, 9, 0.7, 7), 1.0, 2.6, red, side=0.2)
+    s.puff("fire", flame_outline(-0.2, 0.9, 3.55, 7, 0.4, 5), 1.6, 3.2, orange, side=0.2)
+    s.puff("hot", s.superellipse(-0.5, 1.2, 3.0, 3.0), 2.2, 3.7, yellow, side=0.2)
+    s.puff("core", s.superellipse(-0.5, 1.2, 2.15, 2.15), 2.8, 4.1, white, side=0.2)
+    # The hot crescent along the lower right: a tapering lick of yellow lying on the rim, white down its middle.
+    arc = [(0.5 + 4.3 * math.cos(math.radians(a)), 0.5 + 4.3 * math.sin(math.radians(a)), 2.2)
+           for a in range(-8, -109, -10)]
+    s.tube("crescent", arc, [0.25, 0.6, 0.8, 0.8, 0.65, 0.25], yellow, 10, squash=0.7)
+    s.tube("crescent_core", [(x, y, z + 0.35) for x, y, z in arc[2:-2]], [0.15, 0.36, 0.36, 0.15], white, 8,
+           squash=0.6)
 
 
 # --- Plasma storm ---------------------------------------------------------------------------------

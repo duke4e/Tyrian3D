@@ -29,13 +29,30 @@ their middles), the tray's panel and the lower hull cut down into it with an exa
 left), its edges bevelled, the lower hull beside the keel as dark (03) as the sprites draw it; the hood a bevelled
 block, its top sloping down to its lower edge, the socket cut into it; the prongs and the shoulder plates (wedges
 sloping out from their ridges) laid on and bevelled; the keel lofted down the screen (a rounded crest on a foot sunk
-into the deck, its top end rounded off to the gap under the hood, lowering to the tip); the canopy a glass dome; the
-lights red glass domes on the ears. The hatch shut: two dark lids meeting across the socket (93); open: the lids
+into the deck, its top end rounded off to the gap under the hood, lowering to the tip); the canopy a dark blue block
+set into it; the lights red glass domes on the ears. The hatch shut: two dark lids meeting across the socket (93); open: the lids
 drawn back into the hood and the eye, a red glass ball, its heat in bands of the sprite's shades
 (polish_orb_red.band_split), glowing well under 1 (the game's bloom adds to it), its light baked into the hood's
 and the keel's shades a shade lighter, as the sprite draws it. Both frames have the same shapes but the hatch, and
 the same bounds. A flying ship: flat underneath (the camera never sees its belly), 4.8 pixels high, centred in
 height by the game (on MINEMAZE's ground layer it hovers).
+
+Edged and shaded (2026-12-19, the critic's finding on rule 191: "tray, wings and hood are large flat faces of one grey
+each, and the keel is glossy black with a bright blue oval; the sprite is mid-grey throughout, tray and wings shaded
+and edged in lighter grey, its canopy a dark blue block"). Nothing moved; the shapes are the same but the canopy:
+- The rim's rounded edges are painted: round the panel lighter than its top (0b), along the outside darker (05), as
+  the sprite's rim is two pixels wide, 05 outside and 08-09 inside. The panel is 07 for 05: recessed, it read 44 on
+  the critic's board where the sprite's is 69.
+- The shoulder plates' tops are 05 (they catch the light: 06 read lighter than the sprite's), their rounded edges
+  light (the ridge along the inner edge, the sprite's lit columns 7 and 16), their walls dark.
+- The hood is 0c (0d open) for 0a (0b): it read 89 where the sprite's brow is 114; beside the socket it is a shade
+  darker and under it darker again (rows 8, 9-11 and 12 of the sprite).
+- The keel is matt (metallic 0.25, roughness 0.5 for 0.55 and 0.3): its rounded crest mirrored the dark sky and read
+  black. Its shades are as they were (07, 08 open).
+- The canopy was a glass ball glowing 0.3 in a light blue (a bright blue oval); it is a bevelled block now (CANOPY:
+  columns 10-13 of rows 19-24, its lower corners cut as the sprite's last row is two pixels), dark blue (93, glowing
+  0.15), matt (its top is a small flat face), standing 0.45 over the keel's crest and following it down.
+The prongs take the edges' material (0b for 09): 14 materials with the hatch open, 11 shut.
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; origin at the
 sprite's centre (pixel 12, 14): column c's left edge is x = c - 12, row r's top edge y = 14 - r.
@@ -71,6 +88,7 @@ HULL_BEVEL, EDGE_BEVEL = 0.55, 0.22
 # The tray's panel inside the rim (x half-width, its top edge, corner radius); the rim's sides end at FLARE[0], where
 # the cut widens to take the whole lower hull (at FLARE[1] it reaches the hull's sides).
 PANEL = (6.85, 10.55, 1.3)
+PANEL_MIDDLE = 5.0              # y of the panel's middle (the rim's edges face it or face away from it)
 FLARE = (0.45, -0.55)
 LOWER_Y = -0.15                 # below this the deck is the lower hull's, darker
 # The hood: plan (x0, x1, y0, y1, corner radius), top, bevel; the socket (x0, x1, y0, y1, radius) and its floor.
@@ -89,8 +107,10 @@ PLATE_RIDGE, PLATE_TIP = 3.75, 2.75
 KEEL_WIDTH = [(-0.75, 0.9), (-0.95, 1.9), (-1.35, 2.6), (-2.1, 3.0), (-8.9, 3.05), (-10.2, 2.75), (-11.4, 2.1),
               (-12.4, 1.45), (-13.15, 0.8), (-13.4, 0.2)]
 KEEL_TOP, KEEL_TIP_TOP = 3.85, 3.0
-# The canopy: centre (x, y, z), radii (columns 10-13 of rows 19-24).
-CANOPY = ((0.0, -7.75, 3.0), (1.95, 3.15, 1.35))
+# The canopy (columns 10-13 of rows 19-24, the last row two pixels): a block, its plan (counter-clockwise, its lower
+# corners cut), how far it stands over the keel's crest, its bevel, its foot.
+CANOPY = [(-1.0, -10.9), (1.0, -10.9), (1.9, -10.0), (1.9, -4.9), (-1.9, -4.9), (-1.9, -10.0)]
+CANOPY_OVER, CANOPY_BEVEL, CANOPY_FOOT = 0.45, 0.3, 2.3
 # The red lights on the ears: centre (x, y), radius, height.
 LAMPS = [(-7.55, 11.55), (7.55, 11.55)]
 LAMP_R, LAMP_H = 1.0, 0.75
@@ -103,7 +123,7 @@ EYE_BANDS = [(-9.0, 0x73, None), (0.35, 0x75, 0.35), (0.62, 0x77, 0.45), (0.8, 0
 LID_TOP, LID_SEAM, LID_GAP = 3.75, 3.45, 0.22
 
 # The frames: model, sprite, hatch open, the hood's and the keel's shades.
-FRAMES = [("hatch_ship", 93, False, 0x0a, 0x07), ("hatch_ship_131", 131, True, 0x0b, 0x08)]
+FRAMES = [("hatch_ship", 93, False, 0x0c, 0x07), ("hatch_ship_131", 131, True, 0x0d, 0x08)]
 
 
 def plan():
@@ -129,17 +149,17 @@ def materials(frame):
                           emission=glow[index if emission_index is None else emission_index],
                           emission_strength=strength)
     m = {
-        "deck": mat("hatch_deck", 0x05),
+        "deck": mat("hatch_deck", 0x07),
         "rim": mat("hatch_rim", 0x08, roughness=0.3),
         "side": mat("hatch_side", 0x03, roughness=0.45),
         "seam": mat("hatch_seam", 0x02, roughness=0.5),
         "hood": mat(f"hatch_hood_{hood:x}", hood, roughness=0.28),
-        "prong": mat("hatch_prong", 0x09, roughness=0.3),
-        "plate": mat("hatch_plate", 0x06),
-        "keel": mat(f"hatch_keel_{keel:x}", keel, roughness=0.3),
+        "edge": mat("hatch_edge", 0x0b, roughness=0.36),   # the prongs, and the rim's and the plates' rounded edges
+        "plate": mat("hatch_plate", 0x05),
+        "keel": mat(f"hatch_keel_{keel:x}", keel, metallic=0.25, roughness=0.5),   # matt: glossy, its crest read black
         "socket": mat("hatch_socket", 0x01, metallic=0.3, roughness=0.6),
         "lamp": lit("hatch_lamp", 0x73, 0.35, 0.2, 0x75),
-        "canopy": lit("hatch_canopy", 0x94, 0.3, 0.08, 0x96),
+        "canopy": lit("hatch_canopy", 0x93, 0.15, 0.5, 0x94),   # a dark blue block; matt: its top is a small flat face
     }
     if open_:
         for _, index, strength in EYE_BANDS:
@@ -169,6 +189,10 @@ def hull(m):
     mk.shade(body, 35)
 
     def pick(c, n):
+        if c.z > DECK + 0.4 and 0.3 < n.z < 0.985:
+            # The rim's rounded edges: round the panel lighter than its top, along the outside darker (the sprite's
+            # rim is two pixels wide: 05 outside, 08-09 inside).
+            return m["plate"] if n.x * c.x + n.y * (c.y - PANEL_MIDDLE) > 0 else m["edge"]
         if n.z > 0.7:
             if c.z > DECK + 0.4:
                 return m["rim"]
@@ -221,6 +245,16 @@ def hood(m):
                "DIFFERENCE")
     mk.cleanup(body)
     mk.bevel(body, EDGE_BEVEL, 2, 40)
+    # Its top cut across above and below the socket, to shade it in three greys as the sprite does: the brow in the
+    # hood's own, the sides beside the socket darker, the lower edge darker again (rows 8, 9-11 and 12).
+    brow, foot = sy1 + 0.45, sy0 - 0.45
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    for y in (brow, foot):
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=(0.0, y, 0.0),
+                               plane_no=(0.0, 1.0, 0.0))
+    bm.to_mesh(body.data)
+    bm.free()
     mk.shade(body, 35)
 
     def pick(c, n):
@@ -228,12 +262,14 @@ def hood(m):
                                           (sy1 - sy0) / 2, sr) < 0.12
         if inside and c.z < HOOD_TOP - 0.35:
             return m["socket"]
+        if c.y < brow:
+            return m["edge"] if c.y > foot else m["rim"]
         return None
     mk.paint(body, pick)
     parts = [body]
     for i, x in enumerate(PRONGS):
         prong = mk.prism(f"prong{i}", rrect(x - PRONG_HALF, x + PRONG_HALF, PRONG_Y[0], PRONG_Y[1], PRONG_HALF * 0.95),
-                         DECK - 0.3, PRONG_TOP, m["prong"])
+                         DECK - 0.3, PRONG_TOP, m["edge"])
         mk.bevel(prong, 0.42, 3, 30)
         mk.shade(prong, 40)
         parts.append(prong)
@@ -288,6 +324,9 @@ def shoulders(m):
         plate = mk.wedge(f"plate{side}", outline, DECK - 0.5, lambda x, y, s=side: plate_top(x, y, s), m["plate"])
         mk.bevel(plate, 0.4, 3, 25)
         mk.shade(plate, 35)
+        # Its top in the plate's grey, its rounded edges lighter (the ridge along its inner edge most of all, the
+        # highest), its walls dark.
+        mk.paint(plate, lambda c, n: None if n.z > 0.95 else m["edge"] if n.z > 0.3 else m["side"])
         out.append(plate)
     return out
 
@@ -304,7 +343,7 @@ def keel_width(y):
 
 def keel(m):
     """The keel: lofted down the screen, its cross-section a rounded crest on a flat foot sunk into the deck, its
-    top lowering towards the tip; the canopy a glass dome set into it."""
+    top lowering towards the tip; the canopy a dark blue block set into it, its top following the crest."""
     base = DECK - 0.5
     rings = []
     y = KEEL_WIDTH[0][0]
@@ -316,8 +355,10 @@ def keel(m):
         y -= 0.35
     body = k.loft("keel", rings, m["keel"])
     k.smooth(body, 50)
-    (cx, cy, cz), radii = CANOPY
-    canopy = mk.ball("canopy", (cx, cy, cz), radii, m["canopy"], 32, 16)
+    canopy = mk.wedge("canopy", CANOPY, CANOPY_FOOT, lambda x, y: KEEL_TOP + CANOPY_OVER +
+                      (KEEL_TIP_TOP - KEEL_TOP) * mk.smoothstep(-4.0, -13.4, y), m["canopy"])
+    mk.bevel(canopy, CANOPY_BEVEL, 3, 30)
+    mk.shade(canopy, 35)
     return [body, canopy]
 
 

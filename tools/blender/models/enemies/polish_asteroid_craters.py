@@ -38,6 +38,15 @@ sprite's greys. The blue dome stands RIM_Z higher (on the crater's far rim, its 
 shaft), so that the camera sees it over the rim as the game draws ground 2 over the ground. The frames are the same
 solids painted with their pictures: the same bounds.
 
+2026-12-19, the critic's finding (rules 753 and 758: the grey collar under each dome's glass a comb of small teeth;
+755-757: the crater's outer rim a row of fine teeth, worst along the left and lower edge of sprite 55): the plates'
+outlines are polish_gyges_wall's Contour of the sprites' masks (OUTLINE), given to the Plate (outline=), so their
+border points lie on a smooth curve and the walls stand evenly high along it (the crater's rim, the pedestals' rim;
+the silhouette checks 0.997 the crater's pieces and 0.988 the domes, were 1.000: the corners of the pixels' steps),
+and the plates are painted by the picture at the middle of each face's cell with the cell's mean normal (by_cell: a
+cell's two triangles the same colour, the glass's border along the cells' sides and not a comb of triangles). All ten
+models are made again (the domes' frames with them); their colours and glows are as they were.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; the crater's picture
 column c's middle at x = c + 0.5 - 24, row r's at y = 27.5 - r; a dome's at x = c + 0.5 - 12, y = 13.5 - r. Each piece's
 sprite middle is its origin.
@@ -280,6 +289,38 @@ DOMES = [("dome_magma", 203, DOME_203, False), ("dome_magma_205", 205, DOME_205,
          ("crater_dome_245", 245, DOME_245, True), ("crater_dome_167", 167, DOME_167, True)]
 
 
+OUTLINE = 0.9                         # the sprites' outlines: their masks' contours smoothed this much (gw.Contour)
+
+
+def by_cell(obj, kinds):
+    """A plate's faces read cell by cell: each face's cell's middle (x, y) and its cell's mean normal (the top's
+    faces; the others their own). A cell's two triangles then take the same colour: read at each triangle's own middle
+    a border between two shades, or between two zones, was a comb of triangles."""
+    step = nk.gw.STEP
+    centres, normals = nk.face_data(obj)
+    ci = np.floor(centres[:, 0] / step).astype(int)
+    cj = np.floor(centres[:, 1] / step).astype(int)
+    mean = normals.copy()
+    cells = {}
+    for i in np.nonzero(np.asarray(kinds) == 0)[0]:
+        cells.setdefault((ci[i], cj[i]), []).append(i)
+    for idx in cells.values():
+        n = normals[idx].mean(0)
+        mean[idx] = n / max(1e-9, float(np.linalg.norm(n)))
+    return (ci + 0.5) * step, (cj + 0.5) * step, mean
+
+
+def zone_keys(painter, zones, X, Y, normals):
+    """Painter.keys' work for faces read at X, Y with these normals (zones: a zone's name a face)."""
+    out = [None] * len(X)
+    for name in sorted(set(zones)):
+        idx = np.array([i for i, zn in enumerate(zones) if zn == name])
+        picks = nk.gw.nearest(painter.shade_of(name, X[idx], Y[idx], normals[idx]), painter.zones[name].shades)
+        for i, v in zip(idx, picks):
+            out[i] = (name, int(v))
+    return out
+
+
 class Crater:
     def __init__(self):
         self.pic = Pic(parse(CRATER_ART), -24.0, CRATER_TOP)
@@ -289,7 +330,7 @@ class Crater:
         rows = np.arange(self.pic.h)[:, None] + 9
         cols = np.arange(self.pic.w)[None, :]
         self.own = own
-        self.outer = Region(self.pic, own, sigma=0.6)
+        self.outer = nk.gw.Contour(self.pic, own, sigma=OUTLINE)   # (its rim a smooth curve: the Plate's outline)
         hole = own & (shade <= 5) & (rows >= 14) & (rows <= 26) & (cols >= 15) & (cols <= 32)
         hole = nk.erode(nk.dilate(hole, 1), 1)
         self.hole = Region(self.pic, hole, sigma=0.8)
@@ -328,9 +369,9 @@ def crater_keys(cr, painter):
     """The rock painted by the picture; the shaft's floor and the deep part of its walls dark (the picture's darkest),
     the pieces' walls dark."""
     def keys(obj, kinds, wall_z):
-        centres, normals = nk.face_data(obj)
-        dh = cr.hole.depth(centres[:, 0], centres[:, 1])
-        out = painter.keys(obj, zones=["rock"] * len(kinds))
+        X, Y, normals = by_cell(obj, kinds)
+        dh = cr.hole.depth(X, Y)
+        out = zone_keys(painter, ["rock"] * len(kinds), X, Y, normals)
         return [("dark", 0x11) if kinds[i] != 0 else ("dark", 0x10) if dh[i] > SHAFT_LIP[1] - 0.6 else
                 ("dark", 0x12) if dh[i] > 0.9 and key[1] > 0x13 else key for i, key in enumerate(out)]
     return keys
@@ -338,7 +379,7 @@ def crater_keys(cr, painter):
 
 def build_crater(options, out, only):
     cr = Crater()
-    plate = nk.gw.Plate((-24.0, 24.0, -28.0, 28.0), cr.heights, cells=cr.cells)
+    plate = nk.gw.Plate((-24.0, 24.0, -28.0, 28.0), cr.heights, cells=cr.cells, outline=cr.outer.signed)
     painter = Painter(cr.pic, crater_zones(cr), "crater")
     keys = crater_keys(cr, painter)
     full = Pic(parse(CRATER_ART), -24.0, CRATER_TOP)
@@ -359,7 +400,7 @@ class Dome:
         self.pic = Pic(parse(art), -12.0, DOME_TOP)
         a = self.pic.a
         self.own = a >= 0
-        self.region = Region(self.pic, self.own, sigma=0.5)
+        self.region = nk.gw.Contour(self.pic, self.own, sigma=OUTLINE)   # (the pedestal's rim a smooth curve)
         self.base = RIM_Z if raised else 0.0
 
     def heights(self, X, Y):
@@ -393,11 +434,10 @@ def dome_keys(dome, painter):
     (gx, gy), (grx, gry) = GLASS
 
     def keys(obj, kinds, wall_z):
-        centres, normals = nk.face_data(obj)
-        X, Y = centres[:, 0], centres[:, 1]
+        X, Y, normals = by_cell(obj, kinds)
         qg = ((X - gx) / grx) ** 2 + ((Y - gy) / gry) ** 2
         zones = ["glass" if qg[i] < 0.97 else "grey" for i in range(len(X))]
-        out = painter.keys(obj, zones=zones)
+        out = zone_keys(painter, zones, X, Y, normals)
         return [("dark", 0x02) if kinds[i] != 0 else key for i, key in enumerate(out)]
     return keys
 
@@ -408,7 +448,7 @@ def build_domes(options, out, only):
             continue
         k.reset()
         dome = Dome(art, raised)
-        plate = nk.gw.Plate((-12.0, 12.0, -14.0, 14.0), dome.heights, cells=dome.cells)
+        plate = nk.gw.Plate((-12.0, 12.0, -14.0, 14.0), dome.heights, cells=dome.cells, outline=dome.region.signed)
         painter = Painter(dome.pic, dome_zones(dome, raised), name)
         box = (-12.0, 12.0, -14.0, 14.0)
         parts = nk.piece_parts(plate, dome_keys(dome, painter), [], box, nk.box_owner(box), name, painter,

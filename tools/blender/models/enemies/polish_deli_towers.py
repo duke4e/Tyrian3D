@@ -99,6 +99,14 @@ wave3_ag_art out (wave3_ag_kit.py stays: wave3_ak_kit, wave3_an_kit and wave3_ap
 deli_tower_tl (u 1's old corner: no sprite line uses it since round 18) with rounded_rect(), wave2_g_art.py's U_TOWER
 (read by nothing), the model line deli_tower_tl and its GLB.
 
+Tower B's nose, 2026-12-19, the critic's finding (rule 1029, deli_tower_38: "a chrome-bright cap with white streaks
+where the sprite is matt dark grey; the tower pieces round it are matt"): the hull's drooping nose turns its top to
+the sun, and at the towers' greys' finish (metallic 0.5, roughness 0.32) its light shades mirrored it. The hull left
+of column 24 (NOSE_COL: what the pieces u 19 and u 38 hold of it) takes the same shades matt (matt_nose(): n2 to nc,
+metallic 0.3, roughness 0.6); the rest of the hull and every other part keep the towers' finish (the other pieces'
+models come out the same, byte for byte, so only deli_tower_19.glb and deli_tower_38.glb were exported again: 7 and
+12 materials).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's and each tower's
 silhouette as the game's camera sees it against the sprites' own pixels in enemy_U.png, the floor left out), --preview
 <prefix>, --only <name,...>, --towers <a,b,a_dmg> (which wholes to build), --whole <prefix> (the leaned uncut towers as
@@ -151,6 +159,9 @@ def U(col, row, y=0.0):
 
 
 # --- Materials ------------------------------------------------------------------------------------------------------
+NOSE_COL = 24.0                                # tower B's nose: the hull left of this column (pieces u 19 and u 38)
+NOSE_GREYS = (2, 4, 6, 8, 10, 12)              # shell_paint's greys, which the nose takes matt
+
 
 def materials():
     pal = k.level_palette()
@@ -169,6 +180,8 @@ def materials():
     m = {}
     for s in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13):
         m["g%x" % s] = mat(s, 0.5 if s > 3 else 0.35, 0.32 if s > 3 else 0.55)
+    for s in NOSE_GREYS:                        # tower B's nose: the hull's greys, matt (see matt_nose())
+        m["n%x" % s] = mat(s, 0.3, 0.6, tag="n")
     for s in (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12):
         m["r%x" % s] = mat(0x40 | s, 0.3, 0.38)
     for s in (2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13):
@@ -539,6 +552,26 @@ def shell_paint(m, obj, sooted=False):
     return obj
 
 
+def matt_nose(m, body):
+    """The hull's nose (left of column NOSE_COL: what the pieces u 19 and u 38 hold of it) in the matt greys (n<shade>
+    for g<shade>): the drooping nose turns its top to the sun, and at the towers' finish its light greys shone like
+    chrome, white streaks across it, where the sprite's nose is matt dark grey. The mesh is cut along the column
+    first, so that the finish changes where the pieces meet."""
+    matt = {m["g%x" % s].name: m["n%x" % s] for s in NOSE_GREYS}
+    slots = {i: mk.slot_of(body, matt[mt.name]) for i, mt in enumerate(list(body.data.materials)) if mt.name in matt}
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6,
+                           plane_co=(X(NOSE_COL), 0.0, 0.0), plane_no=(1.0, 0.0, 0.0))
+    for f in bm.faces:
+        if f.calc_center_median().x < X(NOSE_COL) and f.material_index in slots:
+            f.material_index = slots[f.material_index]
+    bm.to_mesh(body.data)
+    bm.free()
+    body.data.update()
+    return body
+
+
 def hull_shut(m):
     """Tower B's hull: the fuselage with its drooping nose, the gills, the box under its middle with the red hatch, the
     bracket under its stern."""
@@ -546,6 +579,7 @@ def hull_shut(m):
     tip = Vector((X(B_TIP[0]), 0.0, H(B_TIP[1])))
     body = SHELL.body("shell", m["g8"], cols, 40, tips=(tip, None), smooth=40.0)
     shell_paint(m, body)
+    matt_nose(m, body)
     parts = [body]
     # The gills: a dark recess on the hull's lower front and five red ribs in it.
     def recess_surf(u, v):

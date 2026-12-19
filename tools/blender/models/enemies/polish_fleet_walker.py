@@ -84,6 +84,18 @@ polish_pincer_boss.py and polish_k_lampgun.py too.
 Replaces wave3_am.py, wave3_am_kit.py and wave3_am_art.py (all of them: delete them; nothing else imports them) and so
 wave3_aj_kit.py and wave3_aj_art.py, kept only for wave3_am_kit.py (delete them too).
 
+The hatch's greys and its opening's edge, 2026-12-19, the critic's finding (rules 1397 against 1396, fleet_hatch_r
+and _l: "the right half is mid-grey where the left is dark, and has ragged white specks down its right inner edge"):
+- both halves were the same materials already; the right one was lighter on the critic's page because it stood in the
+  page's top left cell, where the sun's glint lies on flat steel (the left half is as light there: checked with each
+  in that cell). The hatch enemies have their own greys now (h1 to h8: the walker's shades at roughness 0.6 to 0.75;
+  HATCH_GREYS), so the flat lid and frame stay dark wherever they are on the screen; the walker and the flat hatches
+  in its bays keep the walker's (they were not exported again).
+- the specks were the opening's rounded edge (0.3 wide) in a mesh 0.6 wide: a ragged row of tilted facets, those of
+  the right edge turned to the sun. A mesh line now runs where the rounding ends (frame_ring's border "opening"), so
+  the edge is one clean strip.
+All ten hatch models were exported again (--only hatch: fleet_hatch_l / _r and their eight frames, 6 materials each).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes as the
 camera sees them against enemy_O.png), --preview <prefix>, --only <model,...> (or the groups hatch, walker),
 --whole <prefix> (the sheared wholes as GLBs, for looking at).
@@ -135,7 +147,12 @@ MATS = {
     "e4": (0x0f, 0.1, 0.1, 0.25),
     # the turrets' lamps, the feet's lenses
     "lamp": (0x0e, 0.1, 0.2, 0.45), "lens": (0x0a, 0.3, 0.1, 0.0),
+    # the hatch enemies' own greys (2026-12-19, see the docstring): the walker's shades, matt, so that the sun's
+    # glint does not turn the flat lid and frame mid-grey where they lie towards it
+    "h1": (0x01, 0.3, 0.75, 0.0), "h2": (0x02, 0.35, 0.75, 0.0), "h3": (0x03, 0.4, 0.75, 0.0),
+    "h4": (0x04, 0.45, 0.75, 0.0), "h6": (0x06, 0.45, 0.6, 0.0), "h8": (0x08, 0.45, 0.6, 0.0),
 }
+HATCH_GREYS = {"g1": "h1", "g2": "h2", "g3": "h3", "g4": "h4", "g6": "h6", "g8": "h8"}
 
 
 def materials():
@@ -469,9 +486,15 @@ def frame_ring(m, zs=1.0, prefix="hatch"):
 
     def border(x, y, d):
         return -rect_sd(x, y, x0, x1, y0, y1)
+
+    def opening(x, y, d):
+        return rect_sd(x, y, ix0, ix1, iy0, iy1)
     mats = {"top": m["g4"], "side": m["g2"]}
+    # (a mesh line where the opening's rounded edge ends: without it the mesh's own triangles, wider than the edge,
+    # made it a ragged row of facets that sparkled)
     obj = relief(f"{prefix}_frame", [rect(x0, x1, y0, y1), list(reversed(rect(ix0, ix1, iy0, iy1)))], height, mats,
-                 side="side", bottom=0.0, spacing=0.6, borders=[(border, cw)], smooth_angle=30.0, band=1.3)
+                 side="side", bottom=0.0, spacing=0.6, borders=[(border, cw), (opening, INNER_ROUND)],
+                 smooth_angle=30.0, band=1.3)
 
     def pick(c, n):
         if n.z < 0.3:
@@ -575,6 +598,7 @@ def build_hatches(options, sheet, only):
             continue
         k.reset()
         m = materials()
+        m.update({grey: m[own] for grey, own in HATCH_GREYS.items()})
         whole = hatch(m, angle)
         triangulate(whole)
         bpy.context.view_layer.update()

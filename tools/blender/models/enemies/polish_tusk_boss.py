@@ -33,7 +33,7 @@ middle are built whole. As the sprites and their 4x upscales draw it (the pictur
 - The wings: a gold plate from its tip (column 5 of row 20) down to the body, its leading edge rising to a bevel, a
   rib along its root (rows 35-38) and a lower plate under the rib (rows 38-52), sloping down outwards; a red pod on
   its tip with a dark block beside it; the engine (columns 19-45 of rows 3-23): a boxy grey housing angled down to
-  the body, gold strips along it, a round cap on its upper end tilted to the camera (the sprite's tall ellipse), a
+  the body, brown plates and light ridges on it (see below), a round cap on its upper end tilted to the camera (the sprite's tall ellipse), a
   grey pylon under its back down to the wing's rib; the gold cable from the cap looping round to the pod; red parts
   under the wing's root and the side plate (rows 39-44); a dark floor under it all.
 - The claws (columns 14-46 of rows 57-107): a grey block with two red panels in light frames, its arm to the yoke's
@@ -64,6 +64,17 @@ Replaces wave3_ab_boss.py (all of it, with polish_tusk_boss_small.py: the boss a
 wave3_ao_boss.py imports it, see polish_tusk_boss_dmg.py), wave3_ab_art.py's BOSS and CORE_45 (read only by
 wave3_ab_boss.py) and wave1_d.py's boss_chin (its section "The chin of the tusked boss", its model registration and
 its docstring line; models.cfg's model boss_chin): remove them so that they don't overwrite these models.
+
+The engines' plates, 2026-12-19 (the critic's finding on rules 872 and 874, pieces 12 and 16: the housing a plain grey
+slab with two thin gold lines where the sprite has broad brown plates between stepped light-grey ridges, about a third
+of it brown): the two gold strips are gone. The housing is painted where the game's camera sees the sprite's pattern
+(engine_plates: its faces cut along the camera's lines of sight): dark seams between its panels, an L-shaped brown
+plate, a brown bar and a broad brown band along its lower edge (tusk_brown_plate, matte and glowing a little; the
+lighter parts gold_dark); three light ridges stand on its top (a stair down its upper edge, a bar across its middle,
+a block at its back: tusk_steel_ridge, rough so that their small tops don't burn out). Exported: pieces 10, 12, 16
+and 18 and, through polish_tusk_boss_dmg.py (unchanged: it burns the plates as gold and the ridges as steel by their
+materials' names), the damaged 162, 164, 168 and 170. polish_tusk_boss_small.py's small copy gets the plates when it
+is next exported.
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the whole
 and of each piece and frame against enemy_4.png), --preview <prefix> (the whole's and each piece's top and 3/4
@@ -209,6 +220,11 @@ def materials():
         "gold_lit": mat("gold_lit", 0x1b, 0.42, 0.3),
         "gold_light": mat("gold_light", 0x1d, 0.4, 0.26),
         "brown": mat("brown", 0xa7, 0.3, 0.45),
+        # The engines' brown plates: matte and glowing a little in their own colour (the game's light greys a dark
+        # brown that shines).
+        "brown_plate": mat("brown_plate", 0x15, 0.15, 0.88, glow=0.25),
+        # ... and their light ridges: rough, so that their small flat tops don't burn out white.
+        "steel_ridge": mat("steel_ridge", 0x09, 0.2, 0.6),
         "brown_lit": mat("brown_lit", 0xaa, 0.3, 0.4),
         "red_dark": mat("red_dark", 0x45, 0.35, 0.4),
         "red": mat("red", 0x47, 0.35, 0.34),
@@ -758,7 +774,24 @@ CABLE_R = 1.45
 # row paths).
 ENGINE = ((24.4, 11.0), (0.91, 0.414), 20.2, (7.2, 6.3), 4.2, ZC + 5.6, ZC + 4.6)
 ENGINE_CAP = ((23.0, 10.2), (-0.99, 0.14), 7.0, 1.3, 21.0)
-ENGINE_STRIPS = [[(25.0, 8.8), (31.0, 9.2), (31.6, 11.8), (40.4, 15.6)], [(26.6, 15.8), (34.0, 18.4), (40.8, 20.2)]]
+# The housing's brown plates and light ridges (2026-12-19; they replace two thin gold strips), where the game's camera
+# sees them, as the sprite draws them (the picture's columns and rows; the camera looks VIEW_TILT off straight down,
+# up the screen, so a point z high is seen z * TAN_VIEW rows further up): the plates painted on the housing (columns,
+# rows, material; first the dark seams between its panels, then the plates over them), the ridges standing
+# ENGINE_RIDGE_H on its top (their plans: a stair down its upper edge, a bar across its middle, a block at its back).
+VIEW_TILT = 20.0
+TAN_VIEW = math.tan(math.radians(VIEW_TILT))
+ENGINE_PLATES = [((26.0, 26.7), (8.0, 19.5), "steel_dark"), ((34.4, 35.0), (8.6, 14.2), "steel_dark"),
+                 ((36.2, 36.9), (9.8, 14.2), "steel_dark"), ((38.6, 39.2), (11.0, 17.4), "steel_dark"),
+                 ((26.7, 42.6), (14.2, 14.8), "steel_dark"), ((26.7, 42.6), (17.0, 17.5), "steel_dark"),
+                 ((30.6, 34.4), (7.6, 12.0), "gold_dark"), ((26.7, 34.4), (12.0, 14.2), "brown_plate"),
+                 ((36.9, 38.6), (10.6, 14.2), "gold_dark"), ((36.9, 38.6), (14.2, 17.5), "brown_plate"),
+                 ((26.7, 42.6), (17.5, 20.6), "brown_plate"), ((38.0, 44.0), (20.6, 23.2), "gold_dark")]
+ENGINE_RIDGES = [[(25.8, 4.8), (27.8, 4.8), (27.8, 5.8), (29.8, 5.8), (29.8, 6.8), (30.5, 6.8), (30.5, 8.8),
+                  (28.5, 8.8), (28.5, 7.8), (26.5, 7.8), (26.5, 6.8), (25.8, 6.8)],
+                 [(35.0, 9.6), (36.2, 9.6), (36.2, 14.0), (35.0, 14.0)],
+                 [(38.9, 12.4), (41.0, 12.4), (41.0, 14.0), (38.9, 14.0)]]
+ENGINE_RIDGE_H = 0.55
 # The pylon under the engine's back down to the wing's rib (plan, top), its lit rib (columns, rows).
 PYLON = ([(29.6, 21.4), (37.4, 29.2), (37.4, 34.9), (43.6, 34.9), (43.6, 22.0), (42.4, 18.4), (33.0, 18.4)], ZC + 5.0)
 PYLON_RIB = (40.6, 42.0, 20.8, 34.4)
@@ -838,9 +871,55 @@ def engine_frame():
     return origin, along, across, up
 
 
+def seen_row(co):
+    """The picture's row at which the game's camera sees a point."""
+    return 56.0 - (co.y + co.z * TAN_VIEW)
+
+
+def under_camera(c, r, hit, z=12.5):
+    """The plan point of a surface (hit: a ray cast down) that the camera sees at the picture's column c, row r."""
+    x, y = X(c), Y(r) - z * TAN_VIEW
+    for _ in range(4):
+        h = hit(x, y)
+        if h is None:
+            break
+        y = Y(r) - h[0].z * TAN_VIEW
+    return (x, y)
+
+
+def engine_plates(body, m):
+    """Paints ENGINE_PLATES on the housing: its faces that the camera sees are cut along the plates' edges (planes
+    through the camera's lines of sight) and those inside a plate get its material."""
+    slots = [mk.slot_of(body, m[name]) for _, _, name in ENGINE_PLATES]
+    view = Vector((0.0, -math.sin(math.radians(VIEW_TILT)), math.cos(math.radians(VIEW_TILT))))
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    cuts = [((X(c), 0.0, 0.0), (1.0, 0.0, 0.0)) for c in sorted({c for cc, _, _ in ENGINE_PLATES for c in cc})]
+    cuts += [((0.0, Y(r), 0.0), Vector((0.0, 1.0, TAN_VIEW)).normalized())
+             for r in sorted({r for _, rr, _ in ENGINE_PLATES for r in rr})]
+    for co, no in cuts:
+        bm.normal_update()
+        faces = [f for f in bm.faces if f.normal.dot(view) > 0.02]
+        geom = list({e for f in faces for e in f.edges}) + list({v for f in faces for v in f.verts}) + faces
+        bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=co, plane_no=no)
+    bm.normal_update()
+    for f in bm.faces:
+        if f.normal.dot(view) <= 0.02:
+            continue
+        centre = f.calc_center_median()
+        c, r = centre.x + 60.5, seen_row(centre)
+        for ((c0, c1), (r0, r1), _), slot in zip(ENGINE_PLATES, slots):
+            if c0 < c < c1 and r0 < r < r1:
+                f.material_index = slot
+    bm.to_mesh(body.data)
+    bm.free()
+    body.data.update()
+
+
 def engine(m):
     """The engine: a boxy housing along its tilted axis, its back rounded; the cap on its front end (a disc tilted
-    up to the camera, a dark ring round its lit face); the gold strips laid on it; the pylon under its back."""
+    up to the camera, a dark ring round its lit face); the brown plates painted on it and the light ridges standing
+    on it; the pylon under its back."""
     (c, r), _, length, (hw0, hw1), hh, z_cap, z_back = ENGINE
     origin, along, across, up = engine_frame()
     rings = []
@@ -888,18 +967,15 @@ def engine(m):
     mk.paint(cap, pick)
     bpy.context.view_layer.update()
     hit = mk.surface([body])
-    for i, path in enumerate(ENGINE_STRIPS):
-        pts, ups = [], []
-        dense = densify([P(cc, rr) for cc, rr in path], 0.6, closed=False)
-        for x, y in dense:
-            h = hit(x, y)
-            if h is None:
-                continue
-            pts.append(h[0] - Vector((0, 0, 0.15)))
-            ups.append(h[1])
-        strip = mk.bar(f"engine_strip{i}", pts, ups, 0.7, 0.45, 0.3, m["gold"], segments=8, power=3.0)
-        k.smooth(strip, 50)
-        paint_gold(strip, m)
+    ridges = []
+    for i, outline in enumerate(ENGINE_RIDGES):
+        ridge = riser(f"engine_ridge{i}", ccw([under_camera(cc, rr, hit) for cc, rr in outline]), hit,
+                      ENGINE_RIDGE_H, m["steel_ridge"], sink=0.6, step=0.5)
+        mk.bevel(ridge, 0.15, 2, 30.0)
+        k.smooth(ridge, 40)
+        paint_steel(ridge, m, dark="steel", base="steel_ridge", lit="steel_ridge", light=None)
+        ridges.append(ridge)
+    engine_plates(body, m)
     outline, top = PYLON
     pylon = plate("pylon", plan(outline, 1), [level(top)], m["steel"], bevel=0.5, segments=2, bottom=ZC - 1.5)
     paint_steel(pylon, m)
@@ -907,7 +983,7 @@ def engine(m):
     rib = plate("pylon_rib", plan([(c0, r0), (c1, r0), (c1, r1), (c0, r1)]), [level(top + 0.5)], m["steel_lit"],
                 bevel=0.3, segments=2, bottom=top - 1.0)
     paint_steel(rib, m, dark="steel", base="steel_lit", lit="steel_light", light=None)
-    return [body, cap, pylon, rib]
+    return [body, cap, pylon, rib] + ridges
 
 
 def root_parts(m):

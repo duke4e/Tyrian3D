@@ -18,6 +18,19 @@ The sprite is all the cluster: BUBBLES' ground is black space and glossy orange-
 none of which the sprite paints in, so nothing of it is left out. (The same shape glows, red to
 yellow, in the animated cluster E 155-165, which has no model of its own here.)
 
+Round bubbles (2026-12-19, the critic's finding on rule 752, the boiling cluster E 155 built of this mesh: "the blobs
+are rounded-square cushions, each with a raised square on top, so the cluster reads as glossy cubes"; the sprite, in
+every frame, is a cluster of round overlapping bubbles, each with one small round glint). The cluster was a pill with
+a pad and a ridge, a diamond, two cushions and two domes, their outlines squarish superellipses (powers 2.6-3.3), the
+pads rims round raised middles. It is now the seven bubbles the sprite draws, each half a flattened sphere over an
+ellipse (PARTS, the "ball" profile): the big one at the upper left (columns 0-12 of rows 2-13), the one in the middle
+lying over it (columns 9-18 of rows 8-15: the old pill was these two), the upper right one, the small one at the
+right, the lower left one, the small one right of the middle and the bottom one, pressed into each other (the creases
+as before). Each is painted in rings about a point towards its upper right, where the sprite draws its glint
+(BALL_BANDS, cut along smooth lines): the glint ("core": 0x49 here, the hot cluster's hottest shade), the pad round
+it, the rim, the side. The unevenness is halved (a bubble is smooth). The paragraphs above and below describe the
+cushions as they were; the pad, tray and dome profiles are kept for them but no part uses them.
+
 The footprints (superellipses, the pill's narrowing) were fitted to the sprite's outline. Each part
 is a lathe of its footprint along a profile; where parts meet, the faces near the other part are
 painted dark (a crease between the cushions, a groove round the pill's pad and ridge), cut along a
@@ -56,14 +69,13 @@ def pixel(col, row):
 # the height of their foot and their own height, their profile, segments round, and their group
 # (parts of one group meet in a groove, others in a crease)).
 PARTS = [
-    ("pill", (8.95, 10.05), (9.65, 5.45), -39.0, 3.2, 0.75, 0.0, 3.9, "tray", 56, "pill"),
-    ("pill_pad", (5.77, 7.15), (3.65, 4.3), -39.0, 2.8, 1.0, 2.1, 2.9, "dome", 40, "pill"),
-    ("pill_ridge", (11.94, 12.08), (4.45, 3.25), -39.0, 2.6, 1.0, 2.1, 3.3, "dome", 40, "pill"),
-    ("upper_right", (17.8, 6.3), (4.0, 4.5), -39.0, 3.3, 1.0, 0.0, 5.2, "pad", 40, "upper_right"),
-    ("right", (20.29, 12.41), (2.84, 2.7), -44.0, 3.2, 1.0, 0.0, 3.6, "dome", 28, "right"),
-    ("lower_left", (5.05, 17.88), (5.62, 4.88), -8.0, 1.9, 1.0, 0.0, 4.8, "pad", 44, "lower_left"),
-    ("small", (16.8, 16.95), (2.7, 2.4), -54.0, 2.8, 1.0, 0.0, 3.4, "dome", 28, "small"),
-    ("bottom", (13.0, 21.69), (4.6, 4.51), 2.0, 1.85, 1.0, 0.0, 5.2, "pad", 40, "bottom"),
+    ("upper_left", (6.0, 7.4), (6.3, 5.9), -39.0, 2.0, 1.0, 0.0, 4.4, "ball", 48, "upper_left"),
+    ("middle", (13.4, 11.7), (5.0, 3.9), -30.0, 2.0, 1.0, 0.0, 4.6, "ball", 44, "middle"),
+    ("upper_right", (18.0, 6.2), (4.5, 4.4), -39.0, 2.0, 1.0, 0.0, 3.6, "ball", 40, "upper_right"),
+    ("right", (20.8, 12.5), (2.9, 2.6), -44.0, 2.0, 1.0, 0.0, 2.4, "ball", 28, "right"),
+    ("lower_left", (5.0, 18.5), (5.4, 4.9), -8.0, 2.0, 1.0, 0.0, 4.0, "ball", 44, "lower_left"),
+    ("small", (16.3, 17.2), (3.0, 2.5), -54.0, 2.0, 1.0, 0.0, 2.9, "ball", 28, "small"),
+    ("bottom", (13.2, 22.6), (4.4, 4.1), 2.0, 2.0, 1.0, 0.0, 3.6, "ball", 40, "bottom"),
 ]
 
 # Profiles from the outline (r 1) to the middle (r 0): (r, height as a fraction of the part's).
@@ -77,12 +89,20 @@ PROFILES = {
              (0.8, 0.84), (0.72, 0.8), (0.55, 0.76), (0.3, 0.75), (0.0, 0.75)],
     "dome": [(1.0, 0.0), (0.995, 0.18), (0.975, 0.38), (0.94, 0.55), (0.89, 0.68), (0.82, 0.79), (0.72, 0.88),
              (0.58, 0.95), (0.38, 0.99), (0.0, 1.0)],
+    # "ball": half a sphere, flattened by the part's height (the bubbles; the kinds above are no longer used).
+    "ball": [(1.0, 0.0), (0.997, 0.08), (0.985, 0.17), (0.96, 0.28), (0.92, 0.39), (0.86, 0.51), (0.78, 0.626),
+             (0.68, 0.733), (0.56, 0.828), (0.42, 0.907), (0.26, 0.966), (0.0, 1.0)],
 }
 # Where the profiles are painted, on their rings' radii: the pad profile's groove (between these r)
 # and raised middle (r below PAD), the profiles' steep sides (r above SIDE) and the dome's top.
 GROOVE = (0.67, 0.745)
 PAD = 0.67
-SIDE = {"pad": 0.925, "tray": 0.93, "dome": 0.94}
+SIDE = {"pad": 0.925, "tray": 0.93, "dome": 0.94, "ball": 0.93}
+# A ball is painted in rings about a point towards its upper right, where the sprite draws each bubble's glint: how
+# far that point is from the middle (of the half-sizes), and the rings' radii there: the glint, the pad round it, the
+# rim; beyond it (and on the steep foot) the side.
+GLINT = 0.3
+BALL_BANDS = (("core", 0.2), ("pad", 0.5), ("rim", 0.84))
 DOME_TOP = 0.82
 RIM_TOP = 0.84          # the pad profile's rim's crest
 # The pad profile's raised middles sit towards the upper right of their rims, as the sprite draws
@@ -93,7 +113,7 @@ GROOVE_WIDTH = 0.35     # paint a groove where a part of the same group is this 
 HIDDEN = -0.6           # leave out faces this deep inside another part
 FOOT = 0.4              # the dark edge along the ground: z below this
 # A gentle unevenness, so that the blisters look grown rather than turned: (amplitude, scale), pixels.
-LUMPS = (0.2, 3.2)
+LUMPS = (0.1, 3.2)
 
 
 class Part:
@@ -142,6 +162,10 @@ class Part:
             across = self.across(u / max(r, 1e-3))
             r = (abs(u / self.a) ** self.power + abs(v / across) ** self.power) ** (1 / self.power)
         return r
+
+    def glint_r(self, p):
+        """The plan radius of p about the bubble's glint (a point towards its upper right)."""
+        return self.plan_radius(p, GLINT * min(self.a, self.b) * Vector((1.0, 1.0)).normalized())
 
     def surface_r(self, p):
         """The plan radius of the ring over the point p (x, y), the raised middle's shift accounted for."""
@@ -215,6 +239,7 @@ class Part:
 
 def materials():
     return {
+        "core": k.material("bubbles_core", palette=0x49, roughness=0.42),
         "pad": k.material("bubbles_pad", palette=0x46, roughness=0.46),
         "rim": k.material("bubbles_rim", palette=0x45, roughness=0.48),
         "side": k.material("bubbles_side", palette=0x44, roughness=0.5),
@@ -279,6 +304,11 @@ def build_cluster(mats):
         bmesh.ops.triangulate(bm, faces=bm.faces[:])
         hidden = [f for f in bm.faces if nearest(f.calc_center_median(), others, side=False) < HIDDEN]
         bmesh.ops.delete(bm, geom=hidden, context="FACES")
+        if part.kind == "ball":      # (a ball's rings of colour, about its glint: cut along them too)
+            for _, limit in BALL_BANDS:
+                bmesh.ops.triangulate(bm, faces=bm.faces[:])
+                split_along(bm, {v: part.glint_r(v.co) for v in bm.verts}, limit)
+            bmesh.ops.triangulate(bm, faces=bm.faces[:])
         keys = []
         for f in bm.faces:
             c = f.calc_center_median()
@@ -286,6 +316,14 @@ def build_cluster(mats):
                 keys.append("crease")
             elif nearest(c, kin, side=False) < GROOVE_WIDTH:
                 keys.append("groove")
+            elif part.kind == "ball":
+                if c.z < FOOT:
+                    keys.append("crease")
+                elif part.plan_radius(c) > SIDE["ball"]:
+                    keys.append("side")
+                else:
+                    q = part.glint_r(c)
+                    keys.append(next((key for key, limit in BALL_BANDS if q < limit), "side"))
             else:
                 (r0, z0), (r1, z1) = rings[f[band]], rings[f[band] + 1]
                 keys.append(paint(part, (r0 + r1) / 2, (z0 + z1) / 2))

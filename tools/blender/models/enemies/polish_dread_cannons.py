@@ -27,6 +27,16 @@ low disc with a bevelled rim, wedge fins rising from it, a rounded block), the b
 and the knob turned solids; painted by the picture. The right-pointing cannon is the left one mirrored about its
 middle (x 0), painted by its own (mirrored) pixels. Heights: z 0 to 10.3 (the barrel's top).
 
+2026-12-19, the critic's finding (rules 629-632: the fins staircases with a saw-tooth slanted edge and fine hatch
+stripes, the breech's end block and the turntable stepped): the heightfield's outline is polish_gyges_wall's Contour
+of the sprite's mask (OUTLINE), given to the Plate (outline=), so its border points lie on that curve: the fins'
+slants straight, the turntable's rim an arc, the block's corners round (the silhouette check 0.987 and 0.992, was
+0.995 and 0.996: the corners). The fins rise from their polygons themselves (polygon_depth; they rose from the
+polygons' pixels, in steps). The plate is painted by the picture at the middle of each face's cell with the cell's
+mean normal (plate_keys: a cell's two triangles the same colour), the fins by the sprite's shade smoothed over
+FIN_BLUR (zone fin, painted in grey's materials): the sprite's light line along each fin's slant, a pixel wide, was
+painted triangle by triangle, a hatch of stripes. All six models are made again (the two recoil frames with them).
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera. The whole's origin
 is the picture's middle (column 24, row 14): column c is x = c + 0.5 - 24, row r is y = 13.5 - r; the pieces' origins
 (-12, 0) and (12, 0) (models.cfg origin).
@@ -69,6 +79,9 @@ REAR = ((40.0, 47.6), (4.6, 17.6), 6.4, 1.6)      # the rear block: columns, row
 FINS = [([(16.6, 5.0), (20.6, 1.6), (23.0, 0.4), (29.0, 0.4), (29.6, 5.0)], 4.6),
         ([(12.6, 14.0), (30.0, 14.0), (29.4, 25.6), (23.6, 26.4), (21.6, 24.6), (18.6, 21.6), (15.4, 18.4)], 4.4)]
 FIN_ROLL = 1.0
+FIN_EDGE = 0.2                    # a fin stands this far out of its polygon
+OUTLINE = 0.9                     # the sprite's outline: its mask's contour smoothed this much (pixels; gw.Contour)
+FIN_BLUR = 1.6                    # the fins' shade: the sprite's, smoothed this much (no stripes of single pixels)
 RECOIL = 1.0                      # the recoil frames slide the barrel's front this far into its band
 
 GREY = [0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e]
@@ -150,13 +163,28 @@ def XY(c, r):
     return c + LEFT, TOP - r
 
 
+def polygon_depth(poly, C, R):
+    """How far points (column, row) lie inside a polygon of such points (negative: outside)."""
+    C, R = np.asarray(C, float), np.asarray(R, float)
+    d = np.full(C.shape, np.inf)
+    inside = np.zeros(C.shape, bool)
+    for i in range(len(poly)):
+        (c0, r0), (c1, r1) = poly[i], poly[(i + 1) % len(poly)]
+        ec, er = c1 - c0, r1 - r0
+        t = np.clip(((C - c0) * ec + (R - r0) * er) / (ec * ec + er * er), 0.0, 1.0)
+        d = np.minimum(d, np.hypot(C - (c0 + t * ec), R - (r0 + t * er)))
+        inside ^= ((r0 > R) != (r1 > R)) & (C < c0 + (R - r0) * ec / (er if er else 1e-9))
+    return np.where(inside, d, -d)
+
+
 class Cannon:
     def __init__(self, pic, mirror=False):
         self.pic, self.mirror = pic, mirror
         self.own = pic.a >= 0
-        self.region = Region(pic, self.own, sigma=0.5)
+        # The sprite's outline as a smooth curve (a slant the sprite draws in steps a straight line, the turntable's
+        # rim an arc): what the Plate's outline takes.
+        self.region = nk.gw.Contour(pic, self.own, sigma=OUTLINE)
         # (the shapes are the left-pointing cannon's: the mirrored one samples them at -x)
-        self.fins = [(Region(pic, nk.polygon_mask(pic, self.cols(poly)) & self.own, sigma=0.5), h) for poly, h in FINS]
 
     def cols(self, poly):
         return [(48.0 - c, r) for c, r in poly] if self.mirror else poly
@@ -164,6 +192,9 @@ class Cannon:
     def CR(self, X, Y):
         X = -np.asarray(X, float) if self.mirror else np.asarray(X, float)
         return X - LEFT, TOP - np.asarray(Y, float)
+
+    def fin_depths(self, C, R):
+        return [(polygon_depth(poly, C, R) + FIN_EDGE, h) for poly, h in FINS]
 
     def heights(self, X, Y):
         X, Y = np.asarray(X, float), np.asarray(Y, float)
@@ -177,9 +208,8 @@ class Cannon:
         v = np.minimum(R - r0, r1 - R)
         rear = rh * round_rise(np.minimum(u, v), rr) * (u > 0) * (v > 0)
         z = smax(z, rear, 0.5)
-        for reg, h in self.fins:
-            fd = reg.depth(X, Y)
-            z = np.where(fd > -0.2, np.maximum(z, h * round_rise(np.maximum(fd + 0.2, 0.0), FIN_ROLL)), z)
+        for fd, h in self.fin_depths(C, R):
+            z = np.where(fd > 0.0, np.maximum(z, h * round_rise(np.maximum(fd, 0.0), FIN_ROLL)), z)
         (cc0, cc1), (cr0, cr1), ch = COLLAR
         u = np.minimum(C - cc0, cc1 - C)
         v = np.minimum(R - cr0, cr1 - R)
@@ -189,10 +219,14 @@ class Cannon:
         return np.where(d > 0, np.maximum(z, 0.0), 0.0)
 
 
-def zones(pic):
+def zones(pic, mirror=False):
     a = pic.a
     own = a >= 0
+    fins = np.zeros(own.shape, bool)
+    for poly, _ in FINS:
+        fins |= nk.polygon_mask(pic, [(48.0 - c, r) for c, r in poly] if mirror else poly)
     return [Zone("grey", own & (a >> 4 == 0), GREY, FINISH["grey"], lift=1.4),
+            Zone("fin", own & (a >> 4 == 0) & fins, GREY, FINISH["grey"], sigma=FIN_BLUR, lift=1.4, pick=False),
             Zone("blue", own & (a >> 4 == 3), BLUE, FINISH["blue"], sigma=0.5),
             Zone("light", own & (a >> 4 == 8), LIGHT, FINISH["light"], sigma=0.5, lift=0.5),
             Zone("table", own & (a >> 4 == 6), TABLE_SHADES, FINISH["table"], sigma=0.7),
@@ -243,19 +277,40 @@ def solids(cannon, painter, recoil):
 
 
 def plate_keys(cannon, painter):
+    """The plate's faces painted by the picture at the middle of each face's cell, with the cell's mean normal (a
+    cell's two triangles the same colour: read at each triangle's own middle a border between two shades was a comb
+    of triangles, stripes across the fins); the fins by the sprite's shade smoothed over FIN_BLUR, without its lines
+    a pixel wide."""
+    step = nk.gw.STEP
+
     def keys(obj, kinds, wall_z):
         centres, normals = nk.face_data(obj)
-        near = painter.zone_at(centres[:, 0], centres[:, 1])
-        names = []
+        kinds_a = np.asarray(kinds)
+        ci = np.floor(centres[:, 0] / step).astype(int)
+        cj = np.floor(centres[:, 1] / step).astype(int)
+        X, Y = (ci + 0.5) * step, (cj + 0.5) * step
+        mean = normals.copy()
+        cells = {}
+        for i in np.nonzero(kinds_a == 0)[0]:
+            cells.setdefault((ci[i], cj[i]), []).append(i)
+        for idx in cells.values():
+            n = normals[idx].mean(0)
+            mean[idx] = n / max(1e-9, float(np.linalg.norm(n)))
+        near = painter.zone_at(X, Y)
+        C, R = cannon.CR(X, Y)
+        in_fin = np.zeros(len(X), bool)
+        for fd, _ in cannon.fin_depths(C, R):
+            in_fin |= fd > 0.0
+        out = []
         for i in range(len(near)):
-            if kinds[i] != 0:
-                names.append("dark")
-            elif near[i] in ("table", "blue"):
-                names.append(near[i])
-            else:
-                names.append("grey")
-        out = painter.keys(obj, zones=names)
-        return [("dark", 0x01) if kinds[i] != 0 else key for i, key in enumerate(out)]
+            if kinds_a[i] != 0:
+                out.append(("dark", 0x01))
+                continue
+            name = near[i] if near[i] in ("table", "blue") else "grey"
+            source = "fin" if name == "grey" and in_fin[i] else name
+            s = painter.shade_of(source, X[i:i + 1], Y[i:i + 1], mean[i:i + 1])
+            out.append((name, int(nk.gw.nearest(s, painter.zones[name].shades)[0])))
+        return out
     return keys
 
 
@@ -277,9 +332,8 @@ def build():
             k.reset()
             pic = picture(CANNON_ART if frame == "base" else CANNON_52_ART, mirror)
             cannon = Cannon(pic, mirror)
-            plate = nk.gw.Plate((-24.0, 24.0, -14.0, 14.0), cannon.heights,
-                                cells=lambda X, Y: cannon.region.inside(X, Y) & (cannon.heights(X, Y) > 0.05))
-            painter = Painter(pic, zones(pic), "cannon")
+            plate = nk.gw.Plate((-24.0, 24.0, -14.0, 14.0), cannon.heights, outline=cannon.region.signed)
+            painter = Painter(pic, zones(pic, mirror), "cannon")
             parts = solids(cannon, painter, RECOIL if frame == "recoil" else 0.0)
             for name, _m, _f, c0, _p in todo:
                 box = nk.sprite_box(pic, c0, 0)

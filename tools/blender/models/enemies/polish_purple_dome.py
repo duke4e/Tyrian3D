@@ -72,6 +72,12 @@ run = v.run does the same for wave3_af.py and wave3_af_heap.py, which have no gl
 polygon_reach(), shell_height(), blocks(), coverage() and tower(); wave3_af.py and wave3_af_heap.py, which import the
 kit and the art, use none of these.
 
+The towers' steel blue, 2026-12-19 (the critic's finding on rules 975 and 977-979: the city under the glass neutral
+charcoal where the sprites are steel blue): as polish_glass_city.py's, the roofs, walls and street are now matte
+(roughness 0.85, metallic 0.1), a shade or two down the blue-grey ramp where it is bluer (0x61-0x67), and glow in
+their own colour (TINT_GLOW). polish_purple_dome_wreck.py takes materials() from here: its towers get the same when
+it is next exported.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the
 whole and of each piece against the dome's pixels in enemy_R.png), --preview <prefix> (the whole's and each piece's
 top and 3/4 views), --only <piece,...>, --whole <file.glb> (the uncut dome, for looking at).
@@ -191,6 +197,10 @@ CRESCENT = [(-60.0, 64.0, 0.885, 0.978, 0.02, "halo", 0.7), (-50.0, 48.0, 0.915,
 MAP_CELL, MAP_GROW, MAP_CLOSE, MAP_BLUR = 0.25, 0.25, 1.2, 0.8
 
 
+# The towers' steel blue (2026-12-19): matte, hardly metal, glowing this much in their own colour (see the docstring).
+TINT_GLOW = 0.5
+
+
 def materials():
     glow = k.level_palette()
 
@@ -201,12 +211,12 @@ def materials():
         return k.material(name, palette=index, metallic=metallic, roughness=roughness, alpha=alpha)
     return {
         "collar": mat("dome_collar", 0x56, 0.5, 0.32),
-        "street": mat("dome_street", 0x61, 0.2, 0.6),
-        "wall": mat("dome_wall", 0x62, 0.25, 0.5),
-        "light": mat("dome_roof_light", 0x68, 0.25, 0.42),
-        "mid": mat("dome_roof", 0x67, 0.25, 0.45),
-        "dark": mat("dome_roof_dark", 0x66, 0.25, 0.48),
-        "body": mat("dome_roof_low", 0x64, 0.25, 0.5),
+        "street": mat("dome_street", 0x61, 0.1, 0.85, strength=TINT_GLOW),
+        "wall": mat("dome_wall", 0x62, 0.1, 0.85, strength=TINT_GLOW),
+        "light": mat("dome_roof_light", 0x67, 0.1, 0.85, strength=TINT_GLOW),
+        "mid": mat("dome_roof", 0x65, 0.1, 0.85, strength=TINT_GLOW),
+        "dark": mat("dome_roof_dark", 0x64, 0.1, 0.85, strength=TINT_GLOW),
+        "body": mat("dome_roof_low", 0x63, 0.1, 0.85, strength=TINT_GLOW),
         "window": mat("dome_window", 0x89, 0.0, 0.3, strength=0.5),
         "beacon": mat("dome_beacon", 0x0f, 0.0, 0.25, strength=0.6),
         "glass_dark": mat("dome_glass_dark", 0x53, 0.0, 0.3, alpha=0.85),

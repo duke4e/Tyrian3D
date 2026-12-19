@@ -82,6 +82,32 @@ def python_tools():
         print(r.stderr)
 
 
+def models():
+    """Every model the game's rules name is there, and none has more materials than the game's loader keeps (15:
+    render_gpu_internal.h palette_index[16]; the parts past that were not drawn, with no error)."""
+    import json
+    import struct
+    folder = os.path.join(ROOT, 'assets', 'models')
+    over, missing = [], []
+    for base, _, files in os.walk(folder):
+        for name in files:
+            if not name.endswith('.glb'):
+                continue
+            with open(os.path.join(base, name), 'rb') as f:
+                f.seek(12)
+                size, kind = struct.unpack('<II', f.read(8))
+                count = len(json.loads(f.read(size)).get('materials', [])) if kind == 0x4E4F534A else 0
+            if count > 15:
+                over.append(f'{name} ({count})')
+    with open(os.path.join(folder, 'models.cfg'), encoding='utf-8', errors='replace') as f:
+        for line in f:
+            part = line.split('#')[0].split()
+            if len(part) >= 3 and part[0] == 'model' and not os.path.exists(os.path.join(folder, part[2])):
+                missing.append(part[2])
+    step('models: 15 materials at most', not over, ', '.join(over[:8]))
+    step('models: every file of models.cfg is there', not missing, ', '.join(missing[:8]))
+
+
 def exe():
     return os.path.join(TREE, 'tyrian3d.exe' if os.name == 'nt' else 'tyrian3d')
 
@@ -214,6 +240,7 @@ def main():
         return install_hook()
     t = time.time()
     python_tools()
+    models()
     if build():
         runs(dict(QUICK, **(FULL if a.full else {})), a.accept, a.jobs)
         if a.menus:

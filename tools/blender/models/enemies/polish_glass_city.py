@@ -42,6 +42,13 @@ Replaces wave3_af_domes.py's small dome: remove SMALL, S_CENTRE, S_RADIUS, S_HEI
 small_dome(), S_PIECES and its a.pieced("glass_city", ...) line; (the big purple dome, which still used city(),
 roof_picker() and aa_lens(), is polish_purple_dome.py's now).
 
+The towers' steel blue, 2026-12-19 (the critic's finding on rules 970-973: the city neutral charcoal with a few cyan
+dots where the sprites are steel blue with pale blue roofs): the roofs, walls and street were half-shiny
+(metallic 0.2-0.25, roughness 0.42-0.6) in the blue-grey ramp's light end, which the game's warm sun greys. They are
+now matte (roughness 0.85, metallic 0.1), two shades down the ramp where it is bluer (0x61-0x67, the blue roofs
+0x3a), and glow in their own colour (TINT_GLOW), which holds the blue. polish_glass_city_wreck.py takes materials()
+from here: its towers get the same when it is next exported.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the
 whole and of each piece against the dome's pixels in enemy_R.png), --preview <prefix> (the whole's and each piece's
 top and 3/4 views), --only <piece,...>.
@@ -119,6 +126,10 @@ WINDOW = (0.42, 0.5)                    # a window's width and height
 SEED = 291
 
 
+# The towers' steel blue (2026-12-19): matte, hardly metal, glowing this much in their own colour (see the docstring).
+TINT_GLOW = 0.5
+
+
 def materials():
     glow = k.level_palette()
 
@@ -129,12 +140,12 @@ def materials():
         return k.material(name, palette=index, metallic=metallic, roughness=roughness, alpha=alpha)
     return {
         "collar": mat("city_collar", 0x04, 0.6, 0.35),
-        "street": mat("city_street", 0x62, 0.2, 0.6),
-        "light": mat("city_roof_light", 0x6b, 0.25, 0.42),
-        "mid": mat("city_roof", 0x69, 0.25, 0.45),
-        "dark": mat("city_roof_dark", 0x67, 0.25, 0.48),
-        "blue": mat("city_roof_blue", 0x3c, 0.25, 0.4),
-        "wall": mat("city_wall", 0x65, 0.25, 0.5),
+        "street": mat("city_street", 0x61, 0.1, 0.85, strength=TINT_GLOW),
+        "light": mat("city_roof_light", 0x67, 0.1, 0.85, strength=TINT_GLOW),
+        "mid": mat("city_roof", 0x65, 0.1, 0.85, strength=TINT_GLOW),
+        "dark": mat("city_roof_dark", 0x64, 0.1, 0.85, strength=TINT_GLOW),
+        "blue": mat("city_roof_blue", 0x3a, 0.1, 0.7, strength=TINT_GLOW),
+        "wall": mat("city_wall", 0x63, 0.1, 0.85, strength=TINT_GLOW),
         "window": mat("city_window", 0x89, 0.0, 0.3, strength=1.6),
         "lamp": mat("city_lamp", 0x77, 0.0, 0.25, strength=3.0),
         "glass": mat("city_glass", 0x37, 0.0, 0.08, alpha=0.2),

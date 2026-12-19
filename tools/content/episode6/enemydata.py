@@ -127,15 +127,22 @@ class Importer:
             if 1 < value < 10000:
                 struct.pack_into("<h", self.data, at + 73, min(9999, int(round(value * factor))))
 
-    def custom(self, episode, number, value):
+    def custom(self, episode, number, value, launch=False, leave=False):
         """A copy of an enemy (brought in as enemy() does) worth value (a warp orb's 10000 + n),
-        in a slot of its own; the same copy again for the same value."""
-        key = (episode, number, "value", value)
+        in a slot of its own; the same copy again for the same value. launch, leave: as
+        unseen_left_out's (a boss's part worth credits in a level that hasn't its launches' sheet)."""
+        key = (episode, number, "value", value) + ((launch, leave) if launch or leave else ())
         if key not in self.enemy_map:
             new = self.free_enemies.pop(0)
             self.enemy_map[key] = new
             self._fill(episode, number, new)
-            struct.pack_into("<h", self.data, self.enemies[new] + 73, value)
+            at = self.enemies[new]
+            struct.pack_into("<h", self.data, at + 73, value)
+            if launch:
+                self.data[at + 70] = 0                    # elaunchfreq
+                struct.pack_into("<H", self.data, at + 71, 0)  # elaunchtype
+            if leave:
+                struct.pack_into("<H", self.data, at + 75, 0)  # eenemydie
         return self.enemy_map[key]
 
     def unseen_left_out(self, episode, number, launch, leave):

@@ -74,6 +74,21 @@ models.cfg: the model lines stay; the sprite lines of M 45 47 49 83 85 87 and 39
 lines (m 85, 7, 9, 11) stay. Replaces wave3_ah_dome.py (all of it), wave3_at_m.py's gun port section and the pixels
 only they read: wave3_ah_art.py's DOME and WRECK (and its DOME_FIRE, which nothing reads).
 
+The steel shell, 2026-12-19, the critic's finding (rules 1040 and 1042, armour_dome_tl / _tr: "the steel shell is a
+blotchy dark grey with a hard white oval and dented patches, its rim and rib saw-toothed, its rivets spiky; the
+sprite's is smooth blue steel with a soft glint, a clean rib and small studs"):
+- the steel was banded from the sprite's own greys (its dithered shading made blotches and dents on a smooth shell).
+  It is one steel now (0x68) with a soft glint at each side's shoulder (HIGHLIGHTS: three one-shade steps, 0x69, 0x6a,
+  0x6c; steel_shade()); DOME_STEEL stays, read by nothing in the paint.
+- the rib and the rivets rose by a smooth step across coarse cuts (saw-teeth along the rib, spiky pyramids for
+  rivets). They rise by straight slopes between their own contour cuts now (RIDGE_EDGE, RIVET_EDGE; the ribs strips
+  round their paths, strip()), the rivets low studs (0.3 high), both one shade lighter than the shell (steel_hi); the
+  shell's rim is cut where its dark band starts (RIM_DARK), so the band's edge is clean.
+- the game's warm light greyed the blue-grey steel: every steel glows 0.25 in its own colour (STEEL_GLOW), metallic
+  0.2, roughness 0.5 to 0.6 (no white burn on the small facets).
+heights() is the wreck's surface too, so all sixteen models were exported again (the six pieces, the four frames, the
+wreck's six; 5 to 12 materials each); the silhouettes' overlaps are as before (whole 0.971, the wreck's 0.983).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes as the game's
 camera sees them, of the intact and the wreck's wholes and of each piece, against the sprites' own pixels in
 enemy_M.png / .idx, the floor's ramp 0 left out), --preview <prefix> (each piece's top and 3/4 views, each look's whole),
@@ -110,6 +125,7 @@ def sstep(e0, e1, x):
 
 # --- The pictures (the shades of the sprites' ramps: 6 the steel, 4 the red; '.' elsewhere) -----------------------
 
+# (DOME_STEEL: the intact shell's steel as the sprites shade it; its paint no longer reads it, see steel_shade.)
 DOME_STEEL = [
     "........................................................................",
     "........................................................................",
@@ -525,11 +541,35 @@ PLATE_H = 0.45
 SEAMS = [Line([(23.2, 21.8), (23.2, 50.5)]), Line([(48.9, 21.8), (48.9, 50.5)]), Line([(36.5, 29.0), (36.5, 45.0)]),
          Line([(23.4, 39.8), (48.6, 39.8)])]
 SEAM_D, SEAM_W = 0.45, 0.32
-RIDGES = [Line([(23.8, 16.6), (19.0, 17.6), (14.0, 19.4), (10.0, 21.0), (6.6, 22.8)]),
-          Line([(49.2, 16.6), (54.0, 17.6), (59.0, 19.4), (63.0, 21.0), (66.4, 22.8)])]
-RIDGE_H, RIDGE_W = 0.9, 0.85
+RIDGES = [[(24.6, 16.5), (23.8, 16.6), (19.0, 17.6), (14.0, 19.4), (10.0, 21.0), (6.6, 22.8), (5.8, 23.3)],
+          [(48.4, 16.5), (49.2, 16.6), (54.0, 17.6), (59.0, 19.4), (63.0, 21.0), (66.4, 22.8), (67.2, 23.3)]]
+RIDGE_H, RIDGE_W, RIDGE_EDGE = 0.7, 0.75, 0.45   # the ribs' height, half-width and their sides' width
 RIVETS = [(51.2, 21.4), (51.6, 23.1), (52.0, 24.8), (52.3, 26.5)]
-RIVET_H, RIVET_R = 0.8, 0.85
+RIVET_H, RIVET_R, RIVET_EDGE = 0.3, 0.85, 0.5   # low studs: their height, radius and their sides' width
+
+
+def strip(points, half, rounds=2):
+    """The band half wide either side of a path (rounded: Chaikin), as a Poly."""
+    p = [np.array(q, float) for q in points]
+    for _ in range(rounds):
+        q = [p[0]]
+        for a, b in zip(p, p[1:]):
+            q += [a * 0.75 + b * 0.25, a * 0.25 + b * 0.75]
+        p = q + [p[-1]]
+    left, right = [], []
+    for i, a in enumerate(p):
+        t = p[min(i + 1, len(p) - 1)] - p[max(i - 1, 0)]
+        t = t / np.linalg.norm(t)
+        left.append((a[0] - t[1] * half, a[1] + t[0] * half))
+        right.append((a[0] + t[1] * half, a[1] - t[0] * half))
+    return Poly(left + right[::-1])
+
+
+# The ridges and the rivets as shapes with clean edges (2026-12-19: they were gaussian beads, which the grid broke
+# into saw-teeth and stars): the surface is cut along them.
+RIBS = [strip(path, RIDGE_W) for path in RIDGES]
+RIVET_SHAPES = [Ellipse(rc, rr, RIVET_R, RIVET_R) for rc, rr in RIVETS]
+RIM_DARK = 0.8          # the shell's last this many pixels darker (the sprites' dark rim)
 PORTS = [Ellipse(17.3, 13.6, 2.5, 2.3), Ellipse(56.3, 13.2, 2.5, 2.3)]
 PORT_BEZEL = 1.4           # the ports' bezels (times the port's size)
 PORT_D = 0.8
@@ -575,10 +615,10 @@ def heights(c, r):
     z += PLATE_H * sstep(0.0, 0.45, PLATE_LOW.signed(c, r))
     for s in SEAMS:
         z -= SEAM_D * np.exp(-(s.distance(c, r) / SEAM_W) ** 2)
-    for s in RIDGES:
-        z += RIDGE_H * np.exp(-(s.distance(c, r) / RIDGE_W) ** 2)
-    for rc, rr in RIVETS:
-        z += RIVET_H * np.exp(-(((c - rc) ** 2 + (r - rr) ** 2) / RIVET_R ** 2))
+    for rib in RIBS:   # (straight slopes between the cuts along their edges: no facets across them)
+        z += RIDGE_H * np.clip(rib.signed(c, r) / RIDGE_EDGE, 0.0, 1.0) * (1.0 - sstep(0.0, 0.5, hd))
+    for e in RIVET_SHAPES:
+        z += RIVET_H * np.clip(e.signed(c, r) / RIVET_EDGE, 0.0, 1.0)
     for p in PORTS:
         z -= PORT_D * sstep(0.0, 0.5, p.signed(c, r))
         ring = Ellipse(p.c, p.r, p.rx * PORT_BEZEL, p.ry * PORT_BEZEL)
@@ -594,12 +634,13 @@ def heights(c, r):
 
 
 # The contours the surface is cut along (sharp steps): (shape, its offsets inward).
-CONTOURS = ([(SHELL, (0.0, 0.45)), (HOUSING, (0.0, 0.5)), (RECESS, (0.0, 0.6)),
+CONTOURS = ([(SHELL, (0.0, 0.45, RIM_DARK)), (HOUSING, (0.0, 0.5)), (RECESS, (0.0, 0.6)),
              (FLANK_L, (0.0, 0.5)), (FLANK_R, (0.0, 0.5)), (BAND, (0.0, 0.5)), (PLATE_LOW, (0.0, 0.45)),
              (GLOW, (0.0,))] + [(b, (0.0, 0.4)) for b in BARS] + [(p, (0.0, 0.5)) for p in PORTS] +
             [(Ellipse(e.c, e.r, e.rx * BEZEL[0], e.ry * BEZEL[0]), (0.0, 0.5)) for e in LENSES] +
             [(Ellipse(p.c, p.r, p.rx * PORT_BEZEL, p.ry * PORT_BEZEL), (0.0, 0.4)) for p in PORTS] +
             [(e, (0.2, -0.4)) for e in LENSES] +
+            [(rib, (0.0, RIDGE_EDGE)) for rib in RIBS] + [(e, (0.0, RIVET_EDGE)) for e in RIVET_SHAPES] +
             [(Poly([(FRONT_X[0], r0), (FRONT_X[1], r0), (FRONT_X[1], r1), (FRONT_X[0], r1)]), (0.0,))
              for r0, r1 in (PLATE_UP_R, (BAND_SPLIT_R, 45.0), PLATE_EDGE_R, PLATE_LOW_R)])
 GRID = 0.85
@@ -713,6 +754,9 @@ def to_world(bm):
 
 # --- Painting -------------------------------------------------------------------------------------------------------
 
+STEEL_GLOW = 0.25
+
+
 def materials():
     def mat(name, i, metallic=0.3, roughness=0.38, glow=None, emission=None):
         pal = k.level_palette()
@@ -721,8 +765,14 @@ def materials():
         return k.material(name, palette=i, metallic=metallic, roughness=roughness,
                           emission=pal[emission if emission is not None else i], emission_strength=glow)
     return {
-        "steel": mat("dome_steel", 0x6a), "steel_lit": mat("dome_steel", 0x6d), "steel_dark": mat("dome_steel", 0x66),
-        "steel_deep": mat("dome_steel", 0x63, roughness=0.5),
+        # The steel (2026-12-19): the blue-grey ramp's bluer middle, rougher and glowing a little in its own colour (the
+        # game's warm sun greyed the half-shiny light end of the ramp).
+        "steel": mat("dome_steel", 0x68, 0.2, 0.55, glow=STEEL_GLOW),
+        "steel_mid": mat("dome_steel", 0x69, 0.2, 0.55, glow=STEEL_GLOW),
+        "steel_hi": mat("dome_steel", 0x6a, 0.2, 0.55, glow=STEEL_GLOW),
+        "steel_lit": mat("dome_steel", 0x6c, 0.2, 0.5, glow=STEEL_GLOW),
+        "steel_dark": mat("dome_steel", 0x65, 0.2, 0.6, glow=STEEL_GLOW),
+        "steel_deep": mat("dome_steel", 0x63, 0.2, 0.6, glow=STEEL_GLOW),
         "red": mat("dome_red", 0x48, 0.25, 0.42), "red_lit": mat("dome_red", 0x4c, 0.25, 0.4),
         "red_dark": mat("dome_red", 0x45, 0.25, 0.45),
         "glow": mat("dome_glow", 0x78, 0.0, 0.4, glow=0.22, emission=0x79),
@@ -762,7 +812,8 @@ def wreck_materials():
 def regions(c, r):
     """What the points of the surface are part of (where the camera sees them; arrays), for their paint."""
     out = np.full(len(c), "steel", dtype=object)
-    order = [("band", [BAND]), ("red", [FLANK_L, FLANK_R] + BARS), ("recess", [RECESS]), ("mount", [MOUNT]),
+    order = [("rib", RIBS), ("rivet", RIVET_SHAPES),
+             ("band", [BAND]), ("red", [FLANK_L, FLANK_R] + BARS), ("recess", [RECESS]), ("mount", [MOUNT]),
              ("red", [HOUSING]), ("glow", [GLOW]),
              ("bezel", [Ellipse(e.c, e.r, e.rx * BEZEL[0], e.ry * BEZEL[0]) for e in LENSES] +
               [Ellipse(p.c, p.r, p.rx * PORT_BEZEL, p.ry * PORT_BEZEL) for p in PORTS]), ("port", PORTS)]
@@ -784,21 +835,35 @@ def regions(c, r):
     return out
 
 
-RIM_DARK = 0.8          # the shell's last this many pixels darker (the sprites' dark rim)
-# Shade bands from the sprites' pixels: (region group, the picture, [(lowest shade, material)]).
-STEEL_BANDS = [(-99.0, "steel_dark"), (6.0, "steel"), (11.0, "steel_lit")]
+# The shell's steel (2026-12-19; it was banded by the sprite's blurred shades, which left ragged borders, blotches and
+# a hard white oval): one shade, the sun's glint beside each of the housing's pillars as the sprites draw it (column,
+# row, radii, how much lighter), in bands a shade apart along smooth ovals (a soft glint, not one white patch).
+HIGHLIGHTS = [(21.4, 10.6, 2.3, 6.2, 5.0), (51.6, 11.0, 2.0, 5.6, 3.4)]
+STEEL_BANDS = [(-99.0, "steel"), (9.0, "steel_mid"), (10.3, "steel_hi"), (11.9, "steel_lit")]
+
+
+def steel_shade(c, r):
+    c, r = np.asarray(c, float), np.asarray(r, float)
+    shade = np.full(c.shape, 8.0)
+    for hc, hr, rx, ry, more in HIGHLIGHTS:
+        shade = shade + more * np.exp(-(((c - hc) / rx) ** 2 + ((r - hr) / ry) ** 2))
+    return shade
+
+
+# Shade bands from the sprites' pixels (the red): [(lowest shade, material)].
 SHADE_BLUR = 1.1
 RED_BANDS = [(-99.0, "red_dark"), (4.6, "red"), (9.6, "red_lit")]
 FIXED = {"bezel": "steel_lit", "mount": "steel", "recess": "steel_dark", "rim": "steel_deep", "glow": "glow",
+         "rib": "steel_hi", "rivet": "steel_hi",
          "port": "port", "band_up": "steel_dark", "band_low": "steel_deep", "plate_edge": "steel_lit", "plate_low": "steel",
          "plate_up": "steel", "band": "steel_dark", "slot": "slot"}
 
 
-def paint_surface(bm, m, steel_art, red_art, slots):
+def paint_surface(bm, m, red_art, slots):
     """Each face of the surface (still in the picture's coordinates: a face's centre is where the camera sees it) its
-    part's paint: the steel and the red in bands of the sprite's shades there (the faces cut along their contours),
-    the rest fixed; the underside the inside's."""
-    steel = blurred(load_art(steel_art), SHADE_BLUR)
+    part's paint: the steel by steel_shade, the red in bands of the sprite's shades there (the faces cut along their
+    contours), the rest fixed; the underside the inside's."""
+    steel = steel_shade
     red = blurred(load_art(red_art), SHADE_BLUR)
     for name, sample, bands in (("steel", steel, STEEL_BANDS), ("red", red, RED_BANDS)):
         faces = list(bm.faces)
@@ -985,7 +1050,7 @@ def dome_whole(m, look="intact", sprite=85):
     if look == "wreck":
         paint_wreck(bm, m, slots)
     else:
-        paint_surface(bm, m, DOME_STEEL, DOME_RED, slots)
+        paint_surface(bm, m, DOME_RED, slots)
     # the paint's cuts on the sloping surface: their new points onto the surface (split_contour interpolates linearly)
     pts = [v for v in bm.verts if v.co.z > FOOT + 1e-4]
     z = heights(np.array([v.co.x for v in pts]), np.array([v.co.y for v in pts]))
@@ -1039,7 +1104,7 @@ def paint_wreck(bm, m, slots):
         housing = HOUSING.signed(cen[:, 0], cen[:, 1]) > 0
         keys = np.where(housing, "tan", keys)
         keys = np.where(np.isin(keys, ["red", "steel", "band", "band_up", "band_low", "plate_edge", "plate_low",
-                                        "plate_up", "recess", "mount", "bezel"]), "burnt", keys)
+                                        "plate_up", "recess", "mount", "bezel", "rib", "rivet"]), "burnt", keys)
         return cen, keys
     for name, sample, bands in (("burnt", steel, WRECK_BANDS), ("tan", tan, TAN_BANDS)):
         faces = list(bm.faces)

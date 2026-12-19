@@ -55,10 +55,10 @@ Plate and shear_to_camera), so the camera sees every point where the sprites dra
   rising to 4.7 round the dull red eye (a dome to 4.4), the rod 4.1, the spine 0.9 over the housing with its three
   sockets (rings 1.15 high) round the three dull red lamps (domes).
 Painted by the sprite under each face: each boulder one colour, the mean shade of the sprite's pixels of its
-commonest ramp under it, LIFT + BOULDER_LIFT lighter, its faces the heightfield's own normals, so the game's light
+commonest ramp under it, BOULDER_LIFT lighter, its faces the heightfield's own normals, so the game's light
 shades its facets (2026-10-31: a colour and a plane's normal a facet, given cell by cell, drew the facets' borders
-as pixel staircases in flat posterised patches); the crevices where the sprite draws its near-black lines (smoothed) dark
-0xa2; the machine's faces its own greys MACHINE_LIFT lighter (its sprite is mostly near-black), the ring, rod and
+as pixel staircases in flat posterised patches); the seams where the caps meet dark 0xa2, the mound between the caps
+the sprite's smoothed shade in ramp 1's dark shades (2026-12-19, below); the machine's faces its own greys MACHINE_LIFT lighter (its sprite is mostly near-black), the ring, rod and
 sockets silver, the dull eye and lamps red glass with a faint glow of their own; at most 15 materials a piece (the
 rarest merged into their neighbours of the same ramp). Heights: the machine heap 0-13.8 pixels, the cover 0-14.3
 (the cover stands higher than the machine wherever it lies over it, so it hides the machine, the eye and the lamps
@@ -82,6 +82,30 @@ origin at its sprite's centre (models.cfg origin); the eye's origin is the pictu
 models.cfg: the model lines of ixm_boss_*, ixm_cover_* stay; new model lines ixm_boss_eye_205/_243/_281,
 ixm_boss_lamps_207/_245/_283 (origin) and their frame lines; the sprite lines of all of them get height=-4, the eye's
 glow dx -0.5 dy 2.3.
+
+2026-12-19, the critic's finding (rules 985-1000 and 1003-1014: outlines stepping pixel by pixel, the seams wide black
+blotches with stepped borders, the eye and the lamps tiled with hard-edged squares, the rock in shade grey-brown where
+the sprite's is chestnut):
+- the outline: polish_gyges_wall's Contour of the sprite's mask (OUTLINE), given to the Plate (outline=): its border
+  points lie on that curve and the mound rises from it (it rose from the cells' own stepped border); the Plate's top
+  is the heights between the grid's points, so the moved points keep the caps' planes;
+- the seams: the cells along the borders between the boulders' caps (Whole.seam, SEAM_BLUR, LINE), dark, a cell's two
+  triangles the same, the boulder's colour running SEAM_RIM shades down beside them. They were the sprite's near-black
+  pixels under each triangle's middle: wide blotches, their borders combs of triangles, and not where the caps meet;
+- the mound between the caps (the sprite's boulders in shade, which have no cap): the sprite's shade, smoothed
+  (MOUND_BLUR), in ramp 1's dark shades (MOUND; RAMP_SHADES[1] down to shade 2). It was the crevices' 0xa2 all over;
+- the boulders' colours: BOULDER_LIFT by the ramp (the brown-grey ramp 0xa and the greys 1.4, the warm ramp 1 0.5:
+  ramp 0xa's middle shades are grey-brown, not brown, and the game's light takes them darker than ramp 1's); a
+  boulder of ramp 0xa whose mean shade is under WARM is painted in ramp 1 (0xa's shades 5-8 are grey-brown, the
+  sprite's rock in shade is the chestnut of 0xa's shades 2-4 and of ramp 1);
+- a cell across a crease between two facets, or down a cap's side, keeps the heightfield's smooth normals
+  (FACET_FLAT): flat, its two triangles differed, a hatched comb along every steep side;
+- the dull eye and the lamps in the heap: their heat smoothed between the pixels (Whole.heat, GLASS_BLUR), as the
+  lit lenses are (they were the pixel under each face: squares).
+The silhouettes as the camera sees them still cover the sprites' (--check: 0.92-1.00 a piece, as before); the lit
+eye's and lamps' models (group lit) are as they were. Left: a facet that grazes the sun shows a fine regular hatch on
+the critic's board (sprites 195, 233): the game's shadow map on a face along the light, the same with sharp shadows
+(TYR3D_SHADOW_SOFTNESS=0) and with smooth normals; not the model's.
 
 Replaces wave3_af_heap.py (all of it: delete it) and, with polish_flying_stone.py (which replaces wave3_af.py),
 wave3_af_kit.py and wave3_af_art.py (only those two read them: delete them).
@@ -1079,13 +1103,27 @@ def machine_heights(pic, mask):
 LIFT = 0.8                        # painted this many shades lighter than drawn (the game reads darker)
 MACHINE_LIFT = 1.7                # the machine's dark steel more (its sprite is mostly near-black)
 COMP, LIT_MEAN = 0.8, 0.72        # and lighter where the game's sun lights a face less (gyges_wall's way)
-BOULDER_LIFT = 0.6                # a boulder's one colour this much lighter again (its faces away from the sun read dark)
+BOULDER_LIFT = {0xa: 1.4, 0x0: 1.4, 0x1: 0.5}   # a boulder's one colour: this much lighter than its pixels' mean, by
+#                                   its ramp (the game reads the brown-grey and the grey darker, the tan of ramp 1
+#                                   less: it was LIFT + 0.6 for all while wide dark patches lay over the boulders,
+#                                   and with thin seams the tan read too light)
 CREVICE = 0xa2                    # the dark between the boulders (the sprite's near-black lines and outline)
+OUTLINE = 0.9                     # the heaps' outline: the pixels blurred this much (polish_gyges_wall.Contour)
+SEAM_BLUR = 0.5                   # the seams between the boulders (Whole.seam) blurred this much (pixels): CREVICE
+LINE = (0.15, 0.6)                # where that is over LINE[1], and from LINE[0] on a boulder's colour runs down
+SEAM_RIM = 3.0                    # SEAM_RIM shades towards it (no row of dark steps on a light boulder)
+WARM = 4.5                        # a brown-grey boulder (ramp 10) darker than this shade takes ramp 1's shade of the
+#                                   same number: ramp 10's dark shades are chestnut, as the sprite's boulders in shade
+#                                   are, but the game's light reads them grey-brown
+MOUND_BLUR = 0.9                  # the mound between the caps: the rock's shade blurred this much, MOUND[0] lighter,
+MOUND = (0.5, 2.0, 5.0)           # held between these shades of ramp 1
+FACET_FLAT = math.cos(math.radians(3.0))   # a cell's two triangles are one facet: their normals this near
+GLASS_BLUR = 0.9                  # the machine's dull eye and lamps: their pixels' heat blurred this much
 ROCK = (0.05, 0.78)               # finishes (metallic, roughness)
 STEEL = (0.45, 0.36)
 SILVER = (0.6, 0.24)
 GLASS = (0.2, 0.22)
-RAMP_SHADES = {0xa: (3, 4, 5, 6, 7, 8, 9, 10, 11), 0x1: (4, 5, 6, 7, 8, 9, 10, 11), 0x0: (2, 4, 6, 8, 10, 12, 13),
+RAMP_SHADES = {0xa: (3, 4, 5, 6, 7, 8, 9, 10, 11), 0x1: (2, 3, 4, 5, 6, 7, 8, 9, 10, 11), 0x0: (2, 4, 6, 8, 10, 12, 13),
                0xb: (3, 4, 5, 6, 7), 0x7: (1, 3, 5, 7, 9, 11, 13), 0x4: (2, 3, 4, 5)}
 
 
@@ -1141,14 +1179,15 @@ class Whole:
         h, w = pic.a.shape
         self.w, self.h = w, h
         self.rock_soft = blur(rock.astype(float), 0.55)
-        # The sprite's near-black lines (the crevices between the boulders), smoothed.
-        darkmask = np.vectorize(lambda v: dark(int(v)))(pic.a) & (pic.a >= 0)
-        self.dark_soft = blur(darkmask.astype(float), 0.5)
+        # The rock's shade, smoothed between the pixels: what the mound between the boulders' caps is painted by.
+        self.shade_soft = blur(gw.fill(np.where(pic.a >= 0, pic.a & 15, 0).astype(float), rock, default=1.0),
+                               MOUND_BLUR)
         self.box = (pic.left, pic.left + w, pic.top - h, pic.top)
-        self.soft = blur((pic.a >= 0).astype(float), 0.7)
+        # The outline without the pixels' steps (polish_gyges_wall.Contour), which the plate's border follows.
+        self.outline = gw.Contour(pic, pic.a >= 0, sigma=OUTLINE)
         self.X, self.Y = grid(pic.left, pic.top, w, h)
         self.CX, self.CY = grid(pic.left, pic.top, w, h, STEP / 2)
-        self.cell_in = pic.sample(self.soft, self.CX, self.CY) > 0.5
+        self.cell_in = self.outline.inside(self.CX, self.CY)
         self.labels = segment(pic, rock)
         nx, ny = self.X.shape[1] - 1, self.X.shape[0] - 1
         Mg = self.mound(self.X, self.Y, mound, edge)
@@ -1160,15 +1199,32 @@ class Whole:
         self.boulders = [Boulder(i, pic, list(zip(*np.nonzero(self.labels == i))), mound_at, seed * 101 + i, heights)
                          for i in range(self.labels.max() + 1)]
         self.machine = machine
+        # The machine's dull eye and lamps: their pixels' heat (ramp 7 its shade, the deep reds of ramp 4 darker, as
+        # frame_sampler's), smoothed between the pixels.
+        glass = (pic.a >= 0) & np.isin(pic.a >> 4, (7, 4))
+        heat = np.where(pic.a >> 4 == 7, pic.a & 15, 0.6 * (pic.a & 15))
+        self.heat = blur(gw.fill(heat, glass, default=2.0), GLASS_BLUR)
         self.Z, _, _ = self.fields(self.X, self.Y, Mg)
         Mc = self.mound(self.CX, self.CY, mound, edge)
         _, self.owner, self.facet = self.fields(self.CX, self.CY, Mc)
+        # The seams: the cells along the borders between the boulders (and between a boulder and the mound or the
+        # machine), where their caps meet in a groove: straight lines, as the caps' planes cut one another.
+        own = self.owner
+        seam = np.zeros(own.shape, bool)
+        seam[:, 1:] |= own[:, 1:] != own[:, :-1]
+        seam[:, :-1] |= own[:, :-1] != own[:, 1:]
+        seam[1:, :] |= own[1:, :] != own[:-1, :]
+        seam[:-1, :] |= own[:-1, :] != own[1:, :]
+        self.seam = blur(seam.astype(float), SEAM_BLUR / STEP)
 
     def mound(self, X, Y, mound, edge):
         """The dark mound under the boulders: rising from the object's outline over `edge` to `mound`; only under
-        the rock (not over the machine, which the boulders lean on)."""
-        inside = self.pic.sample(self.soft, X, Y) > 0.5
-        t = np.clip(chamfer(inside, STEP) / edge, 0.0, 1.0)
+        the rock (not over the machine, which the boulders lean on). (How far in: from the smooth outline itself, or
+        the picture's edge; counted in the grid's steps from the cells inside the pixels' outline, as it was, every
+        step of that outline went on into the mound as a ridge: the fan at the right of sprite 203.)"""
+        x0, x1, y0, y1 = self.box
+        inner = np.minimum(np.minimum(X - x0, x1 - X), np.minimum(Y - y0, y1 - Y))
+        t = np.clip(np.minimum(self.outline.depth(X, Y), inner) / edge, 0.0, 1.0)
         m = 0.25 + (mound - 0.25) * np.sqrt(t * (2.0 - t))
         return np.where(self.pic.sample(self.rock_soft, X, Y) > 0.35, m, 0.0)
 
@@ -1202,16 +1258,24 @@ class Whole:
         return max(0, min(self.owner.shape[0] - 1, j)), max(0, min(self.owner.shape[1] - 1, i))
 
     def plate(self):
+        ny, nx = self.Z.shape[0] - 1, self.Z.shape[1] - 1
+
         def top(X, Y):
-            i = np.round((X - self.box[0]) / STEP).astype(int)
-            j = np.round((Y - self.box[2]) / STEP).astype(int)
-            return self.Z[j, i]
+            # The heights between the grid's points too (the plate's outline asks for them a little inside it).
+            fi = np.clip((np.asarray(X, float) - self.box[0]) / STEP, 0.0, nx)
+            fj = np.clip((np.asarray(Y, float) - self.box[2]) / STEP, 0.0, ny)
+            i = np.minimum(np.floor(fi).astype(int), nx - 1)
+            j = np.minimum(np.floor(fj).astype(int), ny - 1)
+            ti, tj = fi - i, fj - j
+            Z = self.Z
+            return ((Z[j, i] * (1 - ti) + Z[j, i + 1] * ti) * (1 - tj) +
+                    (Z[j + 1, i] * (1 - ti) + Z[j + 1, i + 1] * ti) * tj)
 
         def cells(X, Y):
             i = np.clip(np.floor((X - self.box[0]) / STEP).astype(int), 0, self.cell_in.shape[1] - 1)
             j = np.clip(np.floor((Y - self.box[2]) / STEP).astype(int), 0, self.cell_in.shape[0] - 1)
             return self.cell_in[j, i]
-        return Plate(self.box, top, cells=cells)
+        return Plate(self.box, top, cells=cells, outline=self.outline.signed)
 
 
 def pixel_at(pic, x, y):
@@ -1227,8 +1291,8 @@ def dark(index):
 
 
 def facet_colours(whole):
-    """Each boulder facet's palette index: the mean shade of the sprite's pixels under its cells in their
-    commonest ramp (the dark ones left out), lifted, lighter the less the game's sun lights its plane."""
+    """Each boulder's colour, (ramp, shade): the mean shade of the sprite's pixels under its cells in their commonest
+    ramp (the dark ones left out), lifted by its ramp (BOULDER_LIFT); a dark brown-grey one in ramp 1 (WARM)."""
     pic = whole.pic
     a = pic.a
     sums = {}
@@ -1240,26 +1304,22 @@ def facet_colours(whole):
             v = pixel_at(pic, whole.CX[j, i], whole.CY[j, i])
             if dark(v) or (v >> 4) not in RAMP_SHADES or (v >> 4) in (7, 4):
                 continue
-            key = (o, int(whole.facet[j, i]))
-            sums.setdefault(key, {}).setdefault(v >> 4, []).append(v & 15)
+            sums.setdefault(int(o), {}).setdefault(v >> 4, []).append(v & 15)
     # One colour a boulder (2026-10-31): a colour a facet, given cell by cell on the grid, drew its facets' borders as
     # pixel staircases in flat posterised patches (the QA pass); the game's light shades its facets instead.
     out = {}
     for b in whole.boulders:
         default = float(np.median([a[r, c] & 15 for r, c in zip(*np.nonzero(whole.labels == b.index))
                                    if not dark(int(a[r, c]))] or [5]))
-        by_ramp = {}
-        for f in range(len(b.planes)):
-            for ramp, shades in sums.get((b.index, f), {}).items():
-                by_ramp.setdefault(ramp, []).extend(shades)
+        by_ramp = sums.get(b.index, {})
         if sum(len(v) for v in by_ramp.values()) >= 3:
             ramp = max(sorted(by_ramp), key=lambda q: len(by_ramp[q]))
             mean = float(np.mean(by_ramp[ramp]))
         else:
             ramp, mean = b.ramp, default
-        colour = quantize(ramp, mean + LIFT + BOULDER_LIFT)
-        for f in range(len(b.planes)):
-            out[(b.index, f)] = colour
+        if ramp == 0xa and mean < WARM:
+            ramp = 0x1
+        out[b.index] = (ramp, mean + BOULDER_LIFT.get(ramp, 0.0))
     return out
 
 
@@ -1271,9 +1331,9 @@ def machine_colour(whole, part, x, y, normal):
     comp = COMP * (LIT_MEAN - light)
     ramp, shade = (v >> 4, v & 15) if v >= 0 else (0, 2)
     if part in (P_EYE, P_LAMP):
-        if ramp not in (7, 4):
-            ramp, shade = 7, 2
-        return (quantize(ramp, shade + 0.5), GLASS, 0.15)
+        # (Its heat smoothed between the pixels, as the lit lenses': painted pixel by pixel, the dull eye and lamps
+        # were tiles of red, orange and yellow.)
+        return (quantize(7, float(pic.sample(whole.heat, x, y)) + 0.5), GLASS, 0.15)
     if part in (P_RING, P_SOCKET, P_ROD):
         s = max(shade if ramp == 0 else 0, 7) + LIFT + comp
         return (quantize(0, s), SILVER, 0.0)
@@ -1306,6 +1366,7 @@ def paint_piece(whole, obj, kinds, facet_key, palette, dark_key):
     keys = {}
     normals = [Vector(n.vector) for n in mesh.corner_normals]
     current = None
+    facets = {}                       # a boulder's cell -> its top's triangles
     for poly, kind in zip(mesh.polygons, kinds):
         if kind == 0:
             c = poly.center
@@ -1313,23 +1374,38 @@ def paint_piece(whole, obj, kinds, facet_key, palette, dark_key):
             current = (j, i)
             o = int(whole.owner[j, i])
             if 0 <= o < MACHINE:
-                f = int(whole.facet[j, i])
-                if float(whole.pic.sample(whole.dark_soft, c.x, c.y)) > 0.5:
+                # The seams dark, a cell's two triangles the same; the boulder's colour runs down to its dark shades
+                # beside them. (The sprite's dark pixels under each triangle's middle, as it was, made wide blotches
+                # with stepped borders: they are not where the caps meet.)
+                line = float(whole.seam[j, i])
+                if line > LINE[1]:
                     keys[poly.index] = dark_key
                 else:
-                    keys[poly.index] = (facet_key[(o, f)], ROCK, 0.0)
-                # (The heightfield's own normals: its triangles' facets, not the planes' cell by cell.)
-                n = Vector(poly.normal)
-                for li in poly.loop_indices:
-                    normals[li] = n
+                    ramp, shade = facet_key[o]
+                    keys[poly.index] = (quantize(ramp, shade - SEAM_RIM * float(smoothstep(LINE[0], LINE[1], line))),
+                                        ROCK, 0.0)
+                facets.setdefault((j, i), []).append(poly)
             elif o >= MACHINE:
                 n = Vector(normals[poly.loop_indices[0]])
                 keys[poly.index] = machine_colour(whole, o - MACHINE, c.x, c.y, tuple(n))
             else:
-                keys[poly.index] = dark_key
+                # The mound between the caps (the sprite's boulders and faces in shade): its smoothed shade, in the
+                # warm dark shades of ramp 1 (it was the crevices' dark all over: wide black patches).
+                keys[poly.index] = (quantize(0x1, min(max(float(whole.pic.sample(whole.shade_soft, c.x, c.y)) +
+                                                          MOUND[0], MOUND[1]), MOUND[2])), ROCK, 0.0)
         else:
             o = int(whole.owner[current]) if current is not None else -1
             keys[poly.index] = (0x02, STEEL, 0.0) if o >= MACHINE else dark_key
+    # The boulders' normals: a cell whose two triangles lie in one plane takes that plane's normal (the facets flat
+    # and crisp: the heightfield's own triangles, not the planes' cell by cell); a cell across a crease between two
+    # facets or down a cap's side keeps the heightfield's smooth normals (flat, its two triangles differed: a cap's
+    # steep side, a cell or two wide and many pixels high, was a hatched patch, every other triangle dark).
+    for polys in facets.values():
+        if len(polys) == 2 and Vector(polys[0].normal).dot(Vector(polys[1].normal)) > FACET_FLAT:
+            for poly in polys:
+                n = Vector(poly.normal)
+                for li in poly.loop_indices:
+                    normals[li] = n
     keys = limit_materials(keys, None)
     order = sorted(set(keys.values()))
     for key in order:

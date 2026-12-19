@@ -35,6 +35,22 @@ ring a little out of round (OUT_OF_ROUND) and forge-welded: the bar swells a lit
 ring). Palette greys of ramp 0 as the sprites': the steel shade 10, glossy and metallic, with a little emission in
 its own grey so that the side the game's sun doesn't reach doesn't read black; the underside 6.
 
+2026-12-19, the critic's finding (MACES: "thick matt grey doughnuts, the tube about a quarter of the ring's width;
+they read as rubber"; wanted: about half the tube's thickness and the mace's steel, still matching the sprite's
+outline):
+- The bar is half as thick: half widths 0.95, 1.05 and 1.45 (they were 1.9, 2.05 and 2.55), 11 to 13.5 % of the
+  ring's width (it was 20 to 23 %). The annulus above is the sprite's whole picture, and its outer and inner pixel
+  rows are the dark outline (shade 1): the steel bar the sprites draw is the band between them (its lit part,
+  shades 6 and up, 1.6, 1.9 and 3.0 pixels wide), and the thick bar had filled the outline too. The rings follow
+  the band's middle line (radius 6.5, 8.5, 9.3). --check measures the overlap with the band (shades 3 and up,
+  BAR_SHADE: 1.000, 0.966, 0.935) and, for the record, with the whole picture (0.526, 0.533, 0.599: the outline is
+  left to the game's own shading).
+- The mace's steel (polish_mace.py's spikes: shade 10, metallic 0.75, roughness 0.24; their undersides' 6; it was
+  roughness 0.26 over the whole bar, which the thick bar showed as an even matt grey): and the bar is banded by how
+  it faces the sprite's light (SPRITE_LIGHT, from the upper left): the side turned away the undersides' steel, the
+  side turned to it the mace ball's glare shades (11, 13), as the sprites shade the bar. 4 materials.
+- The stacked rings still cross as links (--check: each over its neighbour on one side, under it on the other).
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the ground; the origin is
 the sprite's centre (pixel 12, 14): column c is x = c + 0.5 - 12, row r is y = 13.5 - r. Each ring at its sprite's
 middle, at the height CHAIN_Z (origin keeps it).
@@ -54,7 +70,7 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -68,10 +84,17 @@ FLAT = 0.92      # the bar's height across its width
 # raised on (-1 left, 1 right), where its weld is (degrees from +X, counter-clockwise seen from above), the seed of
 # its hammering).
 RINGS = [
-    ("chain_ring_s", 87, (0.5, -0.5), 6.4, 1.9, -1, 205.0, 87),
-    ("chain_ring_m", 125, (0.5, -0.5), 8.45, 2.05, 1, -25.0, 125),
-    ("chain_ring_l", 127, (0.0, 0.0), 9.25, 2.55, -1, 155.0, 127),
+    ("chain_ring_s", 87, (0.5, -0.5), 6.5, 0.95, -1, 205.0, 87),
+    ("chain_ring_m", 125, (0.5, -0.5), 8.5, 1.05, 1, -25.0, 125),
+    ("chain_ring_l", 127, (0.0, 0.0), 9.3, 1.45, -1, 155.0, 127),
 ]
+# The bar in the sprites: their pixels of this shade (of ramp 0) and lighter; the darker ones are its outline.
+BAR_SHADE = 3
+# The light the sprites are drawn in, from the upper left and above (polish_balls.SPRITE_LIGHT), and the bar's bands by
+# how it faces that light (the normal's dot with it): below SHADED the side turned away, above GLINT[0] and GLINT[1]
+# the light side in two steps.
+SPRITE_LIGHT = Vector((-0.55, 0.62, 0.56)).normalized()
+SHADED, GLINT = -0.05, (0.5, 0.82)
 # How GAUNTLET's first chain stacks them: each ring's sprite below the small one's (for the crossing check).
 STACK = {"chain_ring_s": 0.0, "chain_ring_m": -14.0, "chain_ring_l": -28.0}
 AROUND, ACROSS = 112, 20         # segments round the ring and round the bar
@@ -87,9 +110,11 @@ def materials():
             return k.material(name, palette=index, metallic=metallic, roughness=roughness,
                               emission=k.level_palette()[index], emission_strength=glow)
         return k.material(name, palette=index, metallic=metallic, roughness=roughness)
-    return {
-        "steel": steel("chain_steel", 0x0a, 0.75, 0.26, glow=0.06),
-        "under": steel("chain_under", 0x06, 0.7, 0.34),
+    return {                                                         # (polish_mace.py's steel: its)
+        "steel": steel("chain_steel", 0x0a, 0.75, 0.24, glow=0.06),  # spikes,
+        "under": steel("chain_under", 0x06, 0.7, 0.34),              # their undersides,
+        "glint": steel("chain_glint", 0x0b, 0.4, 0.18),              # its ball's glare
+        "glint_mid": steel("chain_glint_mid", 0x0d, 0.25, 0.14),     # and the glare's middle
     }
 
 
@@ -144,12 +169,21 @@ def ring(name, centre, radius, half, side, weld_at, seed, m):
     bmesh.ops.transform(bm, matrix=tilt, verts=bm.verts)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.normal_update()
+    # The bands, cut along the lines where the bar's facing of the light passes their borders.
+    facing = {v: v.normal.dot(SPRITE_LIGHT) for v in bm.verts}
+    borders = (SHADED,) + GLINT
+    for border in borders:
+        mk.split_along(bm, facing, border)
+    bm.normal_update()
+    order = ("under", "steel", "glint", "glint_mid")
     for f in bm.faces:
-        f.material_index = 1 if f.normal.z < -0.35 else 0
+        value = sum(facing[v] for v in f.verts) / len(f.verts)
+        band = sum(value > border for border in borders)
+        f.material_index = 0 if f.normal.z < -0.35 else band
         f.smooth = True
     obj = mk._link(name, bpy.data.meshes.new(name), None)
-    obj.data.materials.append(m["steel"])
-    obj.data.materials.append(m["under"])
+    for key in order:
+        obj.data.materials.append(m[key])
     bm.to_mesh(obj.data)
     bm.free()
     return k.smooth(obj, 60.0)
@@ -185,6 +219,12 @@ def crossings(objects):
                 upper, lower, key, upper if over > under else lower, over, upper, under, lower))
 
 
+def bar_mask(sheet, sprite):
+    """The sprite's bar: its pixels of BAR_SHADE and lighter (rows of bools)."""
+    from sprite_profile import sprite_indices
+    return [[p is not None and (p & 15) >= BAR_SHADE for p in row] for row in sprite_indices(sheet, sprite)]
+
+
 def preview(prefix, obj):
     """The top view and the three-quarter view, the ring lowered to the ground for the latter's framing."""
     mk.transform([obj], Matrix.Translation((0, 0, -CHAIN_Z)))
@@ -210,7 +250,10 @@ def build():
             other.hide_render = other is not obj
         bpy.context.scene.view_settings.view_transform = "Standard"
         if sheet:
-            mk.compare("%s (A %d)" % (name, sprite), mk.coverage([obj], 24, 28), k.sprite_mask(sheet, sprite))
+            covered = mk.coverage([obj], 24, 28)
+            mk.compare("%s (A %d, the bar: shades %d and up)" % (name, sprite, BAR_SHADE), covered,
+                       bar_mask(sheet, sprite))
+            mk.compare("%s (A %d, with its dark outline)" % (name, sprite), covered, k.sprite_mask(sheet, sprite))
         mk.report(name, [obj], os.path.join(out, name + ".glb"))
         if "preview" in options:
             preview(options["preview"] + name, obj)

@@ -10,8 +10,12 @@ the iris. In 221 the eye narrows into a lemon (columns 2-10, rows 0-12) whose ir
 (columns 5-7, rows 5-10), as a cat's: eyespy_eye_221, the same eye squeezed to that shape.
 
 The models look up the screen (+Y), tilted LOOK_TILT up at the camera: with yaw=aim the game turns
-them to look at the player, as the sprite's eye looks down at him. The sclera is a shade lighter
-than the sprite's (the game's camera sees much of the eye's side away from its sun), shading darker
+them to look at the player, as the sprite's eye looks down at him. The sclera is the sprite's grey
+(0x0b, 0x09 towards the rim; until 2026-12-19 a shade lighter and glossier, 0x0c and 0x0a at roughness
+0.18: in the game's light it read white, about a third brighter than the sprite's grey; the critic's
+finding on rule 235, "a round white eyeball ... the sprite is a narrow upright grey lozenge", was
+otherwise the open eye's model set beside the squint's sprite: the squint has its own model, 221, a
+lemon with a slit), shading darker
 towards the rim and the black outline the sprite draws round it; the cornea bulges a little over the
 iris, which is glossy so the game's sun puts its catchlight on it. Both frames span the same height (z)
 so the game, which centres sky models in height, keeps them in place.
@@ -87,8 +91,8 @@ def materials(name):
     def m(key, index, **kw):
         return k.material(f"{name}_{key}", palette=16 * RAMP + index, **kw)
     return {
-        "sclera": m("sclera", 0x0c, metallic=0.0, roughness=0.18),
-        "sclera_shade": m("sclera_shade", 0x0a, metallic=0.0, roughness=0.22),
+        "sclera": m("sclera", 0x0b, metallic=0.0, roughness=0.26),
+        "sclera_shade": m("sclera_shade", 0x09, metallic=0.0, roughness=0.3),
         "outline": m("outline", 0x02, metallic=0.0, roughness=0.5),
         "limbus": m("limbus", 0x01, metallic=0.0, roughness=0.12),
         "iris": m("iris", 0x04, metallic=0.0, roughness=0.1),

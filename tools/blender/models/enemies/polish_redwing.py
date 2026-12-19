@@ -14,8 +14,10 @@ its mirror image.
 
 As the sprites and their 4x upscales draw it, nose down the screen, flying (about 2 to 16 pixels high):
 - The beak (rows 56-83): a long red cone from the cockpit to its point (row 83), drooping a little, a low crest
-  along its top (the lit line, column 47), narrowing faster in front of row 68, a thin dark chine along each side
-  there (the dark pixels beside it, rows 69-80), a hatch's outline on its top (columns 46-50 of rows 71-75). At its
+  along its top (the lit line, column 47), narrowing faster in front of row 68; in front of that row it is banded:
+  ribs across it (rows 69-70, 73, 75 and 79 of the picture; 278's rows 13-14, 17, 19 and 23), the first and the
+  third lit along their tops, whose ends stand out of its sides as dark teeth (the dark pixels beside it), and
+  darker seams along its top between lighter rails (see "The beak's ribs" below). At its
   cheeks the intakes (columns 39-40 and 56-57 of rows 55-65): red fairings growing out of its sides, their dark
   mouths facing forward, a dark splitter gap between them and the beak in front (columns 41 and 55, rows 59-64).
 - The cockpit (rows 41-55): the red body at its widest, two glossy black canopies either side (columns 40-44 and
@@ -53,6 +55,16 @@ sprite's centre is its origin (its base on the layer: z = 0): drawn at their own
 Coordinates: 1 unit = 1 game pixel; x = the picture's column edge - 48, y = 42 - the row edge, +Z up (the parts
 are built about X = x - 0.5 = 0, the picture's axis, and moved there: AXIS_X). Colours are the sprites' palette
 indices (palette materials): the reds 0x43-0x49, the greys 0x02-0x0c.
+
+The beak's ribs (2026-12-19, the critic's finding on rule 307, redwing_278: "a smooth red cone with a faint square
+scribed on it; the sprite's tail is ribbed across in bands with stepped, toothed edges"; the piece is the fighter's
+beak, nose down the screen). The beak in front of row 68 was a smooth cone with a thin dark blade (a chine) along
+each side and a hatch's outline, a thin tube, scribed on its top. The sprite's dark pixels beside the beak are not
+a line: they stand at rows 69-70, 73, 75 and 79 only, at the ends of bands across it, two of them lit (rows 69 and
+75). Now four ribs lie across the beak (BEAK_RIBS: bands round it, 0.3 over its top, their ends 0.5-0.9 out of its
+sides in the dark red: the teeth), the lit ones in a lighter red (0x4b); the chines are gone, and of the hatch its
+two sides stay as seams between the first and the third rib, two more above the first (BEAK_SEAMS). Only
+redwing_278 changes; the other six pieces were not exported again.
 
 Replaces wave3_k.py (redwing_whole and its helpers, REDWING_PIECES, OBJECTS; nothing else is left in it).
 
@@ -94,7 +106,8 @@ def materials():
     return {
         "body": mat("body", 0x49, 0.25, 0.32),          # the cockpit, the beak, the cheeks
         "red": mat("red", 0x48, 0.2, 0.36),             # shoulders, pods, caps, slats
-        "red_dark": mat("red_dark", 0x43, 0.25, 0.42),  # grooves, the hatch's outline
+        "red_dark": mat("red_dark", 0x43, 0.25, 0.42),  # grooves, the beak's seams, its ribs' ends
+        "rib": mat("rib", 0x4b, 0.25, 0.36),            # the beak's lit ribs
         "panel": mat("panel", 0x44, 0.2, 0.38),         # the wings' red panels
         "steel": mat("steel", 0x07, 0.5, 0.34),         # wings, nacelles, tailplane, the middle fin
         "duct": mat("duct", 0x04, 0.5, 0.34),           # the ducts, the tip fins, the fuselage's grey flanks
@@ -440,28 +453,32 @@ def dome_and_canopies(m):
         k.smooth(glint, 60)
 
 
+# The beak's ribs (2026-12-19): bands across it, round it from side to side: (the middle's y, the length along the
+# beak, how far it stands out of the beak's sides (its ends: the sprite's dark teeth) and over its top, lit: its top
+# in the lighter red): the sprite's rows 13-14, 17, 19 and 23.
+BEAK_RIBS = [(-28.0, 1.7, 0.5, 0.36, True), (-31.5, 0.95, 0.9, 0.3, False), (-33.5, 0.95, 0.75, 0.34, True),
+             (-37.5, 0.9, 0.55, 0.28, False)]
+# The seams along its top between them (x either side, from y, to y): the sprite's darker columns inside the lighter
+# ones, 9 and 15 of rows 9-12, 10 and 14 of rows 14-18.
+BEAK_SEAMS = [(3.3, -23.7, -27.0), (2.3, -29.0, -32.9)]
+
+
 def beak_details(m):
-    """The chines along the beak's sides, the hatch's outline on its top."""
-    # The chines: thin dark blades along the beak's widest line (rows 69-80).
-    ys = spaced(-38.7, -26.9, 28)
-    for side in (-1, 1):
+    """The ribs across the beak, their ends standing out of its sides as teeth, and the seams along its top."""
+    for i, (yc, length, side_out, top_out, lit) in enumerate(BEAK_RIBS):
+        y0, y1 = yc - length / 2, yc + length / 2
         rings = []
-        for y in ys:
+        for y, f in ((y0, -0.2), (y0 + 0.16, 1.0), (y1 - 0.16, 1.0), (y1, -0.2)):
             hw, zc, top, bottom = CORE(y)
-            f = end_round(y, ys[0], ys[-1], 1.6, 0.45)
-            width = (0.75 + 0.62 * smoothstep(-29.9, -27.5, y)) * max(f, 0.12)  # wider at the step (rows 69-70)
-            rings.append(k.ring(y, width, 0.17 * max(f, 0.4), 8, x=side * (hw + 0.05), z=zc + 0.25, power=2.0))
-        k.smooth(k.loft("chine" + ("_l" if side < 0 else "_r"), rings, m["dark"]), 50)
-    # The hatch's outline on the beak's top (columns 46-50 of rows 71-75).
-    u, y0, y1 = 2.3, -33.4, -29.4
-    path = [(-u, y0), (u, y0), (u, y1), (-u, y1), (-u, y0)]
-    pts = []
-    for (xa, ya), (xb, yb) in zip(path, path[1:]):
-        for i in range(6):
-            x, y = xa + (xb - xa) * i / 6, ya + (yb - ya) * i / 6
-            pts.append(Vector((x, y, core_top(x, y) - 0.06)))
-    pts.append(pts[0] + Vector((0.01, 0, 0)))
-    tube("hatch", pts, 0.14, m["red_dark"])
+            rings.append(ellipse(y, 0.0, zc, hw + side_out * f, top + top_out * f, bottom + 0.3 * top_out * f,
+                                 CORE_ANGLES, crest_of(y)))
+        rib = k.loft("beak_rib%d" % i, rings, m["rib"] if lit else m["body"])
+        mk.paint(rib, lambda c, n: m["red_dark"] if n.z < 0.3 else None)
+        k.smooth(rib, 42)
+    for i, (u, y0, y1) in enumerate(BEAK_SEAMS):
+        for side in (-1, 1):
+            seam_on("beak_seam%d%s" % (i, "_l" if side < 0 else "_r"), [(side * u, y0), (side * u, y1)], core_top,
+                    m["red_dark"], radius=0.15, sink=0.05, count=8)
 
 
 # --- Raised parts on a surface --------------------------------------------------------------------------------

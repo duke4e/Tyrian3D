@@ -53,6 +53,24 @@ camera sees retriangulated evenly and moved along their normals by smooth noise)
 the faces cut along contours of the distance to the other boulders) and at the foot (GROUNDED). The big block's top
 12.8 high, the middle boulder 9, the left 7.4, the dark stones at its right foot 3-3.6, the cobbles 1-2.
 
+WEATHERED (2026-12-19, the QA report on HOLES, episode 1 section 28: in the game the boulders stood as clean
+flat-shaded grey faces, like plastic, on finely detailed brown terrain: "grey rock with plain faces"; their shape
+matches the sprite, what was missing is stone). The intact look's stones only; the pit's (the damaged look) are as they
+were. Their hulls, their faces' greys from the sprite and its lit and dark faces stay; then:
+
+- the faces are rough and uneven: roughen's amount 0.42 on the boulders (0.08 before: nothing the game's view showed)
+  and swells and hollows about five pixels across (its new broad, 0.5), their points 1.1 apart; the cobbles and
+  pebbles (under SMALL high) 0.14. The hulls' straight edges wander with it;
+- mottled in three neighbouring greys (polish_asteroids.mottle: a noise cut along its contours into patches a shade
+  darker and lighter than the face's own grey, about two pixels across, the darker in the surface's hollows, the
+  lighter on its bumps and edges: cavity 1.3);
+- darker crevices: within 0.7 of another boulder three shades darker, within 1.5 two, within 2.4 one (0.6: three, 1.3:
+  one before), and at their feet under 0.5 two shades, under 1.3 one (0.6: one);
+- matt: roughness 0.92 (0.62).
+The heap is 28 900 triangles for it (13 400), the patches' borders being cuts. Checked in the game's own view (tools/
+shot.py, HOLES frame 922, export/critic/fixes/rocks/holes_f922.png) and on the board (page 753): two rounds, the first
+with roughen 0.27 and broad 0.3, whose relief the game's light barely showed.
+
 THE PIT (E 7 9 11 above 45 47 49)
 
 The boulders gone, in the pit (the map's) a pool of glowing blue water (ramp 9, its rim dark purple ramp 5), a whirl
@@ -728,6 +746,14 @@ def height_field(obj, bm):
 
 CREVICE = [(0.6, 3), (1.3, 1)]       # within this far of another boulder: this many shades darker
 GROUNDED = [(0.6, 1)]                # this low over the ground: darker (the pit's shadow)
+# The intact boulders' weathering (2026-12-19: plain flat-shaded faces in the game, "like plastic").
+WEATHER = (1.1, 0.42, 0.5)           # the boulders': roughen's spacing, amount, broad (0.08 before, no swells)
+WEATHER_SMALL = (1.0, 0.14, 0.0)     # the cobbles' and pebbles' (under SMALL high)
+SMALL = 4.5
+MOTTLE = {"bands": [(-9.0, -1), (-0.16, 0), (0.2, 1)], "scale": 0.36, "fine": 0.4, "cavity": 1.3}
+CREVICE_INTACT = [(0.7, 3), (1.5, 2), (2.4, 1)]
+GROUNDED_INTACT = [(0.5, 2), (1.3, 1)]
+ROUGHNESS = {False: 0.92, True: 0.62}    # the stone's, intact and damaged (0.62 both before)
 
 
 # --- The pool ---------------------------------------------------------------------------------------------------
@@ -846,9 +872,9 @@ def blurred(art, sigma):
 
 # --- Whole -------------------------------------------------------------------------------------------------------
 
-def materials():
+def materials(damaged=True):
     def grey(i):
-        return k.material("pit_rock", palette=i, metallic=0.0, roughness=0.62)
+        return k.material("pit_rock", palette=i, metallic=0.0, roughness=ROUGHNESS[damaged])
     m = {i: grey(i) for i in range(0x02, 0x0c)}
     m["cap"] = k.material("pit_rock_inside", palette=0x04, metallic=0.0, roughness=0.7)
     m["clod"] = k.material("pit_clod", palette=0xa3, metallic=0.0, roughness=0.8)
@@ -866,9 +892,19 @@ def build_look(m, damaged):
         specs, art, greys, value = PIT_STONES + pebbles(), load_art(PIT_ART), (0x03, 0x09), rock_value
     objs = [boulder_object(b, m[0x06]) for b in specs]
     paint_faces(objs, art, m, value, greys)
-    for i, obj in enumerate(objs):
-        pa.roughen(obj, spacing=1.0, amount=0.08, seed=i + 1)
-    darken(objs, m, [(crevice_field(objs), CREVICE), (height_field, GROUNDED)], greys[0])
+    if damaged:
+        for i, obj in enumerate(objs):
+            pa.roughen(obj, spacing=1.0, amount=0.08, seed=i + 1)
+        darken(objs, m, [(crevice_field(objs), CREVICE), (height_field, GROUNDED)], greys[0])
+    else:
+        # Weathered stone: the faces rough and uneven, mottled in three neighbouring greys (darker in their hollows),
+        # darker where the boulders meet and at their feet.
+        for i, obj in enumerate(objs):
+            high = max(v.co.z for v in obj.data.vertices)
+            spacing, amount, broad = WEATHER if high > SMALL else WEATHER_SMALL
+            pa.roughen(obj, spacing=spacing, amount=amount, seed=i + 1, broad=broad)
+            pa.mottle(obj, lambda index: m[index], seed=i + 1, lowest=greys[0], highest=greys[1], **MOTTLE)
+        darken(objs, m, [(crevice_field(objs), CREVICE_INTACT), (height_field, GROUNDED_INTACT)], greys[0])
     if damaged:
         for b in clods():
             obj = boulder_object(b, m["clod"])
@@ -903,8 +939,8 @@ def build():
             continue
         k.reset()
         bpy.context.scene.view_settings.view_transform = "Standard"
-        m = materials()
         damaged = label == "damaged"
+        m = materials(damaged)
         objs = build_look(m, damaged)
         triangulate(objs)
         arts = (load_art(PIT_ART), load_art(POOL_ART), load_art(CLOD_ART)) if damaged else (load_art(ROCKS_ART),)

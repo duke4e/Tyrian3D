@@ -16,6 +16,10 @@ game, which centres these models in height, places the wreck as the live turret)
 (0x73 at 0.22) deep in the pit; the gun snapped at a slant past the collar (its broken end closed in the muzzle's bronze), the
 muzzle gone.
 
+2026-12-19: exported again with the live turret's bronze dome (polish_disc_turret.py DOME_BRONZE, the critic's
+finding there: the dome was cream where the sprite's is bronze); this script is unchanged but for this note. The
+scorched shades follow the dome's (three darker: the lip's 0x18 now). 11 materials, the geometry byte for byte.
+
 The same frame as disc_turret: origin at the sprite's centre (pixel 12, 14), +Y up the sprite, +Z up from the ground
 (z = 0); no origin flag (as the live model's line). models.cfg: model disc_turret_wreck enemies/disc_turret_wreck.glb;
 wreck f 39 disc_turret_wreck (drawn with sprite f 39's options, yaw=0).

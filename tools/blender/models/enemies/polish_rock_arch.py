@@ -20,7 +20,8 @@ on its south side (over the opening between the legs), which dark cracks break i
 the bottom of the picture, the left one sinewy (light ribs and dark grooves running down it), the right one
 fractured; a light boulder lies at each foot.
 
-Built as such an arch in the round. The legs stand on the sand, flaring into it, and rise to the span, which is
+Built as such an arch in the round. The legs stand on the sand, flaring into it (below the sprites' bottom edge,
+where the maps paint their feet: see 2026-12-19), and rise to the span, which is
 lifted over the opening (its underside HS pixels up, its crest HC): the span's north face steep, its south face a
 long rounded slope down to a lip over the opening (the game's sun casts the span's shadow under it); the legs'
 inner feet are the spring lines of the opening's vault, its underside rising from them to the soffit SPRING pixels
@@ -40,7 +41,30 @@ mean of both neighbourhoods, its noise the same, its triangles split alike. Each
 centre is its origin. The nub is a small boulder of its own (not cut from the whole: the game draws it a row above
 the notch), lying in the notch against the leg's edge.
 
-Coordinates: 1 unit = 1 game pixel; the whole's x is the picture's column edge (0-204), y = 28 - row, z up from the
+2026-12-19, the critic's findings (the arch as it stands in 4:2 SURFACE, 4:29 DESERTRUN and 7:12 OASIS: "a pale lid
+on two dark stumps", "ends below in one ruler-straight level cut"; and "peppered with round black pits"):
+- The feet. The seam was not between the sprites' two rows (both are this model) but along the sprites' bottom edge:
+  SURFACE's and DESERTRUN's ground maps paint the legs' feet under every arch (flat ground, dark and in the maps' own
+  hand), and the model ended in a level cut where the sprites end, its legs flaring into the sand right on top of
+  the painting. The feet are now rock too (FOOT_LEFT, FOOT_RIGHT: their shades as the maps paint them): the pieces
+  that stand over them (198, 200, 202, 281, 282: FEET) go on below their sprites and cover the painting, whose
+  shadow round the feet stays as the rock's contact shadow. Where a map paints no feet (OASIS) the arch has its legs
+  all the same. The crest line (SPINE) goes on to the feet's ends (FLARE 0.5, from 0.6).
+- The pits. They were not in the colours: each was a wall of the relief (a groove's, a lump's, a step's of the
+  bedding) that fell away from the game's sun at 50 degrees or more, so lay in its own shadow, near black whatever
+  its normal or colour. The top now never falls away from the sun steeper than LEE, or than the arch's own form does
+  (sunlit()): the hollows keep their sunward walls and their lee walls are ramps the sun reaches.
+- The sprite's dark lines are grooves that run on (GROOVES, grooves(): valleys found by their curvature, so a line's
+  pixel steps join into one stroke and a dark dot leaves nothing), shallow and a shade darker than the rock round
+  them; the sprite's fine shading darkens the colours by a shade at most (DETAIL), and the darkest shade is DARKEST.
+- The pixel art's dark outline is left out of the colours (no_outline(): it was a dark rim on the rock's edge, and
+  along the sprites' bottom edge a dark band across the legs).
+- The pieces' normals are the dense whole's averaged over about a triangle of theirs (shade_like()), not those of
+  the one dense face nearest each vertex.
+The feet's pieces are larger than their sprites' cells (the critic's model boards show them over the cells below).
+
+Coordinates: 1 unit = 1 game pixel; the whole's x is the picture's column edge (0-204; the feet reach from -14 to
+210), y = 28 - row (the feet down to row 107), z up from the
 sand (z = 0). The rock reaches SKIRT under the sand: the pieces and the nub stand on the terrain with height=-4.
 models.cfg (the model lines stay as they are): sprite 3 198 rock_arch_198 yaw=0 layer=ground height=-4, the same for
 162, 200, 164, 202, 166, 204, 168, 206, 170, 208, 241, 262, 279, 281 and 282, and sprite 3 180 desert_rock_tip yaw=0
@@ -132,6 +156,113 @@ ARCH = """
 ...05776333797dc767526aa6555532234555532334556666421221.................................................................................................................1659a777777434555553444434211554233
 """
 
+# The legs' feet, as the ground maps of SURFACE and DESERTRUN paint them under every arch (the same two paintings each
+# time, in the same ramp; taken from the maps as exported, export/maps: the map's pixel (x, y) is the picture's column
+# x - 480, row y - 1 at SURFACE's first long arch). The sprites end at the picture's row 55; the maps go on from there:
+# the left foot from column -14 on, the right one from column 168 (under 281 and 282, so it comes with the right leg
+# to either joint). Each text's first line is row 56.
+FOOT_LEFT = (-14, 56, """
+...............01599988536aa856577853555555444444422444355666663112
+..............10467788865787555579db1055554444444214444356666650002
+............1000467777864975555689dea11454444431132344435666661000
+...........0122346777797585555568a96bb4433444101233444345666620000
+...........23543567767966755554788546a7334200000044444356665400001
+..........346633567667a767554459654458753212010102234435665320000
+..........2675325676669655434376554466553302200012111221220000000
+..........288641676556964333365554456655442431234554424563420000
+.........2255331676556962333475555555655442542134544435455421103
+.........1444320665556952234754555555554432962224544224555301113
+.........2444221665566952246744545555554424853314444334555201124
+.........244321165556693226654445555555442574330444423455400223
+........2233320155566692235744345555454434564423444324455304323
+........1133220255566682345742345555454424664413443224455003323
+........1122210355566682355621345555454324644304433224553023323
+........0011100455566682356610235535444125544113333324551034323
+.......00111000555566682456520025534433245544003333324550034433
+.......1011100355556676355631001443433235544401333332553023443
+......11001100355556674455620000433410256444301333332553123443
+......200011025555566634666000102333003554433013333325420334433
+......0000111555555666456650011102101235543330234333222023344433
+.....30001375555555666556610012200001345533330234333220123443333
+.....20001894555555576556500122320112444332320134332210133433333
+....310005ca4555555567556100124331013445322100234332310232333333
+....300037b84555555547654000243332103465321000244332310223333333
+....310254984555555555666100233331013554320010233332220123333333
+....312534975454555555676500233320024544300000233322320023336333
+...3235334875444555555687500233200244544201102233323312023334333
+..3226433577653255555567865023210034455320110223332331201333333
+.33355321276664245555557775001000044453320111232332222202333333
+.33144333476664225555567772000001244453211211242112222202333333
+.32133333477665225555567742000002444555311211231122222202333333
+.31023333467665325555677731000002445555302211332222222203333333
+.3102333326666632555566853100001344555430011233222222200333333
+.3102333305666633555667752300012345555430211234222222200333333
+.3002333304466634555678323300002344554430201234222222200333333
+3302233331646663455677823330000234445444011223322222220023332
+.302233330646663555878323320000233333344022222322222220023311
+.313233330546664555788233320000233332210032223332222221012303
+.323233331046665556682233300002231100000332233332222222020123
+..123223310366655576422333100121121011132232333322222331100
+....2313311266665754223332100200232022201333344422222331000
+.....200330356667a42233332000221111001023235444442222333200
+.....300120046666311333332000000000130232244333333223333333
+.....30000004566320112333100000000000233444433333333333333
+.....3003100556200002333200010000000122333332222332333
+.....21231301200101332201000100020122221001213301123
+.....6254220000000000000200121200013333222......13
+.....765..4413311..................43223
+.....666
+......5
+""")
+FOOT_RIGHT = (168, 56, """
+06358877777643556666433445443025342
+063378677776435666665314454112255331
+057348666677455666665413352034344423
+1088457766674556666663000245444444231
+.178765567663466666532213355444443332
+.178875255774545555456631224444444332
+.057888403234346666666653213444444423
+.007889843432455666666664112344444423
+..07889877775455666666665312234444422
+..058888777754556666666665101234444324
+..215888777764455666666666322224334433
+...34888777764355666666666421202323423
+...13788777775355566666766420001224331
+....0888777776345566666654440013333231
+....07887777763454467665444100333433133
+....07877777752334446655444112333433044
+....06777677651333446755443202333443024
+....04777776640333444765431220333443304
+....13776766640333344465511320133443301
+....03777766630233344445512341123444311
+....045766666202333444455323420323443304
+....0457666663033334444453234401234433034
+....0256666664033333444443234420234443014
+....1146666664033333334444223430233443124
+....0245666663033333333333323440233443114
+....1265666663123333333333322441133444204
+....1155666643013333333333332341033444304
+...32125566612023333333333332244033444303
+...314045665.1013333333333333234033444303
+....56434655.1113333333333333223023444323
+....66765545.12233333333333333220133433333
+....7777665...3333333333333333320253333333
+....677777.....333333333333333330133333333
+....567775......3333333333333333013333333
+....447763.......33333333333333311333333
+.....2454..........3333333333333202333
+...................333333333333330122
+....................33333333333330122
+....................33333333333310
+.....................3333333333310
+.....................3333333333322
+......................33333333333
+....................240333333333
+......................201222333
+......................0
+......................444434
+""")
+
 
 # --- Layout ---------------------------------------------------------------------------------------------------------
 # The pieces: model, sprite, its sprite's top left pixel in the picture (column, row) and, where the right leg's
@@ -154,11 +285,22 @@ TIP = ("desert_rock_tip", 180, (12, 13))
 JOINTS = (72.0, 144.0)      # where the right leg joins the span: after 164/202 (short) or after 170/208 (long)
 
 
+FAR = 1000.0
+# The pieces that take the feet with them: their boxes go on below the sprites (and, for the outermost two, sideways)
+# as far as the feet reach. (279 does not: the right foot lies under 281 and 282 alone.)
+FEET = {"rock_arch_198": (-FAR, None), "rock_arch_200": (None, None), "rock_arch_202": (None, None),
+        "rock_arch_281": (None, None), "rock_arch_282": (None, FAR)}
+
+
 def kept(piece):
     """A piece's box in the whole's coordinates (x0, x1, y0, y1) and its origin (its sprite's centre)."""
-    _, _, (c, r), keep = piece
+    name, _, (c, r), keep = piece
     c0, c1, r0, r1 = keep or (c, c + 24, r, r + 28)
-    return (float(c0), float(c1), 28.0 - r1, 28.0 - r0), (c + 12.0, 14.0 - r)
+    x0, x1, y0, y1 = float(c0), float(c1), 28.0 - r1, 28.0 - r0
+    if name in FEET:
+        left, right = FEET[name]
+        x0, x1, y0 = (x0 if left is None else left), (x1 if right is None else right), -FAR
+    return (x0, x1, y0, y1), (c + 12.0, 14.0 - r)
 
 
 # --- The form ---------------------------------------------------------------------------------------------------------
@@ -169,14 +311,16 @@ SKIRT = 1.5                 # how far the grounded rock reaches under the sand
 FOOT = 0.6                  # how high the grounded rock's edges stand over the sand
 RHO_C = 0.3                 # where the crest lies across the band: 0 its outer edge, 1 its inner edge
 K_SIDE, K_BOT = 1.3, 0.8    # rounding of the edges where the sides meet the top and the underside
-FLARE = 0.6                 # the legs' rise from their feet (smoothstep ** FLARE: the feet flare into the sand)
-# The arch's crest line, from the left foot (under the sand below the sprites' bottom edge) up the left leg, along the
-# span and down the right leg: its height is the arch's height at the points nearest it. The legs reach the span's
-# height at SPAN's vertices, outside the joints' neighbourhoods (the span is the same at both joints).
-SPINE = [(28.5, -30.0), (32.5, -22.0), (37.5, -14.0), (43.0, -6.0), (49.5, 2.0), (56.0, 8.5), (63.0, 12.5),
+FLARE = 0.5                 # the legs' rise from their feet (smoothstep ** FLARE: the feet flare into the sand)
+# The arch's crest line, from the left foot's end (where the maps' painting of it ends) up the left leg, along the
+# span and down the right leg to its foot's end: its height is the arch's height at the points nearest it. The legs
+# reach the span's height at SPAN's vertices, outside the joints' neighbourhoods (the span is the same at both joints).
+SPINE = [(15.0, -78.0), (17.0, -70.0), (18.5, -58.0), (22.0, -43.0),
+         (28.5, -30.0), (32.5, -22.0), (37.5, -14.0), (43.0, -6.0), (49.5, 2.0), (56.0, 8.5), (63.0, 12.5),
          (72.0, 13.5), (144.0, 13.5), (152.0, 12.5), (159.0, 8.5), (166.0, 1.5), (172.5, -6.5), (178.5, -14.5),
-         (183.0, -22.0), (185.5, -30.0)]
-SPAN = (6, 9)
+         (183.0, -22.0), (185.5, -30.0),
+         (189.0, -43.0), (191.0, -58.0), (193.0, -68.0), (193.0, -74.0)]
+SPAN = (10, 13)
 # The opening under the arch, seen from above: inside it the rock's underside rises from the spring lines (along the
 # legs' inner feet, then straight on under the span, 12 pixels short of either joint) to the soffit, SPRING pixels in,
 # so that the soffit is level round both joints.
@@ -191,16 +335,31 @@ LUMPS = (0.35, 8.0)
 STRATA = (0.32, 2.3)
 TERRACE = 0.25              # how much the slopes step into the bedding's layers
 RELIEF = (0.32, 0.4)
-CRACKS = (1.1, 0.8)         # the sprite's dark lines cut in as cracks: depth, and how much darker than round them
-DARK_KEEP = 0.5             # the share of the sprite's darkening (below shade 9.5) the colours keep (the light adds)
-DETAIL = 1.1                # the sprite's fine shading (cracks, lumps, highlights) on the colours
+# The steepest the top may fall away from the game's sun (rise over run; steeper only where the arch's own form is).
+# The sun stands 50 degrees up in the north-west (render_gpu.c's sun_direction, the same in every level, and the
+# pieces are never turned), and what it does not reach is near black in the game: a wall of the relief (a groove's, a
+# step's of the bedding, a lump's) that falls away from it at 50 degrees or more lies in its own shadow whatever its
+# normal, and each showed as a black blot on the rock, which the critic read as pits. At 0.5 (27 degrees) such a
+# wall still takes four tenths of the light a level top does.
+LEE = 0.5
+# The sprite's dark lines (its cracks and the borders of its strata) as grooves: how deep, how much darker than the
+# rock round them (shades), the blur they are found at (pixels: it joins a slanting line's steps into one stroke),
+# and the curvature across a line at which a groove begins and is at its full depth (shades a pixel squared).
+GROOVES = (0.4, 1.0, 0.65, (0.7, 3.4))
+OUTLINE = (3.0, 2)          # the pixel art's dark outline: shades below this within so many pixels of the rock's edge
+DARK_KEEP = 0.72            # the share of the sprite's darkening (below shade 9.5) the colours keep (the light adds)
+# The sprite's fine shading (lumps, highlights) on the colours, the blur it is taken at, and how far it may darken
+# (shades: with a groove's GROOVES[1] a line is at most that much darker than the rock round it: a brown line on tan
+# rock. The sprite's own are near black and a pixel wide; a piece's triangles show them 2-3 pixels wide).
+DETAIL = (1.0, 0.65, 1.0)
+DARKEST = 4                 # the darkest shade the rock takes (the sprite's 0-3 read as black holes in the game's light)
 DITHER = 0.3                # noise on the shades before they are rounded to the palette's
 BANDS = 0.5                 # the bedding's colour: the layers a shade lighter between the grooves
 
 # --- The grid the solid is sampled on -------------------------------------------------------------------------------
 H = 0.4
-X0, NX = -3.2, 528          # 72 and 144 are grid points (i = 188 and 368)
-Y0, NY = -32.0, 156
+X0, NX = -19.2, 588         # 72 and 144 are grid points (i = 228 and 408); the feet reach columns -14 and 210
+Y0, NY = -84.0, 286         # (the left foot's end is at row 107, y = -80)
 Z0, NZ = -2.0, 76
 XS = X0 + H * np.arange(NX)
 YS = Y0 + H * np.arange(NY)
@@ -250,10 +409,52 @@ def fill_outside(a, steps=16):
     return a
 
 
+COL0 = 20                   # the picture with the feet: its columns left of the sprites' column 0
+ROWS, COLS = 112, 204 + 2 * COL0
+
+
+def picture():
+    """The arch's shades with its feet (ROWS x COLS, NaN where there is no rock): the sprites' column c is column
+    c + COL0. Rows 0-55 are the sprites', from 56 on the feet as the maps paint them."""
+    pic = np.full((ROWS, COLS), np.nan)
+    pic[:56, COL0:COL0 + 204] = art(ARCH, 204)
+    for col, row, text in (FOOT_LEFT, FOOT_RIGHT):
+        lines = text.strip("\n").split("\n")
+        foot = art(text, max(len(line) for line in lines))
+        pic[row:row + foot.shape[0], COL0 + col:COL0 + col + foot.shape[1]] = foot
+    return pic
+
+
+def no_outline(pic):
+    """The picture without the pixel art's dark outline: the rock's pixels darker than OUTLINE[0] within OUTLINE[1]
+    pixels of its edge take the mean of the rock near them (two pixels round) that is not such an outline. (On the
+    model the outline was a row of black blots along the rims.)"""
+    rock = ~np.isnan(pic)
+    core = rock.copy()
+    for _ in range(OUTLINE[1]):
+        p = np.pad(core, 1)
+        core = p[1:-1, 1:-1] & p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
+    line = rock & ~core & (np.nan_to_num(pic, nan=99.0) < OUTLINE[0])
+    out = pic.copy()
+    for _ in range(3):
+        good = rock & ~line
+        v = np.pad(np.where(good, out, 0.0), 2)
+        g = np.pad(good.astype(np.float64), 2)
+        acc, cnt = np.zeros(pic.shape), np.zeros(pic.shape)
+        for dr in range(5):
+            for dc in range(5):
+                acc += v[dr:dr + pic.shape[0], dc:dc + pic.shape[1]]
+                cnt += g[dr:dr + pic.shape[0], dc:dc + pic.shape[1]]
+        new = line & (cnt > 0)
+        out[new] = acc[new] / cnt[new]
+        line = line & ~new
+    return out
+
+
 def sample(a, x, y, pad=0.0):
-    """Bilinear sample of a pixel array a[row, column] (values at the pixels' centres) at whole coordinates."""
+    """Bilinear sample of the picture's array a[row, column] (values at the pixels' centres) at whole coordinates."""
     rows, cols = a.shape
-    u, v = x - 0.5, 27.5 - y
+    u, v = x - 0.5 + COL0, 27.5 - y
     c0, r0 = np.floor(u).astype(int), np.floor(v).astype(int)
     fu, fv = u - c0, v - r0
 
@@ -310,19 +511,6 @@ def nearest(px, py, pts, subsets=(), chunk=1024):
         for o, m in zip(out[1:], subsets):
             o[s:s + chunk] = d2[:, m].min(1) if m.any() else 1e12
     return [np.sqrt(o) for o in out]
-
-
-def flood(mask, seed):
-    """The pixels not in mask reachable from seed (row, column) without crossing it."""
-    rows, cols = mask.shape
-    seen = np.zeros_like(mask)
-    stack = [seed]
-    while stack:
-        r, c = stack.pop()
-        if 0 <= r < rows and 0 <= c < cols and not seen[r, c] and not mask[r, c]:
-            seen[r, c] = True
-            stack.extend(((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)))
-    return seen
 
 
 def polygon_sdf(px, py, poly):
@@ -419,27 +607,24 @@ def fields():
     t0 = time.time()
     shade = art(ARCH, 204)
     mask = ~np.isnan(shade)
-    ext = np.vstack([mask, np.repeat(mask[-1:], 8, axis=0)])        # the legs go on under the sand
-    ext_shade = np.vstack([shade, np.repeat(shade[-1:], 8, axis=0)])
+    ext_shade = picture()                                           # (with the feet)
+    ext = ~np.isnan(ext_shade)
+    ext_shade = no_outline(ext_shade)
     gx, gy = np.meshgrid(XS, YS, indexing="ij")
     mf = blur(sample(ext.astype(np.float64), gx, gy), 0.45)
-    # The outline: its inner part faces the opening between the legs, the rest is its outer part.
-    pts, outside = contour(mf)
-    opening = flood(ext, (50, 110))
-    col = np.floor(XS[outside[:, 0]]).astype(int)
-    row = np.floor(28.0 - YS[outside[:, 1]]).astype(int)
-    ok = (row >= 0) & (row < ext.shape[0]) & (col >= 0) & (col < 204)
-    inner = np.zeros(len(pts), bool)
-    inner[ok] = opening[row[ok], col[ok]]
+    # The outline: its inner part faces the opening between the legs (it lies inside the crest line, closed from
+    # one foot's end to the other's), the rest is its outer part.
+    pts, _ = contour(mf)
+    inner = polygon_sdf(pts[:, 0], pts[:, 1], SPINE) < 0.0
     d_all, d_in, d_out = nearest(gx.ravel(), gy.ravel(), pts, (inner, ~inner))
     d_all, d_in, d_out = (a.reshape(gx.shape).astype(np.float64) for a in (d_all, d_in, d_out))
     side = np.where(mf >= 0.5, -d_all, d_all)
-    # The rock stays inside the pieces' boxes (none would keep what is outside them); the bottom row's boxes run on
-    # under the sand, where the pieces' cuts end the legs.
+    # The rock stays inside the pieces' boxes (none would keep what is outside them: the feet's pieces' go on
+    # below the sprites, kept()).
     union = np.zeros_like(mf)
     for piece in PIECES:
         (x0, x1, y0, y1), _ = kept(piece)
-        union[(gx >= x0) & (gx <= x1) & (gy >= (y0 if y0 > -27.9 else -31.0)) & (gy <= y1)] = 1.0
+        union[(gx >= x0) & (gx <= x1) & (gy >= y0) & (gy <= y1)] = 1.0
     union = blur(union, 0.3)
     upts, _ = contour(union)
     (du,) = nearest(gx.ravel(), gy.ravel(), upts)
@@ -465,10 +650,12 @@ def fields():
     s_px = sample(filled, gx, gy)
     fine, mid, broad = blur(s_px, 0.5), blur(s_px, 1.6), blur(s_px, 4.5)
     relief = RELIEF[0] * (fine - mid) + RELIEF[1] * (mid - broad)
-    relief -= CRACKS[0] * np.clip((mid - fine - CRACKS[1]) / 2.0, 0.0, 1.0)  # the sprite's dark lines: cracks
+    lines = grooves(s_px)
+    relief -= GROOVES[0] * lines                                    # the sprite's dark lines: grooves
     lumps = LUMPS[0] * locked(lambda a, b, c: noise3(a / LUMPS[1], b / LUMPS[1], c, 21), gx.ravel(), gy.ravel(),
                               np.full(gx.size, 0.5)).reshape(gx.shape)
-    top = edge + (crest - edge) * f + lumps * np.clip(3.0 * f, 0.0, 1.0)
+    form = edge + (crest - edge) * f
+    top = form + lumps * np.clip(3.0 * f, 0.0, 1.0)
     # The bedding: the slopes stepped a little into layers (treads and risers, STRATA[1] apart, wavering), then the
     # sprite's relief on them.
     warp = strata_warp(gx.ravel(), gy.ravel()).reshape(gx.shape)
@@ -478,12 +665,40 @@ def fields():
     top = top + relief * np.clip(3.0 * f, 0.0, 1.0)
     # Never thinner than a lip over the opening, nor lower than a little over the sand.
     top = smax(top, np.where(z_void > 0.0, z_void + LIP, 0.35), 1.0)
+    top = sunlit(top, form)
     print("fields: %.1f s" % (time.time() - t0))
     # The colours: the sprite's broad shading (the light it paints in) lifted towards the middle, as the game's light
     # adds it again, its fine shading (cracks, lumps, highlights) kept.
     lifted_broad = np.where(broad < 9.5, 9.5 + (broad - 9.5) * DARK_KEEP, broad)
-    paint = lifted_broad + DETAIL * (blur(s_px, 0.35) - broad)
+    paint = lifted_broad + DETAIL[0] * np.maximum(blur(s_px, DETAIL[1]) - broad, -DETAIL[2]) - GROOVES[1] * lines
     return {"side": side, "top": top, "bot": bot, "paint": lock(paint), "mask": mask, "shade": shade}
+
+
+def sunlit(top, form):
+    """The top with no slope falling away from the sun steeper than LEE, or than the arch's form falls there: filled
+    behind whatever is steeper (the lee walls of the grooves, steps and lumps become ramps; nothing is lowered).
+    Away from the sun is +x, -y: on the grid from (i - 1, j + 1) to (i, j)."""
+    step = H * math.sqrt(2.0)
+    limit = np.full(top.shape, LEE)
+    limit[1:, :-1] = np.maximum(LEE, (form[:-1, 1:] - form[1:, :-1]) / step)
+    out = top.copy()
+    for i in range(1, out.shape[0]):
+        out[i, :-1] = np.maximum(out[i, :-1], out[i - 1, 1:] - limit[i, :-1] * step)
+    return out
+
+
+def grooves(s_px):
+    """Where the sprite draws a dark line (a crack, the border of a stratum), 0-1 on the grid: the valleys of its
+    shades, found by their curvature (the Hessian's eigenvalues of the shades blurred GROOVES[2] pixels: a line curves
+    across and not along, so the smaller eigenvalue is taken off: a dark dot, which curves both ways, leaves nothing,
+    and a slanting line's pixel steps join into one stroke)."""
+    s = blur(s_px, GROOVES[2])
+    sx, sy = np.gradient(s, H)
+    sxx, sxy = np.gradient(sx, H)
+    _, syy = np.gradient(sy, H)
+    mean, dev = 0.5 * (sxx + syy), np.sqrt((0.5 * (sxx - syy)) ** 2 + sxy ** 2)
+    valley = (mean + dev) - np.maximum(mean - dev, 0.0)
+    return blur(smoothstep(GROOVES[3][0], GROOVES[3][1], valley), 0.3)
 
 
 def strata_warp(x, y):
@@ -637,12 +852,12 @@ def shades(centres, normals, field, s=None):
     little and banded with the bedding's layers."""
     if s is None:
         s = sample_grid(field, centres[:, 0], centres[:, 1])
-    s = np.where(normals[:, 2] < -0.3, np.minimum(s, 4.2), s)
+    s = np.where(normals[:, 2] < -0.3, np.minimum(s, DARKEST + 0.2), s)
     # The shades' borders broken up a little (the grain of the stone), the same round both joints.
     x, y, z = centres[:, 0], centres[:, 1], centres[:, 2]
     s = s + DITHER * locked(lambda a, b, c: noise3(a / 1.3, b / 1.3, c / 1.3, 41), x, y, z)
     s = s - BANDS * np.cos(2.0 * math.pi * (z + strata_warp(x, y)) / STRATA[1]) * (z > 0.3)
-    return 0x10 + np.clip(np.round(s), 2, 14).astype(int)
+    return 0x10 + np.clip(np.round(s), DARKEST, 14).astype(int)
 
 
 def assign(obj, indices, mats):
@@ -728,15 +943,45 @@ def decimate(obj, rim, target):
     return obj
 
 
+# The pieces' normals: the dense whole's mean normal this far round each vertex (pixels), over rings of points at these
+# shares of it with these weights. A piece's triangles are 1.5-2.5 pixels across, the dense rock's 0.4: its relief
+# (the bedding's steps, the grooves) is finer than a piece's vertices lie, so its normals have to be averaged over
+# about a triangle before a vertex takes them.
+SHADE_R = 1.2
+SHADE_RINGS = ((0.35, 1.0), (0.7, 0.8), (1.0, 0.5))
+_DIRS = [Vector(d).normalized()
+         for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1), (1, 1, 1), (-1, 1, 1),
+                   (1, -1, 1), (-1, -1, 1), (1, 1, -1), (-1, 1, -1), (1, -1, -1), (-1, -1, -1))]
+_ROUND = [(d * (share * SHADE_R), weight) for share, weight in SHADE_RINGS for d in _DIRS]
+
+
 def shade_like(obj, shading):
-    """The rock's normals those of the dense whole at the same points (the pieces shade as the whole does, across
-    the cuts), the caps flat."""
+    """The rock's normals those of the dense whole round the same points: the weighted mean of its faces' normals
+    nearest the vertex and the points of _ROUND about it (the same for the two pieces that share a vertex on a cut,
+    so the pieces shade as one rock across the cuts); the caps flat. Normals that face away from the vertex's own (the
+    other side of a thin lip or of a foot's edge) are left out.
+
+    (Until 2026-12-19 a vertex took the normal of the one dense face nearest it. The dense rock's relief is finer than
+    a piece's triangles: a vertex that fell on the wall of a groove took that wall's normal, and the 2-3 pixels of
+    triangles round it showed it whole. The black blots on the rock were not that, though: see LEE.)"""
     mesh = obj.data
+    mean = {}
+    for v in mesh.vertices:
+        _, own, _, _ = shading.bvh.find_nearest(v.co)
+        if own is None:
+            mean[v.index] = None
+            continue
+        total = own.copy()
+        for off, weight in _ROUND:
+            _, n, _, _ = shading.bvh.find_nearest(v.co + off)
+            if n is not None and n.dot(own) > 0.0:
+                total += n * weight
+        mean[v.index] = total.normalized() if total.length > 1e-6 else None
     normals = []
     for poly in mesh.polygons:
         flat = poly.material_index == 1
         for li in poly.loop_indices:
-            n = None if flat else shading.normal(mesh.vertices[mesh.loops[li].vertex_index].co, poly.center)
+            n = None if flat else mean[mesh.loops[li].vertex_index]
             normals.append(tuple(n if n is not None else poly.normal))
     mesh.normals_split_custom_set(normals)
 
@@ -797,7 +1042,7 @@ def tip(mats, field):
 
 # --- Build --------------------------------------------------------------------------------------------------------------
 
-TARGET = 5200               # triangles per full piece (fewer for pieces with less rock)
+TARGET = 5200               # triangles per full piece (fewer for pieces with less rock, more for those with a foot)
 
 
 def build():
@@ -828,8 +1073,8 @@ def build():
         if sheet:
             mk.compare("whole (long)", mk.coverage([preview], 204, 56, centre=(102.0, 0.0)), whole_mask(fl))
         if "whole" in options:
-            mk.preview(options["whole"] + "rock_arch_whole", [preview], size=(204, 56), scale=6, distance=4.2,
-                       centre=(102.0, 0.0))
+            mk.preview(options["whole"] + "rock_arch_whole", [preview], size=(236, 112), scale=6, distance=4.2,
+                       centre=(98.0, -26.0))
         bpy.data.objects.remove(preview)
         whole.hide_render = False
     for piece in PIECES:
@@ -843,7 +1088,7 @@ def build():
             continue
         whole.hide_render = True
         share = len(obj.data.polygons) / max(1.0, dense * 672.0 / (204 * 56))  # of an average piece's
-        decimate(obj, rim, int(TARGET * min(1.0, share)))
+        decimate(obj, rim, int(TARGET * min(2.4 if name in FEET else 1.0, share)))
         shade_like(obj, shading)
         centres, normals = face_data(obj)
         indices = shades(centres, normals, fl["paint"])
@@ -858,7 +1103,10 @@ def build():
             mk.compare("%s (3 %d)" % (name, piece[1]), mk.coverage([obj], 24, 28), piece_mask(sheet, piece))
         mk.report(name, [obj], os.path.join(out, name + ".glb"))
         if "preview" in options:
-            mk.preview(options["preview"] + name, [obj])
+            if name in FEET:    # (the piece with its foot: three cells high, its sprite's the top one)
+                mk.preview(options["preview"] + name, [obj], size=(56, 84), scale=8, distance=2.5, centre=(0.0, -26.0))
+            else:
+                mk.preview(options["preview"] + name, [obj])
         bpy.data.objects.remove(obj)
         whole.hide_render = False
     if not only or TIP[0] in only:

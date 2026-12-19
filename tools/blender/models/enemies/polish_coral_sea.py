@@ -52,6 +52,15 @@ height=-4 (on the sea floor: drawn at their origin, ground pieces otherwise stan
 swims (no height option: 4 pixels over the floor); the starfish's line stays (sprite t 127 coral_starfish
 yaw=frames:40:0). No frame lines (none of them animates but the starfish, whose frames are turns).
 
+Out of the shade, 2026-12-19 (the critic's finding on rules 667, 668 and 670: the dome's lower half nearly black, the
+shell's lowest whorl fading to black, where the sprites keep their purple and tan): the light the shells are painted
+by stands where the game's sun stands, so a face turned from it was painted in the darkest band and then lit dark
+again. The dome's shell (the whole one and the wreck's) and the snail's shell are now painted the lighter the further
+a face is in the shade (out_of_shade), and the dome's purples glow a little in their own colour (GLOW); the game's own
+shade brings them back down to the sprite's. Exported: the four coral_dome pieces, coral_dome_tl/_tr_damaged,
+coral_shell_top and coral_shell_base (the wreck scripts take materials() from here: their purples get the glow when
+they are next exported).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each whole's and piece's
 silhouette as the camera sees it and from straight above against enemy_T.png), --preview <prefix> (each whole: top and
 3/4 views), --only <name,...>, --whole <prefix> (the uncut wholes as <prefix><object>.glb).
@@ -217,11 +226,27 @@ def vertex_normals(mesh):
     return np.round(np.array([tuple(v.normal) for v in mesh.vertices]), 4)
 
 
-def paint_light(obj, bands, m, lift=0.0, flat=False):
-    """band_split by the light the faces get (their vertices' smooth normals, in the world), then smooth shading."""
+# Out of the shade (2026-12-19): the light the faces are painted by comes from where the game's sun stands, so a
+# face turned from it was painted dark and then lit dark again (the dome's lower half and the shell's foot came out
+# nearly black where the sprites keep their colour). A face whose light value is below SHADE[0] is painted the lighter
+# the further below it is (by SHADE[1] of that): the game's own shade then brings it back down to the sprite's.
+SHADE = (5.2, 0.9)
+GLOW = 0.2                          # the dome's purples glow this much in their own colour
+
+
+def out_of_shade(lv):
+    return np.where(lv < SHADE[0], SHADE[0] + (SHADE[0] - lv) * SHADE[1], lv)
+
+
+def paint_light(obj, bands, m, lift=0.0, flat=False, shade=False):
+    """band_split by the light the faces get (their vertices' smooth normals, in the world), then smooth shading.
+    shade: out_of_shade (the dome's shell)."""
     mesh = obj.data
     nn = vertex_normals(mesh)
-    lv = light(nn) + TIE + lift
+    lv = light(nn)
+    if shade:
+        lv = out_of_shade(lv)
+    lv = lv + TIE + lift
     band_split(obj, lv, [(lo, m[i]) for lo, i in bands])
     k.smooth(obj, 30 if flat else 70)
     return obj
@@ -292,7 +317,7 @@ def dome_shell(m, segments=128, steps=22):
     obj = k.loft("dome_shell", rings, m[0x56], cap_start=True, cap_end=True, start_point=(DOME_C[0], DOME_C[1], 0.0),
                  end_point=top)
     k.smooth(obj, 60)
-    return paint_light(obj, PURPLE, m)
+    return paint_light(obj, PURPLE, m, shade=True)
 
 
 def foot_band(m, segments=128, keep=None):
@@ -491,7 +516,7 @@ def wreck_shell(m, segments=128, steps=22):
     k.smooth(obj, 45)
     mesh = obj.data
     nn = vertex_normals(mesh)
-    lv = light(nn) + TIE
+    lv = out_of_shade(light(nn)) + TIE
     is_in = np.zeros(len(mesh.vertices), bool)
     for poly in mesh.polygons:
         if poly.material_index == 1:
@@ -582,7 +607,7 @@ def shell_whole(m, rings=112, segments=32):
     k.smooth(body, 50)
     # painted: the light, the whorls' crests lighter, the suture darker, the body whorl kept light, the mouth dark
     nn = vertex_normals(mesh)
-    lv = light(nn) + TIE
+    lv = out_of_shade(light(nn)) + TIE
     extra = []
     for v, q in zip(mesh.vertices, inside):
         rel = Vector((v.co.x, v.co.y, 0.0)) - tip
@@ -865,7 +890,7 @@ def materials():
     pal = k.level_palette()
     m = {}
     for _, i in PURPLE:
-        m[i] = k.material("coral_dome", palette=i, **FINISH)
+        m[i] = k.material("coral_dome", palette=i, emission=pal[i], emission_strength=GLOW, **FINISH)
     for i in (INSIDE, PANE):
         m[i] = k.material("coral_dome", palette=i, **FINISH)
     m[PANE] = k.material("coral_dome_pane", palette=PANE, metallic=0.3, roughness=0.12)

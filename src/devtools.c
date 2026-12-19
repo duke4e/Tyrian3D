@@ -42,10 +42,44 @@ static long frame = 0;
 static SDL_AtomicInt key_pressed;  // TYR3D_DUMP_KEYS: a test key since the last dump
 static SDL_AtomicInt key_pending;  // a test key pushed, not yet taken by the game (dev_input_taken)
 
+// TYR3D_SHOTS=<tick>,<tick>...: pictures of those ticks of a level in one run (tools/shot.py), rising: the level runs
+// unseen but for the SHOT_LEAD ticks before each, which show (so the blasts, fades and the view's own memory of the
+// frames before are as in play), each of them is dumped (TYR3D_DUMP_DIR) and the run ends after the last. A run for
+// each picture paid the game's start each time (20 s of 30).
+#define SHOT_LEAD 90
+static long shots[64];
+static int shot_count = -1;
+
+// The first shot at or after the frame (counted from 1), 0 when there is none.
+static long next_shot(long f)
+{
+	if (shot_count < 0)
+	{
+		shot_count = 0;
+		const char *list = SDL_getenv("TYR3D_SHOTS");
+		while (list != NULL && *list != '\0' && shot_count < (int)COUNTOF(shots))
+		{
+			char *end;
+			const long tick = strtol(list, &end, 10);
+			if (end == list)
+				break;
+			if (tick > 0)
+				shots[shot_count++] = tick;
+			list = *end == ',' ? end + 1 : end;
+		}
+	}
+	for (int i = 0; i < shot_count; ++i)
+		if (shots[i] >= f)
+			return shots[i];
+	return 0;
+}
+
 static bool dumping_this_frame(void)
 {
 	if (SDL_getenv("TYR3D_DUMP_KEYS") != NULL)
 		return SDL_getenv("TYR3D_DUMP_DIR") != NULL && SDL_GetAtomicInt(&key_pressed) != 0;
+	if (next_shot(1) != 0)
+		return SDL_getenv("TYR3D_DUMP_DIR") != NULL && next_shot(frame + 1) == frame + 1;
 	const long dump_every = env_long("TYR3D_DUMP_EVERY", 60);
 	return SDL_getenv("TYR3D_DUMP_DIR") != NULL && dump_every > 0 && (frame + 1) % dump_every == 0 &&
 	       frame + 1 >= env_long("TYR3D_DUMP_FROM", 0);
@@ -58,12 +92,18 @@ static void test_keys_on_frame(void);
 // frames counted from 1) of the same run.
 bool dev_skipping(void)
 {
-	return env_long("TYR3D_SKIP_TO", 0) > 0;
+	return env_long("TYR3D_SKIP_TO", 0) > 0 || next_shot(1) != 0;
 }
 
 bool dev_frame_skipped(void)
 {
-	if (frame + 1 >= env_long("TYR3D_SKIP_TO", 0))
+	if (next_shot(1) != 0)
+	{
+		const long shot = next_shot(frame + 1);
+		if (shot == 0 || frame + 1 >= shot - SHOT_LEAD)
+			return false;
+	}
+	else if (frame + 1 >= env_long("TYR3D_SKIP_TO", 0))
 		return false;
 	++frame;
 	test_keys_on_frame();
@@ -1157,7 +1197,9 @@ void dev_on_frame_presented(const Uint8 *rgba, int width, int height, int pitch)
 		}
 	}
 
-	const long exit_after = env_long("TYR3D_EXIT_AFTER", 0);
+	long exit_after = env_long("TYR3D_EXIT_AFTER", 0);
+	if (next_shot(1) != 0 && next_shot(frame + 1) == 0)  // (TYR3D_SHOTS: its last is taken)
+		exit_after = frame;
 	if (exit_after > 0 && frame >= exit_after)
 	{
 		printf("devtools: exiting after %ld frames\n", frame);

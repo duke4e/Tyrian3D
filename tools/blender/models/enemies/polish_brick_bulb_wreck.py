@@ -28,6 +28,11 @@ it. Cut into the four pieces along the sprites' edges as the live machine (polis
 Coordinates as polish_brick_bulb.py's: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the bricks; the
 whole's origin is the middle of the picture: column c is x = c + 0.5 - 24, row r is y = 27.5 - r.
 
+2026-12-19 (the critic's finding on the live bulb, polish_brick_bulb.py: its outline a staircase, its brackets lumpy):
+the wreck follows the live machine, whose class it is built on: the same smooth outline (Plate's outline) and the
+live brackets' new shapes (a clean ring, flat plates: no creases or fine relief on them, their red and grey along the
+shapes' edges), burnt and lowered as before.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --preview <prefix>, --only <name,...>.
 """
 import math
@@ -164,9 +169,10 @@ class Wreck(live.Bulb):
         qb = ((u - bc) / bx) ** 2 + ((v - br) / by) ** 2
         z = np.where(qb < 1.0, np.minimum(z, bmid - 0.6), z)
         pic = self.pic
-        z = z - live.CREASE * pic.sample(self.crease, X, Y) * np.clip(z / 3.0, 0.0, 1.0)
+        rough = ~live.in_bracket(u, v)        # (as the live machine: the brackets' faces are flat)
+        z = z - live.CREASE * pic.sample(self.crease, X, Y) * np.clip(z / 3.0, 0.0, 1.0) * rough
         fine = pic.sample(self.soft, X, Y) - pic.sample(self.broad, X, Y)
-        z = z + np.clip(live.DETAIL[0] * fine, -live.DETAIL[1], live.DETAIL[1]) * smoothstep(1.0, 2.5, z)
+        z = z + np.clip(live.DETAIL[0] * fine, -live.DETAIL[1], live.DETAIL[1]) * smoothstep(1.0, 2.5, z) * rough
         z = z * round_rise(d, 0.8) * BURNT_LOW
         # where the hood is gone: a low floor of burnt rubble
         floor = RUBBLE[0] + RUBBLE[1] * np.vectorize(lambda x, y: perlin(x * 0.9, y * 0.9, 5.0))(X, Y)
@@ -259,7 +265,8 @@ def build():
                             Zone("dark", own, [0x01, 0x02], live.FINISH["dark"], lift=0.0, comp=0.0, pick=False)],
                       "bulbwreck", lift=LIFT)
     # (the live region: the machine's outline as the live sprite has it; the heights where the painting burns it)
-    plate = nk.gw.Plate((-24.0, 24.0, -28.0, 28.0), wreck.heights, cells=wreck.region.inside)
+    plate = nk.gw.Plate((-24.0, 24.0, -28.0, 28.0), wreck.heights, cells=wreck.region.inside,
+                        outline=wreck.region.signed)
     solids = broken_bulb(painter) + shards(painter)
     for obj in solids:
         obj.hide_render = True
@@ -267,6 +274,11 @@ def build():
     def keys(obj, kinds, wall_z):
         centres, normals = nk.face_data(obj)
         near = painter.zone_at(centres[:, 0], centres[:, 1])
+        # (as the live machine: on the brackets the red is the plate's and its foot's faces, the rest grey)
+        u, v = centres[:, 0] + 24.0, 28.0 - centres[:, 1]
+        bracket = live.in_bracket(u, v)
+        red_face = live.on_red_plate(np.where(u > live.AXIS_U, 2 * live.AXIS_U - u, u), v)
+        near = [("red" if red_face[i] else "grey") if bracket[i] else near[i] for i in range(len(near))]
         out_ = painter.keys(obj, zones=["dark" if kinds[i] != 0 else near[i] for i in range(len(kinds))])
         return [("dark", 0x01) if kinds[i] != 0 else key for i, key in enumerate(out_)]
     for name, (c0, r0) in PIECES:

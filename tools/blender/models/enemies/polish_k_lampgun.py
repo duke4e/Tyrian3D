@@ -17,8 +17,8 @@ window frames where it has its flanges (columns 2-4 and 19-21 of rows 15-18 and 
 dark blue lamps by the roof (columns 4 and 19 of row 24). Enemy 706's launch type is 710 (K 171, FLEET's small
 fireball, polish_fleet_fireball.py), its launch frequency 0 until FLEET's event 31 gives it one: from the clock 1672
 on it lets fall strings of them.
-Built from its families' parts: polish_pincer_boss.crossbar() (its 193 lamp, the legs ending at the sprite's top
-edge, no knee rings) mirrored up the screen (y -> 14 - y); polish_k_clawblock's roof and its block's prism (here
+Built from its families' parts: polish_pincer_boss.crossbar() (its 193 lamp; without its knuckles and legs since
+2026-12-19, see below) mirrored up the screen (y -> 14 - y); polish_k_clawblock's roof and its block's prism (here
 without the window: polish_k_clawblock.block() cuts one) mirrored across y = 0; the bracket and the window frames
 bevelled prisms on its top. Its underside at z -0.6 (the game centres sky and top enemies in height).
 
@@ -34,6 +34,20 @@ Replaces wave3_o_machines.py's k_lampgun() and wave3_o.py (the sparks: all it bu
 replacing the rest of wave3_o_machines.py: delete wave3_o.py, wave3_o_machines.py and wave3_o_art.py (read only by
 them), and take wave3_o_kit.py's "import wave3_o_art as art" and its build helpers (K, model, whole, run, char_rows,
 at) out (wave3_q_kit and wave3_u_kit use only its cutting, mirroring, joining and budget helpers).
+
+2026-12-19, the visual critic's finding on rule 414 (export/critic/findings/models_0387.jsonl; the board
+export/critic/fixes/fire/models/page_0411.png): "The two prongs beside the lamp are short, fat, rounded pods with a
+peg on top; the sprite's are tall thin blades that flare outward to points well above the lamp, edged in dark red. The
+body is dark matt charcoal ...; the sprite's is light steel with white ribs down its middle. The red bracket is a frame
+round a grey rod; the sprite's is two red legs." The pincer machine's knuckles, legs and feet are taken out of the
+crossbar here (polish_pincer_boss.py itself is unchanged) and prongs() builds the sprite's own: a thin ridged blade
+from the foot (row 11) to a point at the sprite's top edge (columns 1-2 and 22-23), the short arm from its foot to the
+lamp's housing (rows 8-9), the spur beside it (column 4 of rows 5-7), all on a low dark red plinth a pixel wider than
+they are: the sprite's dark red outline. ribs() adds the block's white ribs (columns 7 and 17 of rows 15-24, broken at
+row 21, a paler step inside each, a darker channel outside). bracket(): no bar across: two legs, each two pixels wide at
+its head (rows 16-17) and one below, on a near black field (the sprite's 0x70 round them), the spine between them
+thinner, lower and mid grey. 15 materials (kpin_rib, the ribs' and the blades' lit facets', is the fifteenth: none
+left, so the plinth is the lamp's darkest red, 0x72, not the sprite's 0x70).
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes against
 enemy_K.png), --preview <prefix>, --only <model,...>.
@@ -57,13 +71,37 @@ import polish_pincer_boss as pb  # noqa: E402
 
 # --- The lamp gun ---------------------------------------------------------------------------------------------------
 FOOT_Y = 0.6                      # the legs end here in the machine's frame (the sprite's top edge once turned)
-# The salmon bracket (K 278's frame): the bar across (x0, x1, y0, y1), the two bars down (x ranges) to y, the grey
-# spine between them; how proud of the block's top.
-BRACKET_BAR = (-2.0, 3.0, -4.0, -1.9)
+# The prongs (K 278's frame; the left one, the right one mirrored about the machine's axis and cut at the sprite's
+# edge). The blade's sections (y, x0, x1, the ridge's x, the shoulders' height, the ridge's) and its tip; the arm from
+# its foot to the lamp's housing (x0, x1, y0, y1, top); the spur beside it (x0, x1, y0, y1, its top at y0 and at y1);
+# the web between blade and spur (x0, x1, y0, y1, top); the dark red plinth under them all (its plan, its top).
+BLADE = [(2.6, -11.0, -9.0, -10.0, 1.0, 1.6), (3.6, -11.0, -9.0, -10.0, 1.9, 2.8), (6.0, -11.0, -9.0, -10.0, 2.1, 3.0),
+         (10.8, -11.0, -9.0, -10.0, 1.7, 2.5), (12.4, -10.2, -9.0, -9.6, 1.4, 2.0), (13.6, -9.85, -9.15, -9.5, 1.0, 1.3)]
+BLADE_TIP = (-9.5, 13.95, 0.6)
+PRONG_ARM = (-9.2, -5.4, 3.9, 6.1, 2.6)
+PRONG_SPUR = (-8.0, -7.0, 5.8, 9.0, 2.3, 1.3)
+PRONG_WEB = (-9.2, -7.8, 5.8, 8.8, 0.9)
+PRONG_EDGE = [(-11.6, 1.7), (-7.3, 1.7), (-7.3, 5.5), (-5.2, 5.5), (-5.2, 7.7), (-6.4, 7.7), (-6.4, 9.6),
+              (-8.4, 9.6), (-8.4, 13.98), (-10.5, 13.98), (-10.5, 12.3), (-11.6, 11.6)]
+EDGE_Z = 0.35
+EDGE_RED = 0x72                   # (the lamp's darkest band, lighter than the sprite's 0x70: the plinth's margin is
+#                                   narrower than the sprite's pixel instead; no material left for a 0x70)
+# The salmon bracket (K 278's frame): the legs' heads (x ranges, y0, y1: rows 16-17), the legs down from them (x
+# ranges) to y, the grey spine between them, the dark field under them (x0, x1, y0, y1: the sprite's 0x70 round the
+# legs, here the housing's near black); how proud of the block's top the legs, the spine and the field are; the legs'
+# tops are the lighter salmon above LEG_LIGHT.
+BRACKET_HEADS = ([(-2.0, 0.0), (1.0, 3.0)], -4.0, -1.9)
 BRACKET_LEGS = [(-2.0, -1.0), (2.0, 3.0)]
 BRACKET_Y = (-13.2, -1.9)
-SPINE = (0.05, 0.95, -13.0, -4.2)
-BRACKET_UP = 0.45
+SPINE = (0.12, 0.88, -13.0, -5.0)
+FIELD = (-3.0, 4.0, -12.6, -1.0)
+BRACKET_UP, SPINE_UP, FIELD_UP = 0.5, 0.22, 0.06
+LEG_LIGHT = -7.2
+# The block's ribs (the left ones; mirrored about the machine's axis): the white rib, the paler step inside it, the
+# darker channel outside it (x0, x1, how proud of the block's top); the stretches they run along (y0, y1: rows 15-20
+# and 22-24).
+RIB, RIB_STEP, RIB_CHANNEL = (-5.0, -4.0, 0.5), (-4.0, -3.15, 0.22), (-6.0, -5.0, 0.04)
+RIB_RUNS = [(-6.95, -1.0), (-10.9, -8.0)]
 # The tan window frames (the left ones; mirrored): x0, x1, y0, y1; their panes inset.
 WINDOWS = [(-10.0, -7.0, -5.0, -1.0), (-10.0, -7.0, -10.0, -6.0)]
 PANE_IN = 0.8
@@ -81,6 +119,9 @@ def lampgun_materials():
         "tan": mat("kpin_tan", 0x1b, 0.45, 0.34), "tan_light": mat("kpin_tan_light", 0x1d, 0.45, 0.3),
         "salmon": mat("kpin_salmon", 0x46, 0.35, 0.32),
         "salmon_light": mat("kpin_salmon_light", 0x4a, 0.35, 0.3),
+        # the block's white ribs and the blades' lit facets: barely a metal, so they show their palette colour (the
+        # family's bright steel, metallic 0.55, shows a 0x0d as a mid grey from above)
+        "rib": mat("kpin_rib", 0x0e, 0.15, 0.4),
     })
     return m
 
@@ -107,31 +148,96 @@ def block(m):
     return parts
 
 
+def strip(a, b, y0, y1):
+    """A plan from y0 up to y1 with corners where the roof's facet begins (so the top follows it)."""
+    ya = -clawblock.ROOF[0][1]
+    ys = [y0] + [y for y in (ya - 0.05, ya + 0.05) if y0 < y < y1] + [y1]
+    return [(a, y) for y in ys] + [(b, y) for y in reversed(ys)]
+
+
+def on_roof(name, plan, up, mat):
+    """A plan standing up proud of the block's top and of the roof behind it."""
+    return mk.wedge(name, list(reversed(plan)), 0.0, lambda x, y: roof_top(y) + up, mat,
+                    bottom=lambda x, y: roof_top(y) - 0.6)
+
+
 def bracket(m):
-    """The salmon bracket on the block's top: a bar across, two bars down to the roof's tip, the grey spine between."""
-    top = clawblock.BLOCK[5]
+    """The salmon bracket on the block's top: two legs down to the roof's tip, each wider at its head, on a dark
+    field; the grey spine between them."""
     parts = []
-    x0, x1, y0, y1 = BRACKET_BAR
-    bar = mk.box("lg_bracket_bar", x0, x1, y0, y1, top - 0.5, top + BRACKET_UP, m["salmon"])
-    parts.append(bar)
-    def strip(a, b, y0, y1):
-        """A plan from y0 up to y1 with corners where the roof's facet begins (so the top follows it)."""
-        ya = -clawblock.ROOF[0][1]
-        ys = [y0] + [y for y in (ya - 0.05, ya + 0.05) if y0 < y < y1] + [y1]
-        return [(a, y) for y in ys] + [(b, y) for y in reversed(ys)]
-    for i, (a, b) in enumerate(BRACKET_LEGS):
-        leg = mk.wedge(f"lg_bracket_leg{i}", list(reversed(strip(a, b, BRACKET_Y[0], BRACKET_Y[1]))), 0.0,
-                       lambda x, y: roof_top(y) + BRACKET_UP, m["salmon"], bottom=lambda x, y: roof_top(y) - 0.6)
-        parts.append(leg)
+    heads, hy0, hy1 = BRACKET_HEADS
+    for i, ((a, b), (ha, hb)) in enumerate(zip(BRACKET_LEGS, heads)):
+        leg = on_roof(f"lg_bracket_leg{i}", strip(a, b, BRACKET_Y[0], hy0 + 0.3), BRACKET_UP, m["salmon"])
+        head = mk.box(f"lg_bracket_head{i}", ha, hb, hy0, hy1, roof_top(hy0) - 0.6, roof_top(hy0) + BRACKET_UP,
+                      m["salmon"])
+        parts += [leg, head]
     a, b, c0, c1 = SPINE
-    spine = mk.wedge("lg_spine", list(reversed(strip(a, b, c0, c1))), 0.0, lambda x, y: roof_top(y) + 0.2,
-                     m["light"], bottom=lambda x, y: roof_top(y) - 0.6)
+    spine = on_roof("lg_spine", strip(a, b, c0, c1), SPINE_UP, m["grey"])
     parts.append(spine)
     for obj in parts:
-        mk.bevel(obj, 0.22, 2, 30)
+        mk.bevel(obj, 0.2, 2, 30)
         mk.shade(obj, 35)
-    for obj in parts[:3]:
-        mk.paint(obj, lambda c, n: m["salmon_light"] if (n.z > 0.8 and c.y > -4.5) else None)
+    for obj in parts[:-1]:
+        mk.paint(obj, lambda c, n: m["salmon_light"] if (n.z > 0.8 and c.y > LEG_LIGHT) else None)
+    x0, x1, y0, y1 = FIELD
+    field = on_roof("lg_bracket_field", strip(x0, x1, y0, y1), FIELD_UP, m["dark"])
+    parts.append(field)
+    return parts
+
+
+def ribs(m):
+    """The block's white ribs either side of the bracket: a bevelled rib, a paler step inside it, a darker channel
+    outside it, in two stretches."""
+    parts = []
+    for side in (-1, 1):
+        def X(x):
+            return x if side < 0 else 2 * pb.AXIS - x
+        for i, (y0, y1) in enumerate(RIB_RUNS):
+            for key, (a, b, up), mat in (("rib", RIB, m["rib"]), ("step", RIB_STEP, m["light"]),
+                                         ("channel", RIB_CHANNEL, m["side"])):
+                xa, xb = sorted((X(a), X(b)))
+                obj = on_roof(f"lg_{key}{side}{i}", strip(xa, xb, y0, y1), up, mat)
+                if key != "channel":
+                    mk.bevel(obj, 0.18, 2, 30)
+                    mk.shade(obj, 35)
+                parts.append(obj)
+    return parts
+
+
+def prongs(m):
+    """The two prongs beside the lamp: a thin ridged blade up to a point at the sprite's top edge (its inner facet the
+    lighter), the arm from its foot to the lamp's housing, the spur beside it, the dark web between them, on a dark red
+    plinth a pixel wider (the sprite's outline)."""
+    parts = []
+    for side in (-1, 1):
+        def X(x):
+            return x if side < 0 else 2 * pb.AXIS - x
+        rings = [[Vector((X(x0), y, pb.BAR_Z[0])), Vector((X(x0), y, zs)), Vector((X(xr), y, zr)),
+                  Vector((X(x1), y, zs)), Vector((X(x1), y, pb.BAR_Z[0]))] for y, x0, x1, xr, zs, zr in BLADE]
+        tx, ty, tz = BLADE_TIP
+        blade = k.loft(f"lg_blade{side}", rings, m["light"], end_point=(X(tx), ty, tz))
+        k.smooth(blade, 30)
+        mk.paint(blade, lambda c, n, side=side: m["side"] if n.z < 0.3 else m["rib"] if n.x * side < 0 else None)
+        x0, x1, y0, y1, top = PRONG_ARM
+        xa, xb = sorted((X(x0), X(x1)))
+        arm = mk.box(f"lg_prong_arm{side}", xa, xb, y0, y1, pb.BAR_Z[0], top, m["grey"])
+        x0, x1, y0, y1, top0, top1 = PRONG_SPUR
+        xa, xb = sorted((X(x0), X(x1)))
+        spur = mk.wedge(f"lg_prong_spur{side}", [(xa, y0), (xb, y0), (xb, y1), (xa, y1)], pb.BAR_Z[0],
+                        lambda x, y: top0 + (top1 - top0) * (y - y0) / (y1 - y0), m["grey"])
+        for obj in (arm, spur):
+            mk.bevel(obj, 0.25, 2, 30)
+            mk.shade(obj, 35)
+            mk.paint(obj, lambda c, n: m["light"] if n.z > 0.8 else m["side"] if n.z < 0.3 else None)
+        x0, x1, y0, y1, top = PRONG_WEB
+        xa, xb = sorted((X(x0), X(x1)))
+        web = mk.box(f"lg_prong_web{side}", xa, xb, y0, y1, pb.BAR_Z[0], top, m["side"])
+        # the plinth: the right one ends just inside the sprite's edge (the sprite has no outline there)
+        plan = [(min(X(x), 11.95), y) for x, y in PRONG_EDGE]
+        if side > 0:
+            plan.reverse()
+        edge = mk.prism(f"lg_prong_edge{side}", plan, pb.BAR_Z[0], EDGE_Z, m[("core", EDGE_RED)])
+        parts += [blade, arm, spur, web, edge]
     return parts
 
 
@@ -163,10 +269,19 @@ def windows(m):
 
 
 def lampgun(m):
-    bar = pb.crossbar(m, lit=True, prefix="lg_bar", foot_y=FOOT_Y, knee=False)
+    made = pb.crossbar(m, lit=True, prefix="lg_bar", foot_y=FOOT_Y, knee=False)
+    bar = []
+    for obj in made:
+        # the pincer machine's knuckles, legs and feet are not this sprite's: prongs() builds its blades
+        if obj.name.startswith(("lg_bar_knuckle", "lg_bar_leg", "lg_bar_foot")):
+            mesh = obj.data
+            bpy.data.objects.remove(obj)
+            bpy.data.meshes.remove(mesh)
+        else:
+            bar.append(obj)
     mirror_y(bar)
     mk.transform(bar, Matrix.Translation((0.0, 14.0, 0.0)))
-    parts = bar + block(m) + bracket(m) + windows(m)
+    parts = bar + prongs(m) + block(m) + bracket(m) + ribs(m) + windows(m)
     for obj in parts:
         mk.apply(obj)
     return parts

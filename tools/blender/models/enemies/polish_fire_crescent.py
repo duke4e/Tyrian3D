@@ -37,6 +37,14 @@ models.cfg (new): model fire_crescent enemies/fire_crescent.glb, model fire_cres
 model fire_crescent_119 enemies/fire_crescent_119.glb; sprite k 115 fire_crescent yaw=0 glow=22:0.2:123:0:6, frame k
 117 fire_crescent_117, frame k 119 fire_crescent_119 (the glow: the belly's light, in the fire's orange).
 
+2026-12-19, the critic's finding (rule 404, severity 3: "a thick dark-brown bowl shaded like a solid, with a little
+amber in its belly"; the sprite a thin glowing arc, red-orange with a yellow belly): models.cfg's three model lines
+lose "flame" (as glowing gas a quarter of its light was added to what is behind it: on the dark sky that left the
+dark bowl); drawn opaque its bands are the sprite's red-orange and yellow. Matte (roughness 0.9, was 0.25-0.4: the
+sun's streaks along the band made it a glazed bowl), lower (RISE 0.6 and 0.3 of the half-width, was 0.82 and 0.42: the
+camera saw a tall dark wall round it) and the sides less cooled (SIDE_COOL: the thin horns are nearly all side and
+went dark red). Checked on the board (export/critic/fixes/fire/models/page_0395.png) and in FLEET (3:12 f800).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each frame's silhouette
 against enemy_K.png), --preview <prefix>, --only <name,...>.
 """
@@ -122,7 +130,7 @@ OUTLINES = {
 # heights over the band's half-width (on top, underneath), and how much the crest is fuller (a superellipse power).
 STEP, TIP_STEPS = 2.0, 6
 SEGMENTS = (20, 8)
-RISE = (0.82, 0.42)
+RISE = (0.6, 0.3)     # (0.82, 0.42 until 2026-12-19: a bowl with a tall dark wall round it as the camera sees it)
 FULL = 2.3
 # The tongues: ridges across the section (at these shares of the half-width from the middle, -1 inner .. 1 outer),
 # their height (pixels, at the belly; fading out between TONGUE_FADE degrees from straight down, the same for every
@@ -138,7 +146,7 @@ TONGUE_HEAT = 2.0     # how much hotter the tongues' crests are (shades)
 # rim's dark red.
 GAIN = 1.1
 FLOOR = 2.0           # the heat nowhere drops under the frame's darkest shade (its rim's) plus this
-SIDE_COOL = (0.6, 0.4, -0.35, 0.6)
+SIDE_COOL = (0.76, 0.24, -0.35, 0.6)  # (0.6, 0.4 until 2026-12-19: the thin horns, nearly all side, went dark)
 # The bands: (lowest heat, palette index, emission strength in the palette colour), ramp 7 from the rim's dark red to
 # white.
 BANDS = [(-99.0, 0x70, 0.08), (1.3, 0x72, 0.12), (2.6, 0x73, 0.14), (4.0, 0x75, 0.17), (5.8, 0x77, 0.22),
@@ -223,8 +231,8 @@ def crescent(name, band):
 
 
 def paint(obj, info, heat, darkest):
-    mats = [(lowest, lit(f"crescent_{index:02x}", index, glow, roughness=0.4 if index < 0x75 else 0.32 if index < 0x79
-                         else 0.25)) for lowest, index, glow in BANDS]
+    # Matte: fire has no gloss (0.25-0.4 until 2026-12-19 drew white streaks of the sun along the band, a glazed bowl).
+    mats = [(lowest, lit(f"crescent_{index:02x}", index, glow, roughness=0.9)) for lowest, index, glow in BANDS]
     floor = darkest + FLOOR
     values = []
     for v, n, (t, near) in zip(obj.data.vertices, vertex_normals(obj), info):

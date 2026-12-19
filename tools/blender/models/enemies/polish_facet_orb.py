@@ -27,17 +27,43 @@ lower right corner (0x3e, 0x3f: the light through the gem), and a dark band insi
 
 Built as such a gem, of flat facets (flat shaded, as a cut stone): the table a very low pyramid (its four facets
 catch the light differently) with its glint (emission 0.16 in white: white is every ramp's lightest shade, so
-color=sprite needs no other colour of it; the light facets glow a little in white too, 0.02-0.06) in the middle; the
+color=sprite needs no other colour of it; the other facets' glow: "The gem's colours" below) in the middle; the
 channel a shallow V cut round it; the crown four roofs,
 each two planar facets meeting along a raised ridge over the diagonal (from the channel's edge, where the ridge is
 highest, out and down to the girdle's corner) and sloping down to valleys over the axes, so the girdle undulates with
 them; the ridges' strips (RIDGE_W either side) and the lower right corner lighter, a dark band RIM_IN wide inside the
 girdle; the girdle a band of the outline's dark blue round the gem; the pavilion below, eight facets down to a point.
-The game's camera sees the facets lit and shaded by its sun, so the shades are the sprite's lighter ones (the crown
-0x3c, the table 0x3e: checked in the game's view). Palette materials of ramp 3 only, so
+The game's camera sees the facets lit and shaded by its sun, so the shades were the sprite's lighter ones (the crown
+0x3c, the table 0x3e) until 2026-12-19: see "The gem's colours" below. Palette materials of ramp 3 only, so
 color=sprite gives every one of them the frame's ramp; the frame models are the same gem in shades two and four
 darker (their glint dimmer). The faces are split along the ridges' strips (polish_sphere_nozzle.split_along) and
 triangulated before export (the same split every run).
+
+The gem's colours, 2026-12-19 (the critic's finding: the gems paler and greyer than their sprites, "the big middle
+facet near white in a dark frame, the lower-right facets grey-beige", the blue orb silver-blue and the green ones
+olive-khaki, where the sprites are evenly saturated with only a small glint). The shades had been taken two above the
+sprite's (the table 14 with a glint of 15 over a fifth of it, the crown 12, its lower right corner 14, the ridges
+15), and in the blue and the green ramp 13 to 15 are near white and cream; the game's sun (from the upper left, about
+50 degrees up) lights the crown's upper left corner 1.3 times what it lights a level face and the lower right corner
+under half, and there is next to no ambient light, so that corner's 14 showed as a grey beige. Now the sprite's own
+shades, corner by corner (V 153's crown averages 10 at the upper left, 11 at the upper right and lower left, 12.4 at
+the lower right, where the light through the gem shows; its table 11-12 round 13-14 round the white middle):
+- the table in two rings, 12 outside (to TABLE_L1) and 13 inside (to TABLE_IN_L1), the white glint smaller
+  (GLINT_L1 1.6, was 2.3: a ninth of the table);
+- the crown by its corner: 10 at the upper left (which the sun lights most), 11 at the upper right and lower left,
+  12 at the lower right (crown_lit); the ridges 13, the lower right one 14;
+- instead of lighter shades, the faces the sun leaves short glow in their own colour by about what it leaves out
+  (the lower right corner 0.6, the other two 0.15, the ridges 0.25, the table's rings 0.05; the glint's white 0.16 as
+  before; all well under what the game's bloom burns out). A palette material's emission takes the sprite's ramp as
+  its surface does (the game scales it by the frame's colour over the model's own: render_gpu_3d.c,
+  palette_emission_of), so the glow is green on the green orb and pink on the pink one.
+The channel, the rim, the girdle and the pavilion are as they were. Not changed here: the table's facets (roughness
+0.18) mirror the game's sun where the orb stands at one place on the screen, the upper left one white with a halo
+(the critic's "214 glows"); the game keeps flat plates from that itself (render_gpu_3d.c, find_flat_plates), though
+these facets, 11.5 square pixels each in three materials, are under its FLAT_AREA.
+On the critic's board (the model, then its sprite): the blue orb (49, 80, 101) beside (49, 86, 110), was (67, 92,
+108); the green one (105, 133, 81) beside (111, 140, 87), was (128, 142, 102), and 3% of it pale (saturation under
+0.2), was 33%, the sprite's 11%.
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; origin at the
 sprite's centre (pixel 12, 14), the gem's middle there (columns 3-20, rows 5-22: pixel 11.5, 13.5 is x 0, y 0); the
@@ -74,7 +100,8 @@ RAMP = 3
 # The plan: the girdle a superellipse (half size, power: a circle squared off a little), the table, the channel's
 # floor and the crown's inner edge diamonds (|x| + |y| = these).
 GIRDLE_HALF, GIRDLE_POWER = 9.0, 2.45
-TABLE_L1, CHANNEL_L1, CROWN_L1, GLINT_L1 = 4.8, 5.6, 6.4, 2.3
+TABLE_L1, CHANNEL_L1, CROWN_L1, GLINT_L1 = 4.8, 5.6, 6.4, 1.6
+TABLE_IN_L1 = 3.2  # the table's lighter inner ring, round the glint
 # Heights: the table's edge and how much its middle rises (a low pyramid); the channel's floor; the crown's inner edge
 # at the diamond's corners (the valleys) and at its edges' middles (the ridges' tops); the girdle's corner (the ridges'
 # ends); the girdle band's height; the pavilion's point.
@@ -84,18 +111,23 @@ GIRDLE_H, CULET_Z = 0.7, -3.6
 STEPS = 8          # directions per quadrant (11.25 degrees apart): the rings' points
 RIDGE_W = 0.38     # the ridges' light strips: this far either side of the ridge, in plan
 
-# The materials: (key, shade of 153's ramp, roughness, white emission strength).
+# The materials: (key, shade of 153's ramp, roughness, emission strength: the glint's in white, the others' in the
+# shade's own colour).
 SHADES = {
     "glint": (15, 0.15, 0.16),
-    "table": (14, 0.18, 0.04),
+    "table_in": (13, 0.18, 0.05),
+    "table": (12, 0.18, 0.05),
     "channel": (9, 0.3, 0.0),
-    "crown": (12, 0.22, 0.02),
-    "crown_lit": (14, 0.2, 0.05),       # the lower right corner, where the light through the gem shows
-    "ridge": (15, 0.18, 0.06),
+    "crown_sun": (10, 0.22, 0.0),       # the upper left corner, which the game's sun lights most
+    "crown": (11, 0.22, 0.15),          # the upper right and the lower left corners
+    "crown_lit": (12, 0.2, 0.6),        # the lower right corner, where the light through the gem shows
+    "ridge": (13, 0.18, 0.25),
+    "ridge_lit": (14, 0.18, 0.6),       # the lower right corner's
     "rim": (7, 0.3, 0.0),               # the crown's outer band, inside the girdle (the sprite's dark ring)
     "girdle": (2, 0.35, 0.0),
     "pavilion": (5, 0.3, 0.0),
 }
+PARTS = ["glint", "table_in", "table", "channel", "crown", "rim", "girdle", "pavilion"]
 RIM_IN = 1.0       # the crown's dark outer band: this far in from the girdle (in plan)
 WHITE = (205, 205, 205)
 
@@ -165,6 +197,8 @@ def gem_bmesh():
 
     rings = []
     rings.append(("glint", ring([diamond(t, GLINT_L1).to_3d() + Vector((0, 0, table_z(GLINT_L1))) for t in thetas])))
+    rings.append(("table_in", ring([diamond(t, TABLE_IN_L1).to_3d() + Vector((0, 0, table_z(TABLE_IN_L1)))
+                                    for t in thetas])))
     rings.append(("table", ring([diamond(t, TABLE_L1).to_3d() + Vector((0, 0, TABLE_Z)) for t in thetas])))
     rings.append(("channel", ring([diamond(t, CHANNEL_L1).to_3d() + Vector((0, 0, CHANNEL_Z)) for t in thetas])))
     crown_in = [diamond(t, CROWN_L1) for t in thetas]
@@ -180,11 +214,10 @@ def gem_bmesh():
     first = rings[0][1]
     for i in range(n):
         f = bm.faces.new((top, first[i], first[(i + 1) % n]))
-        f[part] = 0
-    names = ["glint", "table", "channel", "channel_out", "crown", "rim", "girdle"]
+        f[part] = PARTS.index("glint")
     for r in range(len(rings) - 1):
         inner, outer = rings[r][1], rings[r + 1][1]
-        kind = names.index(rings[r + 1][0] if r + 1 != 3 else "channel_out")
+        kind = PARTS.index(rings[r + 1][0])   # (the band inside a ring is the ring's part; the channel has two)
         for i in range(n):
             j = (i + 1) % n
             f = bm.faces.new((inner[i], outer[i], outer[j], inner[j]))
@@ -192,18 +225,21 @@ def gem_bmesh():
     last = rings[-1][1]
     for i in range(n):
         f = bm.faces.new((last[(i + 1) % n], last[i], culet))
-        f[part] = 7
+        f[part] = PARTS.index("pavilion")
     bm.normal_update()
     return bm, part
 
 
 def materials(darker):
     mats = {}
+    pal = k.level_palette()
     for key, (shade, rough, glow) in SHADES.items():
         s = max(0, shade - darker)
-        strength = glow * (1.0 - darker * 0.14)
+        # (The glint's white dims with the darker frames; a shade's own colour is darker with them by itself.)
+        strength = glow * (1.0 - darker * 0.14) if key == "glint" else glow
+        colour = WHITE if key == "glint" else pal[16 * RAMP + s]
         mats[key] = k.material(f"facet_{key}_{s:x}", palette=16 * RAMP + s, metallic=0.15, roughness=rough,
-                               emission=WHITE if strength > 0 else None, emission_strength=max(0.0, strength))
+                               emission=colour if strength > 0 else None, emission_strength=max(0.0, strength))
     return mats
 
 
@@ -216,12 +252,15 @@ def build_gem(darker):
     keys = []
     for f in bm.faces:
         c = f.calc_center_median()
-        kind = ["glint", "table", "channel", "channel", "crown", "rim", "girdle", "pavilion"][f[part]]
+        kind = PARTS[f[part]]
         if kind == "crown":
+            lit = c.x > 0 and c.y < 0           # the lower right corner
             if ridge_distance(c) < RIDGE_W:
-                kind = "ridge"
-            elif c.x > 0 and c.y < 0:
+                kind = "ridge_lit" if lit else "ridge"
+            elif lit:
                 kind = "crown_lit"
+            elif c.x < 0 and c.y > 0:           # the upper left corner, facing the sun
+                kind = "crown_sun"
         keys.append(kind)
     mesh = bpy.data.meshes.new("facet_orb")
     bm.to_mesh(mesh)

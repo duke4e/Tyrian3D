@@ -14,6 +14,11 @@ launchers.
   yaw=frames:16:-56.25 (22.5 degrees a game frame from -56.25, so each sprite's heading is the middle of its two
   frames; it looks the same turned half round). Built as a six-sided steel spindle, a ridge along its top, its facets
   flat (they glint as it turns), the ridge light, the underside darker.
+  Matt (2026-12-19, the critic's finding on rule 1462: "one facet is mirror-white and burns out, and a soft halo lies
+  round the needle, though its line in models.cfg asks for no glow; the sprite is a matt light-grey spindle"): its
+  steel was metallic 0.6 at roughness 0.26 (the underside 0.4), so the facet turned to the sun mirrored it, and the
+  bloom made the halo. Now metallic 0.3, roughness 0.55 (the underside 0.6): the lit facet stays light grey, no
+  halo. Shape and shades as before; only steel_needle.glb was exported again (--only steel_needle).
 
 - twin_pellets (sheet D sprite 228, 1x1; enemy 532 of episodes 1 and 2, launched by D 79 (ornament) in ASTCITY and
   ASTEROID?, aimed at the player at launch, speed 4). The sprite: two glossy steel blue balls (ramp 3), each 6 pixels
@@ -24,10 +29,16 @@ launchers.
   turn in 18 game frames. One model rolled by models.cfg: roll=frames:36 (a roll about the model's nose, +Y, up the
   screen at yaw=0, 10 degrees a game frame; positive rolls raise the model's left side towards the camera, as 266
   shows; the sprite's steps are uneven (it lingers where the balls overlap), the model's even, its rest 10 degrees
-  back so that it misses no frame by more than about 20 degrees). Built as two balls, 5.6 across, a hair apart at the
-  middle, a
+  back so that it misses no frame by more than about 20 degrees). Built as two balls, 4.4 across, their middles 5.9
+  apart, a
   dark seam round each where it meets the plane of the pair (seen on its edge as frame 228's outline; it shows the
   tumble), glossy, glowing a little in their own blue so that the camera's side of them doesn't read black.
+  The balls shrunk (2026-12-19, the critic's finding on rule 1463: "each ball is about 27 pixels across on the board
+  where the sprite's pellet is about 20"). They were 5.6 across, a hair apart: the size of the sprite's balls with
+  their outline, which is a pixel of near-black (0x30) all round a lit middle only 4 pixels across, a third of each
+  ball's width; a 3D ball lit all over its 5.6 pixels read a third wider than the sprite's lit one (twice its area).
+  Now 4.4 across (PELLET_R 2.2), their middles where they were, so that the gap between them is the sprite's two
+  columns of outline; the silhouette against the sprite's mask (which counts the outline) covers less for it.
 
 - white_dart, white_dart_190, white_dart_209 (sheet D sprites 171 190 209, 1x1; enemies 543 544 551 of episodes 1, 3
   and 5, launched by M 83, M 87 (armour_dome) and S 267 (carrier_launcher) in AST ROCK, AST. CITY, ASTEROID1 and
@@ -130,7 +141,9 @@ def steel_needle(name):
         # (the side corners of a section with a corner on top lie at 30 degrees: widened so that they reach r)
         rings.append(facet_ring(y, max(r, 0.02) / math.cos(math.radians(30)), max(r, 0.02) * STEEL_DEPTH))
     obj = k.loft(name, rings, None, start_point=(0, -length, 0), end_point=(0, length, 0))
-    mats = {key: plain(f"steel_{key}", index, metallic=0.6, roughness=0.26 if key != "under" else 0.4)
+    # (matt, 2026-12-19: at metallic 0.6 and roughness 0.26 a facet turned to the sun was a mirror, white, with the
+    # bloom's halo round the needle; see the docstring)
+    mats = {key: plain(f"steel_{key}", index, metallic=0.3, roughness=0.55 if key != "under" else 0.6)
             for key, index in STEEL.items()}
     # The ridge: a thin light band along the top corner; the upper facets light; the lower ones darker.
     values = []
@@ -148,7 +161,7 @@ def steel_frames():
 
 # --- D 228: the tumbling pair of pellets ------------------------------------------------------------------------------
 
-PELLET_X, PELLET_R = 2.95, 2.8
+PELLET_X, PELLET_R = 2.95, 2.2      # (2.8 until 2026-12-19: see the docstring)
 SEAM_WIDTH = 0.32    # the dark seam round each ball (pixels either side of the pair's plane)
 # The pair at rest is rolled this much (degrees; the game rolls it 0-170 on top): the sprite's steps are uneven (it
 # lingers where the balls overlap), and starting 10 degrees back halves the largest miss of an even roll.

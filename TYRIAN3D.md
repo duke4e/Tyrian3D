@@ -1121,6 +1121,7 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_SECRETS=0\|1` | Record the secrets found, or not, whatever the run (by default a dev run, a demo, a rogue run or a custom episode records none; see Secrets). Use with its own `XDG_CONFIG_HOME` |
 | `TYR3D_TEST_KEYS=<frame>:<key>[,<ms>:<key>...]` | Press a key (an SDL scancode name: `P`, `Escape`, `Return`, `Down`...; `MouseLeft`, `MouseRight`, `MouseMiddle`; `<key>*<ms>` holds it (a modifier, `Left Shift`, `Left Ctrl`..., in SDL's modifier state too, so `Left Shift*3000,400:G` is Shift+G); `MouseTo<x>x<y>` moves the game's pointer to that window point, where the mouse buttons then click, without moving the system's; `WheelUp`, `WheelDown` turn the mouse wheel a notch; `Joy<key>` presses the key as the joystick's, as its menu input does, so the key hints show the joystick's; `Type<text>` types the text, as a name or a code at the title) when that frame shows, then each next one so many milliseconds after the one before; any length |
 | `TYR3D_DUMP_FROM=<frame>` | With `TYR3D_DUMP_DIR`: dump from that frame on |
+| `TYR3D_SHOTS=<frame>,<frame>...` | With `TYR3D_DUMP_DIR`: dump only those frames of the level (up to 64) and leave after the last; the level runs unseen but for the 90 ticks before each, so one run gives all of a level's pictures (`tools/shot.py`) |
 | `TYR3D_DEBUG=pick` | The debug flight's level list first, instead of the intro and title screen |
 | `TYR3D_DEBUG=1`, `TYR3D_DEBUG_SEEK=<tick>` | With `TYR3D_START`: a debug flight (see above), starting that many ticks in |
 | `TYR3D_DEBUG_KEYS=1` | The debug keys (F9 invincible, `-` / `=` speed) on for the run even if Setup → Debug Keys is off (see above) |
@@ -1197,6 +1198,7 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_TERRAIN=0` | Leave out the terrain from assets (the ground flat or with per-tile relief, backgrounds 2 and 3 flat) |
 | `TYR3D_VEGETATION=0` | Leave out the vegetation (palms, trees and grass from `assets/terrain/<map>.veg`) |
 | `TYR3D_VIEWER_FIRST=<n>` | Model viewer (`TYR3D_VIEWER=enemies`): start at the n-th sprite rule of `models.cfg` |
+| `TYR3D_VIEWER_COUNT=<n>` | Model viewer: at most n pairs a page (16 stand clear of one another), each with its sprite rule's number under it and without the HUD; the viewer prints what stands where (`viewer: <i> rule <r> sheet <c> sprite <n> model <name> at <x> <y> cell <w> <h>`) and where the next page starts (`viewer: next <rule>`), for `tools/critic.py`. An enemy is shown at one animation frame with that frame's own model, and its rule's glow where and in the colour the game draws it |
 | `TYR3D_HD=0` | Leave out the HD volumes (the generated models from the 4x upscaled sheets) |
 | `TYR3D_FILTER=0` | Show the maps' tiles and the layers as sharp pixels instead of smoothly filtered |
 | `TYR3D_DEBUG_TERRAIN=1` | Print each frame which backgrounds can be terrain and why not (blended, filtered, composed) |
@@ -1467,6 +1469,83 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
   of SAVARA V's sea rocks): then each stands on its own (`render_gpu.c` `STANDIN_STEP`). The terrain and the vegetation are made on the clean
   ground, so grass grows round the turrets and the palms stand on bare sand; the plants are kept off the
   models' footprints, and in the game cleared only under the enemies that move.
+- **Looks from the QA reports and the critic (2026-12-19).** A wall's foot is a smooth line (`render_gpu_terrain.c`
+  `terrain_foot_offset`): the samples at the foot of a chasm's wall, a cliff or a coast (a hole's sample beside the
+  surface, or one with a neighbour `FOOT_STEP` higher) move along the slope of how much stands over them to where a
+  straight wall would put them, a sample and a half at most, so the wall's underside is not the samples' stairs
+  (MINES and MINEMAZE against the bright planet). A palm's crown is two tiers of fronds with real normals, a light
+  midrib and leaflets, a dark heart and nuts (`render_gpu_maps.c` `palm_frond`); it read as a flat green star. The
+  player's ship has a rim light and a little light of its own (`render_gpu_3d.c` `SHIP_RIM`, `SHIP_OWN_LIGHT`; the
+  renderer's rim surface, with Effects), so it is not lost in a cliff's shadow (ICESECRET). The procedural water
+  takes the hue of the game's water filter (`render_gpu_env.c`): SAVARA IV's sea is the brown channel the game
+  makes of it at its boss. A model's flat plates don't mirror the sun into white (`render_gpu_3d.c`
+  `find_flat_plates`, `flat_roughness`): a material with 24 square units of faces in one plane's direction is
+  drawn no smoother than keeps the sun's image on it in its own colour (0.7 at most; rounded surfaces keep their
+  glints). The tusk boss's gold plates and the window block's deck stood white-hot in a halo at one place on
+  screen. `TYR3D_FLAT_GLARE=<n>` sets how strict it is (1.5; 0: off). A tree's or bush's crown has leaves
+  (`render_gpu_maps.c` `tree_leaf`: pointed blades standing out of its four lobes, lighter towards the top and at
+  their tips, the lobes dark inside); they were bare green balls beside grass drawn leaf by leaf (BOTANY, TORM,
+  BONUS). Space dust is short streaks along its way, no higher than the ships fly and fainter the higher: as round
+  dots up to the camera it read in a still picture as stars drawn in front of the rock (the pale blue soft dots
+  round a fight are the game's own hit sparks). A model with more than 15 materials is named at load
+  (`read_palette_materials`): the rest lose their palette colours and may not be drawn. Looked at and left: the
+  opaque white cloud of TYRIAN and ASSASSIN's smoke sheets (the 2D game's own), and the bright gaps in the dark
+  side of MINEMAZE's rock (real gaps between the fangs of its rim; filling the height map's specks and necks did not
+  close them). `TYR3D_FOOT=0` puts the walls' feet back on their samples, to compare. TORM's river is level
+  again: the terrain tool had laid roads for its boats along the river's middle (ramps, and square pits where
+  something stands), so the water there was strips of the painted tiles with thin walls standing in it;
+  `tools/terrain/levels.json` has `"roads": false` for it now, and its terrain was patched in the map's own
+  columns with what a build without roads gives (a whole rebuild no longer matches the committed terrain
+  beside the map: the exported side columns have changed since). The player's ship shows through fire and
+  smoke (`render_gpu_env.c` `SHIP_COVER`, `over_ship`): the puffs that lie over a ship cover it half at most
+  together, each thinned by how much of it lies over the ship; a boss's chain of blasts stood over the ship as a
+  wall of orange. A cluster of shots lights a place together little more than one does (`GLOW_LIGHT_MAX`,
+  as `BLAST_LIGHT_MAX` for blasts; `TYR3D_GLOW_LIGHT_MAX=<n>` to compare): four yellow shots side by side turned
+  grey stone khaki and the sea green. The shield's glow lies under the ship (`mainint.c` `SHIELD_LIFT`,
+  `l3d_last_glow_lift`: a glow is a sheet at its layer's height plus that): at the ship's own height the sheet
+  cut through the model, the nose and the edges under the blue and the rest not, which read as a second, pale
+  ship under the ship. Episode 6's TYRIAN boss has its core again (THE HOARD's first fight, DIG SITE's boss,
+  TYRIAN X's): the core is worth 1 in the originals, a data cube when it is shot, and `compose.py` `place` put a
+  coin in its place as it does for a cube made as a pickup, which left the boss a hole in its middle and without
+  the core's shots; a shootable enemy worth 1 now stays, worth `CORE_VALUE` credits (`enemydata.py` `custom`,
+  `build.py` `level_entries`). A fireball has a heart (`particles3d.c` `p3d_fireball`: its last puff, thin, pale
+  yellow, at the middle and soon gone) and a body that is darker the earlier the puff and burns out dark red: all
+  of one orange, a big blast was a flat cloud with no middle. A jet's vapour trails are thin lines (`p3d_trail`
+  `P3D_TRAIL_VAPOUR`: a puff every pixel of its way, 2.3-2.6 across): every pixel and a half, smaller, they were
+  rows of dots (SAVARA V, SAVARA II).
+- **The critic's rounds on the models (2026-12-19).** `tools/critic.py` put every look's model beside its sprite and
+  every level at three frames; six critics (`.claude/agents/visual-critic.md`) wrote 186 findings (18 of the worst
+  kind), and fixers (`.claude/agents/model-fixer.md`), a batch of models each, mended them in the models' scripts,
+  each checked on a board and in its level. What changed, by kind:
+  - *The ships.* All twelve are built from plates, panels, seams, intakes and nozzles on their sprites' outlines
+    (`tools/blender/models/ships/plating_kit.py`, which refuses more than 15 materials; `talon.py` holds what
+    `dragonwing.py`, `phoenix.py` and `stalker.py` share); the store's icons (`assets/models/icons`) are rendered from
+    them again, with the sidekicks'.
+  - *Relief pieces* (the wall creatures of GYGES, the spike hands, the brick bulbs, the rock machine, NOSE DRIP's
+    face, the brain, IXMUCANE's boss and its cover, the dreadnought's cannons, the craters and domes, the station's
+    capsule, CAMANIS's boss): their outlines are the sprite's contour, smooth (`polish_gyges_wall.py` `Contour`,
+    `Plate(outline=...)`, opt-in), not the pixels' stairs; GYGES's creatures no longer bring a square of ground with
+    them (`GROUND = False`) and its pincers are reliefs of their own frames.
+  - *Colour and finish.* A dark saturated colour on a glossy dielectric shows brown or grey under the game's light:
+    such bands are metal that glows in its own colour (the lava bubble, the molten crystal, the cities, the capsule's
+    channels). Painted highlights beside the sun's own glint are gone from the balls and GYGES's orbs
+    (`polish_balls.py` `PAINTED_GLARE`; their rules have `yaw=0`, without which a sprite line turns its model half
+    round and the highlight sat on the wrong side). Glossy half-metal greys that burnt out white are matt (the claw
+    block, the lens pods, the fleet's hatches, the steel needle).
+  - *Fire.* The wall of fire and the fire crescent are drawn opaque (no `flame` on their models: as glowing gas the
+    wall was a see-through slab), white-hot with a yellow web and a red rim, as the sprite; a `glow=` on a ring's
+    line fills the ring's hole with its halo, so the pulse ring and the beetle ring have none.
+  - *New looks.* Episode 7's big blue gem (sheet W 11) is the crystal model; the banded ingot (`$ 129`) is
+    `ingot_banded`; `cell_sphere_ice` and `ball_grey` are their sprites' own colours, which `color=sprite` cannot
+    give (a grey ramp reads as "no filter").
+  - *Seen in levels.* The rock arch carries its feet (it ended in a ruler-straight cut over the ground; DESERTRUN's
+    terrain is still raised for its old footprint, dark bits at its feet); the asteroids and the molten rocks no
+    longer show the same figure at the same turn (`spin=` puts each at its own); the enemy's green orb and pale
+    pearl stand out from grass and ice by a dark ring and their halo's strength.
+  - *Left.* What is the terrain's (cliff sides as streaks, built floors warped like cloth, flat domes of AST. CITY,
+    stepped shelf edges), the pipes of BRAINIAC (map tiles under invisible blockers), IXMUCANE's two dark stepped
+    shapes in smoke (not shadows, not the indirect light: not found), and the engine glow at one fixed place for
+    every ship. `export/critic/report.md` (not in git) has every finding.
 - **Appearances** (`src/models3d.c`, `assets/models/models.cfg`). Each enemy type and player
   ship is shown as a model, as its sprite with generated volume, or as the flat sprite. For the
   first two the game records a 3D object instead of drawing the sprite; objects are depth-tested
@@ -1683,7 +1762,9 @@ before downloading).
 | `tools/gbc/rebuild.py` | Episode 7's levels made again from the ROM without losing the work on them: each level's generated base in `data/gbc/episode7/base` (`episode.py` `make_level`, its map laid by `dictionary.py apply` and `upper_apply`), and `again` carries what was done on a level since (its fix tools' and hand edits: `rebuild.py diff <gbc level>` shows them) over to a new base by a three-way merge (`git merge-file`, a line a map row and event); `check` makes the bases again and says whether they are as committed (since 2026-12-03, the project review) |
 | `tools/gbc/one_rock.py` | LAVA II's rocks, which the GBC puts together from several small pieces, one PC platform each instead of one a piece (run on the committed level 2026-12-18) |
 | `tools/lib/events.py`, `tools/lib/jsonio.py` | What the tools that edit a level's events share: `remap` (events added, dropped or replaced, the difficulty skips 66 and objects 201 counting what their events are now; until 2026-12-03 seven tools had their own copies), and JSON written UTF-8, LF, atomically and laid out a line a map row and event so diffs read; `python -m unittest discover -s tools/lib` tests them |
-| `tools/check.py` | The project's checks, here and before every push (no outside service): the tools' Python, `tools/lib`'s tests, the build of `build/dev`, short runs of the game (2D and 3D, episodes 1 and 7) with a picture of each against the last good one (`build/check/good`; `--accept` takes new ones); `--full` more runs and episode 7's bases (`rebuild.py check`); `--install-hook` runs it before each `git push`; `--tree build/old` builds and runs another tree (pictures of an older build to compare with). Runs pass `-x`: in December the game asks about Christmas first. `--menus` also the screens between the levels, one at a time, driven by keys (Settings' Extras with and without `TYR3D_DEV`, the UI gallery, the rogue screen): their keys keep to the clock, so run them on a quiet computer |
+| `tools/check.py` | The project's checks, here and before every push (no outside service): the tools' Python, `tools/lib`'s tests, the models (none over the 15 materials the game's loader keeps, every file `models.cfg` names there), the build of `build/dev`, short runs of the game (2D and 3D, episodes 1 and 7) with a picture of each against the last good one (`build/check/good`; `--accept` takes new ones); `--full` more runs and episode 7's bases (`rebuild.py check`); `--install-hook` runs it before each `git push`; `--tree build/old` builds and runs another tree (pictures of an older build to compare with). Runs pass `-x`: in December the game asks about Christmas first. `--menus` also the screens between the levels, one at a time, driven by keys (Settings' Extras with and without `TYR3D_DEV`, the UI gallery, the rogue screen): their keys keep to the clock, so run them on a quiet computer |
+| `tools/shot.py` | A level's pictures at given frames in one run of the game (`TYR3D_SHOTS`; the autopilot plays, the ship can't die): `python tools/shot.py <out dir> <episode:section> <frame>[,<frame>...] [--2d] [--fps 60] [--objects] [VAR=value ...]`. `--fps 60` takes frame numbers of a 60 fps video (episode 7's QA videos), `--objects` writes beside each picture the models in it and where (`TYR3D_LOG_OBJECTS`) |
+| `tools/critic.py`, `.claude/agents/visual-critic.md`, `.claude/agents/model-fixer.md` | The look's review: `critic.py models` makes boards of every enemy look, its model beside its sprite in the game's view and light, 16 a page with the sprite rule's number under each (`export/critic/models`, with the ships and sidekicks; `critic.py ships` those two pages alone); `critic.py levels` a few moments of every level (`export/critic/levels`). The visual-critic agent judges a batch of boards against a rubric (models: silhouette, colour, finish, material, reading; levels: of a piece, reading, terrain, effects, repetition) and writes findings as JSON lines to `export/critic/findings`; `critic.py report` puts them together, the worst first. The model-fixer agent takes findings, changes the models' Blender scripts, exports them and checks a board of the rules it changed (`critic.py models --first <rule> --last <rule> --out export/critic/fixes/<batch>`). First run, 2026-12-19: 1147 looks and 333 level pictures |
 | `tools/build_tree.bat` | Builds the game in a second tree (`build/dev` by default) with `build_windows.bat`'s flags, the installed vcpkg libraries as they are, for work while `build/game` runs |
 | `tools/terrain/levels_hand.json` | Terrain settings set by hand for episode 7's maps (DESERT's `#715d47`, TUNNEL's slivers), which `tools/content/gbc/terrain.py` puts over what it carries from the originals, last |
 | `tools/content/gbc/sheet.py` | Episode 7's own enemies' sprites (sheet W, `newshw.shp`) from their models' top views (needs PIL) |

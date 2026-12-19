@@ -18,8 +18,8 @@ The bubble: a dome lofted round its axis, its plan a superellipse (rounder at th
 widest a little above the ground and its foot flaring out to the ground in a meniscus, a little lumpy. The light the
 sprite paints on it is cut into bands of its palette indices (polish_orb_red.band_split): the glare (glowing, hot
 lava under a thin skin, where the game's sun puts a highlight too), the rim along its right edge, the warm foot in
-front, darker at its base behind; it is glossy and glows a little in its own colour all over, so that the game's
-slanted camera, which sees it mostly from above, shows it red rather than black. The splashes are flattened lumps
+front, darker at its base behind; it is glossy and glows in its own colour all over (see 2026-12-19 below), so that
+the game's slanted camera, which sees it mostly from above, shows it red rather than black. The splashes are flattened lumps
 of lava on the ground, each placed and sized as the frame draws them (its pixels outside the dome, grouped), those
 against the foot drawn out to it; a dark crust (rougher) round a glowing top where the sprite draws them hot. One
 model per frame, its dome taller each time (8, 9.2 and 10.4 pixels) and further up the screen, its splashes the
@@ -35,6 +35,18 @@ x = c + 0.5 - 12, row r is y = 13.5 - r.
 Replaces wave3_n.py's lava_bubble() (its @n.model("lava_bubble", ...) registration; wave3_n_art.py's DOME goes with
 it if nothing else uses it) and wave3_ar_beasts.py's lava_bubble() with its n.model(f"lava_bubble_{sprite}", ...)
 loop (wave3_ar_art.py's LAVA_130 and LAVA_132 go with them): remove them so that they don't overwrite these models.
+
+2026-12-19, the critic's finding (rule 435: "an amber, olive-brown glass shell round a dark maroon core, like an eye
+in a jar: orange-brown overall (mean 92,40,25)"; the sprite one deep blood-red glossy dome, mean 70,5,2, darker
+towards its lower right, a single hot spot at its upper left):
+- The lava is a metal now (metallic 1, roughness 0.3, the splashes' crust 0.55) that glows 0.8-0.9 in each band's own
+  red: its colour is the band's, and the light adds only a red gloss. As a dielectric glowing 0.1-0.55 the game's light
+  and sky lay on its dark reds as a grey-white sheen and a pale ring round its edge (the glass shell: the body 93, 31,
+  28 on the board for the sprite's 82, 0, 0); more roughness made the sheen broader, not weaker (two rounds).
+- The side away from the light falls to 0x70 (SHADE 0.23, was 0.15) over a wider turn, and the rim light along the
+  right edge is a thin line (RIM_Z 0.06-0.34, was 0.12-0.62): the broad lighter band round the dark side made the core.
+The dome's shape, the glare and the splashes are as they were. On the board (export/critic/fixes/fire/models/
+page_0435.png) its mean is 90, 14, 4 for the sprite's 75, 5, 3; checked in CORE (4:6 f500).
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each frame's silhouette
 against enemy_3.png), --preview <prefix>, --only <name,...>.
@@ -62,16 +74,22 @@ SEGMENTS, CAP_STEPS, FOOT_STEPS = 64, 14, 5
 # The glare (a share of the dome's radii from its middle, its half-sizes), the rim light along the right edge (the
 # directions it covers round from +X, degrees, and the normals' z it lies at).
 GLARE, GLARE_SIZE = Vector((-0.33, 0.2)), Vector((0.17, 0.15))
-RIM_SPREAD, RIM_Z = 62.0, (0.12, 0.62)
+RIM_SPREAD, RIM_Z = 62.0, (0.06, 0.34)   # (0.12-0.62 until 2026-12-19: a broad lighter band round the dark side)
+SHADE = 0.23                    # how much darker the side away from the light is (0.15 until 2026-12-19: 0x71 at most)
+GLOSS = 0.3                     # the dome's roughness
 
 # The tone painted on the dome and the splashes: (lowest tone, palette index, emission strength in its colour).
+# The lava is drawn as a metal (materials()): it has no diffuse colour, so each band shows its own colour times this
+# and the light only adds a gloss in that colour. Until 2026-12-19 it was a dielectric glowing 0.1-0.55 in its dark
+# reds: the game's light and sky lay on it as a grey-white sheen (the body 93, 31, 28 on the board for the sprite's
+# 82, 0, 0), brown and glassy.
 BANDS = [
-    (-9.0, 0x70, 0.1),
-    (0.1, 0x71, 0.2),
-    (0.2, 0x72, 0.3),
-    (0.36, 0x73, 0.42),
-    (0.46, 0x74, 0.55),
-    (0.56, 0x76, 0.8),
+    (-9.0, 0x70, 0.8),
+    (0.1, 0x71, 0.8),
+    (0.2, 0x72, 0.8),
+    (0.36, 0x73, 0.8),
+    (0.46, 0x74, 0.85),
+    (0.56, 0x76, 0.9),
     (0.66, 0x77, 1.0),
     (0.78, 0x79, 1.3),
     (0.9, 0x7a, 1.55),
@@ -194,7 +212,7 @@ def dome_tone(co, normal, centre, radii, height):
     tone = BODY + 0.025 * noise.noise(Vector((px * 3.0, py * 3.0, 0.7)))
     # Darker on the side away from the light (the sprite's lower right, 70-71).
     if normal.length > 0.5:
-        tone -= 0.15 * smoothstep(0.1, 0.65, 0.7 * normal.x - 0.7 * normal.y)
+        tone -= SHADE * smoothstep(0.0, 0.8, 0.7 * normal.x - 0.7 * normal.y)
     # The glare on its upper left: white-hot in the middle, a yellow and orange halo round it.
     if co.z > 0.45 * height:
         g = math.exp(-((px - GLARE.x) / GLARE_SIZE.x) ** 2 - ((py - GLARE.y) / GLARE_SIZE.y) ** 2)
@@ -271,7 +289,7 @@ def foot_distance(x, y, centre, radii):
 
 def materials():
     glow = k.level_palette()
-    return {index: k.material(f"lava_bubble_{index:x}", palette=index, metallic=0.0, roughness=0.3,
+    return {index: k.material(f"lava_bubble_{index:x}", palette=index, metallic=1.0, roughness=GLOSS,
                               emission=glow[index], emission_strength=strength)
             for _, index, strength in BANDS}
 
@@ -287,7 +305,7 @@ def bands(mats, crust=None):
 
 def crust_materials():
     glow = k.level_palette()
-    return {index: k.material(f"lava_bubble_crust_{index:x}", palette=index, metallic=0.0, roughness=0.55,
+    return {index: k.material(f"lava_bubble_crust_{index:x}", palette=index, metallic=1.0, roughness=0.55,
                               emission=glow[index], emission_strength=strength)
             for _, index, strength in BANDS[:2]}
 

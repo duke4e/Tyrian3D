@@ -31,14 +31,24 @@ Built as the ice levels' other machines are (polish_ice_bunker.py, polish_ice_gl
 plan the sprite's outline, a superellipse, its top flattened a little) cut open at the front by an exact boolean, its
 inside dark, the lamp panel a low glowing pad laid on its back; the fingers tapering tubes along curves; the fork two
 bevelled prongs and a pin on a dark piston block; the collar, the rod, the flange, the neck, the knuckle and the head
-lathed about the arm's axis (lying along the screen 5 pixels over the ice), the head's cross-section a flattened
-ellipse (as wide as the sprite draws it, lower than that), its band a dark groove ring, the bracket a bevelled block.
+lathed about the arm's axis (lying along the screen 5 pixels over the ice), the head's bulb a flattened ellipse in
+cross-section (as wide as the sprite draws it, lower than that), its front a socket (see "The arm's head opened").
 Faces are painted by how they face the sun: the red 0x76 (its shaded side 0x74, underside 0x72, lit faces 0x78, the
 glint on the hood's upper left 0x7b and 0x7c, a little emission so the glossy red does not read black from the game's
 camera, 0.05-0.12), the greys as the bunker's (tops 0x0a, rims facing the sun 0x0c, sides 0x08, undersides 0x02), the
 lamp 0x76 at 0.2 (dim, as 169 draws it). The whole is cut along the sprites' edge (y = 0; the coral manta's cut: the
 pieces keep the whole's shading, their caps dark), each piece moved so its sprite's centre is its origin, its parts
 joined into one mesh and triangulated (the same output with and without --check).
+
+The arm's head opened (2026-12-19, the critic's finding on rule 831: "a plain smooth egg with a dark band round it,
+like a spinning top, and the cap and the red knuckle float over it with no shaft to be seen"): the head was one lathed
+egg with a painted band, a painted muzzle and a bracket. It is now what the sprite draws (rows 38-52): the lit bulb at
+its back (rows 38-43), and in front of it an eight-sided collar round a dark hollow (the outline of rows 42-52: its rim
+grey 0x0a and rough, its walls narrowing to its foot as a cup's, the hollow's walls 0x02, its floor 0x01), with the
+bit lying in the hollow along the arm's axis (columns 10-11 of rows 44-51: 0x0e, a little emission); the band, the
+muzzle and the bracket are gone (the bracket was the collar's right side). The neck is 1.9 thick instead of 1.2 and
+runs through the knuckle into the bulb, so the flange, the knuckle and the head are joined by a shaft that shows. The
+frames 205 and 203 slide the socket and the bit with the head.
 
 Where it stands: the drill stands on the ice at its hood, its arm lying on it (the whole on z = 0, the head's lowest
 point just over it); models drawn at their origin stand at the ground enemies' layer, 4 pixels above the terrain, so
@@ -120,15 +130,17 @@ ARM_Z = 5.4
 COLLAR = [(20.6, 3.8), (21.3, 4.8), (23.4, 5.1), (25.4, 4.8), (26.4, 3.8), (26.9, 2.2)]
 ROD = [(26.4, 1.6), (28.6, 1.6)]
 FLANGE = [(28.0, 2.4), (28.6, 3.9), (29.4, 4.8), (32.4, 5.0), (33.2, 4.4), (33.7, 2.6), (34.0, 1.3)]
-NECK = [(33.6, 1.2), (35.4, 1.2)]
+NECK = [(33.0, 1.9), (38.4, 1.9)]   # (through the knuckle into the head: the parts join; it was 1.2 thick, 33.6-35.4)
 KNUCKLE = (36.4, 2.8, 1.6)       # middle row, radius across, radius along
-# The head: a bulb, its front rounded down to its muzzle (from row, the hole's radius, the lip's).
-HEAD = [(37.6, 2.0), (38.2, 4.0), (39.2, 5.6), (40.4, 6.5), (42.0, 7.0), (44.5, 7.0), (46.5, 6.6), (48.2, 5.8),
-        (49.6, 4.6), (50.8, 3.4), (51.8, 2.2), (52.6, 0.4)]
+# The head: the bulb at its back, and in front of it the socket: an eight-sided collar round a dark hollow, the bit
+# lying in it. The socket's plan [(x off the axis, row)], its wall's width, its foot and rim (z), the hollow's floor,
+# how narrow its foot is against its rim; the bit's profile [(row, radius)] and its axis' height.
+BULB = [(37.6, 2.0), (38.2, 4.0), (39.2, 5.5), (40.4, 6.3), (41.8, 6.7), (43.0, 6.7), (43.7, 6.0), (44.1, 0.02)]
 HEAD_FLAT = 0.74
-MUZZLE = (50.4, 1.5, 2.4)
-BAND = (43.0, 0.45)             # the dark band round the head: row, half-width
-BRACKET = (15.6, 17.6, 40.8, 47.6, 1.8)   # columns, rows, half-height
+SOCKET = [(-5.6, 41.6), (5.6, 41.6), (7.0, 43.4), (7.0, 48.0), (2.4, 52.8), (-2.4, 52.8), (-7.0, 48.0), (-7.0, 43.4)]
+SOCKET_WALL, SOCKET_Z, SOCKET_FLOOR, SOCKET_FOOT = 1.25, (0.5, 8.9), 1.8, 0.62
+BIT = [(43.4, 0.9), (48.4, 1.15), (50.0, 0.9), (51.3, 0.2)]
+BIT_Z = 6.4
 
 
 def materials():
@@ -151,6 +163,8 @@ def materials():
         "hi": mat("hi", 0x0c, 0.4, 0.32),
         "dark": mat("dark", 0x02, 0.3, 0.55),
         "black": mat("black", 0x01, 0.2, 0.5),
+        "bit": mat("bit", 0x0e, 0.3, 0.3, 0.12),
+        "rim": mat("rim", 0x0a, 0.3, 0.55),
     }
 
 
@@ -199,12 +213,13 @@ RED_BANDS = [(-9.0, "red_side"), (0.35, "red"), (0.72, "red_lit"), (0.9, "glint"
 GREY_BANDS = [(-9.0, "steel"), (0.55, "lit"), (0.88, "hi")]
 
 
-def arm_lathe(name, rows, mat, flat=1.0, shift=0.0, segments=24):
-    """A part turned about the arm's axis: [(row, radius)] down the screen; flat squashes its height."""
+def arm_lathe(name, rows, mat, flat=1.0, shift=0.0, segments=24, z=None):
+    """A part turned about the arm's axis (or one at height z): [(row, radius)] down the screen; flat squashes its
+    height."""
     rings = []
     for r, rad in rows:
         y = YE(r) + shift
-        rings.append(k.ring(y, max(rad, 0.02), max(rad, 0.02) * flat, segments, z=ARM_Z, x=AX))
+        rings.append(k.ring(y, max(rad, 0.02), max(rad, 0.02) * flat, segments, z=ARM_Z if z is None else z, x=AX))
     obj = k.loft(name, rings[::-1], mat)
     return k.smooth(obj, 50)
 
@@ -304,26 +319,91 @@ def arm(m, slide=0.0):
     r, rx, ry = KNUCKLE
     knuckle = mk.ball("knuckle", (AX, YE(r) + slide, ARM_Z), (rx, ry, rx * 0.95), m["red"], 24, 12)
     paint_light(k.smooth(knuckle, 70), m, RED_BANDS, under="red_under")
-    head = arm_lathe("head", HEAD, m["steel"], HEAD_FLAT, shift=slide, segments=32)
+    # The head: the bulb at its back (its front, in the hollow, dark).
+    head = arm_lathe("head", BULB, m["steel"], HEAD_FLAT, shift=slide, segments=32)
     paint_light(head, m, GREY_BANDS, under="dark")
-    # The band round the head: dark faces over its rows.
-    br, bw = BAND
-    mk.paint(head, lambda c, n: m["dark"] if abs(c.y - (YE(br) + slide)) < bw and n.z > -0.3 else None)
-    # The muzzle at its front: the hole dark, its lip lit.
-    mr, hole, lip = MUZZLE
-    ym = YE(mr) + slide
+    mk.paint(head, lambda c, n: m["dark"] if c.y < YE(BULB[-3][0]) + slide and n.y < -0.5 else None)
+    return [collar, rod, flange, neck, knuckle, head] + socket(m, slide)
 
-    def muzzle(c, n):
-        if c.y > ym:
-            return None
-        d = math.hypot(c.x - AX, (c.z - ARM_Z) / HEAD_FLAT)
-        return m["black"] if d < hole else m["hi"] if d < lip else None
-    mk.paint(head, muzzle)
-    c0, c1, r0, r1, hh = BRACKET
-    bracket = mk.box("bracket", XE(c0), XE(c1), YE(r1) + slide, YE(r0) + slide, ARM_Z - hh, ARM_Z + hh, m["steel"])
-    mk.bevel(bracket, 0.3, 2, 30.0)
-    paint_faces(bracket, m, "lit", "steel", lit="hi", top_min=0.9, lit_min=0.55)
-    return [collar, rod, flange, neck, knuckle, head, mk.shade(bracket, 35.0)]
+
+def inset(points, d):
+    """A convex outline moved in by d (each edge moved, the neighbours met again)."""
+    n = len(points)
+    area = sum(points[i][0] * points[(i + 1) % n][1] - points[(i + 1) % n][0] * points[i][1] for i in range(n))
+    sign = 1.0 if area > 0 else -1.0
+    lines = []
+    for i in range(n):
+        (x0, y0), (x1, y1) = points[i], points[(i + 1) % n]
+        ex, ey = x1 - x0, y1 - y0
+        length = math.hypot(ex, ey)
+        nx, ny = -ey / length * sign, ex / length * sign      # (towards the inside)
+        lines.append((x0 + nx * d, y0 + ny * d, ex, ey))
+    out = []
+    for i in range(n):
+        ax, ay, adx, ady = lines[i - 1]
+        bx, by, bdx, bdy = lines[i]
+        t = ((bx - ax) * bdy - (by - ay) * bdx) / (adx * bdy - ady * bdx)
+        out.append((ax + adx * t, ay + ady * t))
+    return out
+
+
+def within(points, x, y):
+    """Whether (x, y) lies in a convex outline."""
+    n = len(points)
+    side = 0
+    for i in range(n):
+        (x0, y0), (x1, y1) = points[i], points[(i + 1) % n]
+        cross = (x1 - x0) * (y - y0) - (y1 - y0) * (x - x0)
+        if abs(cross) < 1e-9:
+            continue
+        if side == 0:
+            side = 1 if cross > 0 else -1
+        elif (cross > 0) != (side > 0):
+            return False
+    return True
+
+
+def socket(m, slide=0.0):
+    """The head's front: the eight-sided collar round its dark hollow, narrowing to its foot as a cup does (so its
+    walls stay under its rim from the game's camera), its rim lit (rough: a small flat face mirrors the sun to white),
+    its walls painted by how they face the sun, the hollow's walls dark, its floor black; and the bit lying in the
+    hollow along the arm's axis."""
+    plan = [(AX + dx, YE(r) + slide) for dx, r in SOCKET]
+    cx, cy = AX, YE((SOCKET[0][1] + SOCKET[4][1]) / 2) + slide
+    z0, z1 = SOCKET_Z
+
+    def at(z, wall=0.0):
+        """The plan at height z (narrowed towards the foot), moved in by wall."""
+        f = SOCKET_FOOT + (1.0 - SOCKET_FOOT) * (z - z0) / (z1 - z0)
+        ring = [(cx + (x - cx) * f, cy + (y - cy) * f) for x, y in plan]
+        return inset(ring, wall) if wall else ring
+
+    def cup(name, low, high, a0, a1, mat):
+        obj = mk.prism(name, high, a0, a1, mat)
+        for v, (x, y) in zip(obj.data.vertices, low):       # (prism's first vertices are its lower outline)
+            v.co.x, v.co.y = x, y
+        obj.data.update()
+        return obj
+    collar = cup("socket", at(z0), at(z1), z0, z1, m["steel"])
+    hollow = cup("socket_hollow", at(SOCKET_FLOOR, SOCKET_WALL), at(z1 + 1.0, SOCKET_WALL), SOCKET_FLOOR, z1 + 1.0,
+                 m["black"])
+    mk.boolean(collar, hollow, "DIFFERENCE")
+    mk.cleanup(collar, dissolve=0.0)
+    mk.bevel(collar, 0.3, 2, 30.0)
+    reach = at(z1, SOCKET_WALL - 0.12)
+
+    def pick(c, n):
+        if c.z < z1 - 0.25 and within(reach, c.x, c.y):
+            return m["black"] if n.z > 0.5 else m["dark"]
+        if n.z > 0.8:
+            return m["rim"]
+        if n.z < -0.6:
+            return m["dark"]
+        return m["lit"] if n.dot(LIGHT) > 0.15 else m["steel"]
+    mk.paint(collar, pick)
+    bit = arm_lathe("bit", BIT, m["bit"], shift=slide, segments=12, z=BIT_Z)
+    mk.paint(bit, lambda c, n: m["dark"] if n.z < -0.3 else m["lit"] if n.dot(LIGHT) < 0.1 else None)
+    return [mk.shade(collar, 35.0), bit]
 
 
 # --- The whole, checks, export ---------------------------------------------------------------------------------------

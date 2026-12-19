@@ -19,9 +19,20 @@ dips a pixel at its top and bottom, columns 10-13) carries the two lamps.
 
 Built as the pod: a lofted body along X with rounded ends, its cross-sections rounded rectangles (POWER), dipping in
 narrow grooves round it (GROOVES) and slimmer round its middle (WAIST); light strips lie in the four grooves on the
-upper half, each in three lengths, brighter towards the pod's top; the two lamps are domed lenses in sockets on the
-middle part. The grey is palette ramp 0 (glossy, half metallic); the lights glow in their own palette colours
+upper half, each in three lengths, brighter towards the pod's top; the two lamps are square blocks in dark frames on
+the middle part. The grey is palette ramp 0 (glossy, half metallic); the lights glow in their own palette colours
 (emission), more in the lit frames.
+
+A barrel with domed ends and square lamps (2026-12-19, the critic's finding on rules 78 and 79: "a straight drum with
+flat disc ends; the sprite's bulges in the middle and rounds off at both ends (an oval outline), with square lamps
+where the model has small domes"). The ends were rounded over their last 4.6 pixels only (END), a quarter of an
+ellipse that shallow on a section 8.3 by 6.6: from the side, as the pod turns, a nearly flat disc, and from above
+fuller shoulders than the sprite's (7.2 half-wide at x = 9.1, where the sprite's outline is about 6). END is 7.0 now:
+the ends are domes that start beside the inner grooves, and the outline is the sprite's oval (rows 8-12 step in a
+pixel a row; the overlap with the sprite 0.966, the pod moved to where the sprite draws it). The lamps were domed
+oval lenses; the sprite draws blocks of 2 x 3 and 2 x 4 pixels, so they are bevelled blocks 2 x 3 (LAMP) in dark
+frames, their tops matt enough not to flash (roughness 0.5). All three models (capsule, capsule_167, capsule_169)
+were exported again; their bounds are the same as before.
 
 The pod is centred on the origin (the sprite's centre; the sprite draws it 1.5 pixels lower and half a pixel to
 the right), so that it turns in place.
@@ -46,7 +57,7 @@ from polish_item_kit import k  # noqa: E402
 # WAIST[0], WAIST[1] of the full section).
 HALF_X, HALF_Y, HALF_Z = 11.4, 8.3, 6.6
 POWER = 2.3
-END = 4.6
+END = 7.0
 GROOVES = [(-8.7, 0.45, 0.65), (-4.5, 0.45, 0.65), (4.5, 0.45, 0.65), (8.7, 0.45, 0.65), (-2.2, 0.3, 0.35),
            (2.2, 0.3, 0.35)]
 WAIST = (2.2, 0.88)
@@ -56,10 +67,11 @@ STEP = 0.9       # pixels between cross-sections (closer in the grooves, the wai
 # pod's upper side (+Y) seen from above, 90: its top), in three lengths whose light grows towards the top.
 STRIPS_X = (-8.7, -4.5, 4.5, 8.7)
 STRIP_FROM, STRIP_TO, STRIP_W = 6.0, 84.0, 0.62
-# The lamps: (colour, the angle round the middle section, as the strips'); their lenses' radii across, along the
-# section and out (LENS).
+# The lamps: (colour, the angle round the middle section, as the strips'); square blocks, half their size across
+# and along the section and how far they stand out (LAMP), in dark frames FRAME wider.
 LAMPS = [("red", 54.0), ("green", 126.0)]
-LENS = (1.15, 1.45, 0.75)
+LAMP = (1.0, 1.5, 0.5)
+FRAME = 0.4
 
 # Where the sprite draws the pod's middle (for the silhouette check).
 SPRITE_CENTRE = (0.5, -1.5)
@@ -163,7 +175,8 @@ def strip(name, x, a0, a1, mat):
 
 
 def lamp(name, a, lens_mat, socket_mat):
-    """A domed lens in a socket on the middle section at angle a."""
+    """A square lamp in a dark frame on the middle section at angle a (the sprite's lamps are blocks of 2 x 3 and
+    2 x 4 pixels)."""
     p = section_point(0.0, a)
     # The surface's normal there: across the section's outline.
     q0, q1 = section_point(0.0, a - 1.0), section_point(0.0, a + 1.0)
@@ -173,13 +186,12 @@ def lamp(name, a, lens_mat, socket_mat):
         normal = -normal
     frame = Matrix((Vector((1.0, 0.0, 0.0)), tangent, normal)).transposed().to_4x4()
     parts = []
-    socket = k.ellipsoid(name + "_socket", (0, 0, 0), (LENS[0] + 0.45, LENS[1] + 0.45, LENS[2] + 0.2), socket_mat,
-                         20, 8)
-    lens = k.ellipsoid(name, (0, 0, 0), (LENS[0], LENS[1], LENS[2] + 0.35), lens_mat, 20, 10)
-    for obj, lift in ((socket, -0.35), (lens, 0.05)):
-        # Its semi-axes along X, the section's outline and the surface's normal.
-        obj.data.transform(Matrix.Translation(p + normal * lift) @ frame)
-        k.smooth(obj, 70)
+    for part, grow, low, high, mat, width in ((name + "_socket", FRAME, -0.6, 0.18, socket_mat, 0.1),
+                                              (name, 0.0, -0.4, LAMP[2], lens_mat, 0.16)):
+        # Its sides along X and the section's outline, its top along the surface's normal.
+        obj = kit.prism_box(part, -LAMP[0] - grow, LAMP[0] + grow, -LAMP[1] - grow, LAMP[1] + grow, low, high, mat)
+        kit.bevel(obj, width, segments=2)
+        obj.data.transform(Matrix.Translation(p) @ frame)
         parts.append(obj)
     return parts
 
@@ -196,7 +208,10 @@ def build():
                 "band": k.material("capsule_band", palette=0x09, **BODY)}
         light = lambda index, strength: k.material(  # noqa: E731
             f"{name}_light_{index:x}", palette=index, roughness=0.25, emission=pal[index], emission_strength=strength)
-        socket = k.material("capsule_socket", palette=0x03, metallic=0.5, roughness=0.4)
+        # (The lamps' tops are small flat faces: matt enough not to flash, the brief's roughness of 0.45 and over.)
+        lamp_light = lambda index, strength: k.material(  # noqa: E731
+            f"{name}_lamp_{index:x}", palette=index, roughness=0.5, emission=pal[index], emission_strength=strength)
+        socket = k.material("capsule_socket", palette=0x03, metallic=0.5, roughness=0.5)
         parts = [body(mats)]
         for x in STRIPS_X:
             span = (STRIP_TO - STRIP_FROM) / 3
@@ -205,7 +220,7 @@ def build():
                                    light(index, glow * (0.7 + 0.15 * i))))
         for colour, a in LAMPS:
             index = red if colour == "red" else green
-            parts += lamp(f"lamp_{colour}", a, light(index, glow * 1.3), socket)
+            parts += lamp(f"lamp_{colour}", a, lamp_light(index, glow * 1.3), socket)
         for obj in parts:
             kit.drop_unused_materials(obj)
         kit.finish(opts, name, parts, sprite, large=True, distance=0.8, shift=SPRITE_CENTRE)

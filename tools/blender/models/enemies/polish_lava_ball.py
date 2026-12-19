@@ -7,6 +7,14 @@ between red veins that run round them; hotter towards the lower right (the sprit
 there), cooler and redder towards the upper left, and a darker crust round its edge (the sprite's
 dark purple outline).
 
+2026-12-19, the critic's finding (rule 51, "about 60% of the ball is bright yellow (27% of the sprite), the web
+between the cells is orange where the sprite's is dark red, and a yellow halo some three times the ball's
+width"): the bands glowed at 0.3-2.3 times their colour on top of the sun's light, which the game's bloom
+burns out to yellow, and the cells' middles were painted 7b-7d where the sprite's are mostly 78-7b (its
+pixels by use: 79, 7a, 78, 7b, 77; a sixth of them 7c and lighter). Now every band glows at 0.12-0.5, the
+heat is cut a shade or two lower (the cells 78-7b, yellow only in the hot ones at the lower right, the veins
+72-76: dark red), and models.cfg's glow is 30:0.25 (0.45 before).
+
 Origin at the sprite's centre (pixel 12, 14); +Y up the sprite, +Z towards the camera.
 """
 import math
@@ -33,18 +41,20 @@ CELLS = 34
 SEED = 51
 HOT_SIDE = Vector((0.45, -0.55, 0.7)).normalized()  # the lower right, towards the camera
 
-# The bands of heat: (lowest heat, palette index, emission strength in the palette colour).
+# The bands of heat: (lowest heat, palette index, emission strength in the palette colour). Under 0.5: the sun's
+# light comes on top, and past about 1.5 times its colour a band burns out to yellow under the game's bloom.
 BANDS = [
     (-9.0, 0x71, 0.0),
-    (0.06, 0x74, 0.3),
-    (0.18, 0x76, 0.7),
-    (0.32, 0x78, 1.0),
-    (0.45, 0x79, 1.2),
-    (0.56, 0x7a, 1.4),
-    (0.66, 0x7b, 1.6),
-    (0.76, 0x7c, 1.8),
-    (0.87, 0x7d, 2.0),
-    (0.98, 0x7e, 2.3),
+    (0.05, 0x73, 0.12),
+    (0.15, 0x75, 0.18),
+    (0.27, 0x77, 0.24),
+    (0.4, 0x78, 0.3),
+    (0.52, 0x79, 0.34),
+    (0.64, 0x7a, 0.38),
+    (0.76, 0x7b, 0.42),
+    (0.87, 0x7c, 0.45),
+    (0.96, 0x7d, 0.48),
+    (1.04, 0x7e, 0.5),
 ]
 
 

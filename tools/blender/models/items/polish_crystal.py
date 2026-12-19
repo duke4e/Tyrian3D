@@ -1,6 +1,10 @@
 """Crystal (the coins sheet's sprites 39, 77 and 115: the orange, green and purple crystals of 1000, 2500 and 5000
 credits; 2x2, 24 x 28 pixels; about 170 of them in the levels), polished (2026-10-20; it replaces crystal.py's plain
-hexagonal prism with pointed ends). models.cfg: sprite coins 39/77/115 crystal roll=frames:108 color=sprite glow.
+hexagonal prism with pointed ends). models.cfg: sprite coins 39/77/115 crystal yaw=0 roll=frames:108:ccw color=sprite
+glow.
+Episode 7's big blue gem (sheet W sprite 11, coins 115's picture with its purples moved to the blues, ramp 9) is this
+model too, by the same line (2026-12-19, the critic's finding: it had no rule and was its enlarged sprite in OASIS and
+FINALE); the sheet has one frame of it, so it does not roll there. Nothing in the model changed for it.
 
 The three are one picture in three ramps, shade for shade (and so are their frames): 39 in ramp 7 (orange), 77 in
 ramp 2 (green), 115 in ramp 5 (purple). Their animations (39 41 43 45 47 49, three game frames each; 77-87 and
@@ -27,8 +31,28 @@ emission (polish_item_kit): color=sprite gives them the frame's ramp; the models
 that ramp.
 
 The crystal's axis is the model's Y axis through the origin (the roll's axis): the sprite's column 11 is half a
-pixel left of it; its middle (row 13) is at y = 0.5. The crystal is a little wider than the sprite's 13 pixels
-across its edges (it is 12.5 to 14.4 pixels wide as it rolls), so that it is not thinner on average.
+pixel left of it; its middle (row 13) is at y = 0.5.
+
+Slender, with a light facet (2026-12-19, the critic's finding on rules 70-72: "squat with a slanted cut top (about
+1.5 times as tall as wide) and only thin highlight lines; the sprites are slender six-sided crystals pointed at both
+ends (about twice as tall as wide) with one broad white facet"). Three things made it so:
+- It was built wider than the sprite's lit pixels (RADIUS 7.2: 12.5 to 14.4 wide as it rolls, where the sprite is 13
+  with its dark outline and 11 without, and 23 and 21 long). RADIUS is 6.2 now (10.7 to 12.4 wide) and the points
+  reach a little further (TIP_LOW, TIP_HIGH -11.7, 12.5 for -10.8, 11.8: the game's camera, tilted, shortens it by a
+  sixteenth), so it is about twice as long as it is wide and its points are as steep as the sprite's.
+- The game drew it turned half a turn: a sprite line without yaw= turns its model 180 degrees, and the crystal's
+  lines had none. Its outline is nearly the same either way up, so nothing showed until its two ends and its facets
+  differed. The lines have yaw=0 now (and :ccw on the roll, which keeps the roll going the way it went on the
+  screen), so the game shows the crystal as it is built here. From the tilted camera the faces towards it stand
+  higher on the screen than the edges of the outline, so the top point looks short and the bottom one long: the
+  shoulders are a little lower for that (SIDE_LOW, SIDE_HIGH -5.6, 5.4 for -5.0, 6.0).
+- Its faces were one dark shade with a thin bright line along each fracture. Now the facet above a face's fracture
+  (its upper left, where the sprite's frames flare) is light ("face_light", shade 11) and the one below it dark (6),
+  and the fracture starts higher up the face's left edge (FRACTURE_FROM 3.0 for 1.0), so the light facet is a broad
+  wedge over the face's upper part and not most of it (as most of it the orange crystal read yellow). The steps of
+  light beside the fracture (GLOW) lie on the dark facet only.
+The silhouette check falls with it (0.86 with the sprite's outline pixels, which the board and the game do not
+show: they are near black).
 
 Options after "--": --outdir <dir> (default assets/models/items), --check <sheets dir> (the silhouette against
 coins.png), --preview <prefix>, --only <name,...>, --ramp <0-15> (built in that ramp, written as _r<ramp>).
@@ -47,20 +71,23 @@ from polish_item_kit import k  # noqa: E402
 
 # The prism: its corners RADIUS from the axis (an edge towards the camera), its sides from SIDE_LOW to SIDE_HIGH
 # (rows 18 and 8), its points at TIP_LOW and TIP_HIGH (rows 24 and 2).
-RADIUS = 7.2
-SIDE_LOW, SIDE_HIGH = -5.0, 6.0
-TIP_LOW, TIP_HIGH = -10.8, 11.8
+RADIUS = 6.2
+SIDE_LOW, SIDE_HIGH = -5.6, 5.4
+TIP_LOW, TIP_HIGH = -11.7, 12.5
 SPRITE_CENTRE = (-0.5, 0.0)  # how far the sprite draws the crystal's axis from the model's (for the check)
 # Each face's fracture runs from its lower left (FRACTURE_FROM above the lower shoulder) to its upper right
 # (FRACTURE_TO below the upper shoulder), seen from outside; its two facets are turned FRACTURE_TILT degrees
 # either way about it. The narrow facets' widths: the fractures, the edges along the crystal and the shoulders.
-FRACTURE_FROM, FRACTURE_TO, FRACTURE_TILT = 1.0, 2.0, 8.0
+FRACTURE_FROM, FRACTURE_TO, FRACTURE_TILT = 3.0, 1.5, 8.0
 FRACTURE_W, EDGE_W, SHOULDER_W = 0.45, 0.5, 0.45
 # The light in the cracks: the facets either side of a fracture are lighter in steps towards it (GLOW: how far
 # each step reaches from the fracture's middle line, and its shade).
-GLOW = [(0.7, 11), (1.5, 9)]
+GLOW = [(0.7, 13), (1.5, 10)]
 
-SHADES = {"face": 7, "fracture": 14, "edge": 10, "shoulder_high": 10, "shoulder_low": 10, "cap_high": 8, "cap_low": 8}
+# A face's facet above its fracture (its upper left, seen from outside) is the broad light one ("face_light"), the one
+# below it dark ("face"); the points' facets a shade between.
+SHADES = {"face": 6, "face_light": 11, "fracture": 15, "edge": 11, "shoulder_high": 10, "shoulder_low": 10,
+          "cap_high": 9, "cap_low": 8}
 GLOSS = dict(metallic=0.25, roughness=0.16)
 FINISH = {"fracture": dict(metallic=0.25, roughness=0.1), "edge": dict(metallic=0.25, roughness=0.1)}
 
@@ -93,8 +120,9 @@ def design():
         start = centre + t * half + up * (SIDE_LOW + FRACTURE_FROM)
         end = centre - t * half + up * (SIDE_HIGH - FRACTURE_TO)
         axis = (end - start) / np.linalg.norm(end - start)
-        for normal in (rotate(n, axis, FRACTURE_TILT), rotate(n, axis, -FRACTURE_TILT)):
-            add(kit.general(normal, start), "face", ("face", i))
+        # Turned one way the facet below the fracture (the face's lower right), the other way the one above it.
+        for normal, key in ((rotate(n, axis, FRACTURE_TILT), "face"), (rotate(n, axis, -FRACTURE_TILT), "face_light")):
+            add(kit.general(normal, start), key, ("face", i))
         fractures.append((n, start, end))
         # The points: a facet through the face's shoulder edge and the tip.
         for tip, side, key in ((TIP_HIGH, SIDE_HIGH, "cap_high"), (TIP_LOW, SIDE_LOW, "cap_low")):
@@ -135,7 +163,7 @@ def glow(obj, fractures, shade):
     def facets(i):
         out = []
         for f in bm.faces:
-            if parts[f[layer]] == "face":
+            if parts[f[layer]] in ("face", "face_light"):
                 n = f.normal
                 if int(round(math.degrees(math.atan2(n.z, n.x)) / 60.0)) % 6 == i:
                     out.append(f)
@@ -151,6 +179,8 @@ def glow(obj, fractures, shade):
                                        plane_no=tuple(side))
         line = end - start
         for f in facets(i):
+            if parts[f[layer]] == "face_light":
+                continue  # light already: the steps would be darker than it
             c = np.array(tuple(f.calc_center_median()))
             u = min(1.0, max(0.0, float(np.dot(c - start, line) / np.dot(line, line))))
             d = float(np.linalg.norm(start + line * u - c))

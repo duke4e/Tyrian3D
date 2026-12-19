@@ -22,6 +22,12 @@ frame's shade of E 153's 0x48; glossy (roughness 0.36) and glowing in their own 
 0.05 the creases to 0.3 the hot middles, each later frame 0.04 more, 165: 0.25 to 0.5; the game's bloom and the
 sprite line's glow add to them). One model per frame: the same mesh (so the same bounds), its six materials swapped.
 
+Round bubbles (2026-12-19, the critic's finding on rule 752: "rounded-square cushions, each with a raised square on
+top, so the cluster reads as glossy cubes"): polish_bubbles.py's cluster is now seven round bubbles, each half a
+flattened sphere painted in rings about its glint (see its docstring), and the sixth colour here, the hottest, is that
+glint: one small round spot towards each bubble's upper right, as the sprite draws it, instead of the cushions' raised
+square middles (hot_middles() and HOT_CORE are no longer used).
+
 Origin at the sprite's centre (pixel 12, 14); +Y up the sprite, +Z towards the camera; the cluster stands on z = 0
 (the game centres ground models in height on the ground enemies' layer, as it does the cluster of E 153).
 
@@ -99,8 +105,7 @@ def build():
     only = options["only"].split(",") if "only" in options else None
     k.reset()
     first = materials(FRAMES[0][0], FRAMES[0][2], 0)
-    objects = pb.build_cluster(first)
-    hot_middles(objects, [pb.Part(*p) for p in pb.PARTS], first["core"])
+    objects = pb.build_cluster(first)      # (the bubbles' glints are its "core": hot_middles() is not needed)
     triangulate(objects)
     bpy.context.view_layer.update()
     for step, (name, sprite, indices) in enumerate(FRAMES):

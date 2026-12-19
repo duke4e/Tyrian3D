@@ -4,6 +4,7 @@
 #include "viewer.h"
 
 #include "episodes.h"
+#include "fonthand.h"
 #include "keyboard.h"
 #include "layer3d.h"
 #include "lvllib.h"
@@ -32,6 +33,8 @@ typedef struct
 	M3DAppearance look;
 	int frame_count;      // enemies: their animation (frames[0] is sprite)
 	unsigned int frames[20];
+	int rule;             // enemies: its sprite rule of models.cfg, and its sheet's letter (for tools/critic.py)
+	char letter;
 } Entry;
 
 static bool seen_before(const Entry *entries, int count, const Sprite2_array *sheet, unsigned int sprite)
@@ -69,7 +72,7 @@ static int ship_entries(Entry *entries)
 
 // The enemy types models.cfg gives a model of their own ("sprite" lines), each with its
 // animation as the first episode using it defines it.
-static int enemy_entries(Entry *entries)
+static int enemy_entries(Entry *entries, int limit)
 {
 	static Sprite2_array sheets[8];
 	static char sheet_letters[8];
@@ -78,7 +81,8 @@ static int enemy_entries(Entry *entries)
 	int count = 0;
 	// TYR3D_VIEWER_FIRST=<n>: from the n-th sprite rule on (0 = the first).
 	const int first_rule = SDL_getenv("TYR3D_VIEWER_FIRST") != NULL ? SDL_atoi(SDL_getenv("TYR3D_VIEWER_FIRST")) : 0;
-	for (int r = first_rule; r < m3d_sprite_rule_count() && count < MAX_ENTRIES; ++r)
+	int r;
+	for (r = first_rule; r < m3d_sprite_rule_count() && count < limit; ++r)
 	{
 		char letter;
 		unsigned int first;
@@ -89,7 +93,7 @@ static int enemy_entries(Entry *entries)
 
 		// The enemy type: its size and frames.
 		bool found = false;
-		Entry e = { .sprite = first, .look = look };
+		Entry e = { .sprite = first, .look = look, .rule = r, .letter = letter };
 		for (int episode = 1; episode <= EPISODE_MAX && !found; ++episode)
 		{
 			if (!episodeAvail[episode - 1])
@@ -133,6 +137,8 @@ static int enemy_entries(Entry *entries)
 		e.sheet = &sheets[s];
 		entries[count++] = e;
 	}
+	// Where the next page starts (tools/critic.py): the rule after the last looked at, -1 after the last of all.
+	printf("viewer: next %d\n", r < m3d_sprite_rule_count() ? r : -1);
 	return count;
 }
 
@@ -173,12 +179,19 @@ void dev_model_viewer(const char *what)
 {
 	Entry entries[MAX_ENTRIES];
 	int count = 0;
+	bool labelled = false;  // each pair with its rule's number under it
+	l3d_no_hud = true;
 	if (strcmp(what, "ships") == 0)
 		count = ship_entries(entries);
 	else if (strcmp(what, "sidekicks") == 0)
 		count = sidekick_entries(entries);
 	else if (strcmp(what, "enemies") == 0)
-		count = enemy_entries(entries);
+	{
+		// TYR3D_VIEWER_COUNT=<n>: at most so many a page (20 stand clear of one another; the 48 a page holds overlap).
+		const char *limit = SDL_getenv("TYR3D_VIEWER_COUNT");
+		count = enemy_entries(entries, limit != NULL ? SDL_clamp(SDL_atoi(limit), 1, MAX_ENTRIES) : MAX_ENTRIES);
+		labelled = limit != NULL;
+	}
 	if (count == 0)
 	{
 		fprintf(stderr, "warning: TYR3D_VIEWER: nothing to show for '%s' (try 'ships', 'sidekicks' or 'enemies')\n", what);
@@ -239,14 +252,32 @@ void dev_model_viewer(const char *what)
 			if (e->look.yaw_mode == M3D_YAW_FRAMES)
 				turn += k * e->look.yaw_step;
 			const float model_roll = roll + k * e->look.roll_step;
+			// What stands where, for a tool that cuts the picture into labelled cells (tools/critic.py).
+			if (frame == 0)
+				printf("viewer: %d rule %d sheet %c sprite %u model %s at %d %d cell %d %d\n", i, e->rule,
+				       e->letter != 0 ? e->letter : '-', e->sprite,
+				       e->look.model >= 0 && e->look.model < m3d_model_count ? m3d_models[e->look.model].name : "-", x, y,
+				       pair_w, row_h);
 			const Uint8 filter = e->look.recolor ? (Uint8)(l3d_sprite_ramp(e->sheet, sprite, e->large) << 4) : 0;
+			// (The rule's glow where and in the colour the game shows it: at the pair's centre in the sprite's colour it
+			// was a grey disc under some models and a halo beside others on the critic's boards.)
 			if (e->look.model >= 0 && e->look.glow_size != 0)
-				l3d_add_sprite_glow(e->sheet, sprite, e->large, x, y,
-				                    e->look.glow_size < 0 ? -e->look.glow_size * (e->large ? 24 : 12) : e->look.glow_size,
-				                    e->look.glow_strength);
+			{
+				const float size = e->look.glow_size < 0 ? -e->look.glow_size * (e->large ? 24 : 12) : e->look.glow_size;
+				const float gx = x + e->look.glow_dx, gy = y + e->look.glow_dy;
+				if (e->look.glow_has_rgb)
+					l3d_add_rgb_glow(gx, gy, size, e->look.glow_strength, e->look.glow_rgb, 0, 0);
+				else if (e->look.glow_color != 0)
+					l3d_add_color_glow(gx, gy, size, e->look.glow_strength, e->look.glow_color, 0, 0);
+				else
+					l3d_add_sprite_glow(e->sheet, sprite, e->large, gx, gy, size, e->look.glow_strength);
+			}
 
+			// (The frame's own model where models.cfg gives it one, as the game shows it: the base model beside another
+			// frame's sprite read as a fault of the model on the critic's boards.)
 			if (e->look.model >= 0)
-				l3d_add_object(e->look.model, x, y, e->look.height, turn, model_roll, filter);
+				l3d_add_object(e->letter != 0 ? m3d_frame_model(e->letter, sprite, e->look.model) : e->look.model, x, y,
+				               e->look.height, turn, model_roll, filter);
 			else if (e->right != 0)
 			{
 				if (e->look.model != M3D_VOLUME ||
@@ -268,6 +299,13 @@ void dev_model_viewer(const char *what)
 			}
 			else
 				(e->large ? blit_sprite2x2 : blit_sprite2)(VGAScreen, x + cell_w + 4 - half_w, y - half_h, *e->sheet, sprite);
+			if (labelled)
+			{
+				char label[8];
+				snprintf(label, sizeof(label), "%d", e->rule);
+				JE_outTextAdjust(VGAScreen, x + cell_w / 2 + 2 - JE_textWidth(label, TINY_FONT) / 2, y + half_h + 1, label, 15, 4,
+				                 TINY_FONT, false);
+			}
 		}
 
 		l3d_frame_end();

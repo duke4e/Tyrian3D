@@ -75,5 +75,6 @@ __pycache__/
 # ElevenLabs API key (npx @elevenlabs/cli onboard connect writes it here; never commit it)
 .env.local
 
-# Claude Code's local files (its worktrees, launch configs, scratch pictures)
-.claude/
+# Claude Code's local files (its worktrees, launch configs, scratch pictures); the project's agents are kept
+.claude/*
+!.claude/agents/

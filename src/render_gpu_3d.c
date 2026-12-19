@@ -1595,7 +1595,7 @@ void build_modern_hud(float window_w, float window_h, const Layout3D *layout)
 {
 	hud_quad_count = 0;
 	aim_line_quads(layout);  // (Tyrian3D twin-stick, with either HUD)
-	if (!modern_hud())
+	if (!modern_hud() || l3d_no_hud)
 		return;
 	const UIView view = { .w = window_w, .h = window_h, .pixel = 1.0f / text_density,
 	                      .playfield = { layout->playfield[0], layout->playfield[1], layout->playfield[2], layout->playfield[3] },
@@ -1837,6 +1837,98 @@ void sync_model_cache(void)
 	memset(loaded_models, 0, sizeof(loaded_models));
 }
 
+/*
+ * Flat plates. A smooth flat face mirrors the sun over its whole area at one angle of view, and the view's angle
+ * changes across the screen: a boss's flat gold plates, a block's deck and its window panes stood white-hot in a halo
+ * of bloom at one place on screen and as they should a little further on (the critic's boards of 2026-12-19: the tusk
+ * boss's plates, roughness 0.26 to 0.34, the window block's deck, 0.4). A rounded surface only glints there. So a
+ * material with FLAT_AREA (model units squared: game pixels) of faces in one plane's direction (within FLAT_ANGLE)
+ * is no smoother than keeps the sun's mirror image in the surface's own colour (flat_roughness): the GGX peak is
+ * 1 / (pi * roughness^4), times the reflectance at normal incidence.
+ */
+#define FLAT_AREA 24.0f
+#define FLAT_COS 0.9976f   // (4 degrees: a sphere of radius 20 has 6 units squared within it, a plate all of itself)
+#define FLAT_GLARE 1.5f    // the sun's strength over how bright its image may be: more, rougher plates (TYR3D_FLAT_GLARE; 0: none)
+#define FLAT_ROUGH_MAX 0.7f
+
+static void find_flat_plates(const cgltf_data *data, LoadedModel *loaded)
+{
+	enum { DIRECTIONS = 24 };
+	static struct
+	{
+		float normal[DIRECTIONS][3], area[DIRECTIONS];
+		int count;
+	} of[COUNTOF(loaded->flat)];
+	memset(of, 0, sizeof(of));
+	for (cgltf_size n = 0; n < data->nodes_count; ++n)
+	{
+		const cgltf_node *node = &data->nodes[n];
+		if (node->mesh == NULL)
+			continue;
+		float world[16];
+		cgltf_node_transform_world(node, world);
+		for (cgltf_size p = 0; p < node->mesh->primitives_count; ++p)
+		{
+			const cgltf_primitive *primitive = &node->mesh->primitives[p];
+			const cgltf_accessor *position = NULL;
+			for (cgltf_size a = 0; a < primitive->attributes_count; ++a)
+				if (primitive->attributes[a].type == cgltf_attribute_type_position)
+					position = primitive->attributes[a].data;
+			const size_t slot = primitive->material != NULL ? (size_t)(primitive->material - data->materials) + 1 : 0;
+			if (primitive->type != cgltf_primitive_type_triangles || position == NULL || slot == 0 || slot >= COUNTOF(of) ||
+			    loaded->flat[slot])
+				continue;
+			const cgltf_size count = primitive->indices != NULL ? primitive->indices->count : position->count;
+			for (cgltf_size i = 0; i + 2 < count && !loaded->flat[slot]; i += 3)
+			{
+				float v[3][3];
+				for (int c = 0; c < 3; ++c)
+				{
+					float in[3] = { 0, 0, 0 };
+					cgltf_accessor_read_float(position, primitive->indices != NULL ? cgltf_accessor_read_index(primitive->indices, i + c)
+					                                                               : i + c, in, 3);
+					for (int k = 0; k < 3; ++k)
+						v[c][k] = world[k] * in[0] + world[4 + k] * in[1] + world[8 + k] * in[2] + world[12 + k];
+				}
+				const float e1[3] = { v[1][0] - v[0][0], v[1][1] - v[0][1], v[1][2] - v[0][2] };
+				const float e2[3] = { v[2][0] - v[0][0], v[2][1] - v[0][1], v[2][2] - v[0][2] };
+				float normal[3] = { e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0] };
+				const float twice = sqrtf(normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]);
+				if (twice < 1e-6f)
+					continue;
+				for (int k = 0; k < 3; ++k)
+					normal[k] /= twice;
+				int d = 0;
+				while (d < of[slot].count && normal[0] * of[slot].normal[d][0] + normal[1] * of[slot].normal[d][1] +
+				                             normal[2] * of[slot].normal[d][2] < FLAT_COS)
+					++d;
+				if (d == DIRECTIONS)
+					continue;  // (a surface of that many directions is no plate; what is left of it is not counted)
+				if (d == of[slot].count)
+				{
+					memcpy(of[slot].normal[d], normal, sizeof(normal));
+					++of[slot].count;
+				}
+				of[slot].area[d] += twice / 2;
+				loaded->flat[slot] = of[slot].area[d] >= FLAT_AREA;
+			}
+		}
+	}
+}
+
+// A flat plate's roughness (see find_flat_plates): at least what keeps the sun's image on it from burning out.
+static float flat_roughness(const BTBHGPUSceneGeometryBatch *b)
+{
+	static float glare = -1;
+	if (glare < 0)
+		glare = SDL_getenv("TYR3D_FLAT_GLARE") != NULL ? (float)SDL_atof(SDL_getenv("TYR3D_FLAT_GLARE")) : FLAT_GLARE;
+	if (glare <= 0)
+		return b->roughness;
+	const float albedo = SDL_max(srgb_to_linear(b->albedo_red), SDL_max(srgb_to_linear(b->albedo_green), srgb_to_linear(b->albedo_blue)));
+	const float reflectance = 0.04f * (1 - b->metalness) + albedo * b->metalness;
+	return SDL_max(b->roughness, SDL_min(powf(reflectance * glare, 0.25f), FLAT_ROUGH_MAX));
+}
+
 // Palette materials are named "<name>@<palette index>" (tyrkit.material(palette=...)): the game
 // colours them with the palette, as it does their sprites, so they follow the level's palette,
 // its fades and filters. The renderer's material slot 0 is its default material, so glTF
@@ -1847,6 +1939,7 @@ static void read_palette_materials(const char *path, LoadedModel *loaded)
 	{
 		loaded->palette_index[m] = -1;
 		loaded->water[m] = false;
+		loaded->flat[m] = false;
 	}
 
 	cgltf_options options;
@@ -1854,6 +1947,11 @@ static void read_palette_materials(const char *path, LoadedModel *loaded)
 	cgltf_data *data = NULL;
 	if (cgltf_parse_file(&options, path, &data) != cgltf_result_success)
 		return;
+	// (A model with more loses the rest's palette colours, and the renderer may not draw their parts: an eye turret
+	// of 20 materials came without its housing and lens, 2026-12-19.)
+	if (data->materials_count + 1 > COUNTOF(loaded->palette_index))
+		fprintf(stderr, "warning: %s has %d materials, more than the %d a model may have\n", path, (int)data->materials_count,
+		        (int)COUNTOF(loaded->palette_index) - 1);
 	for (cgltf_size i = 0; i < data->materials_count && i + 1 < COUNTOF(loaded->palette_index); ++i)
 	{
 		const char *name = data->materials[i].name;
@@ -1864,6 +1962,8 @@ static void read_palette_materials(const char *path, LoadedModel *loaded)
 			loaded->water[i + 1] = at - name >= 5 && SDL_strncmp(at - 5, "water", 5) == 0;
 		}
 	}
+	if (cgltf_load_buffers(&options, data, path) == cgltf_result_success)
+		find_flat_plates(data, loaded);
 	cgltf_free(data);
 }
 
@@ -2057,6 +2157,17 @@ static bool flame_models(void)
 	return flame_add() > 0.0f;
 }
 
+// The player's ship's rim and own light (add_object_batches): the rim's strength at the silhouette, and the share of
+// its colours it shows with no light on it.
+#define SHIP_RIM 0.55f
+#define SHIP_OWN_LIGHT 0.09f
+
+// A player's ship (its model, or one of the two halves of a ship drawn as volumes).
+static bool player_ship(const L3DObject *object)
+{
+	return object->key >= L3D_KEY_PLAYER && object->key < L3D_KEY_SIDEKICK;
+}
+
 void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], int *instance_count,
                                int *batch_count)
 {
@@ -2083,7 +2194,7 @@ void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], int *in
 			{
 				const L3DObject *object = &frame->objects[o];
 				if (done[o] || object->model != model_index || object->filter != state->filter || object->ghost != state->ghost ||
-				    object->appear != state->appear || shown_step(o) != shown_step(f) ||
+				    object->appear != state->appear || shown_step(o) != shown_step(f) || player_ship(object) != player_ship(state) ||
 				    under_over_solid(object->phase) != under_over_solid(state->phase))
 					continue;
 				done[o] = true;
@@ -2180,6 +2291,20 @@ void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], int *in
 				}
 				if (b->albedo_alpha < 255)  // see-through materials (glass)
 					b->transparency_enabled = 1;
+				else if (m < COUNTOF(loaded->flat) && loaded->flat[m])
+					b->roughness = flat_roughness(b);
+				// The player's ship reads against whatever is under it, in whatever light: a rim in its own colours, a
+				// little lighter, and a faint light of its own (the QA report of 2026-12-19: in ICESECRET's and
+				// Camanis's shadows it lost its gold and its outline, where the 2D ship stays as bright as anywhere).
+				if (player_ship(state) && !state->ghost && !b->transparency_enabled && settings3d.effects)
+				{
+					b->surface_variant = BTBH_GPU_SCENE_SURFACE_RIM;
+					b->surface_parameters0[0] = 0.12f + 0.88f * srgb_to_linear(b->albedo_red);
+					b->surface_parameters0[1] = 0.12f + 0.88f * srgb_to_linear(b->albedo_green);
+					b->surface_parameters0[2] = 0.12f + 0.88f * srgb_to_linear(b->albedo_blue);
+					b->surface_parameters0[3] = SHIP_RIM;
+					b->surface_parameters1[0] = SHIP_OWN_LIGHT;
+				}
 				glowing_shot_batch[b - batches] =
 					SDL_strncmp(m3d_models[model_index].name, "shot_", 5) == 0 &&
 					(b->emission_texture != NULL || b->emission_red + b->emission_green + b->emission_blue > 0) &&

@@ -1,5 +1,6 @@
-"""The sphere of cells, polished (2026-10-19; it replaces wave1_b.py's cell_sphere()): one model for two sprites
-that draw the same picture in two ramps, models.cfg's color=sprite giving each its colour:
+"""The sphere of cells, polished (2026-10-19; it replaces wave1_b.py's cell_sphere()): two sprites that draw the
+same picture in two ramps (one model for both until 2026-12-19, models.cfg's color=sprite giving each its colour;
+a look each since, see the end):
 
 - sheet 3 sprite 229 (2x2: a 23 x 23 ball in the 24 x 28 cell; ramp 7, lava; SIDE EXIT, ICE EXIT, BRAINIAC,
   ICESECRET, sky and top layers, and CORE and THE CORE, where enemy 254 pulses: 229 231 233 235 233 231,
@@ -21,7 +22,7 @@ distance in from the hole's edge takes given values), so the holes are smooth an
 along the rings: the strands, the walls and the floors. The cells round the back, which the game's camera
 doesn't see, have fewer rings and rays.
 
-The materials are palette shades of ramp 7 without coloured emission: models.cfg colours them with the
+The ice ball's materials are palette shades of ramp 7 without coloured emission: models.cfg colours them with the
 sprite's frame (color=sprite: every index takes the frame's ramp and keeps its shade), so the same model is
 the lava ball and the ice ball; emission would keep its own colour. The game's camera sees much of the
 ball's side away from its sun: the strands take the sprite's lighter middle shade (9) and the holes' floors
@@ -38,9 +39,23 @@ cell_sphere_231 and so on), with fewer rays the smaller they are.
 Origin at the sprite's centre (pixel 12, 14); +Y up the sprite, +Z towards the camera. The game centres sky
 objects in height, so the ball's height doesn't matter.
 
-Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each model's
-silhouette against its sprite), --preview <prefix>, --only <name,...>, --ramp <0-15> (the models in another
-ramp, as color=sprite shows them, written as <name>_r<ramp>.glb: for checks only).
+2026-12-19, the critic's finding (rules 86 and 87, cell_sphere and cell_sphere_235 in lava: "a thick matt orange
+lattice round deep black holes, lit like plastic: nothing on it glows and it has no yellow at all; the sprite is a
+red ball under a fine network of yellow-hot veins, its cells dark red, not holes"; the same model in ice blue suits
+its sprite): one model in one set of shades cannot be both, and a model that glows cannot take another ramp's colour
+(see above), so the two sprites have a look each now (LOOKS). The ice ball is the lattice as it was, under a name of
+its own (cell_sphere_ice: the mesh and materials cell_sphere.glb had; models.cfg's sprite 5 89, color=sprite). The lava ball
+(cell_sphere and its frames 231, 233 and 235, which only the lava has) is the same diagram of cells read as the
+sprite draws it in ramp 7: the strands thin veins (0.55 of their width, their edges rounding over in 0.4 of a pixel,
+0.75 in ice), yellow-hot along their ridges (a band of their own, shade b) and orange on their shoulders (9), the
+holes shallow dishes (0.6-0.9 deep, 2.2-3.2 in ice) with red walls (6) and dark red floors (4); all of it glows in
+its own colour (0.42 on the ridges down to 0.14 on the floors: with the game's light under the 1.5 at which its
+bloom burns the fire ramp out to yellow). On the critic's board 8% of the ball is yellow, as in the sprite (1%
+before); orange and lighter are 15% of it (29% of the sprite: its veins have wider orange shoulders) and it is a
+little darker all over (mean red 152, the sprite's 184). Tried and dropped: the strands at 0.8 of their width with
+the ridge 0.65 of them (shade c) and an orange-red rim band (twice the sprite's yellow, 16%, the veins no longer
+fine), and that with the shoulders, walls and floors a shade lighter (19%). What would come nearer: strands that
+wide with the yellow ridge kept as narrow as it is.
 """
 import math
 import os
@@ -71,35 +86,47 @@ FRONT = [((7.6, 7.6), 0.6), ((12.0, 7.4), 0.55), ((17.2, 5.6), 0.65), ((4.3, 11.
          ((17.0, 17.2), 0.6), ((12.2, 20.2), 0.55), ((16.2, 21.2), 0.65), ((6.6, 21.6), 0.7)]
 BACK = 24              # holes spread round the rest of the ball
 STRAND = (0.6, 0.75)   # the back holes' strand half-widths: a random value in this range
-RIM = 0.75             # the radius of the strand's edge rounding over into a hole
-WALL = 0.9             # how far in from the rim the wall reaches the floor
-DEPTH = (2.2, 3.2)     # how deep the holes are: small to large holes
-CREST = 0.25           # how much higher the strands' middles are than their edges
-FLAT = -0.55           # the strands' tops are level farther than this from the holes (t below it)
-HOLE_CORNER = 1.2      # the radius of a hole's rounded corners at its edge (growing with the depth)
-
-# The rings round each cell's middle by t (pixels in from the hole's edge) and the colour of the band
-# inside each: on the side seen, and round the back.
-RINGS = [(0.0, "strand"), (0.15, "wall"), (0.4, "wall"), (0.75, "wall"), (1.15, "wall"), (1.65, "floor")]
-RINGS_BACK = [(0.15, "wall"), (0.75, "wall"), (1.65, "floor")]
 SPACING = 1.0          # rays along the cells' edges on the side seen (pixels apart; twice that round the back)
 SEEN = -0.3            # cells whose middle faces the game's camera more than this are built finely
 EDGE = 0.12            # the outline where the ball's facing towards the camera is below this
 
-# The colours: (shade of the ramp, roughness). The strands, the holes' walls, their floors (lighter: the
-# core showing through), and the strands and holes darker towards the ball's rim (the sprite's outline).
-SHADES = {
-    "strand": (9, 0.4),
-    "wall": (3, 0.5),
-    "floor": (6, 0.45),
-    "edge_strand": (6, 0.4),
-    "edge_hole": (1, 0.5),
+# The two looks of the one diagram of cells. In each:
+# thin: the strands' half-widths against FRONT's and STRAND's;
+# rim: the radius of the strand's edge rounding over into a hole; wall: how far in from the rim the wall reaches
+# the floor; depth: how deep the holes are, small to large holes; crest: how much higher the strands' middles are
+# than their edges; flat: the strands' tops are level farther than this from the holes (t below it); corner: the
+# radius of a hole's rounded corners at its edge (growing with the depth);
+# rings, rings_back: the rings round each cell's middle by t (pixels in from the hole's edge; below 0, out from it
+# towards the strand's middle, as a part of the strand's half-width) and the colour of the band inside each, on the
+# side seen and round the back; first: the band outside the first ring on the side seen (the strand's middle);
+# shades: the colours, (shade of the ramp, roughness, emission strength in the shade's own colour): the strands
+# (lava: their ridges and their shoulders), the holes' walls, their floors (ice: lighter, the core showing
+# through), and the strands and holes darker towards the ball's rim (the sprite's outline).
+LOOKS = {
+    "ice": {
+        "thin": 1.0, "rim": 0.75, "wall": 0.9, "depth": (2.2, 3.2), "crest": 0.25, "flat": -0.55, "corner": 1.2,
+        "rings": [(0.0, "strand"), (0.15, "wall"), (0.4, "wall"), (0.75, "wall"), (1.15, "wall"), (1.65, "floor")],
+        "rings_back": [(0.15, "wall"), (0.75, "wall"), (1.65, "floor")],
+        "first": "strand",
+        "materials": "cells",
+        "shades": {"strand": (9, 0.4, 0.0), "wall": (3, 0.5, 0.0), "floor": (6, 0.45, 0.0),
+                   "edge_strand": (6, 0.4, 0.0), "edge_hole": (1, 0.5, 0.0)},
+    },
+    "lava": {
+        "thin": 0.55, "rim": 0.4, "wall": 0.35, "depth": (0.6, 0.9), "crest": 0.2, "flat": -0.3, "corner": 1.0,
+        "rings": [(-0.5, "strand"), (0.0, "wall"), (0.2, "wall"), (0.45, "wall"), (0.75, "floor")],
+        "rings_back": [(0.0, "wall"), (0.75, "floor")],
+        "first": "ridge",
+        "materials": "lavacells",
+        "shades": {"ridge": (11, 0.4, 0.42), "strand": (9, 0.4, 0.34), "wall": (6, 0.45, 0.2),
+                   "floor": (4, 0.5, 0.14), "edge_strand": (7, 0.4, 0.2), "edge_hole": (1, 0.5, 0.05)},
+    },
 }
 
-# The frames: (model, sprite, its size against 229's).
-FRAMES = [("cell_sphere", "3:229", 1.0), ("cell_sphere_231", "3:231", 19.0 / 23.0),
-          ("cell_sphere_233", "3:233", 17.0 / 23.0), ("cell_sphere_235", "3:235", 13.0 / 23.0)]
-CHECKS = {"cell_sphere": ["3:229", "5:89"]}
+# The models: (model, sprite, its size against 229's, its look).
+FRAMES = [("cell_sphere", "3:229", 1.0, "lava"), ("cell_sphere_231", "3:231", 19.0 / 23.0, "lava"),
+          ("cell_sphere_233", "3:233", 17.0 / 23.0, "lava"), ("cell_sphere_235", "3:235", 13.0 / 23.0, "lava"),
+          ("cell_sphere_ice", "5:89", 1.0, "ice")]
 
 
 def to_direction(col, row):
@@ -128,7 +155,8 @@ class Lattice:
     """The holes: their middles on the unit ball, the strand's half-width round each, their depths, and
     the Voronoi diagram of the middles (each cell's corners in order and its neighbours)."""
 
-    def __init__(self):
+    def __init__(self, look):
+        self.look = look
         rng = random.Random(SEED)
         self.seeds = [to_direction(*p) for p, _ in FRONT]
         self.half = [w for _, w in FRONT]
@@ -158,12 +186,14 @@ class Lattice:
             back = moved
         self.seeds += back
         self.half += [rng.uniform(*STRAND) for _ in back]
+        self.half = [w * look["thin"] for w in self.half]
         self.voronoi()
         # Each hole's size: the distance to its nearest neighbour (pixels); bigger holes are deeper.
         self.size = [min(self.seeds[i].angle(self.seeds[j]) for j in self.neighbours[i]) * SCALE
                      for i in range(len(self.seeds))]
         lo, hi = min(self.size), max(self.size)
-        self.depth = [DEPTH[0] + (DEPTH[1] - DEPTH[0]) * (s - lo) / max(hi - lo, 1e-6) for s in self.size]
+        shallow, deep = look["depth"]
+        self.depth = [shallow + (deep - shallow) * (s - lo) / max(hi - lo, 1e-6) for s in self.size]
 
     def voronoi(self):
         """The cells: the convex hull of the middles is their Delaunay triangulation; its triangles'
@@ -272,13 +302,13 @@ class Lattice:
         return 0.0 if inside else best
 
     def contour(self, edges, r_in, i, t):
-        """The hole's contour at t (pixels in from its edge): the cell drawn in by half-width + t with its
-        corners rounded (radius HOLE_CORNER + t, so that the floors are round), as (polygon, radius): the
-        points within radius of the polygon. None where the hole doesn't reach so deep."""
-        d = self.half[i] + max(t, 0.0)
+        """The hole's contour at t (pixels in from its edge; below 0, out from it on the strand): the cell drawn in
+        by half-width + t with its corners rounded (the look's corner + t, so that the floors are round), as
+        (polygon, radius): the points within radius of the polygon. None where the hole doesn't reach so deep."""
+        d = self.half[i] + max(t, -self.half[i])
         if d >= r_in - 0.02:
             return None
-        radius = min(HOLE_CORNER + max(t, 0.0), r_in - d - 0.01)
+        radius = min(self.look["corner"] + max(t, 0.0), r_in - d - 0.01)
         poly = self.inset(edges, d + radius)
         return (poly, radius) if poly else None
 
@@ -298,14 +328,15 @@ class Lattice:
 
     def height(self, t, i):
         """How far the surface lies below the strands' tops at t in cell i (pixels)."""
+        crest, rim = self.look["crest"], self.look["rim"]
         if t <= 0.0:
-            return CREST * smoothstep(FLAT, 0.0, t)
+            return crest * smoothstep(self.look["flat"], 0.0, t)
         # The rim rounding over (a quarter circle), then the wall down to the floor.
-        r = min(t, RIM)
-        drop = RIM - math.sqrt(max(0.0, RIM * RIM - r * r))
-        if t > RIM:
-            drop += (self.depth[i] - RIM) * smoothstep(0.0, WALL, t - RIM)
-        return CREST + drop
+        r = min(t, rim)
+        drop = rim - math.sqrt(max(0.0, rim * rim - r * r))
+        if t > rim:
+            drop += (self.depth[i] - rim) * smoothstep(0.0, self.look["wall"], t - rim)
+        return crest + drop
 
 
 def slerp_points(a, b, count):
@@ -315,7 +346,8 @@ def slerp_points(a, b, count):
 
 def shell(name, lattice, mats, scale):
     """The ball: each cell's rings round its middle, joined into one closed surface."""
-    keys = list(SHADES.keys())
+    look = lattice.look
+    keys = list(look["shades"].keys())
     fine = [facing(s) > SEEN for s in lattice.seeds]
     # Points along each edge of the diagram, shared by the two cells it parts.
     edge_points = {}
@@ -347,7 +379,9 @@ def shell(name, lattice, mats, scale):
             boundary += edge(a, b, detailed)[:-1]
         # The hole's middle: the incentre, as deep as the cell allows (t_mid).
         t_mid = r_in - lattice.half[i]
-        levels = [(level, key) for level, key in (RINGS if fine[i] else RINGS_BACK) if level < t_mid - 0.1]
+        levels = [(level if level >= 0.0 else level * lattice.half[i], key)
+                  for level, key in look["rings" if fine[i] else "rings_back"]]
+        levels = [(level, key) for level, key in levels if level < t_mid - 0.1]
         shapes = [lattice.contour(edges, r_in, i, level) for level, _ in levels]
         keep = [n for n, shape in enumerate(shapes) if shape is not None]
         levels, shapes = [levels[n] for n in keep], [shapes[n] for n in keep]
@@ -364,7 +398,7 @@ def shell(name, lattice, mats, scale):
                 last = r
             rows.append(row)
         middle = place(lattice.unproject(centre, sd, e1, e2), t_mid, i)
-        bands = ["strand"] + [key for _, key in levels]
+        bands = [look["first"] if fine[i] else "strand"] + [key for _, key in levels]
         n = len(rows)
         for m in range(n):
             r0, r1 = rows[m], rows[(m + 1) % n]
@@ -392,7 +426,7 @@ def shell(name, lattice, mats, scale):
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
     for f in bm.faces:
         if facing(direction_of(f.calc_center_median(), scale)) < EDGE:
-            hole = keys[f.material_index] != "strand"
+            hole = keys[f.material_index] not in ("strand", "ridge")
             f.material_index = keys.index("edge_hole" if hole else "edge_strand")
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(mesh)
@@ -405,10 +439,16 @@ def shell(name, lattice, mats, scale):
     return k.smooth(obj, 80)
 
 
-def materials(ramp):
+def materials(look, ramp):
     out = {}
-    for key, (shade, roughness) in SHADES.items():
-        out[key] = k.material(f"cells_{key}", palette=16 * ramp + shade, metallic=0.1, roughness=roughness)
+    palette = k.level_palette()
+    for key, (shade, roughness, glow) in look["shades"].items():
+        name, index = "%s_%s" % (look["materials"], key), 16 * ramp + shade
+        if glow > 0.0:
+            out[key] = k.material(name, palette=index, metallic=0.0, roughness=roughness, emission=palette[index],
+                                  emission_strength=glow)
+        else:
+            out[key] = k.material(name, palette=index, metallic=0.1, roughness=roughness)
     return out
 
 
@@ -430,22 +470,24 @@ def build():
     outdir = options.get("outdir", os.path.join(HERE, "..", "..", "..", "..", "assets", "models", "enemies"))
     only = set(options["only"].split(",")) if "only" in options else None
     ramp = int(options["ramp"]) if "ramp" in options else None
-    lattice = Lattice()
-    print("holes: %d (%d seen), sizes %.1f-%.1f px" % (len(lattice.seeds), len(FRONT), min(lattice.size),
-                                                      max(lattice.size)))
-    for name, sprite, scale in FRAMES:
+    lattices = {}
+    for name, sprite, scale, look in FRAMES:
         if only is not None and name not in only:
             continue
+        if look not in lattices:
+            lattices[look] = Lattice(LOOKS[look])
+            print("%s: %d holes (%d seen), sizes %.1f-%.1f px" % (look, len(lattices[look].seeds), len(FRONT),
+                                                                 min(lattices[look].size), max(lattices[look].size)))
+        lattice = lattices[look]
         k.reset()
-        mats = materials(ramp if ramp is not None else RAMP)
+        mats = materials(LOOKS[look], ramp if ramp is not None else RAMP)
         shell(name, lattice, mats, scale)
         used = {m.name for obj in bpy.context.scene.objects if obj.type == "MESH" for m in obj.data.materials}
         print("== %s (%s): %d triangles, %d materials: %s" % (name, sprite, triangles(), len(used),
                                                                ", ".join(sorted(used))))
         if "check" in options:
-            for spec in CHECKS.get(name, [sprite]):
-                sheet, index = spec.split(":")
-                k.check_silhouette(os.path.join(options["check"], "enemy_%s.png" % sheet), int(index))
+            sheet, index = sprite.split(":")
+            k.check_silhouette(os.path.join(options["check"], "enemy_%s.png" % sheet), int(index))
         bpy.context.scene.view_settings.view_transform = "Standard"  # previews in the game's colours
         path = os.path.join(outdir, name + ("_r%d" % ramp if ramp is not None else "") + ".glb")
         k.export(path)

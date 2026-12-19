@@ -44,6 +44,19 @@ Replaces wave3_i.py's brick bulb: RING, ring_whole(), its w.WHOLES["ring"] entry
 brick_bulb_tl ... _br, the brick_bulb paragraph of its docstring ("ring," in its --whole usage line), and
 wave3_i_art.py's RING (only ring_whole() reads it).
 
+2026-12-19 (the critic's findings on rules 333-336: the hood's outline a staircase; the brackets lumpy and crumpled
+where the sprite draws a clean eight-sided ring and flat red plates): the outline is polish_gyges_wall.Contour's smooth
+curve (OUTLINE), which Plate's border follows. The brackets are made again from the sprite's straight edges: the ring
+a flat bar with bevelled sides along an eight-sided path (RING_A, RING_B, RING_H), the dark face inside it sunk
+(RECESS), the red plate, its foot and the grey bar between them flat tops with bevelled sides (PLATE, FOOT_PLATE, BAR;
+they replace the lying tubes RING, WEDGE, BAR, PISTON and PISTON_FOOT and the recess's ellipse); no creases and no
+relief from the fine shading on them (their faces are flat); their red and grey end along the shapes' edges and not
+along the pixels' steps, the ring's faces RING_LIFT shades lighter (the game reads the greys dark, and the ring did
+not stand out from the dark face inside it). Not changed, because they are not faults of the model: the "loose red
+bar" at the top of 335 and 336 is the stalk's foot, whose last two rows lie in the lower sprites (the sprites draw it
+there too, and the pieces above continue it); the thin teal line round the red is the game's sharpening of the 3D view
+(no material of the model is teal).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's outline as the
 camera sees it against its sprite's own pixels, the bricks left out), --preview <prefix>, --only <name,...>.
 """
@@ -60,7 +73,7 @@ sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
 import polish_sheet9_kit as nk  # noqa: E402
-from polish_sheet9_kit import Pic, parse, blur, smoothstep, smax, Region, Zone, Painter, round_rise  # noqa: E402
+from polish_sheet9_kit import Pic, parse, blur, smoothstep, smax, Zone, Painter, round_rise  # noqa: E402
 
 AXIS_U = 24.5                     # the picture's mirror line (column 24's middle): u' = 2 AXIS_U - u
 HOOD = ((24.5, 21.0), 12.0, 20.9, 3.2, 1.4, 0.45)  # disc middle, radius, its lower edge (row), height, rounding, dome
@@ -68,14 +81,25 @@ BALL = ((24.5, 18.35), (5.35, 4.7, 4.2), 3.8)      # middle (column, row), radii
 NECK = [(24.5, 20.6, 2.5, 3.1), (24.5, 25.0, 2.6, 3.2)]  # a lying tube: (column, row, half width, height)
 FOOT = ((21.0, 28.0), (25.0, 30.0), 4.2, 1.0)      # the stalk's foot block: columns, rows, height, rounding
 BRACKET = (2.3, 1.0)              # the brackets' plate: height, rounding
-RING = [(9.2, 27.5), (6.7, 28.5), (4.9, 30.3), (4.05, 33.0), (3.95, 36.5), (4.1, 40.0), (5.0, 42.2), (6.8, 43.5),
-        (9.4, 44.3)]              # the ring's C (column, row) on the left
-RING_W = (1.75, 3.7)              # its half width, height
-RECESS = ((7.55, 35.0), (2.35, 4.9), 1.35)         # the recessed face inside the ring: middle, radii, depth
-PISTON = [(12.5, 28.3, 2.65, 4.4), (12.5, 39.7, 2.65, 4.4)]
-PISTON_FOOT = [(12.95, 41.4, 3.05, 4.0), (12.95, 43.5, 3.05, 4.0)]
-BAR = [(4.0, 40.55, 0.85, 3.0), (16.6, 40.55, 0.85, 3.0)]  # the grey bar across the bracket's foot
-WEDGE = [(17.4, 28.6, 2.7, 3.1), (17.0, 38.8, 2.5, 3.0)]   # the grey wedge between the piston and the stalk
+# The left bracket as the sprite draws it, in straight edges (columns and rows of the picture, a pixel c covering
+# c..c + 1): an eight-sided ring, a flat bar along RING_A (its left side, round to its foot) and RING_B (its top
+# and right side, behind the red plate): (column, row, half width); the dark face inside it sunk (RECESS: polygons,
+# depth); on its right half a flat red plate (its top right corner cut off by the ring's top) over a red foot, a low
+# grey bar between the two.
+RING_A = [(9.4, 43.4, 1.5), (7.4, 42.8, 1.7), (4.3, 38.2, 1.5), (4.3, 32.4, 1.4), (6.8, 29.9, 1.3)]
+RING_B = [(11.2, 30.7, 1.2), (16.3, 30.9, 1.2), (18.4, 33.0, 1.2), (18.4, 34.2, 1.2), (16.1, 37.2, 1.2),
+          (16.1, 40.4, 1.2)]
+RING_H = (3.7, 0.6)               # the ring's height, its bevel's width
+RING_LIFT = 1.6                   # the ring's faces painted this many shades lighter than the rest of the grey (the
+#                                   game reads the greys dark: the lit ring would not stand out from the dark face)
+RECESS = [([(7.6, 29.9), (10.0, 29.9), (10.0, 41.0), (8.8, 41.0), (5.7, 37.4), (5.7, 32.3)], 1.35),
+          ([(15.0, 33.4), (17.2, 32.2), (17.4, 34.6), (15.4, 37.0), (15.0, 37.0)], 1.0)]
+PLATE = ([(10.0, 29.0), (11.0, 29.0), (11.0, 30.2), (15.0, 33.2), (15.0, 40.0), (10.0, 40.0)], 4.4, 0.7)
+FOOT_PLATE = ([(10.0, 41.0), (16.0, 41.0), (16.0, 43.7), (14.3, 45.0), (10.0, 45.0)], 4.0, 0.7)  # polygon, height,
+BAR = ([(9.8, 40.0), (17.0, 40.0), (17.0, 41.0), (9.8, 41.0)], 3.0, 0.5)                          # bevel
+BRACKET_ROWS = 29.4               # the brackets: below this row, clear of the stalk (STALK_HALF either side of the
+STALK_HALF = 3.6                  # mirror line)
+OUTLINE = 0.9                     # the outline: the pixels blurred this much (polish_gyges_wall.Contour)
 CREASE = 0.5
 DETAIL = (0.05, 0.15)
 GREY = [0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b]
@@ -151,12 +175,58 @@ def lying(u, v, points, power=0.5):
     return nk.tube(u, -v, [(c, -r, hw, hh) for c, r, hw, hh in points], power)
 
 
+def polygon_depth(u, v, poly):
+    """How far inside a polygon of (column, row) points each point lies (negative: outside it)."""
+    d = np.full(u.shape, 1e9)
+    inside = np.zeros(u.shape, bool)
+    for (c0, r0), (c1, r1) in zip(poly, poly[1:] + poly[:1]):
+        dc, dr = c1 - c0, r1 - r0
+        t = np.clip(((u - c0) * dc + (v - r0) * dr) / max(1e-9, dc * dc + dr * dr), 0.0, 1.0)
+        d = np.minimum(d, np.hypot(u - (c0 + t * dc), v - (r0 + t * dr)))
+        cond = (r0 > v) != (r1 > v)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            xi = c0 + (v - r0) * (c1 - c0) / np.where(r1 == r0, 1e-9, r1 - r0)
+        inside ^= cond & (u < xi)
+    return np.where(inside, d, -d)
+
+
+def flat(depth, bevel):
+    """A flat top's share (0-1) at a depth inside its polygon: its bevel lies across the polygon's edge."""
+    return smoothstep(-bevel / 2, bevel / 2, depth)
+
+
+def bar(u, v, path, bevel):
+    """A flat bar along a path of (column, row, half width): its top's share (0-1), bevelled at its sides."""
+    best = np.zeros(u.shape)
+    for (pu, pv, pw), (qu, qv, qw) in zip(path, path[1:]):
+        du, dv = qu - pu, qv - pv
+        t = np.clip(((u - pu) * du + (v - pv) * dv) / max(1e-9, du * du + dv * dv), 0.0, 1.0)
+        d = np.hypot(u - (pu + t * du), v - (pv + t * dv))
+        best = np.maximum(best, smoothstep(0.0, bevel, pw + t * (qw - pw) - d))
+    return best
+
+
+def in_bracket(u, v):
+    """Whether points (columns, rows) lie on a bracket (either one), clear of the stalk."""
+    return (v > BRACKET_ROWS) & (np.abs(u - AXIS_U) > STALK_HALF)
+
+
+def on_ring(u, v):
+    """Whether points of the left bracket lie on its ring (its top and the upper half of its bevels)."""
+    return np.maximum(bar(u, v, RING_A, RING_H[1]), bar(u, v, RING_B, RING_H[1])) > 0.5
+
+
+def on_red_plate(u, v):
+    """Whether points of the left bracket lie on its red plate or its red foot (their bevels with them)."""
+    return (polygon_depth(u, v, PLATE[0]) > -PLATE[2] / 2) | (polygon_depth(u, v, FOOT_PLATE[0]) > -FOOT_PLATE[2] / 2)
+
+
 class Bulb:
     def __init__(self):
         self.pic = Pic(parse(ART), -24.0, 28.0)
         a = self.pic.a
         own = a >= 0
-        self.region = Region(self.pic, own, sigma=0.5)
+        self.region = nk.gw.Contour(self.pic, own, sigma=OUTLINE)
         shade = np.where(own, a & 15, 0).astype(float)
         h, w = a.shape
         p = np.pad(own, 1)
@@ -169,19 +239,18 @@ class Bulb:
         self.broad = blur(nk.fill(shade, own), 2.0)
 
     def half(self, u, v, d):
-        """The left half's shapes (the brackets; the middle's shapes are symmetric themselves)."""
+        """The left half's shapes (the brackets; the middle's shapes are symmetric themselves): the bracket's plate,
+        the face inside the ring sunk into it, the ring, the red plate, its foot and the bar between them flat tops
+        with bevelled sides."""
         z = np.zeros_like(u)
         side = (v > 26.0) & (u < 21.5)
         z = np.where(side, BRACKET[0] * round_rise(d, BRACKET[1]), z)
-        ring = lying(u, v, [(c, r, RING_W[0], RING_W[1]) for c, r in RING])
-        z = smax(z, ring, 0.5)
-        (rc, rr), (rx, ry), depth = RECESS
-        q = ((u - rc) / rx) ** 2 + ((v - rr) / ry) ** 2
-        z = z - depth * (1.0 - smoothstep(0.55, 1.0, q)) * (ring < 0.5)
-        z = smax(z, lying(u, v, WEDGE, power=0.3), 0.6)
-        z = smax(z, lying(u, v, BAR), 0.3)
-        z = smax(z, lying(u, v, PISTON), 0.35)
-        z = smax(z, lying(u, v, PISTON_FOOT, power=0.35), 0.35)
+        for poly, depth in RECESS:
+            z = z - depth * flat(polygon_depth(u, v, poly), 0.8) * side
+        height, bevel = RING_H
+        z = np.maximum(z, height * np.maximum(bar(u, v, RING_A, bevel), bar(u, v, RING_B, bevel)))
+        for poly, height, bevel in (BAR, PLATE, FOOT_PLATE):
+            z = np.maximum(z, height * flat(polygon_depth(u, v, poly), bevel))
         return z
 
     def heights(self, X, Y):
@@ -203,10 +272,12 @@ class Bulb:
         (bc, br), (bx, by, bz), bmid = BALL
         qb = ((u - bc) / bx) ** 2 + ((v - br) / by) ** 2
         z = np.where(qb < 1.0, np.minimum(z, bmid - 0.6), z)
+        # The dark lines creased and the fine shading a little relief: not on the brackets, whose faces are flat.
         pic = self.pic
-        z = z - CREASE * pic.sample(self.crease, X, Y) * np.clip(z / 3.0, 0.0, 1.0)
+        rough = ~in_bracket(u, v)
+        z = z - CREASE * pic.sample(self.crease, X, Y) * np.clip(z / 3.0, 0.0, 1.0) * rough
         fine = pic.sample(self.soft, X, Y) - pic.sample(self.broad, X, Y)
-        z = z + np.clip(DETAIL[0] * fine, -DETAIL[1], DETAIL[1]) * smoothstep(1.0, 2.5, z)
+        z = z + np.clip(DETAIL[0] * fine, -DETAIL[1], DETAIL[1]) * smoothstep(1.0, 2.5, z) * rough
         z = z * round_rise(d, 0.8)
         return np.where(d > 0, np.maximum(z, 0.0), 0.0)
 
@@ -227,7 +298,8 @@ def build():
                                  pick=False),
                             Zone("dark", own, [0x01, 0x02], FINISH["dark"], lift=0.0, comp=0.0, pick=False)],
                       "bulb")
-    plate = nk.gw.Plate((-24.0, 24.0, -28.0, 28.0), bulb.heights, cells=bulb.region.inside)
+    plate = nk.gw.Plate((-24.0, 24.0, -28.0, 28.0), bulb.heights, cells=bulb.region.inside,
+                        outline=bulb.region.signed)
     (bc, br), radii, bz = BALL
     ball = nk.ellipsoid("brick_bulb_ball", (bc - 24.0, 28.0 - br, bz), radii, count=12, around=32, cut_below=0.3)
     nk.assign(ball, painter.keys(ball, zone="bulb"), painter)
@@ -236,7 +308,17 @@ def build():
     def keys(obj, kinds, wall_z):
         centres, normals = nk.face_data(obj)
         near = painter.zone_at(centres[:, 0], centres[:, 1])
-        out_ = painter.keys(obj, zones=["dark" if kinds[i] != 0 else near[i] for i in range(len(kinds))])
+        # On the brackets the red is the plate's and its foot's faces (their polygons), the rest grey: the colours
+        # end along the shapes' straight edges, not along the pixels' steps.
+        u, v = centres[:, 0] + 24.0, 28.0 - centres[:, 1]
+        bracket = in_bracket(u, v)
+        red_face = on_red_plate(np.where(u > AXIS_U, 2 * AXIS_U - u, u), v)
+        near = [("red" if red_face[i] else "grey") if bracket[i] else near[i] for i in range(len(near))]
+        zones = ["dark" if kinds[i] != 0 else near[i] for i in range(len(kinds))]
+        out_ = painter.keys(obj, zones=zones)
+        ring = bracket & ~red_face & on_ring(np.where(u > AXIS_U, 2 * AXIS_U - u, u), v)
+        lit = painter.keys(obj, zones=zones, offset=RING_LIFT)
+        out_ = [lit[i] if ring[i] else key for i, key in enumerate(out_)]
         return [("dark", 0x01) if kinds[i] != 0 else key for i, key in enumerate(out_)]
     for name, (c0, r0) in PIECES:
         if only is not None and name not in only:

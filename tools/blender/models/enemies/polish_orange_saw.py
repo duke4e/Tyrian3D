@@ -35,6 +35,17 @@ sprite's blades (a light ridge, steel bevels, darker edges, a dark underside), m
 sprites space them (FIRST_BLADE + 45 k, SPREAD degrees off either way); the second frame is the first with the blades
 and the collar turned 22.5 degrees clockwise about the orange, the orange left as it is.
 
+The blades' steel, 2026-12-19 (the critic's finding on rules 911-914: the blades gunmetal, mid to dark grey with a
+thin highlight, where the sprites' are bright silver-white with grey only along their edges). The sprites' blades
+are 0x0b-0x0e and 0x6b-0x6e, with 0x66-0x69 and 0x04-0x09 only on their edges and tips. The model's were 0x0d on the
+ridge, 0x6b on the bevels and 0x69 on the edges, all with metallic 0.55, which leaves under half of the colour and
+mirrors the dark round the saw for the rest. Now the blades' tops have a finish of their own (BLADE: metallic 0.25)
+and a glow in their own colour (0.15, for the blades the game's sun doesn't reach), the bevels 0x6c and the edges
+0x6a; the ridge stays 0x0d. A first try a shade lighter still (0x0e, 0x6d, 0x6b, glow 0.25) came out lighter than the
+sprites, a quarter of its pixels white. The underside, the cuts' caps and the collar are as they were. On the
+critic's board the blades' mean went from (112, 111, 112) to (152, 153, 153) (912-914), beside their sprites' (120,
+123, 125) to (171, 172, 174), with 2-4% of their pixels white as the sprites have.
+
 The whole is built (once for each frame) and cut along the sprites' edges (x = 0, y = 0: polish_arch.cut, the pieces
 keep the whole's shading across the cuts; the orange's cuts closed with its flesh (0x7a), the steel's with dark steel:
 they show only when a piece is shot away), each piece moved so that its sprite's centre is its origin, its parts
@@ -137,9 +148,13 @@ UNDER = [(7.0, 0.6), (11.0, 0.55), (15.0, 0.42), (19.0, 0.3), (23.0, 0.16), (24.
 SECTION = 12                          # points round a blade's cross-section
 STATIONS = 44                         # cross-sections along a blade (closer together towards the tip)
 STEEL = dict(metallic=0.55, roughness=0.28)
-# The steel's materials: (name, palette index)
-STEEL_MATS = [("ridge", 0x0d), ("bevel", 0x6b), ("edge", 0x69), ("under", 0x66), ("collar", 0x0b),
-              ("collar_dark", 0x08)]
+# The blades' tops: silver-white as the sprites' (see the docstring, "The blades' steel"): less of a mirror than the
+# collar's steel, and a glow in their own colour for the blades the game's sun doesn't reach.
+BLADE = dict(metallic=0.25, roughness=0.3)
+BLADE_GLOW = 0.15
+# The steel's materials: (name, palette index, finish, glow)
+STEEL_MATS = [("ridge", 0x0d, BLADE, BLADE_GLOW), ("bevel", 0x6c, BLADE, BLADE_GLOW), ("edge", 0x6a, BLADE, BLADE_GLOW),
+              ("under", 0x66, STEEL, 0.0), ("collar", 0x0b, STEEL, 0.0), ("collar_dark", 0x08, STEEL, 0.0)]
 
 
 def theta(r):
@@ -188,8 +203,11 @@ def materials():
                               **PEEL)
     m["stem"] = k.material("orange_stem", palette=STEM[2], metallic=0.0, roughness=0.55, emission=pal[STEM[2]],
                            emission_strength=0.08)
-    for name, index in STEEL_MATS:
-        m[name] = k.material(f"saw_{name}", palette=index, **STEEL)
+    for name, index, finish, glow in STEEL_MATS:
+        if glow > 0:
+            m[name] = k.material(f"saw_{name}", palette=index, emission=pal[index], emission_strength=glow, **finish)
+        else:
+            m[name] = k.material(f"saw_{name}", palette=index, **finish)
     return m
 
 

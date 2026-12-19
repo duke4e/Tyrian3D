@@ -27,9 +27,9 @@ every point where the picture draws it):
   swelling under it from the shoulders to the hands (ARMS), its hem rolled (HEM), the hood's rim rolled round the face
   and its brim standing over the face's top edge (HOOD, BRIM); its opening (the chest from the neck down and the open
   front, merged) a hole whose edges roll down into it (OPEN_ROLL);
-- the stone face under the hood: a dome over the face's outline (to 11.3) with a brow ridge (BROW), two eye sockets
-  (SOCKETS) each with a faint red glow deep in it (EYE_GLOW: the sprites' reds; tiny, so it reads as a glint), a nose
-  (NOSE), the mouth's line (MOUTH), hollow cheeks (CHEEKS) and the chin over the jaw (CHIN: the sprites' white glint);
+- the stone head under the hood: a plain dome over the face's outline, falling away to the right (FACE_TILT), the
+  chin's swell over the jaw (CHIN: the sprites' white glint); until 2026-12-19 it carried a face in relief (a brow
+  ridge, two eye sockets with a red glow deep in each, a nose, a mouth's line, hollow cheeks): see below;
 - the chest in a grey inner robe: rounded sections lofted down the opening (TORSO), vertical folds over it
   (CHEST_FOLDS), a domed clasp at the throat (CLASP), a belt across the waist (BELT) with its buckle (BUCKLE); under the
   belt the black inner robe fills the open front, its folds vertical;
@@ -38,10 +38,23 @@ every point where the picture draws it):
 The wreck: the same cloak torn raggedly above row 27 (TORN, TORN_EDGE: no hood; its opening the intact one's below the
 chest's broken top), the robe, the hands, the chest below row 29.5 with its belt (the clasp gone with the face), and
 the shards: faceted spikes (convex hulls, flat-shaded, SHARDS) round two broken stumps (0x07).
-Materials by part (palette, the shading the geometry's): the cloak and the cuffs 0x76, glowing a little in a lighter
-red of its ramp (0x77, 0.07: CORE is dark, and the sprites' reds glow against the black), the black robe 0x01, the
-stone (face, hands, shards) 0x09, the stumps' broken stone 0x07, the inner robe 0x08, the clasp and buckle 0x0b, the
-belt 0x04, the eyes' glow 0x74 (0x77, 0.26). No face coloured from the sprite's pixels.
+Materials by part (palette): the cloak in bands of the fire ramp's dark reds by its form (CLOAK_BANDS, cloak_shade:
+0x70-0x76 and the robe's black, their borders smooth lines), its cuffs 0x72, the black robe 0x01, the stone (head,
+hands, shards) 0x09, the stumps' broken stone 0x07, the inner robe 0x08, the clasp and buckle 0x0b, the belt 0x04.
+No face coloured from the sprite's pixels.
+
+2026-12-19, the critic's finding (rules 449-450, severity 3: "one flat, bright signal red with hardly any shading
+(the cloak's median brightness is 147, the sprite's 52) ... a thick red rim round a mask with sculpted eye sockets,
+nose, moustache and red pupils ... the only model on the page that looks like a plastic toy"):
+- The cloak was 0x76 all over, glowing 0.07 in 0x77. Now each point has a shade by the cloak's own form: 0x71-0x72
+  as its ground, the folds' crests, the arms' swellings and the hem's roll up to 0x75-0x76, the folds' troughs, the
+  edges rolling into the opening and the lower part falling to 0x70 and to black, lighter to the left where the
+  sprite is lit; the hood round the head 0x70, a dark rim. No glow. On the board its reds' median is 110 and 80 (top,
+  bottom piece) against the sprite's 105 and 69, was 171 and 170.
+- The hood's rolled rim and brim lowered (HOOD 1.3 -> 0.5, BRIM 1.7 -> 0.6): a thin dark edge, as the sprite's.
+- The head is plain stone: the brow, eye sockets, nose, mouth, cheeks and the eyes' red glow are gone (the sprite's
+  head is a grey stone with a lit left side and a glint at the jaw, no features).
+The wreck (hooded_top_damaged, hooded_bottom_damaged) is built by the same code and has the same cloak.
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; the whole's origin
 is the picture's middle (12, 28) (the corner between the two sprites): column c is x = c + 0.5 - 12, row r is y =
@@ -211,7 +224,7 @@ PIECES = {"intact": [("hooded_top", 237, (-40.0, 40.0, 0.0, 60.0), (0.0, 14.0)),
 # OPEN_RIM); the hood's rolled rim round the face (HOOD: its height, how far out of the face's outline, how wide).
 CLOAK = [(5.0, 6.2), (12.0, 6.8), (20.0, 6.8), (27.0, 6.3), (34.0, 5.6), (42.0, 4.6), (49.0, 3.5), (55.0, 2.4)]
 RIM, OPEN_ROLL, OPEN_RIM = 3.0, 0.5, 1.6
-HOOD = (1.3, 1.0, 0.9)
+HOOD = (0.5, 0.8, 0.8)           # (1.3, 1.0, 0.9 until 2026-12-19: a thick rolled rim round the face)
 # The folds: ridges along curves of the picture (columns, rows), (height, half width); positive ridges, negative
 # troughs; they swell down the figure (FOLD_FADE: from this row on, full at the next).
 FOLDS = [([(8.6, 22.0), (6.2, 29.0), (4.0, 37.0), (2.9, 45.0), (2.8, 50.0)], (1.7, 1.45)),
@@ -231,19 +244,15 @@ FOLD_SHARP = 1.35                # the folds' crests: (1 - distance / half width
 CREST_SOFT = 0.22                # (their very crest rounded over this, so the mesh resolves it)
 # The open front: the inner robe's height (its base, its rise over its rim) and its folds.
 ROBE = (1.6, 1.5, 2.2)
-# The stone face: its dome (its base, its height, how far in it rises) and its features (columns, rows of the picture):
-# the brow ridge, the eye sockets (middle, radii, depth) with a faint glow deep in each, the nose ridge and its tip,
-# the mouth's line, the cheeks' hollows, the chin (the sprites' white glint) over the jaw; the hood's brim standing
-# over the face's top edge (height, how far out of the face's outline, how wide, down to this row).
+# The stone head: plain stone, as the sprite draws it (2026-12-19: no brow, eye sockets, nose, mouth or cheeks in
+# relief and no glow in the eyes any more): a dome (its base, its height, how far in it rises) that falls away to the
+# right (FACE_TILT a pixel of column from FACE_MID: the sprite's darker right half) with the chin's swell over the jaw
+# (the sprites' white glint); the hood's brim over the face's top edge (height, how far out of the face's outline, how
+# wide, down to this row).
 FACE = (4.4, 6.0, 4.4)
-BROW = ([(9.3, 10.9), (12.0, 10.3), (14.2, 10.4), (16.6, 9.9), (18.8, 9.6)], (0.8, 0.75))
-SOCKETS = [((11.9, 12.2), (1.55, 1.05), 1.35), ((16.4, 11.7), (1.5, 1.05), 1.35)]
-EYE_GLOW = (0x74, 0x77, 0.26, 0.42)       # the glow deep in the sockets: colour, emission colour, strength, radius
-NOSE = ([(14.3, 11.2), (14.0, 13.2), (13.8, 14.6)], (0.75, 0.6), ((13.8, 14.6), 0.8, 0.35))
-MOUTH = ([(11.9, 15.7), (13.6, 15.85), (15.6, 15.4)], (-0.45, 0.4))
-CHEEKS = [((10.3, 14.6), 1.3, -0.35), ((17.6, 14.0), 1.3, -0.35)]
+FACE_TILT, FACE_MID = 0.13, 13.5
 CHIN = ((12.9, 16.8), 1.4, 0.55)
-BRIM = (1.7, -0.2, 0.75, 12.5)
+BRIM = (0.6, -0.2, 0.75, 12.5)   # (1.7 high until 2026-12-19)
 # The body: rings down the figure (row, its middle's column, half its width, its top), lofted, its foot at z 1.5.
 TORSO = [(16.7, 14.1, 2.0, 6.6), (18.5, 14.6, 2.9, 6.8), (22.0, 15.2, 3.7, 6.9), (26.0, 15.4, 4.0, 6.7),
          (29.5, 15.1, 3.5, 6.2), (32.4, 14.8, 2.9, 5.6), (33.5, 14.7, 2.0, 4.9), (34.1, 14.6, 1.0, 4.3)]
@@ -278,8 +287,17 @@ SHARDS = [((9.4, 28.2, 4.2, 6.6), [(8.4, 22.2, 9.4), (10.8, 23.0, 8.8), (6.6, 25
           ((16.8, 27.0, 5.0, 6.9), [(15.6, 20.0, 10.2), (17.3, 21.2, 9.8), (19.2, 23.4, 9.2), (20.8, 25.6, 8.4),
                                     (13.6, 22.8, 8.8), (18.6, 27.2, 8.4), (14.6, 26.4, 8.0)])]
 TORN = 27.4                      # the wreck's cloak torn off above this row (its hood gone)
-MATS = {"cloak": 0x76, "robe": 0x01, "stone": 0x09, "broken": 0x07, "cloth": 0x08, "metal": 0x0b, "belt": 0x04}
-CLOAK_GLOW = (0x77, 0.07)        # the cloak's glow: in a lighter red of its own ramp
+MATS = {"cloak": 0x72, "robe": 0x01, "stone": 0x09, "broken": 0x07, "cloth": 0x08, "metal": 0x0b, "belt": 0x04}
+# The cloak's shades (2026-12-19; it was 0x76 all over, glowing 0.07 in 0x77: signal red): a shade of the fire ramp
+# for every point of it (cloak_shade: CLOAK_BASE, lighter on the folds' crests, over the arms and on the hem's roll,
+# towards the left, where the sprite is lit; falling to black in the folds' troughs, where it rolls into the opening
+# and down the figure; the hood a dark rim), cut into bands along smooth lines: (lowest shade, material); under the
+# lowest red the robe's black. No glow.
+CLOAK_BANDS = [(-99.0, "robe"), (-0.2, "cloak_70"), (0.8, "cloak_71"), (1.7, "cloak_72"), (2.6, "cloak_73"),
+               (3.5, "cloak_74"), (4.4, "cloak_75"), (5.3, "cloak_76")]
+CLOAK_BASE, CLOAK_RIDGE, CLOAK_TROUGH, CLOAK_SIDE, CLOAK_INNER, CLOAK_LOW = 1.8, 3.6, 3.6, 0.8, 1.7, 0.9
+CLOAK_ARM, CLOAK_HEM, CLOAK_HOOD = 2.6, 2.2, 0.5
+CLOAK_WALL = "cloak_70"          # its outer wall and underside
 TORN_EDGE = [(1.7, 1.7, 0.0), (1.0, 0.85, 1.3)]   # the wreck's cloak torn raggedly: (amplitude, frequency, phase)
 
 
@@ -386,14 +404,14 @@ def materials():
     def m(name, idx, metallic, roughness, glow=0.0):
         extra = dict(emission=pal[idx], emission_strength=glow) if glow else {}
         return k.material("hooded_" + name, palette=idx, metallic=metallic, roughness=roughness, **extra)
-    cloak_mat = k.material("hooded_cloak", palette=MATS["cloak"], metallic=0.0, roughness=0.74,
-                           emission=pal[CLOAK_GLOW[0]], emission_strength=CLOAK_GLOW[1])
-    eye = k.material("hooded_eye", palette=EYE_GLOW[0], metallic=0.0, roughness=0.4, emission=pal[EYE_GLOW[1]],
-                     emission_strength=EYE_GLOW[2])
-    return {"cloak": cloak_mat, "robe": m("robe", MATS["robe"], 0.0, 0.9),
-            "stone": m("stone", MATS["stone"], 0.1, 0.5), "broken": m("broken", MATS["broken"], 0.1, 0.6),
-            "cloth": m("cloth", MATS["cloth"], 0.0, 0.75), "metal": m("metal", MATS["metal"], 0.6, 0.3),
-            "belt": m("belt", MATS["belt"], 0.2, 0.6), "eye": eye}
+    out = {"robe": m("robe", MATS["robe"], 0.0, 0.9),
+           "stone": m("stone", MATS["stone"], 0.1, 0.5), "broken": m("broken", MATS["broken"], 0.1, 0.6),
+           "cloth": m("cloth", MATS["cloth"], 0.0, 0.75), "metal": m("metal", MATS["metal"], 0.6, 0.3),
+           "belt": m("belt", MATS["belt"], 0.2, 0.6)}
+    for _, key in CLOAK_BANDS[1:]:
+        out[key] = m(key, int(key[-2:], 16), 0.0, 0.85)
+    out["cloak"] = out["cloak_%02x" % MATS["cloak"]]     # (the sleeves' cuffs)
+    return out
 
 
 def cloak(m, outline, front_loop, face_loop):
@@ -403,7 +421,47 @@ def cloak(m, outline, front_loop, face_loop):
     outer = Region([outline])
     opening = Region([front_loop])
     face = Region([face_loop]) if face_loop else None
-    rims = {}
+    shades = {}
+
+    def shade(x, y, d):
+        """The cloak's shade at a point (a shade of the fire ramp; CLOAK_BANDS)."""
+        key = (round(x, 4), round(y, 4))
+        if key in shades:
+            return shades[key]
+        r = 28.0 - y
+        c = x + 12.0
+        do = float(outer.distance([(x, y)])[0])
+        dh = float(opening.distance([(x, y)])[0])
+        ridge = trough = 0.0
+        fade = smoothstep(FOLD_FADE[0], FOLD_FADE[1], r)
+        for pts, (amp, half) in FOLDS:
+            dist = curve_dist((c, r), pts)
+            w = half * 1.5
+            if dist < w:
+                t = min(1.0, math.hypot(dist, CREST_SOFT) / w)
+                g = fade * (1.0 - t) ** FOLD_SHARP
+                if amp > 0:
+                    ridge = max(ridge, g * min(1.0, amp / 1.3))
+                else:
+                    trough = max(trough, g * min(1.0, -amp / 0.9))
+        v = CLOAK_BASE + CLOAK_RIDGE * ridge - CLOAK_TROUGH * trough - CLOAK_SIDE * x / 12.0
+        v -= CLOAK_INNER * (1.0 - smoothstep(0.0, 2.4, dh))
+        v -= CLOAK_LOW * smoothstep(36.0, 48.0, r)
+        for pts, (amp, half) in ARMS:
+            dist = curve_dist((c, r), pts)
+            if dist < 3 * half:
+                v += CLOAK_ARM * math.exp(-(dist / half) ** 2)
+        hh, hin, hw, hrow = HEM
+        if r > hrow:
+            v += CLOAK_HEM * math.exp(-((do - hin) / hw) ** 2) * smoothstep(hrow, hrow + 3.0, r)
+        hood = 1.0 - smoothstep(17.5, 22.0, r)
+        v = v * (1.0 - hood) + CLOAK_HOOD * hood
+        shades[key] = v
+        return v
+
+    def paint(x, y, d):
+        v = shade(x, y, d)
+        return [key for lowest, key in CLOAK_BANDS if v >= lowest][-1]
 
     def height(x, y, d):
         r = 28.0 - y
@@ -435,8 +493,8 @@ def cloak(m, outline, front_loop, face_loop):
             z += bh * math.exp(-((df - boff) / bw) ** 2) * (1.0 - smoothstep(brow - 3.0, brow, r))
         return max(z, 0.05)
     polys = [outline, front_loop]
-    return relief("cloak", polys, height, m, paint=lambda x, y, d: "cloak", side="cloak", bottom=0.0, spacing=0.44,
-                  smooth_angle=70.0)
+    return relief("cloak", polys, height, m, paint=paint, side=CLOAK_WALL, bottom=0.0, spacing=0.44,
+                  borders=[(shade, lowest) for lowest, _ in CLOAK_BANDS[1:]], smooth_angle=70.0)
 
 
 def robe(m, front_loop):
@@ -472,8 +530,8 @@ def bump(c, r, centre, radius, amp):
 
 
 def face_height(face_loop):
-    """The stone face's height over the picture's plane: a dome over its outline, its brow ridge, eye sockets, nose,
-    mouth, cheeks and chin."""
+    """The stone head's height over the picture's plane: a plain dome over its outline, falling away to the right,
+    the chin's swell over the jaw."""
     reg = Region([face_loop])
 
     def height(x, y, d=None):
@@ -481,26 +539,7 @@ def face_height(face_loop):
             d = float(reg.distance([(x, y)])[0])
         c, r = x + 12.0, 28.0 - y
         z = FACE[0] + FACE[1] * round_edge(d, FACE[2])
-        inner = round_edge(d, 1.4)
-        pts, (amp, half) = BROW
-        dist = curve_dist((c, r), pts)
-        if dist < 1.5 * half:
-            z += amp * (1.0 - dist / (1.5 * half)) ** 1.5 * inner
-        for (sc, sr), (rx, ry), depth in SOCKETS:
-            q = ((c - sc) / rx) ** 2 + ((r - sr) / ry) ** 2
-            if q < 1.0:
-                z -= depth * (1.0 - q) ** 1.5 * inner
-        pts, (amp, half), (tip, trad, tamp) = NOSE
-        dist = curve_dist((c, r), pts)
-        if dist < 1.5 * half:
-            z += amp * (1.0 - dist / (1.5 * half)) ** 1.4 * inner
-        z += bump(c, r, tip, trad, tamp) * inner
-        pts, (amp, half) = MOUTH
-        dist = curve_dist((c, r), pts)
-        if dist < 1.5 * half:
-            z += amp * (1.0 - dist / (1.5 * half)) ** 1.4 * inner
-        for centre, rad, amp in CHEEKS:
-            z += bump(c, r, centre, rad, amp) * inner
+        z -= FACE_TILT * (c - FACE_MID) * round_edge(d, 1.4)
         (cc, cr), rad, amp = CHIN
         z += bump(c, r, (cc, cr), rad, amp) * round_edge(d, 0.8)
         return z
@@ -508,17 +547,11 @@ def face_height(face_loop):
 
 
 def face(m, face_loop):
-    """The stone face under the hood (face_height), a faint glow deep in each eye socket."""
+    """The stone head under the hood (face_height)."""
     height = face_height(face_loop)
     obj = relief("face", [face_loop], lambda x, y, d: height(x, y, d), m, paint=lambda x, y, d: "stone", side="stone",
                  bottom=2.0, spacing=0.26, smooth_angle=60.0)
-    eyes = []
-    for i, ((sc, sr), _, _) in enumerate(SOCKETS):
-        x, y = px(sc, sr)
-        z = height(x, y)
-        rad = EYE_GLOW[3]
-        eyes.append(ellipsoid("eye_%d" % i, (x, y, z + 0.05), (rad * 1.25, rad, rad * 0.8), m["eye"], 12, 6))
-    return [obj] + eyes
+    return [obj]
 
 
 def torso_at(r):

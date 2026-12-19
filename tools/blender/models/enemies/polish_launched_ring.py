@@ -31,7 +31,7 @@ palette index and emission): the band brightest at the upper right (value RING_B
 RING_PEAK)), darker over its outer edge and underneath; each crescent brightest at its middle along its outer edge (a
 peak falling off over CRESCENT_FALL degrees), its neck bright, the tooth dark, the lower crescent dimmer; the crescents
 gain more in the brighter frames (as the sprite's do). Every class glows a little in its own colour (0-0.22 in 190 up
-to 0.06-0.42 in 228; models.cfg's glow and the bloom add on top), satin rather than glossy (roughness 0.44-0.62: the
+to 0.06-0.42 in 228; the bloom adds on top), satin rather than glossy (roughness 0.44-0.62: the
 sky's reflection greys a glossy dark red). The parts are joined into one mesh and triangulated
 (polish_k_pod.triangulate: the same output with and without --check).
 
@@ -40,7 +40,14 @@ sprite's centre (pixel 6, 7 of the cell: column c is x = c + 0.5 - 6, row r is y
 flying object (the sky): the game centres it in height.
 
 models.cfg (new): model beetle_ring (and beetle_ring_209, _228) enemies/beetle_ring*.glb, sprite v 190 beetle_ring yaw=0
-glow=10:0.15, frame v 209 beetle_ring_209, frame v 228 beetle_ring_228.
+(no glow= since 2026-12-19, see below), frame v 209 beetle_ring_209, frame v 228 beetle_ring_228.
+
+The ring's halo dropped (2026-12-19, the critic's finding on rule 103: "the launched ring reads as a filled brownish
+pad: its middle is not open, and its glow lies over it"). The mesh is open between the crescents and its band is the
+sprite's one pixel wide (1.12); what filled it was models.cfg's glow=10:0.15, a halo added a little above the layer,
+so over the whole of this thin ring, brightest at its middle. The line (and sprite i 114's, the pulse ring's damaged
+look, which shows beetle_ring_209) has no glow= now; the frames' own materials glow (0-0.22 in 190 up to 0.06-0.42
+in 228). The models are as they were, not exported again.
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each frame's silhouette against
 enemy_V.png), --preview <prefix>, --only <name,...>.

@@ -10,11 +10,21 @@
 - shot_poison_bomb (103): Poison Bomb, a capsule of green glowing poison between two brown caps
 - shot_shuriken (109): Shuriken Field, a dark four-bladed throwing star with curved blades (spins)
 - shot_steel_ball (126): Wild Ball, a polished steel ball
-- shot_green_orb (214, 215, 216): Protron Z and Wild Ball, a glossy green marble
+- shot_green_orb (214, 215, 216): Protron Z and Wild Ball, a glossy green marble in a dark rim, a light in its
+  glass at the upper left
 - shot_retroball (shots2 20), shot_retroball_s (shots2 1): RetroBall, a bright green marble
 
+2026-12-19, the green orb (the critic's finding, 2:24 BONUS: the enemies' green orbs were plain glossy green balls
+over green grass, the ground's hue and the ball bushes' size and shape; "one has to search for the shots"): it has
+what its sprite draws and the model left out. The sprite's near-black outline (0x20-0x22) is a dark ring round the
+marble's foot (the marble a little smaller inside it: the whole is as wide as before), and its white highlight at the
+upper left (0x2f in 0xcd-0xcf, growing over frames 215 and 216) is a light in the glass: a cream-white heart in a
+patch of bright green, both glowing. Its shot lines take a glow= of their own, a pale yellow-green halo wider than
+the orb (the automatic glow was the sprite's cell's, 13 pixels: hardly wider than the orb). The Protron Z's and the
+Wild Ball's green orbs are the same model. The RetroBall's marbles are as they were.
+
 Run: Blender -b --factory-startup -P shots_objects.py -- [--only ...] [--sheets <dir>] [--preview <dir>]
-     [--cfg <dir>]
+     [--cfg <dir>] [--out <dir>]
 """
 import math
 import os
@@ -219,11 +229,23 @@ def marble(prefix, centre, radius, base, bright, glow, crescent=True):
 
 
 @model("shot_green_orb", ("shots", 214),
-       [("shots", 214, 0, "", "Protron Z, Wild Ball, enemies' green orb"),
-        ("shots", 215, 0, "", ""), ("shots", 216, 0, "", "")],
-       note="glossy green marble")
+       [("shots", 214, 0, "glow=17:0.6:#c8ff9a:-0.5:-0.5", "Protron Z, Wild Ball, enemies' green orb"),
+        ("shots", 215, 0, "glow=18:0.7:#c8ff9a:-0.5:-0.5", ""), ("shots", 216, 0, "glow=19:0.8:#c8ff9a:-0.5:-0.5", "")],
+       note="glossy green marble in a dark ring, a light in its glass")
 def green_orb():
-    marble("go_", (-0.5, 0.5), 5.4, 0xc5, 0xcb, (20, 200, 40))
+    """Columns 0-10, rows 1-11: a ball centred at (-0.5, 0.5) inside a dark outline, its highlight round pixel
+    (4, 4.5): a marble in a dark ring, a light in its glass (the record above)."""
+    cx, cy, radius = -0.5, 0.5, 4.95
+    marble("go_", (cx, cy), radius, 0xc5, 0xcb, (20, 200, 40))
+    rim = sk.pal("go_rim", 0x21, metallic=0.0, roughness=0.7)
+    s.hoop("go_rim", (cx, cy, 0.0), 5.05, 5.05, 0.42, rim, segments=32, sides=8)
+    # The light: where the sprite's highlight is, on the marble's surface, a little proud of it.
+    hx, hy = sk.px(4.0) + 0.5 - cx, sk.py(4.5) - 0.5 - cy
+    hz = 0.92 * math.sqrt(radius * radius - hx * hx - hy * hy)
+    patch = sk.pal("go_patch", 0xcd, metallic=0.0, roughness=0.3, glow=(60, 240, 90), strength=0.7)
+    heart = sk.pal("go_heart", 0x2f, metallic=0.0, roughness=0.3, glow=(225, 255, 215), strength=1.2)
+    s.sphere("go_patch", (cx + hx, cy + hy, hz - 0.62), (2.5, 2.5, 0.9), patch, 16, 8)
+    s.sphere("go_heart", (cx + hx, cy + hy, hz - 0.3), (1.45, 1.45, 0.75), heart, 14, 8)
 
 
 @model("shot_retroball", ("shots2", 20), [("shots2", 20, 0, "", "RetroBall")],

@@ -90,6 +90,23 @@ glint 0x3d (0.25); the lamps 0x97 (0.32) and their glint 0x8b (0.4); the vents 0
 (0.4), 0x78 (0.5), 0x7b (0.6); the ports' fire 0x72 (0.3), 0x75 (0.4), 0x78 (0.45), 0x7a (0.5) round cores 0x7c (0.55),
 0x7e (0.6); the embers 0x76 (0.4).
 
+The tanks' straight runs and the hoods, 2026-12-19 (the critic's finding on rules 1163, 1164, 1167 and 1169,
+camanis_boss_4, _6, _41 and _45: the tank under each hood a matt drum of flat facets with a white crescent laid on
+its top, the hood a light grey block with two thin lines, the column under the clamp a flat-sided blue prism; the
+sprite has a glossy blue tank with a soft white shine under a dark grid of panels). The straight runs were painted in
+the heart's bands by how they face the sun (TANK_BANDS): on a straight tube those are strips down its whole length,
+and band_split makes the faces again, flat, so every face showed as a facet. Now (run_shine) a run is one dark blue
+(0x34), shaded smooth again after the split, with a single lighter streak (0x36, a core of 0x39) along the line that
+faces the sun (TANK_STREAK) and a round shine on its end under the hood where the sprite draws one (TANK_SHINE: 0x36,
+0x39 and a core of 0x3d glowing 0.25, in rings; the game's own highlight on so dark a blue is too faint to read as a
+shine); the loft's rings every pixel along it (they were every two). The heart is as it was. The white crescent was
+the collar's top, light all the way round the tank: the collar is dark now but for the grey nub the sprite draws at
+the tank's top (COLLAR_NUB, columns 42-44). The hood's flat top is 0x06 (it was 0x08: the sprite's is 0x05-0x07)
+and its grille has the sprite's second line down (GRILLE_DOWN_2, column 37): two lines across, two down. The
+silhouettes are as they were (the whole 0.973). The pieces that changed, exported: camanis_boss_2 4 6 8 39 41 43 45
+47 79 81 83 and the damaged look's 14 16 18 89 93 (15 materials a piece at most); the others came out byte for byte
+as before.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera (z = 0 the base, on
 its layer); the whole's origin is the middle of the picture (60, 70): column c's left edge is x = c - 60, row r's top
 edge y = 70 - r; a piece whose sprite's top left corner is (c0, r0) has its origin at (c0 - 48, 56 - r0).
@@ -193,7 +210,14 @@ HEART_LEFT = [(59.5, 74.2), (57.6, 73.4), (55.6, 72.4), (53.4, 71.6), (32.6, 71.
               (59.5, 103.6)]
 HEART_BASIN = (8.0, 12.0, 3.0)
 HEART_LOBE = (46.0, 76.0, 8.0, 3.6, 0.7)
-TANK_BANDS = [(-9.0, "t2"), (0.3, "t5"), (0.6, "t8"), (0.84, "tb"), (0.96, "glint")]
+TANK_BANDS = [(-9.0, "t2"), (0.3, "t5"), (0.6, "t8"), (0.84, "tb"), (0.96, "glint")]    # the heart's
+# The straight runs: dark blue, smooth, a lighter streak where they face the sun (n . LIGHT from the first number up,
+# full at the second: a tube along the screen never faces it more than 0.865; its brightness, 0x36 with a core of
+# 0x39) and the shine on each one's end under its hood, where the sprite draws it: its middle (columns left of the
+# tank's axis, row) and reach; the bands of that brightness.
+TANK_STREAK = (0.70, 0.86, 1.5)
+TANK_SHINE = (4.5, 24.5, 6.0)
+RUN_BANDS = [(-9.0, "t5"), (0.9, "t8"), (1.3, "tb"), (1.9, "glint")]
 
 # On the tank: the clamp's plates (columns, rows), the ribbed panel (columns, rows) and its ribs (rows), the rail.
 CLAMP_COLS = [(34.8, 40.3), (41.0, 47.6)]
@@ -207,6 +231,8 @@ VENT_ROWS = (0.8, 5.6)
 GRILLE_ROWS = [(6.8, 7.7), (8.8, 9.7)]
 GRILLE_COLS = (34.8, 47.4)
 GRILLE_DOWN = (40.8, 41.6, 6.6, 10.6)
+GRILLE_DOWN_2 = (36.9, 37.7, 7.2, 10.6)   # the grid's other line down (the sprite's column 37)
+COLLAR_NUB = (42.0, 45.0)       # the collar's grey nub at the tank's top (columns); the rest of it a dark line
 
 # The masts: their axes' columns, profiles [(row, radius)] from the foot to the tip, the heights of their axes at
 # the foot and the tip (leaning back up the screen), their valves (row, radius, offset to the left).
@@ -763,9 +789,9 @@ def straight_tank(name, x, m):
     rings = []
     ys = []
     y = TANK_TOP_Y
-    while y > TANK_JOINT_Y + 1.0:
+    while y > TANK_JOINT_Y + 0.5:
         ys.append(y)
-        y -= 2.0
+        y -= 1.0
     ys.append(TANK_JOINT_Y)
     for y in ys:
         rings.append(tank_ring(Vector((x, y, TANK_Z)), Vector((0, -1, 0))))
@@ -818,10 +844,38 @@ def heart(m):
     return obj
 
 
+def run_shine(obj, m, axis_x):
+    """A straight run's paint: its brightness per point the streak's (0 to 1) or the shine's (3 at its middle, 0 at
+    its reach), split into RUN_BANDS along smooth borders; its underside dark."""
+    mesh = obj.data
+    mesh.update()
+    lit = [0.0] * len(mesh.vertices)
+    count = [0] * len(mesh.vertices)
+    for poly in mesh.polygons:
+        for vi in poly.vertices:
+            lit[vi] += poly.normal.dot(LIGHT)
+            count[vi] += 1
+    left, row, reach = TANK_SHINE
+    sx, sy = axis_x - left, YE(row)
+    values = []
+    for v, total, n in zip(mesh.vertices, lit, count):
+        streak = TANK_STREAK[2] * smoothstep(TANK_STREAK[0], TANK_STREAK[1], total / max(n, 1))
+        shine = 3.0 * max(0.0, 1.0 - math.hypot(v.co.x - sx, v.co.y - sy) / reach) if v.co.z > TANK_Z else 0.0
+        values.append(max(streak, shine))
+    band_split(obj, values, [(lo, m[name]) for lo, name in RUN_BANDS])
+    mk.paint(obj, lambda c, n: m["t2"] if n.z < -0.3 else None)
+    k.smooth(obj, 50)        # (band_split makes the faces again, flat: every face of the run showed as a facet)
+    return obj
+
+
 def tanks(m):
     parts = [straight_tank("tank", TANK_X, m), straight_tank("tank_r", MX(TANK_X), m), heart(m)]
-    for o in parts:
-        paint_light(o, m, TANK_BANDS, under="t2")
+    # The straight runs: one dark blue, smooth shaded (painted in the heart's bands by how they face the sun, a run
+    # was strips of four blues down its length under a white one: a flat-sided prism), a single lighter streak along
+    # the line that faces the sun, and a round soft shine on the end under the hood.
+    for o, x in zip(parts[:2], (TANK_X, MX(TANK_X))):
+        run_shine(o, m, x)
+    paint_light(parts[2], m, TANK_BANDS, under="t2")
     # The basin's floor darker (the heart's faces lower than its rim, inside it).
     r0, r1, depth = HEART_BASIN
     mk.paint(parts[2], lambda c, n: m["t2"] if c.z < TANK_Z + TANK_H - 0.6 * depth and n.z > 0.5 and
@@ -904,7 +958,7 @@ def hood(m, dmg=None):
         if n.z < -0.3:
             return m["dark"]
         if n.z > 0.97:
-            return m["g8"]
+            return m["g6"]           # its flat top (the sprite's 0x05-0x07 between the grille's black lines)
         if n.dot(fy) > 0.97 and c.x < XE(42.0):
             return m["p7"]           # the purple skirt
         if n.dot(fy) > 0.97:
@@ -925,6 +979,9 @@ def hood(m, dmg=None):
                               Z_HOOD - 0.6, Z_HOOD + 3.0, m["black"]))
     c0, c1, r0, r1 = GRILLE_DOWN
     cutters.append(mk.box("hood_grille_down", XE(c0), XE(c1), YE(r1), YE(r0), Z_HOOD - 0.6, Z_HOOD + 3.0, m["black"]))
+    c0, c1, r0, r1 = GRILLE_DOWN_2
+    cutters.append(mk.box("hood_grille_down2", XE(c0), XE(c1), YE(r1), YE(r0), Z_HOOD - 0.6, Z_HOOD + 3.0,
+                          m["black"]))
     for i, torn in enumerate(torn_away(dmg, (0, 30)) if dmg is not None else []):
         cutters.append(mk.prism(f"hood_torn{i}", torn, HOOD_BOTTOM - 2.0, Z_HOOD + 3.0, m["black"]))
     for c in cutters:
@@ -944,6 +1001,10 @@ def hood(m, dmg=None):
                                     for y in (YE(15.4), YE(17.2), YE(18.2), YE(19.0))], m["g8"])
     k.smooth(collar, 40)
     paint_faces(collar, m, "gb", "g6", lit="g8", top_min=0.8, lit_min=0.6)
+    # Only its nub over the tank's top is grey (the sprite's columns 42-44 of rows 17-18); the rest of the ring is the
+    # dark line the sprite draws round the tank under the hood (light all the way round, it was a white crescent).
+    c0, c1 = COLLAR_NUB
+    mk.paint(collar, lambda c, n: None if XE(c0) <= c.x <= XE(c1) or n.z < -0.3 else m["dark"])
     parts.append(collar)
     return parts
 

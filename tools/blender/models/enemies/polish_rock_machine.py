@@ -58,6 +58,14 @@ Replaces wave3_i.py's machine (SAND, sand_whole(), its w.WHOLES["sand"] entry an
 ... _br, the rock_machine paragraph of its docstring, "sand," in its --whole usage line) and wave3_ap_surface.py
 whole (its only model), wave3_i_art.py's SAND and wave3_ap_art.py's SAND_DMG.
 
+2026-12-19 (the critic's findings on rules 337-342: the pipes' and the claws' outlines stepped pixel by pixel): the
+machine's and the arcs' outlines are polish_gyges_wall.Contour's smooth curves (OUTLINE, ARC_OUTLINE), which Plate's
+border follows; the damaged looks, the same class, with them. The pieces meet along their cuts as before. Not changed:
+the "loose speck" at the bottom left of 341 is the tip of the left claw (340's), three pixels of which lie in 341's
+cell (column 24, rows 51-53; the sprite has them): the neighbour continues it, in the game it is not loose; the
+light-blue shape under 341's arch is the arc, frames 7 and 9 of that sprite, which rock_machine_bc_7 and _9 draw
+(models.cfg: frame x5e 7 and 9) - sprite 117 itself, the rest frame, has no blue.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's outline as the
 camera sees it against its sprite's pixels), --preview <prefix>, --only <name,...>.
 """
@@ -74,7 +82,7 @@ sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
 import polish_sheet9_kit as nk  # noqa: E402
-from polish_sheet9_kit import Pic, parse, blur, smoothstep, smax, Region, Zone, Painter, round_rise  # noqa: E402
+from polish_sheet9_kit import Pic, parse, blur, smoothstep, smax, Zone, Painter, round_rise  # noqa: E402
 
 MIRROR_U = 33.5                   # the machine's mirror line (column 33's middle): u' = 2 MIRROR_U - u
 ROCK = (2.0, 4.8, 2.6, (3.0, 11.0), 1.5)   # base height, more where lit, rounding, the lit shades' range, its blur
@@ -93,6 +101,8 @@ CLAW = [(28.0, 30.0, 5.6, 9.0), (24.0, 35.5, 5.1, 7.4), (21.0, 40.0, 4.5, 6.0), 
         (21.0, 48.0, 3.3, 3.9), (22.4, 50.8, 2.5, 3.0), (24.2, 53.3, 1.7, 2.3)]  # the left claw (column, row, hw, h)
 CREASE = 0.8
 DETAIL = (0.08, 0.2)
+OUTLINE = 0.9                     # the outline: the pixels blurred this much (polish_gyges_wall.Contour), the arcs'
+ARC_OUTLINE = 0.55                # less (thin strands)
 STUMP = (6.0, 0.35, (37.2, 6.0), (0.9, 1.6), 2.2)  # the wreck's tower: its broken top's height, rising this much a
                                   # column to the right, a shard standing at (column, row), its size, how high
 DENT = 0.9                        # the wreck's body this much lower
@@ -317,7 +327,7 @@ class Machine:
         self.wreck = wreck
         a = self.pic.a
         own = a >= 0
-        self.region = Region(self.pic, own, sigma=0.5)
+        self.region = nk.gw.Contour(self.pic, own, sigma=OUTLINE)
         shade = np.where(own, a & 15, 0).astype(float)
         grey = own & (a >> 4 == 0)
         tan = own & (a >> 4 == 1)
@@ -394,7 +404,7 @@ def arc_plate(frame):
     (their smooth outline) with a lens-shaped section (its top and bottom BOLT_H[0] apart in its middle, meeting at its
     outline), wandering a little in height and sagging towards its middle; painted by its pixels."""
     pic = Pic(parse(ARC_ART[frame]), -12.0, 0.0)             # 117's box: x -12..12, y -28..0
-    region = Region(pic, pic.a >= 0, sigma=0.45)
+    region = nk.gw.Contour(pic, pic.a >= 0, sigma=ARC_OUTLINE)
     half, mid, sag, wan = BOLT_H
 
     def centre(X, Y):
@@ -408,7 +418,7 @@ def arc_plate(frame):
     def base(X, Y):
         d = region.depth(X, Y)
         return np.where(d > 0, centre(X, Y) - half * round_rise(d, 0.9), centre(X, Y))
-    return pic, nk.gw.Plate((-12.0, 12.0, -28.0, 0.0), top, base=base, cells=region.inside)
+    return pic, nk.gw.Plate((-12.0, 12.0, -28.0, 0.0), top, base=base, cells=region.inside, outline=region.signed)
 
 
 def build():
@@ -436,7 +446,8 @@ def build():
                  Zone("blue", own, BLUE, FINISH["blue"], glow=BLUE_GLOW, lift=0.0, comp=0.0, pick=False),
                  Zone("dark", own, [0x01, 0x02, 0x10, 0x11], FINISH["dark"], lift=0.0, comp=0.0, pick=False)]
         painter = Painter(pic, zones, "rockm")
-        plate = nk.gw.Plate((-36.0, 36.0, -28.0, 28.0), machine.heights, cells=machine.region.inside)
+        plate = nk.gw.Plate((-36.0, 36.0, -28.0, 28.0), machine.heights, cells=machine.region.inside,
+                            outline=machine.region.signed)
         solids = []
         bolt = arc_plate(frame) if frame is not None else None
 

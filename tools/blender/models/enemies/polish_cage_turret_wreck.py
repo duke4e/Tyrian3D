@@ -18,6 +18,12 @@ the gun's right side; the slat gone; the tan scorched all over, a shade or three
 body keeps its top at the live height (7.6: more than 7.4, so the game sets the wreck on the ground as it does the
 live turret).
 
+2026-12-19: exported again after the live turret's colours changed (the critic's finding on rule 249, see
+polish_cage_turret.py, "The colours"): the live tan is three to four shades darker now (tops 0xa8, sides 0xa7), so
+the wreck's scorched tops, which are the live script's tan_dark, went from 0xa7 to 0xa5 with it and stay darker
+than the live turret's; the windows' floors, the pipes and the knobs take the live turret's blue steel. Its
+scorched sides (0xa5), the windows' walls (0xa3) and the soot are as they were.
+
 The same frame as cage_turret: origin at the sprite's centre (pixel 12, 14), +Y up the sprite, +Z up from the ground
 (z = 0); drawn as the live model (models.cfg: model cage_turret_wreck enemies/cage_turret_wreck.glb; wreck d 275
 cage_turret_wreck, so the game draws it with sprite d 275's options, yaw=0).
@@ -78,8 +84,9 @@ def build():
         before = len(objects[name].data.polygons)
         wk.break_away(objects[name], wk.rock("blast", centre, radii, soot, seed, subdivisions=2, rough=0.3))
         assert len(objects[name].data.polygons) > before * 0.5, "the blast emptied " + name
-    # The tan scorched all over, a shade or three darker (the sides 0xa5, the tops 0xa7, the windows' walls 0xa3), soot
-    # round the blasts (each face by how near its middle is to one, the edge of the soot wandering).
+    # The tan scorched all over, a shade or three darker (the sides 0xa5, the tops the live turret's tan_dark, the
+    # windows' walls 0xa3), soot round the blasts (each face by how near its middle is to one, the edge of the soot
+    # wandering).
     recolour = {m["tan"].name: scorched, m["tan_top"].name: m["tan_dark"], m["tan_dark"].name: deep}
     for name in ("body", "back", "stub", "chin", "gun") + tuple(n for n in objects if n.startswith("knob")):
         obj = objects[name]

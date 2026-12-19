@@ -32,7 +32,8 @@ jaw at the bottom (columns 8-25 of rows 60-82): a glowing red plate on its inner
 and a red ribbed coil pointing across to the other jaw's (columns 26-34 of rows 73-79).
 
 Built as such a machine: the beam a constrained Delaunay top over its outline (polish_ring_machine.relief; the
-outline through the midpoints of the sprite's boundary edges, rounded), its edge rounded over R_EDGE, its top crowned,
+outline through the midpoints of the sprite's boundary edges, rounded), flat armour plates with chamfered edges and
+hard steps between them (see "The arms as armour plates" below; it was a rounded edge under a crowned top),
 the shoulder raised to hold the tube, recesses where the lights are; the light strip and the plate glowing lenses in
 their recesses, banded by heat (polish_orb_red.band_split); the tube lathed (a root segment with a collar, a groove,
 the muzzle segment, a dark bore), the thin pipe a tube along its hook, the coil lathed (a collar, five ribs). The
@@ -41,8 +42,27 @@ up the screen, sleeves of its kind with a bore for the arms' tubes (radius TUBE_
 out as the arms move); the crossbar a bevelled prism with rounded knuckles at its ends, the lamp's housing a ring over
 its outline round a dark niche, the lamp a lens banded by heat, the legs tapering tubes with knee rings and round
 feet. Heights: z 0 the sky
-plane; the beams' tops 6.2, the shoulders' 8.6, the tubes' axis 5.2 (the sleeves' too), the core's top 10.3 (as
+plane; the beams' tops 5.8 (the knuckles' 6.7, the forearms' 4.9, the feet's 6.3), the shoulders' 7.4, the tubes' axis 5.2 (the sleeves' too), the core's top 10.3 (as
 the turret's).
+
+The arms as armour plates (2026-12-19, the critic's finding on rules 105, 107, 108, 111, 112 and 114: "smooth,
+rounded, putty-like beams with a soft chrome streak, and their greys break into blotchy patches. The sprite's arms
+are angular armour: flat plates with light bevelled edges, a dark channel down the beam, stepped joints, a slotted
+foot ... The red light is a faceted gem on the jaws and an hourglass inset on the sides; in the sprite it is a
+straight lit strip"). The beam is still one relief over the sprite's outline, but its top is no longer a rounded edge
+under a roof rising to a crest, painted in bands by how each face met the sun (the blotches): it is flat plates, each
+at its level with a chamfer round the outline (BEVEL), stepping hard (STEP) from one to the next (PLATES): the
+shoulder block (its lower edge the sprite's bright diagonal from (12, 22) to (4, 27)), the beam, the bright knuckle
+block where it bends (rows 53-58), the dark forearm one step lower (rows 59-70, with the beam's outer side at the
+bend), the foot one step up (rows 71-81) with its dark slot (SLOT: columns 22-23 of rows 76-78); a dark channel down
+the beam beside its bright ridge (CHANNEL: the sprite's column 3 beside column 4). Every step, chamfer and groove is
+cut into the mesh first (relief's borders), and the faces are painted by plate: a plate's top one grey, its chamfers
+and steps a lighter one (the arms' own greys, armgrey ... armmid: rougher and less metallic than the machine's, since
+a flat glossy plate mirrors the sun whole, white from one side and near black from the other). The lights are
+straight strips (LIGHTS: a rectangle on the side, a straight-edged plate on the jaw; their outlines were the red
+pixels' own, smoothed), flat with a narrow rounded edge, banded by heat as before. The tube, the pipe and the coil
+are unchanged. All ten arm pieces were exported again (the tubes' and the coils' pieces are cut from the same whole:
+the coils' hold the foot's end with the slot).
 
 The pieces are cut in the picture's plane along the sprites' edges (237 | 238 at x -12, 242 | 243 at x 12: each
 piece holds what lies in its own part of the overlap), each moved so that its sprite's middle is its origin, then
@@ -107,6 +127,11 @@ def materials():
         "slot": mat("kpin_slot", 0x03, 0.45, 0.45), "dark": mat("kpin_dark", 0x02, 0.4, 0.5),
         "shade": mat("kpin_shade", 0x06, 0.55, 0.36), "mid": mat("kpin_mid", 0x08, 0.55, 0.34),
         "hi": mat("kpin_hi", 0x0c, 0.55, 0.26),
+        # the arms' flat plates (2026-12-19): the same greys, rougher and less metallic (a flat glossy plate mirrors
+        # the sun whole: white from one side, near black from the other)
+        "armgrey": mat("kpin_armgrey", 0x09, 0.3, 0.5), "armlight": mat("kpin_armlight", 0x0b, 0.3, 0.5),
+        "armhi": mat("kpin_armhi", 0x0c, 0.3, 0.46), "armshade": mat("kpin_armshade", 0x06, 0.3, 0.52),
+        "armmid": mat("kpin_armmid", 0x08, 0.3, 0.5),
     }
     for index in range(0x70, 0x80):
         m[("core", index)] = k.material(f"kpin_red_{index:x}", palette=index, metallic=0.1, roughness=0.2,
@@ -223,14 +248,35 @@ def arm_masks():
     return beam, strip, plate
 
 
-# The beam's heights: its edge rounded (from Z_EDGE at the outline up EDGE_UP over R_EDGE), then a low roof rising
-# ROOF_SLOPE per pixel inwards to a rounded crest along its middle (the inside distance blurred), at most Z_CAP; the
-# shoulder (y over SHOULDER_Y) raised SHOULDER_UP more to hold the tube; the lights' recesses' floor.
-Z_EDGE, EDGE_UP, R_EDGE, ROOF_SLOPE, Z_CAP = 2.2, 1.6, 1.1, 0.5, 7.0
-Z_TOP = 6.2
-SHOULDER_UP, SHOULDER_Y = 1.6, (13.4, 17.4)
+# The beam's heights (2026-12-19: flat plates; it was a rounded edge under a roof rising to a crest along its middle).
+# Each plate is flat at its level, its edge a chamfer (BEVEL: its width in from the outline, its drop there); the
+# levels step hard (over STEP) from plate to plate along PLATES' outlines (picture columns and rows, the level over
+# Z_TOP, the plate's material and its chamfers'): the shoulder block that holds the tube, whose lower edge is the
+# sprite's bright diagonal from (12, 22) to (4, 27); the bright knuckle block where the beam bends (rows 53-58, on its
+# inner side); the dark forearm with the beam's outer side at the bend (rows 59-70, lower: the sprite's dark plate
+# between the bright knuckle and the bright foot); the foot (rows 71-81). CHANNEL: the dark channel down the beam
+# beside its bright ridge (the sprite's column 3 beside column 4): a groove along a path, its half width, its walls'
+# width, its depth. SLOT: the foot's dark slot (columns 22-23 of rows 76-78), its depth. The lights' recesses' floor.
+Z_TOP = 5.8
+BEVEL = (1.0, 1.3)
+STEP = 0.4
+PLATES = [   # (name, outline (column, row), level over Z_TOP, the top's material, the chamfers' and steps')
+    ("shoulder", [(-4.0, 4.0), (40.0, 4.0), (40.0, 21.7), (12.0, 21.7), (-4.0, 31.6)], 1.6, "armgrey", "armhi"),
+    ("knuckle", [(5.6, 52.4), (14.0, 52.4), (14.0, 58.6), (5.6, 58.6)], 0.9, "armlight", "armhi"),
+    ("forearm", [(-4.0, 51.6), (5.6, 51.6), (5.6, 58.6), (30.0, 58.6), (30.0, 70.6), (-4.0, 70.6)], -0.9, "armshade",
+     "armmid"),
+    ("foot", [(-4.0, 70.6), (40.0, 70.6), (40.0, 90.0), (-4.0, 90.0)], 0.5, "armgrey", "armhi"),
+]
+PLAIN = ("armgrey", "armlight")   # the beam between them: its top's material, its chamfers'
+CHANNEL = ([(4.4, 21.6), (3.5, 25.6), (3.5, 51.2)], 0.5, 0.35, 0.8)
+SLOT = ((21.9, 23.3, 75.7, 79.0), 1.3)
 Z_BOTTOM = -1.2
 Z_RECESS = 3.3
+# The lights (2026-12-19: straight strips; their outlines were the red pixels' own, smoothed: an hourglass on the side,
+# a gem on the jaw): the strip on the side's inner edge and the plate on the jaw's inner face, their outlines
+# (column, row) and their tops.
+LIGHTS = [([(9.0, 42.3), (11.9, 42.3), (11.9, 52.1), (9.0, 52.1)], 5.5),
+          ([(15.0, 63.9), (16.5, 63.9), (23.0, 68.7), (23.0, 73.9), (20.2, 73.9), (15.0, 66.2)], 5.3)]
 # The thick tube: its axis (y, z), its profile along x from the shoulder: (x, radius) (x of the left arm's).
 TUBE_Y, TUBE_Z = 24.0, 5.2
 TUBE_R = 3.95
@@ -251,69 +297,121 @@ COIL_RIB = (0.45, 3.5)            # half-width, radius
 COIL_END = -0.9
 
 
+def pic(points):
+    """Picture points (column, row) as the plane's (counter-clockwise)."""
+    pts = [(LEFT + c, TOP - r) for c, r in points]
+    return pts if fw.area(pts) > 0 else pts[::-1]
+
+
+def path_d(x, y, path):
+    """The distance to a polyline."""
+    best = 1e9
+    for (ax, ay), (bx, by) in zip(path, path[1:]):
+        ex, ey = bx - ax, by - ay
+        t = max(0.0, min(1.0, ((x - ax) * ex + (y - ay) * ey) / max(ex * ex + ey * ey, 1e-12)))
+        best = min(best, math.hypot(x - ax - t * ex, y - ay - t * ey))
+    return best
+
+
 def beam(m, masks):
-    """The beam: a relief over its outline, its edge rounded, its top crowned, the shoulder raised, the lights'
-    recesses sunk; painted by how its faces meet the sun."""
-    body, strip, plate = masks
+    """The beam: armour plates over its outline, each flat with chamfered edges, stepping hard from one to the next;
+    the channel down the beam, the foot's slot, the lights' recesses sunk; painted by plate (a plate's top one grey,
+    its chamfers and steps a lighter one)."""
+    body, _strip, _plate = masks
     loops = fw.mask_loops(body, LEFT, TOP, chaikin=1)
     loops = [p for p in loops if abs(fw.area(p)) > 4.0]
-    lights = [p for p in fw.mask_loops(strip, LEFT, TOP, 1, sigma=0.5) + fw.mask_loops(plate, LEFT, TOP, 1, sigma=0.5)
-              if abs(fw.area(p)) > 1.0]
-    inside = fw.InsideDistance(loops)
+    lights = [pic(points) for points, _top in LIGHTS]
+    plates = [(name, pic(points), dz, top, edge) for name, points, dz, top, edge in PLATES]
+    path, ch_half, ch_wall, ch_deep = CHANNEL
+    path = [(LEFT + c, TOP - r) for c, r in path]
+    (sc0, sc1, sr0, sr1), slot_deep = SLOT
+    slot = (LEFT + sc0, LEFT + sc1, TOP - sr1, TOP - sr0)
+    bevel_w, bevel_z = BEVEL
 
     def light_d(x, y):
         return min(fw.poly_sd(x, y, p) for p in lights)
 
+    def ramp(sd):
+        """1 inside an outline, 0 outside, a hard step over STEP across it."""
+        return min(1.0, max(0.0, 0.5 - sd / STEP))
+
+    def level(x, y):
+        return Z_TOP + sum(dz * ramp(fw.poly_sd(x, y, poly)) for _n, poly, dz, _t, _e in plates)
+
     def height(x, y, d):
-        roof = ROOF_SLOPE * max(0.0, inside(x, y) - R_EDGE)
-        z = min(Z_CAP, Z_EDGE + EDGE_UP * round_edge(d, R_EDGE) + roof)
-        s = fw.smoothstep(SHOULDER_Y[0], SHOULDER_Y[1], y)
-        z += SHOULDER_UP * s * round_edge(d, R_EDGE * 1.5)
+        z = level(x, y) - bevel_z * (1.0 - min(1.0, d / bevel_w))
+        ch = path_d(x, y, path)
+        if ch < ch_half + ch_wall:
+            z -= ch_deep * min(1.0, (ch_half + ch_wall - ch) / ch_wall)
+        z -= slot_deep * ramp(fw.rect_sd(x, y, *slot))
         ld = light_d(x, y)
         if ld < 0.35:
             z = min(z, Z_RECESS + (z - Z_RECESS) * max(0.0, ld / 0.35))
         return z
-    borders = [(lambda x, y, d: -light_d(x, y), -0.35), (lambda x, y, d: -light_d(x, y), 0.0)]
+    borders = [(lambda x, y, d: -light_d(x, y), -0.35), (lambda x, y, d: -light_d(x, y), 0.0),
+               (lambda x, y, d: d, bevel_w),
+               (lambda x, y, d: path_d(x, y, path), ch_half), (lambda x, y, d: path_d(x, y, path), ch_half + ch_wall),
+               (lambda x, y, d: fw.rect_sd(x, y, *slot), -STEP / 2), (lambda x, y, d: fw.rect_sd(x, y, *slot), STEP / 2)]
+    for _n, poly, _dz, _t, _e in plates:
+        borders += [(lambda x, y, d, poly=poly: fw.poly_sd(x, y, poly), -STEP / 2),
+                    (lambda x, y, d, poly=poly: fw.poly_sd(x, y, poly), STEP / 2)]
 
     def paint(x, y, d):
         return "recess" if light_d(x, y) < 0.0 else "top"
-    mats = {"top": m["grey"], "side": m["groove"], "recess": m[("core", 0x71)]}
+    mats = {"top": m["armgrey"], "side": m["groove"], "recess": m[("core", 0x71)]}
     obj = relief("arm_beam", loops, height, mats, paint=paint, side="side", bottom=Z_BOTTOM, spacing=0.45,
-                 borders=borders, smooth_angle=40.0, band=3.0)
+                 borders=borders, smooth_angle=30.0, band=3.0)
 
     def pick(c, n):
         if light_d(c.x, c.y) < 0.02:
             return m[("core", 0x71)]
         if n.z < 0.2:
+            return m["groove"]                                 # the walls round the outline
+        ch = path_d(c.x, c.y, path)
+        if ch < ch_half:
+            return m["groove"]                                 # the channel's floor
+        if ch < ch_half + ch_wall:
+            return m["armhi"]                                  # its walls: the bright ridge beside it
+        if fw.rect_sd(c.x, c.y, *slot) < STEP / 2:
             return m["groove"]
-        lit = n.dot(fw.LIGHT)
-        return (m["hi"] if lit > 0.93 else m["light"] if lit > 0.8 else m["plate"] if lit > 0.62 else
-                m["mid"] if lit > 0.42 else m["shade"])
+        top, edge = PLAIN
+        step, rise = None, -9.0
+        for _n, poly, dz, t, e in plates:
+            sd = fw.poly_sd(c.x, c.y, poly)
+            if sd < -STEP / 2:
+                top, edge = t, e
+            elif sd < STEP / 2 and dz > rise:                  # on the step round this plate (of two plates that meet
+                step, rise = e, dz                             # in one step, the higher one's)
+        if step is not None:
+            return m[step]
+        return m[top] if n.z > 0.95 else m[edge]
     fw.paint_faces(obj, pick)
     return obj, lights
 
 
 def lenses(m, lights):
-    """The light strip and the jaw's plate: glowing lenses filling their recesses, hottest along their middles."""
+    """The light strip and the jaw's plate: glowing lenses filling their recesses, flat with a narrow rounded edge,
+    hottest along their middles."""
     parts = []
     for i, poly in enumerate(lights):
         region_d = lambda x, y, p=poly: -fw.poly_sd(x, y, p)
         xs = [p[0] for p in poly]
         ys = [p[1] for p in poly]
         half = 0.5 * min(max(xs) - min(xs), max(ys) - min(ys))
+        lens_top = LIGHTS[i][1]
 
-        def height(x, y, d, half=half):
-            return Z_RECESS + 0.2 + (Z_TOP - 0.5 - Z_RECESS) * round_edge(d, max(0.6, half * 0.9))
+        def height(x, y, d, lens_top=lens_top):
+            return Z_RECESS + 0.2 + (lens_top - Z_RECESS - 0.2) * round_edge(d, 0.6)
         mats = {"top": m[("core", 0x75)], "side": m[("core", 0x71)]}
         obj = relief(f"arm_light{i}", [poly], height, mats, side="side", bottom=Z_RECESS - 0.4, spacing=0.3,
-                     smooth_angle=70.0)
+                     smooth_angle=45.0)
         values = []
         for v in obj.data.vertices:
             t = min(1.0, max(0.0, region_d(v.co.x, v.co.y) / max(0.5, half)))
             values.append(t)
         band_split(obj, values, [(-9.0, m[("core", 0x72)]), (0.25, m[("core", 0x75)]), (0.55, m[("core", 0x78)]),
                                  (0.8, m[("core", 0x7b)])])
-        k.smooth(obj, 70)
+        k.smooth(obj, 45)
         parts.append(obj)
     return parts
 

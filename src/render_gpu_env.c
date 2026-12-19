@@ -137,8 +137,44 @@ static void build_spotlight(const Layout3D *layout, float window_w, float window
 #define FIRE_COOL 0.6f
 #define FIRE_COVER 0.8f
 
+// The player's ship shows through the fire and smoke over it: all the puffs that lie over it cover it SHIP_COVER at
+// most together, each thinned the more of it lies over the ship. A boss's chain of blasts stood over the ship as a
+// wall of orange with only its engine's flame showing (the critics on TORM, GEM WAR, HARVEST and four more levels,
+// 2026-12-19).
+#define SHIP_COVER 0.5f
+#define SHIP_CLEAR 14.0f  // game pixels between the ship and a puff's edge at which the puff is clear of it
+
+static float particle_cover(const P3DParticle *p, bool space)
+{
+	float t = SDL_clamp(p->age / p->life, 0.0f, 1.0f);
+	if (p->kind == P3D_FIRE)
+		t *= t;
+	const float cover = (p->color[3] + (p->end_color[3] - p->color[3]) * t) / 255.0f;
+	return cover * (p->kind == P3D_FIRE ? FIRE_COVER : space ? 0.4f : 1.0f);
+}
+
+static float over_ship(const P3DParticle *p, int ship)
+{
+	const float dx = p->x - (player[ship].x + 7.0f), dy = p->y - (player[ship].y + 7.0f);
+	const float u = SDL_clamp(1 - (sqrtf(dx * dx + dy * dy) - p->size / 2) / SHIP_CLEAR, 0.0f, 1.0f);
+	return u * u * (3 - 2 * u);
+}
+
 static void add_particle_batches(bool space, int *instance_count, int *batch_count)
 {
+	// What of the fire's and the smoke's cover is left over each ship.
+	float ship_keep[2] = { 1, 1 };
+	for (int ship = 0; ship < (twoPlayerMode ? 2 : 1); ++ship)
+	{
+		if (!player[ship].is_alive)
+			continue;
+		float sum = 0;
+		for (int i = 0; i < p3d_particle_count; ++i)
+			if ((p3d_particles[i].kind == P3D_FIRE || p3d_particles[i].kind == P3D_SMOKE) && p3d_particles[i].age >= 0)
+				sum += over_ship(&p3d_particles[i], ship) * particle_cover(&p3d_particles[i], space);
+		if (sum > SHIP_COVER)
+			ship_keep[ship] = SHIP_COVER / sum;
+	}
 	for (int kind = 0; kind < P3D_KIND_COUNT && *batch_count < MAX_BATCHES; ++kind)
 	{
 		if (kind == P3D_DEBRIS)
@@ -220,6 +256,10 @@ static void add_particle_batches(bool space, int *instance_count, int *batch_cou
 					instance[16 + c] = instance[16 + c] * 0.25f + pale[c] * 0.75f;
 				instance[19] *= 0.4f;
 			}
+			if (kind == P3D_FIRE || kind == P3D_SMOKE)
+				for (int ship = 0; ship < 2; ++ship)
+					if (ship_keep[ship] < 1)
+						instance[19] *= 1 - over_ship(p, ship) * (1 - ship_keep[ship]);
 			if (foam)
 			{
 				// White foam, fading as it spreads; on the water.
@@ -351,7 +391,8 @@ static void add_glow_batch(const L3DFrame *frame, const Uint32 colors[256], cons
 			transform.m[12] = glow->x + (glow->pointer ? l3d_pointer_lead[0] : glow->vx * ahead);
 			transform.m[14] = glow->y + (glow->pointer ? l3d_pointer_lead[1] : glow->vy * ahead);
 			// As high as what glows: its layer's height in the game's order, on the ground as drawn.
-			const float base = layer_base(frame, heights, (L3DLayerType)glow->layer, glow->phase) + 0.5f;
+			const float base = layer_base(frame, heights, (L3DLayerType)glow->layer, glow->phase) + 0.5f +
+			                   glow->lift * rgpu_camera.height_scale;
 			transform.m[13] = base + (glow->layer == L3D_GROUND_ENEMY ? stand_lift(transform.m[12], transform.m[14], base, NULL) : 0.0f);
 			if (flat)
 			{
@@ -460,6 +501,7 @@ int merge_point_lights(BTBHGPUSceneLighting *lighting, const PointLight *candida
 }
 
 #define BLAST_LIGHT_MAX 6.0f  // about a big blast's own (particles3d.c light())
+#define GLOW_LIGHT_MAX 3.2f   // a third more than one shot's (GLOW_LIGHT_ENERGY); TYR3D_GLOW_LIGHT_MAX=<n> to compare
 
 static void add_explosion_lights(BTBHGPUSceneLighting *lighting, const L3DFrame *frame, const Uint32 colors[256],
                                  bool glow_lights)
@@ -500,6 +542,7 @@ static void add_explosion_lights(BTBHGPUSceneLighting *lighting, const L3DFrame 
 		importance[candidate_count++] = energy * l->radius * 4.0f;  // explosions first
 	}
 
+	const int glow_first = candidate_count;
 	for (int g = 0; glow_lights && g < frame->glow_count && candidate_count < MAX_CANDIDATES; ++g)
 	{
 		const L3DGlow *glow = &frame->glows[g];
@@ -521,6 +564,35 @@ static void add_explosion_lights(BTBHGPUSceneLighting *lighting, const L3DFrame 
 			out->color[i] = c[i] / peak;
 		out->energy = glow->strength * glow->light * GLOW_LIGHT_ENERGY;
 		importance[candidate_count++] = out->energy * glow->size;
+	}
+	// A cluster of shots lights a place together little more than one does, as the blasts above: four yellow shots
+	// side by side turned grey stone khaki and the sea green (the critic on SURFACE and APPROACH, 2026-12-19).
+	{
+		static float left[MAX_CANDIDATES];
+		static float glow_light_max = 0;
+		if (glow_light_max == 0)
+		{
+			const char *text = SDL_getenv("TYR3D_GLOW_LIGHT_MAX");
+			glow_light_max = text != NULL && SDL_atof(text) > 0 ? (float)SDL_atof(text) : GLOW_LIGHT_MAX;
+		}
+		for (int i = glow_first; i < candidate_count; ++i)
+		{
+			const PointLight *l = &candidates[i];
+			float together = l->energy;
+			for (int j = glow_first; j < candidate_count; ++j)
+			{
+				const PointLight *o = &candidates[j];
+				const float dx = o->position[0] - l->position[0], dz = o->position[2] - l->position[2];
+				if (j != i)
+					together += o->energy * SDL_max(0.0f, 1 - sqrtf(dx * dx + dz * dz) / (o->radius + l->radius));
+			}
+			left[i] = SDL_min(1.0f, glow_light_max / together);
+		}
+		for (int i = glow_first; i < candidate_count; ++i)
+		{
+			candidates[i].energy *= left[i];
+			importance[i] *= left[i];
+		}
 	}
 
 	const int count = merge_point_lights(lighting, candidates, importance, candidate_count);
@@ -1153,6 +1225,33 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 		Uint8 rgb[3];
 		if (b3d_water_color(set, rgb))
 		{
+			// The game's water filter recolours the water (SAVARA IV's sea a brown channel at its boss): the procedural
+			// water in the filter's hue too, at the water's own brightness (the QA report of 2026-12-19: the channel
+			// brown in 2D stayed a blue sea in 3D).
+			for (int i = 0; i < frame->background_count; ++i)
+			{
+				const L3DBackground *b = &frame->backgrounds[i];
+				if (b->set != set)
+					continue;
+				for (int e = 0; e < b->effect_count; ++e)
+					if (b->effects[e] == L3D_EFFECT_WATER)
+					{
+						const int level = SDL_max(rgb[0], SDL_max(rgb[1], rgb[2]));
+						int best = 0, best_d = 1000;  // the hue's shade as bright as the water
+						for (int shade = 0; shade < 16; ++shade)
+						{
+							const Uint8 *c = (const Uint8 *)&rgb_palette[(b->effect_params[e] & 0xf0) | shade];
+							const int d = abs(SDL_max(c[0], SDL_max(c[1], c[2])) - level);
+							if (d < best_d)
+							{
+								best_d = d;
+								best = shade;
+							}
+						}
+						memcpy(rgb, &rgb_palette[(b->effect_params[e] & 0xf0) | best], 3);
+					}
+				break;
+			}
 			for (int k = 0; k < 3; ++k)
 				water_rgb[k] = srgb_to_linear(rgb[k]);
 			break;

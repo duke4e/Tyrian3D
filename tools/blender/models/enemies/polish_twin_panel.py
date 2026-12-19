@@ -16,6 +16,21 @@ catching the light on its left (column 10).
 The housings' tops slope down towards the front, so the windows face up and towards the game's
 slanted camera.
 
+The steel's colour, 2026-12-19 (the critic's finding: hull and wings charcoal to black where the
+sprite is steel blue with light blue-grey edges all over; the keel one plain grey half-disc). The
+sprite's steel is ramp 6's shades 4 to 7, which are blue ((24, 36, 52) to (65, 73, 85)), with edges
+of 9 to 13; from shade 9 up the ramp is a neutral grey. The model's steel was shades 9 and 10 with
+metallic 0.55, which leaves 45% of the colour and mirrors the dark round it for the rest: as dark
+as the sprite's steel but grey, and its trim (shade 12, metallic 0.6) no lighter than mid grey. The
+game's sun is warm besides: it turned even shade 7 to a plain grey (a first try), and it leaves the
+faces turned from it nearly black. Now the steel is shade 6 all over, with metallic 0.15 and a glow
+in its own colour (STEEL_GLOW 0.3: the blue the sun doesn't give it, and some light for its shaded
+faces); the trim (the rim, the frames, the ribs) shade 12 with metallic 0.25 and a glow of 0.2, so
+it shows light as the sprite's edges; the keel's ridge has a light left flank (shade 10), the
+sprite's streak down column 10. The keel's shape is as it was. On the critic's board the model's
+mean went from (66, 75, 77), saturation 0.18, to (65, 77, 83) and 0.29, beside the sprite's (60, 71,
+80) and 0.33.
+
 Origin at the sprite's centre (pixel 12, 14); +Y up the sprite, +Z towards the camera (the game
 centres top-layer objects in height).
 
@@ -96,12 +111,23 @@ KEEL = [(2.6, 5.15, 4.55, 3.3), (0.5, 5.15, 4.45, 3.1), (-1.5, 5.0, 4.2, 2.85), 
         (-6.72, 0.5, 2.35, 1.75)]  # y, half-width, ridge, side
 
 
+# The steel's own light, in its own colour (the game's sun is warm and turns a blue grey to a plain grey; it leaves
+# the faces turned from it nearly black) and the light trim's.
+STEEL_GLOW, TRIM_GLOW = 0.3, 0.2
+
+
 def materials():
     glow = k.level_palette()
     return {
-        "hull": k.material("twinpanel_hull", palette=0x6a, metallic=0.55, roughness=0.28),
-        "housing": k.material("twinpanel_steel", palette=0x69, metallic=0.55, roughness=0.3),  # housings, wings
-        "trim": k.material("twinpanel_trim", palette=0x6c, metallic=0.6, roughness=0.24),
+        # The steel (see the docstring, "The steel's colour"): the sprite's blue shades, little metal in them.
+        "hull": k.material("twinpanel_hull", palette=0x66, metallic=0.15, roughness=0.38, emission=glow[0x66],
+                           emission_strength=STEEL_GLOW),
+        "housing": k.material("twinpanel_steel", palette=0x66, metallic=0.15, roughness=0.4, emission=glow[0x66],
+                              emission_strength=STEEL_GLOW),                                    # housings, wings
+        "trim": k.material("twinpanel_trim", palette=0x6c, metallic=0.25, roughness=0.3, emission=glow[0x6c],
+                           emission_strength=TRIM_GLOW),
+        "ridge": k.material("twinpanel_ridge", palette=0x6a, metallic=0.2, roughness=0.34, emission=glow[0x6a],
+                            emission_strength=TRIM_GLOW),                                       # the keel's lit flank
         "slot": k.material("twinpanel_slot", palette=0x62, metallic=0.3, roughness=0.6),
         "glass": k.material("twinpanel_glass", palette=0xd5, metallic=0.1, roughness=0.08, emission=glow[0xd5],
                             emission_strength=0.6),
@@ -190,6 +216,15 @@ def keel(m):
                       Vector((-hw * 0.5, y, (side + ridge) / 2 + 0.1)), Vector((-hw, y, side))])
     obj = k.loft("keel", rings, m["hull"])
     mk.bevel(obj, 0.3, 2, 30)
+    # The ridge's left flank catches the light (the sprite's light streak down column 10): the faces between the
+    # ridge and the keel's half width.
+
+    def half_width(y):
+        for (ya, wa, _, _), (yb, wb, _, _) in zip(KEEL, KEEL[1:]):
+            if y >= yb:
+                return wb + (wa - wb) * (y - yb) / (ya - yb) if y < ya else wa
+        return KEEL[-1][1]
+    mk.paint(obj, lambda c, n: m["ridge"] if n.x < -0.12 and n.z > 0.5 and -0.5 * half_width(c.y) < c.x < 0 else None)
     mk.shade(obj, 40)
 
 

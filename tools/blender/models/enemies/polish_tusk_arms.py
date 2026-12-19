@@ -32,7 +32,7 @@ As the sprites and their 4x upscales draw arm A (its picture's columns and rows;
   row 25).
 
 Built as a CAD modeller would, in the tusked boss's family (polish_tusk_boss.py: its materials, tusk_*, and their
-finishes; the gold of its plates and cables for the pipes, its steel for the clamps, its tusks' brown for the tusk, its
+finishes; the gold of its plates and cables for the pipes, its steel for the clamps, its tusks' brown for the strap, its
 glossy black for the collar's lower half): the root, its shoulder (a bell) and neck one loft of superellipse sections
 (ROOT...), the ball a superellipsoid (fuller at its far corners, BALL_POWER), the pipe a loft along a smooth middle line
 fitted to the sprites' columns (TABLE and each arm's TAILS: the sections square to the line in plan, as wide as the
@@ -46,15 +46,32 @@ in bands of the light (polish_orb_red.band_split along smooth contours; PAINT_LI
 so that the far shoulder carries the highlight and the near side falls dark as the sprites shade them; a smooth bias
 darkens the waist's crease and the thinner pipe, WAIST_SHADE, PIPE_SHADE): gold 0x13 0x16 0x19 0x1b 0x1d (0x13 a
 shade under the boss's darkest, for the near side the sprites draw near black), the pipe's near rim 0x19 (the
-sprites' lit lower rim); the tusk as the boss's tusks are painted (their light and band: brown 0xa7, lit 0xaa), 0xa4
-under it; the small parts face by face (the clamps and the lug dark steel 0x04 with 0x07 / 0x0a edges towards the
+sprites' lit lower rim); the tusk in the pipe's gold (see "The tusk's colour" below; before, the boss's tusk brown);
+the small parts face by face (the clamps and the lug dark steel 0x04 with 0x07 / 0x0a edges towards the
 light, the collar lit steel 0x07-0x0d over its far half and the boss's glossy black 0x02 over its near side (glowing
 0.1 as the boss's), its lowest edge 0x07; the strap 0xa4 0xa7; the eye steel 0x04-0x0d, its recess 0x01). No other
 glow. In the game camera the arms render about 1.3 times as bright as their upscales (the polished boss 1.5 times).
 The ball is lofted from explicit rings: bmesh's create_uvsphere orders its faces differently on every call.
 
+The tusk's colour, 2026-12-19 (the critic's finding on rules 902-905: the pointed ends smooth pale beige-pink, more
+than twice as bright as their sprites, the colour jumping from brown to beige at the last clamp; the sprites' ends
+the arm's own dark brown, hatched like twisted rope). The sprites draw the tusk in the pipe's own shades (ramp 1's
+0x10-0x14, as the pipe before it), lit along its far edge, with a darker line and a lighter band under it, in runs
+that step down the slope: the upscale shows them as a rope's hatching. The model's tusk was the boss's tusk brown,
+ramp 10's tan (0xa4 0xa7 0xaa). Now it is the pipe's gold: its bands by the pipe's light (PAINT_LIGHT, arm B's
+mirrored so that both are painted alike; the game's sun still lights B's tusk more, as it does B's pipe) from 0x13
+up to the pipe's middle gold 0x19, with two shades between (tusk_gold_low 0x15, tusk_gold_mid 0x17) so that
+neighbouring bands are a shade or two apart as the sprites' are; and the bands' borders are pushed to and fro in
+stripes wound round the tusk (TUSK_TWIST: four strands, 7 pixels apart along it), which gives it the sprites'
+twisted hatching without a groove in its shape. Its cut caps are 0x13 (they were 0xa4). The tusk's loft has 32
+sides (24 before) so that the stripes' borders are smooth; its outline is the same (silhouettes 0.985, 0.946, 0.956,
+0.985 as before). Only the four pieces with the tusk in them changed (193, 195, 231, 233); the other ten were not
+exported again. On the critic's board the tusk's mean went from (79, 62, 50) to (59, 42, 23) for 903 (its sprite
+(44, 26, 3)) and from (130, 109, 90) to (84, 64, 42) for 904 (its sprite (60, 38, 11)); the pipe's pieces beside
+them are as much lighter than their sprites (901: (71, 57, 40) beside (48, 29, 8)).
+
 Each arm is cut along its sprites' edges into its seven pieces (cut: polish_coral_manta.cut's, the caps the inside's
-colour: 0x01 for the metal, 0xa4 for the tusk, shaded as a top; the uncut normals kept), each moved so that its
+colour: 0x01 for the metal, 0x13 for the tusk, shaded as a top; the uncut normals kept), each moved so that its
 sprite's middle is its origin (drawn at their own origins on the top layer they meet again); every mesh triangulated
 before the export (polish_k_pod.triangulate): the same output every run, with and without --check (md5 of all 14).
 The pieces stand from z -8 to 6 (the arm's axis at Z0 = -1; the top layer at 0, 6 pixels under the player's).
@@ -149,9 +166,16 @@ GOLD_BANDS = [(-9.0, "gold_deep"), (0.42, "gold_dark"), (0.64, "gold"), (0.8, "g
 # Darker where the sprites draw it so: a crease at the waist, the thinner pipe (a smooth bias of the bands' value).
 WAIST_SHADE = (-50.3, 1.9, 0.16)     # x, width, how much
 PIPE_SHADE = (-36.0, -28.0, 0.07)    # from x to x, how much
-TUSK_BANDS = [(-9.0, "brown_dark"), (0.15, "brown"), (0.72, "brown_lit")]   # by the boss's tusk light (TUSK_LIGHT),
-TUSK_LIGHT = (-0.6, 0.3, 0.75)                                                # its band at 0.72 as on its tusks
-CAPS = {"body": "core", "tusk": "brown_dark"}   # the cut caps' material by part (others: core)
+# The tusk: the arm's own brown (see the docstring, "The tusk's colour"): the pipe's gold up to its middle shade, with
+# two shades between (0x15, 0x17) so that neighbouring bands are a shade or two apart, by the pipe's light
+# (PAINT_LIGHT; arm B's mirrored, so that both tusks are painted alike), a little darker all over (TUSK_SHADE, as
+# PIPE_SHADE), in stripes wound round it like a rope's strands: TUSK_TWIST = (how many strands round it, a strand's
+# width and gap along x, how far the strands push the bands' value either way).
+TUSK_BANDS = [(-9.0, "gold_deep"), (0.3, "gold_low"), (0.48, "gold_dark"), (0.64, "gold_mid"), (0.8, "gold")]
+TUSK_SHADE = 0.07
+TUSK_TWIST = (4, 7.0, 0.12)
+TUSK_SEGMENTS = 32
+CAPS = {"body": "core", "tusk": "gold_deep"}   # the cut caps' material by part (others: core)
 
 
 def sstep(e0, e1, x):
@@ -168,9 +192,12 @@ def se(phi):
 # --- Materials --------------------------------------------------------------------------------------------------------
 
 def materials():
-    """The boss's (polish_tusk_boss.materials: tusk_*) and two shades under its gold and its tusks' brown."""
+    """The boss's (polish_tusk_boss.materials: tusk_*) and two shades under its gold and its tusks' brown; two
+    shades between its golds for the tusk's stripes."""
     m = tb.materials()
     m["gold_deep"] = k.material("tusk_gold_deep", palette=0x13, metallic=0.4, roughness=0.42)
+    m["gold_low"] = k.material("tusk_gold_low", palette=0x15, metallic=0.4, roughness=0.42)
+    m["gold_mid"] = k.material("tusk_gold_mid", palette=0x17, metallic=0.4, roughness=0.38)
     m["brown_dark"] = k.material("tusk_brown_dark", palette=0xa4, metallic=0.3, roughness=0.5)
     return m
 
@@ -308,11 +335,19 @@ def body(m, path):
 
 
 def tusk(m, path):
-    rings = [path.ring(x, 0.0, 24) for x in stations(TUSK_X[0], path.tip - 0.15, 0.55)]
+    xs = stations(TUSK_X[0], path.tip - 0.15, 0.55)
+    rings = [path.ring(x, 0.0, TUSK_SEGMENTS) for x in xs]
     c0 = path.at(TUSK_X[0])[0]
     tip = path.at(path.tip)[0]
     direction = (tip - path.at(path.tip - 0.6)[0]).normalized()
-    obj = k.loft("tusk", rings, m["brown"], start_point=tuple(c0), end_point=tuple(tip + direction * 0.25))
+    obj = k.loft("tusk", rings, m["gold_dark"], start_point=tuple(c0), end_point=tuple(tip + direction * 0.25))
+    # Each vertex's place in the twist, kept on the mesh for paint_tusk (which paints after the mirror): the loft's
+    # vertices are its rings in order, then its two end points.
+    turns, pitch, _ = TUSK_TWIST
+    twist = [math.sin(2 * math.pi * (turns * j / TUSK_SEGMENTS + (x - TUSK_X[0]) / pitch))
+             for x in xs for j in range(TUSK_SEGMENTS)] + [0.0, 0.0]
+    assert len(twist) == len(obj.data.vertices), "the tusk's loft changed its vertices"
+    obj.data.attributes.new("twist", "FLOAT", "POINT").data.foreach_set("value", twist)
     return obj
 
 
@@ -421,9 +456,9 @@ def band_b(m, path):
 
 # --- Painting ---------------------------------------------------------------------------------------------------------
 
-def banded(obj, light, bands, bias=None):
+def banded(obj, light, bands, bias=None, extra=None):
     """polish_tusk_boss.banded (faces in bands of the light at their vertices, split along smooth borders) with a
-    bias(point) added to each vertex's value."""
+    bias(point) added to each vertex's value, and extra[vertex] if given."""
     lv = Vector(light).normalized()
     me = obj.data
     normals = [Vector() for _ in me.vertices]
@@ -432,6 +467,8 @@ def banded(obj, light, bands, bias=None):
             normals[vi] += poly.normal * poly.area
     values = [(n.normalized().dot(lv) if n.length > 0 else 0.0) + (bias(v.co) if bias else 0.0)
               for n, v in zip(normals, me.vertices)]
+    if extra is not None:
+        values = [a + b for a, b in zip(values, extra)]
     band_split(obj, values, bands)
     return obj
 
@@ -454,7 +491,14 @@ def paint_body(obj, m, to_a):
 
 
 def paint_tusk(obj, m, to_a):
-    tb.banded(obj, TUSK_LIGHT, [(lo, m[name]) for lo, name in TUSK_BANDS])
+    """The arm's brown in bands of the pipe's light (arm B's mirrored), in stripes wound round the tusk (TUSK_TWIST;
+    tusk() left each vertex's place in the twist on the mesh)."""
+    twist = [0.0] * len(obj.data.vertices)
+    obj.data.attributes["twist"].data.foreach_get("value", twist)
+    amount = TUSK_TWIST[2]
+    lx, ly, lz = PAINT_LIGHT
+    light = (lx, ly, lz) if to_a(0.0) == 0.0 else (-lx, ly, lz)
+    banded(obj, light, [(lo, m[name]) for lo, name in TUSK_BANDS], extra=[amount * t - TUSK_SHADE for t in twist])
     k.smooth(obj, 60)
 
 

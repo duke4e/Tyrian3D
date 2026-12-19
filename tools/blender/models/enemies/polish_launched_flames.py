@@ -42,6 +42,11 @@ height 4: the game centres them in height there) and some from sky launchers.
   I 114 (dgr 114, dlevel 1: after a hit of 1) has a sprite line of its own (models.cfg): it is V 209's pixels, so the
   beetle ring's middle frame stands for it (the catalogue's enemy 0 shows it as 2x2 only because extract.c sizes the
   damaged looks from enemy record 0).
+  The ring's halo dropped (2026-12-19, the critic's finding on rule 1457: "the ring's inside is filled with a raised
+  maroon disc ... it reads as a button or a coin"). The mesh was open through its middle all along; what filled it
+  was models.cfg's glow=14:0.15, a halo added over the ring whose brightest part is its middle, seen through the
+  hole. The line has no glow= now (the frames' own materials glow, 0-0.1 in 19 up to 0.12-0.58 in 95); the models
+  are as they were, not exported again.
 
 - red_needle (sheet F sprite 171; enemy 501 of episodes 1-3, launched by SAVARA's boss (F 195, F 197, F 234; SAVARA,
   SAVARA V, SAVARA Y, TORM) and aimed at the player at launch (speed 4)). The sprite: a thin needle of ramp 4 (salmon
@@ -70,7 +75,8 @@ models in height (keep the frame models' bounds equal: the ring's frames share o
 
 models.cfg (new): model fire_spindle enemies/fire_spindle.glb, sprite j 19 fire_spindle yaw=frames:24:-15
 glow=12:0.3; model pulse_ring (and pulse_ring_38, _57, _76, _95) enemies/pulse_ring*.glb, sprite i 19 pulse_ring yaw=0
-glow=14:0.15, frame i 38 pulse_ring_38, frame i 57 pulse_ring_57, frame i 76 pulse_ring_76, frame i 95 pulse_ring_95;
+(no glow= since 2026-12-19, see below), frame i 38 pulse_ring_38, frame i 57 pulse_ring_57, frame i 76 pulse_ring_76,
+frame i 95 pulse_ring_95;
 model red_needle enemies/red_needle.glb, sprite f 171 red_needle yaw=frames:24:105:ccw glow=8:0.25; model deli_bolt
 enemies/deli_bolt.glb, sprite c 190 deli_bolt yaw=0 glow=9:0.3:90:1:2 (the orb).
 
