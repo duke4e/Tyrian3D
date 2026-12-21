@@ -3,7 +3,7 @@
 original levels (the user, 2026-12-21, of episode 7: "na easy postoje dijelovi gdje uopce nema protivnika po 20-30
 sekundi, nije izazovna").
 
-usage: python tools/content/fill.py [6 | 7 | <episode:section> ...] [--clear] [--dry] [--difficulty 1]
+usage: python tools/content/fill.py [6 | 7 | <episode:section> ...] [--clear | --vary] [--dry] [--difficulty 1]
 
 Where a level is thin is measured, not guessed: tools/pacing.py's samples of the level flown on Easy (run it first; the
 clocks with fewer than the level's TARGET foes about, over WINDOW seconds). Each such place gets an original wave
@@ -13,10 +13,12 @@ clocks with fewer than the level's TARGET foes about, over WINDOW seconds). Each
 - comes in the sky, is shot down (no wall, no arch), and is no tougher than the level's own (its armour);
 - fires, when the level hardly does; differs from the wave before it.
 
-Run again after another measuring, it adds to what is there; --clear takes the fills out first. Then the episodes'
+Run again after another measuring, it adds to what is there; --clear takes the fills out first; --vary puts others in the
+place of waves that come too often (SAME_MOST). Then the episodes'
 builds (cmake, or tools/content/episode6/build.py and tools/content/gbc/build.py), pacing.py run and report.
 """
 import argparse
+import collections
 import glob
 import json
 import os
@@ -45,6 +47,8 @@ START = 40          # clock before which nothing is made (the level's name shows
 # (not theirs to fill: boss after boss, the rail level, the mini-game, a bonus level's last run)
 SPARE = {'AST.BONUS': 1.6, 'FINALE': 2.5}  # (a bonus level: its pickups are what it is for; the run out at the end)
 ODD = {'EYESPY'}  # levels whose enemies fit nowhere else (its eyes and ears, over SAVARA II's sea)
+SAME_MOST = 4       # times one wave comes in a level's fills at most
+SAME_APART = 800    # clock between two of them
 LEAVE = {'THE HOARD', 'HOARD II', 'HOARD III', 'STARFALL', 'INVADERS'}
 
 
@@ -134,6 +138,47 @@ def placeable(level, events, new, sources):
         return False
 
 
+def wave_of(p):
+    return p['episode'], p['name'], p['index']
+
+
+def fresh(w, clock, fills):
+    """Whether a wave may come (again) at the clock: not too often in a level, nor soon after itself."""
+    at = [p['start'] for p in fills if wave_of(p) == wave_of(w)]
+    return len(at) < SAME_MOST and all(abs(clock - t) >= SAME_APART for t in at)
+
+
+def vary(level, waves, rnd):
+    """The level's fills with those that come too often (fresh) others instead, at the same places, or left out where
+    none finds links. Returns how many were changed and left out."""
+    banks = set(level['banks']) | {21, 26}
+    fits = [w for w in waves if w['banks'] <= banks and w['same']]
+    if len({w['key'] for w in fits}) < KINDS and 'gbc_boss' in level:
+        fits = [w for w in waves if w['banks'] <= banks]
+    count = {wave_of(w): w['count'] for w in waves}
+    events, sources = base(level), {}
+    keep, again = [], []
+    for p in sorted((p for p in level['placements'] if p.get('fill')), key=lambda p: p['start']):
+        (keep if fresh(p, p['start'], keep) else again).append(p)
+    last = max((p['start'] for p in keep + again), default=0)
+    rest = [p for p in level['placements'] if not p.get('fill')]
+    changed = 0
+    for p in again:
+        most = 14 + 26 * p['start'] / max(last, 1)
+        used = collections.Counter(wave_of(q) for q in keep)
+        able = [w for w in fits if fresh(w, p['start'], keep) and w['armor'] <= most and (w['own'] or p['start'] <= last - NEAR)]
+        near = {q['name'] for q in keep if abs(q['start'] - p['start']) < 200}
+        able.sort(key=lambda w: 4 * used[wave_of(w)] + abs(w['count'] - count.get(wave_of(p), 4)) + 0.8 * w['links'] - min(w['fire'], 3) / 2
+                  + 2 * (w['name'] in near) + rnd.random() * 2)
+        trial = dict(level, placements=rest + keep)
+        w = next((x for x in able if placeable(trial, events, [placement(x, p['start'])], sources)), None)
+        if w is not None:
+            keep.append(placement(w, p['start']))
+            changed += 1
+    level['placements'] = rest + sorted(keep, key=lambda p: p['start'])
+    return changed, len(again) - changed
+
+
 def fill(level, data, waves, target, rnd):
     banks = set(level['banks']) | {21, 26}
     fits = [w for w in waves if w['banks'] <= banks and w['same']]
@@ -142,7 +187,7 @@ def fill(level, data, waves, target, rnd):
     n = pacing.numbers(data)
     events, sources = base(level), {}
     old = [p for p in level['placements'] if p.get('fill')]
-    used = {(p['episode'], p['name'], p['index']): 1 for p in level['placements'] if p['kind'] == 'wave'}
+    used = collections.Counter(wave_of(p) for p in level['placements'] if p['kind'] == 'wave')
     keys, out = [], []
     places, last = thin(data, target)
     for at, (clock, missing) in enumerate(places):
@@ -158,23 +203,31 @@ def fill(level, data, waves, target, rnd):
         want = missing * WINDOW / STAY
 
         def score(w):
-            return (abs(w['count'] - max(3, want)) + 4 * used.get((w['episode'], w['name'], w['index']), 0) + w['spread'] / 60
+            return (abs(w['count'] - max(3, want)) + 4 * used[wave_of(w)] + w['spread'] / 60
                     + 0.4 * w['links'] - (4 if n['fire'] < 1.0 else 1.5) * min(w['fire'], 3) / 3 + rnd.random() * 2)
         w = next((x for x in sorted(good, key=score) + [x for x in able if x['links'] == 0]
-                  if placeable(level, events, out + [placement(x, clock)], sources)), None)
+                  if fresh(x, clock, old + out) and placeable(level, events, out + [placement(x, clock)], sources)), None)
         if w is None:
             print(f"   {level['name']}: no wave finds links at {clock}")
             continue
-        used[(w['episode'], w['name'], w['index'])] = used.get((w['episode'], w['name'], w['index']), 0) + 1
+        used[wave_of(w)] += 1
         keys.append(w['key'])
         out.append(placement(w, clock))
     return out
+
+
+def save(path, level, episode):
+    if episode == 7:
+        jsonio.save_level(path, level)
+    else:
+        jsonio.save(path, level, indent=None if open(path, encoding='utf-8').read(400).count('\n') < 2 else 1)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('names', nargs='*', default=['6', '7'])
     ap.add_argument('--clear', action='store_true')
+    ap.add_argument('--vary', action='store_true', help='no more waves: others for those that come too often')
     ap.add_argument('--dry', action='store_true')
     ap.add_argument('--difficulty', type=int, default=1)
     ap.add_argument('--target', type=float, default=TARGET)
@@ -190,6 +243,12 @@ def main():
         level = jsonio.load(path)
         if a.clear:
             level['placements'] = [p for p in level['placements'] if not p.get('fill')]
+        if a.vary:
+            changed, left = vary(level, waves, random.Random(name))
+            print(f'{start} {name}: {changed} waves others now, {left} left out')
+            if (changed or left) and not a.dry:
+                save(path, level, episode)
+            continue
         data = json.load(open(pacing.path(a.samples, a.difficulty, start)))
         new = fill(level, data, waves, SPARE.get(name, a.target), random.Random(f'{name}{len(level["placements"])}'))
         if new is None:
@@ -199,10 +258,7 @@ def main():
         print(f'{start} {name}: {len(new)} waves more, {len(set(p["name"] + str(p["index"]) for p in new))} kinds, at '
               + ' '.join(str(p['start']) for p in new))
         if not a.dry:
-            if episode == 7:
-                jsonio.save_level(path, level)
-            else:
-                jsonio.save(path, level, indent=None if open(path, encoding='utf-8').read(400).count('\n') < 2 else 1)
+            save(path, level, episode)
 
 
 if __name__ == '__main__':

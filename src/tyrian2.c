@@ -903,8 +903,12 @@ static void gbc_fire(struct JE_SingleEnemyType *en, int pace, bool plain)
 // (Of the GBC enemies that never fire, each GBC_ARMED-th fires after all, now and then: a
 // fifth of the originals' shots flew in most of these levels, none at all in OASIS, LAVA I, TUNNEL and FLEET, "nije
 // izazovna", the user, 2026-12-21. Counted from the level's start, so a level is the same each time.)
+// (A level may ask for more, event 213, GBC_FIRE: each d1-th of them, d2 clock apart at least; all that fire wait d3
+// percent of their time between shots, 0 as it is.)
 #define GBC_ARMED 3
 #define GBC_ARMED_EVERY 40  // clock between two of them at least (LAVA II's swarms)
+#define GBC_PACE_LEAST 30   // ticks between shots a level's pace goes down to (a turret fired an unbroken string)
+static struct { int nth, apart, pace; } gbc_arm = { GBC_ARMED, GBC_ARMED_EVERY, 0 };
 static int gbc_unarmed = 0;
 static unsigned int gbc_armed_next = 0;
 
@@ -960,11 +964,13 @@ static void gbc_fight(struct JE_SingleEnemyType *en, int head)
 		int pace = f->eventdat3;
 		const bool plain = gbc_plain(en, head);
 		const bool able = plain || gbc_gun(en->tur[0]) || gbc_gun(en->tur[1]) || gbc_gun(en->tur[2]);
-		if (pace == 0 && f->eventdat > 0 && own > 0 && able && ++gbc_unarmed % GBC_ARMED == 0 && curLoc >= gbc_armed_next)
+		if (pace == 0 && f->eventdat > 0 && own > 0 && able && ++gbc_unarmed % gbc_arm.nth == 0 && curLoc >= gbc_armed_next)
 		{
 			pace = initialDifficulty <= DIFFICULTY_EASY ? 100 : initialDifficulty == DIFFICULTY_NORMAL ? 80 : 60;
-			gbc_armed_next = curLoc + GBC_ARMED_EVERY;
+			gbc_armed_next = curLoc + gbc_arm.apart;
 		}
+		if (pace > 0 && gbc_arm.pace > 0)
+			pace = SDL_max(SDL_min(pace, GBC_PACE_LEAST), pace * gbc_arm.pace / 100);
 		gbc_fire(en, pace, plain);
 	}
 }
@@ -1445,7 +1451,7 @@ static bool prespawn_passes(int type)
 	{
 	case 0:  // (unknown: ignored)
 	case 1: case 8: case 9: case 16: case 21: case 22: case 28: case 29: case 34: case 35: case 37: case 42:
-	case 43: case 44: case 48: case 62: case 64: case 69: case 73: case 79: case 82: case 99: case GBC_OBJECT: case GBC_LOOK: case GBC_FIGHT: case GBC_SONG: case GBC_ANCHOR: case GBC_BODY:
+	case 43: case 44: case 48: case 62: case 64: case 69: case 73: case 79: case 82: case 99: case GBC_OBJECT: case GBC_LOOK: case GBC_FIGHT: case GBC_SONG: case GBC_ANCHOR: case GBC_BODY: case GBC_FIRE:
 	case TOUGH_EVENT: case CHECKPOINT_EVENT: case MARK_EVENT:
 		return true;
 	default:
@@ -3023,6 +3029,9 @@ start_level_first:
 	galagaLife = 10000;
 	pace_tick = quiet_ticks = gbc_unarmed = 0;
 	gbc_armed_next = 0;
+	gbc_arm.nth = GBC_ARMED;
+	gbc_arm.apart = GBC_ARMED_EVERY;
+	gbc_arm.pace = 0;
 
 	JE_drawOptionLevel();
 
@@ -7947,6 +7956,12 @@ void JE_eventSystem(void)
 		break;
 
 	case GBC_FIGHT:  // Tyrian3D: the next enemy's toughness and fire as the GBC's (episode 7: gbc_fight)
+		break;
+
+	case GBC_FIRE:  // Tyrian3D: how much the level's enemies fire (episode 7: gbc_fight)
+		gbc_arm.nth = SDL_max(1, eventRec[eventLoc-1].eventdat);
+		gbc_arm.apart = SDL_max(0, eventRec[eventLoc-1].eventdat2);
+		gbc_arm.pace = eventRec[eventLoc-1].eventdat3;
 		break;
 
 	case SIDE_VIEW_EVENT:  // Tyrian3D: the level seen from the side (d1 1) or from above again (0)

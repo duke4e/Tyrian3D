@@ -818,6 +818,12 @@ The levels of Tyrian 2000 for the Game Boy Color (World Tree Games, 2000; never 
   whose gun was a chain's weapon and killed at a hit (167 damage), has the plain one too. Easy's shots no longer hurt a
   point less than Normal's. Since then the longest stretch with nothing to shoot is 12 s on Easy (DELIANI, before its
   boss), most levels' 1-6, with 3-6 enemies up at once. Left as they are: AST.BONUS (a bonus level) and FINALE (half a minute).
+  Nine levels still hurt less than the originals' mildest tenth (ASTEROID, SPACE, SAVARA, ASTEROID2, SPACE ATK, DELI CORE,
+  LAVA I, DELICORE, CAMANIS; the user: "popravi i tih sedam prelaganih levela"), TYRIAN and JUNGLE on the edge: each has a `"fire"` in its level file (every
+  `nth` of those that never fire does, `apart` clock between them at least, all wait `pace` percent of their time between
+  shots, down to 30 ticks at least: event 213, `gbc_arm`) and all but DELICORE, TYRIAN and JUNGLE more waves (`fill.py --target 6.5`). A wave
+  comes at most four times in a level's fills and not soon after itself (`fill.py --vary`: before, ASTEROID2 had one 18 times,
+  the only one that needs no link, when the others found none free).
 * A GBC turret of two halves side by side was drawn as two whole bunkers into one another (OASIS: 26 of them); the episode's
   build makes one of them, with both halves' armour (`build.py` `anchor`, `halves`).
 * Episode 7's enemies are as tough as the GBC's and fire as often (`tyrian2.c` `gbc_fight`, event 203,

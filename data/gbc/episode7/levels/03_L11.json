@@ -2425,7 +2425,18 @@
   {"kind": "wave", "episode": 4, "name": "APPROACH", "index": 8, "start": 1755, "fill": true},
   {"kind": "wave", "episode": 1, "name": "** ALE **", "index": 51, "start": 1950, "fill": true},
   {"kind": "wave", "episode": 4, "name": "LAVA EXIT", "index": 39, "start": 2085, "fill": true},
-  {"kind": "wave", "episode": 4, "name": "CORE", "index": 28, "start": 2220, "fill": true}
+  {"kind": "wave", "episode": 4, "name": "CORE", "index": 28, "start": 2220, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "LAVA EXIT", "index": 41, "start": 195, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "HARVEST", "index": 22, "start": 330, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "HARVEST", "index": 9, "start": 600, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "LAVA EXIT", "index": 45, "start": 735, "fill": true},
+  {"kind": "wave", "episode": 1, "name": "** ALE **", "index": 39, "start": 870, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "HARVEST", "index": 70, "start": 1275, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "LAVA EXIT", "index": 38, "start": 1485, "fill": true},
+  {"kind": "wave", "episode": 1, "name": "HOLES", "index": 31, "start": 1680, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "CORE", "index": 1, "start": 1950, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "CORE", "index": 39, "start": 2085, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "LAVA EXIT", "index": 44, "start": 2220, "fill": true}
  ],
  "banks": [32, 9, 28, 5, 17, 33, 31],
  "terrain": null,
@@ -2435,5 +2446,6 @@
  "pc_rows": 119,
  "arcade": false,
  "gbc_boss": {"start": 2490, "records": [{"base": [4, 412], "layer": 15, "armor": 120, "tur": [null, "L11:2", null], "freq": [0, 0, 0], "move": [0, 2], "accel": [0, 0], "launch": null, "launchfreq": 0, "gbc_type": 21, "group": 20}, {"base": [4, 413], "layer": 15, "armor": 120, "tur": [null, "L11:2", null], "freq": [0, 0, 0], "move": [0, 2], "accel": [0, 0], "launch": null, "launchfreq": 0, "gbc_type": 22, "group": 20}, {"base": [4, 414], "layer": 15, "armor": 120, "tur": ["L11:4", null, null], "freq": [0, 0, 0], "move": [0, 2], "accel": [0, 0], "launch": null, "launchfreq": 0, "gbc_type": 23, "group": 20}, {"base": [4, 415], "layer": 15, "armor": 120, "tur": ["L11:4", null, null], "freq": [0, 0, 0], "move": [0, 2], "accel": [0, 0], "launch": null, "launchfreq": 0, "gbc_type": 24, "group": 20}], "guns": {"L11:2": {"multi": 1, "max": 1, "aim": 9, "shots": [{"sx": 0, "sy": 0, "bx": 6, "by": 8, "attack": 4}]}, "L11:4": {"multi": 1, "max": 1, "aim": 0, "shots": [{"sx": 0, "sy": 16, "bx": 6, "by": 8, "attack": 1}]}}, "notes": ["its loop starts before the map stops: run again over the stopped map"], "looks": [[21, 20, [412, 15]], [22, 20, [413, 15]], [23, 20, [414, 15]], [24, 20, [415, 15]]]},
- "upper": {"source": [2, "SOH JIN"], "pace": [1.0, 1.0]}
+ "upper": {"source": [2, "SOH JIN"], "pace": [1.0, 1.0]},
+ "fire": {"nth": 1, "apart": 8, "pace": 55}
 }

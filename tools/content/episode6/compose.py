@@ -184,6 +184,8 @@ def expand(level):
 
 
 FILL_HOLD = 500  # clock a wave's link is taken for after the last event on it (its enemies still about)
+FILL_STAY = 260  # ... and a fill's: a small wave, soon past (longer, and the links ran out: one wave without any came
+                 # again and again, 14-18 times in ASTEROID and ASTEROID2)
 
 
 FILL_LINKS = 31  # (fills about when the boss comes take links 1-30: episode 7's bosses have 31-40)
@@ -218,7 +220,7 @@ def with_fills(events, fills, sources, level):
         source = sources[key]
         w = source.waves()[p["index"]]
         w = dict(w, events=without_still_tops(source, w["events"], speed_at(level["events"], p["start"])[2]))
-        start, end = p["start"], p["start"] + w["length"] + FILL_HOLD
+        start, end = p["start"], p["start"] + w["length"] + FILL_STAY
         mapping = {}
         for link in w["links"]:
             free = next((n for n in range(1, FILL_LINKS if end >= boss else COURIER_LINK) if n not in mapping.values() and

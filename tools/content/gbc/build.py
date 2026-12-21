@@ -475,6 +475,7 @@ def boss_template(src):
 
 
 BODY = 212    # (tyrian2.c GBC_BODY: link d1's enemies one body)
+FIRE = 213    # (tyrian2.c GBC_FIRE: how much the level's enemies fire; the level's "fire")
 # (pieces of an original's boss left out: APPROACH's (SPACE ATK's) two orbs only their outer halves, the left one's left
 # and the right one's right, the user 2026-11-11: "lijeva kugla nebi trebala imati desnu polovicu")
 BOSS_LEAVE_OUT = {(4, "APPROACH"): {803, 805, 806, 808}}
@@ -773,6 +774,9 @@ def main():
     for level in levels:
         level["events"], k = anchor(level["events"], static)
         anchored += k
+        if "fire" in level:  # (the level's enemies fire more than the rest's: tyrian2.c gbc_arm)
+            f = level["fire"]
+            level["events"].insert(0, dict(t=0, type=FIRE, d1=f["nth"], d2=f["apart"], d3=f.get("pace", 0), d5=0, d6=0, d4=0))
     # (as episode 6: episode 5's enemies used as they are keep their weapons)
     probe = Importer()
     kept = set()
