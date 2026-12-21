@@ -20,6 +20,7 @@
 
 #include "config.h"
 #include "debugmode.h"
+#include "crashlog.h"
 #include "devtools.h"
 #include "extract.h"
 #include "destruct.h"
@@ -1787,6 +1788,7 @@ void setupMenu(void)
 int main(int argc, char *argv[])
 {
 	mt_srand(time(NULL));
+	crashlog_init();  // Tyrian3D dev
 
 	printf("\nWelcome to... >> %s %s <<\n\n", opentyrian_str, opentyrian_version);
 

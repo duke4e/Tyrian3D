@@ -2152,7 +2152,20 @@
   {"t": 2900, "type": 41, "d1": 0, "d2": 0, "d3": 0, "d5": 0, "d6": 0, "d4": 0},
   {"t": 2900, "type": 11, "d1": 0, "d2": 0, "d3": 0, "d5": 0, "d6": 0, "d4": 0}
  ],
- "placements": [],
+ "placements": [
+  {"kind": "wave", "episode": 4, "name": "LAVA EXIT", "index": 46, "start": 270, "fill": true},
+  {"kind": "wave", "episode": 5, "name": "SAVARA", "index": 4, "start": 540, "fill": true},
+  {"kind": "wave", "episode": 5, "name": "ASTEROIDS", "index": 12, "start": 1080, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "LAVA EXIT", "index": 40, "start": 1350, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "CORE", "index": 33, "start": 1620, "fill": true},
+  {"kind": "wave", "episode": 1, "name": "HOLES", "index": 31, "start": 1890, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "LAVA EXIT", "index": 36, "start": 2160, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "LAVA EXIT", "index": 44, "start": 330, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "ICE EXIT", "index": 39, "start": 1410, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "CORE", "index": 4, "start": 1680, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "LAVA EXIT", "index": 45, "start": 1950, "fill": true},
+  {"kind": "wave", "episode": 1, "name": "** ALE **", "index": 37, "start": 2220, "fill": true}
+ ],
  "banks": [2, 10, 9, 31],
  "terrain": null,
  "gbc": 13,

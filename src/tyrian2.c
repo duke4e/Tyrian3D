@@ -193,7 +193,7 @@ void JE_starShowVGA(void)
 
 inline static void blit_enemy(SDL_Surface *surface, unsigned int i, signed int x_offset, signed int y_offset, signed int sprite_offset)
 {
-	if (enemy[i].sprite2s == NULL)
+	if (enemy[i].sprite2s == NULL || enemy[i].sprite2s->data == NULL)  // (Tyrian3D: or a sheet the level freed)
 	{
 		fprintf(stderr, "warning: enemy %d sprite missing\n", i);
 		return;
@@ -760,6 +760,96 @@ static bool gbc_shots_full(void)
 // Tyrian3D dev: the enemy that fired each enemy shot (TYR3D_LOG_BALANCE's hits)
 static JE_word shot_from[ENEMY_SHOT_MAX];
 
+// Tyrian3D dev: with TYR3D_LOG_BALANCE, every PACE_TICKS what the player has before them (tools/pacing.py): the enemies
+// on the original's screen that can be shot down, those that can't, the pickups, and the enemy shots flying.
+#define PACE_TICKS 5
+static int pace_tick;  // (the level's ticks)
+
+// Tyrian3D: a level of the added episodes (6 on, and the custom ones) ends once nothing it holds is still to come and
+// its screen has stood empty QUIET_END ticks. Their bosses are the originals' fights in new levels, whose scripts wait
+// by the clock for what isn't there: a wreck held in place, a piece gone off the side (CRUSTGATE 89 s of nothing after
+// its boss, CAMANIS 64, VAULT 43: tools/pacing.py, 2026-12-21).
+#define QUIET_END 100
+static int quiet_ticks = 0;
+
+// Whether the script still makes an enemy that can be shot, from here to its end, its skips read as they stand now.
+static bool foes_to_come(void)
+{
+	for (int e = eventLoc - 1; e >= 0 && e < maxEvent; ++e)
+	{
+		const struct JE_EventRecType *ev = &eventRec[e];
+		const int id = ev->eventdat;
+		switch (ev->eventtype)
+		{
+		case 6: case 7: case 10: case 12: case 15: case 17: case 18: case 23: case 32: case 56:
+			if (id > 0 && id <= ENEMY_NUM && enemyDat[id].armor > 0 && enemyDat[id].armor < 255 && enemyDat[id].value < 10000)
+				return true;
+			break;
+		case 49: case 50: case 51: case 52:
+			return true;
+		case 38: case 54:  // (a loop, back to what came before; a return, 54 -1, isn't one)
+			if (id > 0 && id <= curLoc)
+				return true;
+			break;
+		case 61:
+			if (id >= 1 && id <= (int)COUNTOF(globalFlags) && globalFlags[id - 1] == ev->eventdat2)
+				e += ev->eventdat3;
+			break;
+		case 66:
+			if (initialDifficulty <= id)
+				e += ev->eventdat2;
+			break;
+		}
+	}
+	return false;
+}
+
+static bool quiet_end(void)
+{
+	if ((episodeNum < 6 && custom_episode == 0) || endLevel || allPlayersGone || levelTimer || returnActive ||
+	    boss_bar[0].link_num != 0 || boss_bar[1].link_num != 0)
+	{
+		quiet_ticks = 0;
+		return false;
+	}
+	bool items = false;
+	for (int i = 0; i < enemy_slots(); ++i)
+	{
+		// (what is on the screen to shoot: a wall or a wreck, armour 255, isn't; nor what hangs just above it, of a
+		// wave that comes down with the map and the map stands: VAULT, DEEP ICE)
+		if (enemyAvail[i] == 1 || enemy[i].ex < -12 || enemy[i].ex > 300 || enemy[i].ey < -14 || enemy[i].ey > 184)
+			continue;
+		items |= enemy[i].scoreitem;
+		if (!enemy[i].scoreitem && enemyAvail[i] == 0 && enemy[i].armorleft > 0 && enemy[i].armorleft < 255)
+		{
+			quiet_ticks = 0;
+			return false;
+		}
+	}
+	// (a pickup is given time to be picked up)
+	return ++quiet_ticks > (items ? QUIET_END * 5 / 2 : QUIET_END) && !foes_to_come();
+}
+
+static void log_pace(void)
+{
+	if (!dev_balance_on() || pace_tick++ % PACE_TICKS != 0)
+		return;
+	int foes = 0, walls = 0, items = 0, shots = 0;
+	for (int i = 0; i < enemy_slots(); ++i)
+	{
+		if (enemyAvail[i] == 1 || enemy[i].ex < -12 || enemy[i].ex > 300 || enemy[i].ey < -14 || enemy[i].ey > 184)
+			continue;
+		if (enemy[i].scoreitem)
+			++items;
+		else if (enemyAvail[i] == 0 && enemy[i].armorleft > 0)
+			++*(enemy[i].armorleft < 255 ? &foes : &walls);
+	}
+	for (int i = 0; i < ENEMY_SHOT_MAX; ++i)
+		shots += enemyShotAvail[i] == 0;
+	printf("pace: tick %d clock %u foes %d walls %d items %d shots %d boss %d\n", pace_tick - 1, (unsigned)curLoc, foes, walls,
+	       items, shots, boss_bar[0].link_num != 0 || boss_bar[1].link_num != 0);
+}
+
 // Tyrian3D: episode 7's enemies as tough as the GBC's and firing as often (event 203, right before the event that
 // makes one, its event 201 for an object of several, or its look's events 202 for a boss's piece; head: that event).
 // The PC enemies they are drawn as are often far tougher (a big ship for a small GBC one, a wall that can't be shot
@@ -781,15 +871,61 @@ static int gbc_shootable(int type)
 
 // (one gun, as a GBC enemy has, every pace ticks (0: none): the first of its PC guns that fires by itself, or its
 // first; the magnets and launchers of 251 up as they are)
-static void gbc_fire(struct JE_SingleEnemyType *en, int pace)
+// (a gun the PC enemy never fires may be anything: SAVARA II's fighter had one whose shots, a chain's (attack 100 up),
+// took 167 armour, dead at a hit; such a one, or none at all, is GBC_PLAIN_GUN instead, with `plain`: SPACE's, TUNNEL's,
+// FLEET's and LAVA I's never fired, as their PC enemies have no gun)
+#define GBC_PLAIN_GUN 62  // episode 5's plain aimed shot, 2 damage
+static bool gbc_gun(int weapon)
+{
+	return weapon > 0 && weapon < 251 && weapons[weapon].attack[0] < 100;
+}
+
+static void gbc_fire(struct JE_SingleEnemyType *en, int pace, bool plain)
 {
 	int gun = -1;
 	for (int j = 0; j < 3; ++j)
-		if (en->tur[j] > 0 && en->tur[j] < 251 && (gun < 0 || (en->freq[gun] == 0 && en->freq[j] > 0)))
+		if (gbc_gun(en->tur[j]) && (gun < 0 || (en->freq[gun] == 0 && en->freq[j] > 0)))
 			gun = j;
+	for (int j = 0; j < 3 && gun < 0 && pace > 0 && plain; ++j)
+	{
+		if (en->tur[j] < 251)
+		{
+			en->tur[j] = GBC_PLAIN_GUN;
+			en->eshotwait[j] = 20;  // (as one made with a gun; without one 255: gone before its first shot)
+			gun = j;
+		}
+	}
 	for (int j = 0; j < 3; ++j)
 		if (en->tur[j] < 251)
 			en->freq[j] = j == gun ? pace : 0;
+}
+
+// (Of the GBC enemies that never fire, each GBC_ARMED-th fires after all, now and then: a
+// fifth of the originals' shots flew in most of these levels, none at all in OASIS, LAVA I, TUNNEL and FLEET, "nije
+// izazovna", the user, 2026-12-21. Counted from the level's start, so a level is the same each time.)
+#define GBC_ARMED 3
+#define GBC_ARMED_EVERY 40  // clock between two of them at least (LAVA II's swarms)
+static int gbc_unarmed = 0;
+static unsigned int gbc_armed_next = 0;
+
+// Whether an enemy may be given the plain gun: of a big one's pieces the first only, and only if none has a gun.
+static bool gbc_plain(const struct JE_SingleEnemyType *en, int head)
+{
+	const struct JE_EventRecType *h = &eventRec[head];
+	const int pieces = h->eventtype == GBC_OBJECT ? h->eventdat : h->eventtype == 12 ? 4 : 1;
+	int first = 0;
+	for (int k = 0; k < pieces && pieces > 1; ++k)
+	{
+		const int id = h->eventtype == 12 ? h->eventdat + k : head + 1 + k < EVENT_MAXIMUM ? eventRec[head + 1 + k].eventdat : 0;
+		if (id <= 0 || id > ENEMY_NUM)
+			continue;
+		if (first == 0 && gbc_shootable(id) > 0)
+			first = id;
+		for (int j = 0; j < 3; ++j)
+			if (gbc_gun(enemyDat[id].tur[j]))
+				return false;
+	}
+	return pieces <= 1 || en->enemytype == first;
 }
 
 static void gbc_fight(struct JE_SingleEnemyType *en, int head)
@@ -820,7 +956,17 @@ static void gbc_fight(struct JE_SingleEnemyType *en, int head)
 		en->armorleft = SDL_clamp(hp, 1, 254);
 	}
 	if (f->eventdat3 >= 0)
-		gbc_fire(en, f->eventdat3);
+	{
+		int pace = f->eventdat3;
+		const bool plain = gbc_plain(en, head);
+		const bool able = plain || gbc_gun(en->tur[0]) || gbc_gun(en->tur[1]) || gbc_gun(en->tur[2]);
+		if (pace == 0 && f->eventdat > 0 && own > 0 && able && ++gbc_unarmed % GBC_ARMED == 0 && curLoc >= gbc_armed_next)
+		{
+			pace = initialDifficulty <= DIFFICULTY_EASY ? 100 : initialDifficulty == DIFFICULTY_NORMAL ? 80 : 60;
+			gbc_armed_next = curLoc + GBC_ARMED_EVERY;
+		}
+		gbc_fire(en, pace, plain);
+	}
 }
 
 // Tyrian3D: episode 7's enemies fly the GBC game's paths, which go sideways and back up the screen too, while the
@@ -2193,10 +2339,10 @@ enemy_still_exists:
 								enemyShot[b].sx = tempX + weapons[temp3].bx[tempPos] + tempMapXOfs;
 								enemyShot[b].sy = tempY + weapons[temp3].by[tempPos];
 								enemyShot[b].sdmg = weapons[temp3].attack[tempPos];
-								// Tyrian3D: episode 7's shots hurt as the GBC's do on its difficulty, a point less on Easy and one
-								// more on Hard (a gun's damage + the difficulty - 1, $054d), but at least one
+								// Tyrian3D: episode 7's shots hurt as the GBC's do on its difficulty, one more on Hard (a gun's
+								// damage + the difficulty - 1, $054d); on Easy not the point less, which halved most of them
 								if (episodeNum == EPISODE_GBC && enemyShot[b].sdmg > 0 && enemyShot[b].sdmg < 100)
-									enemyShot[b].sdmg = SDL_max(1, enemyShot[b].sdmg + difficultyLevel - DIFFICULTY_NORMAL);
+									enemyShot[b].sdmg = enemyShot[b].sdmg + SDL_max(0, difficultyLevel - DIFFICULTY_NORMAL);
 								enemyShot[b].tx = weapons[temp3].tx;
 								enemyShot[b].ty = weapons[temp3].ty;
 								enemyShot[b].duration = weapons[temp3].del[tempPos];
@@ -2875,6 +3021,8 @@ start_level_first:
 		difficultyLevel = DIFFICULTY_NORMAL;
 	}
 	galagaLife = 10000;
+	pace_tick = quiet_ticks = gbc_unarmed = 0;
+	gbc_armed_next = 0;
 
 	JE_drawOptionLevel();
 
@@ -2886,6 +3034,7 @@ start_level_first:
 level_loop:
 		debug_flight_tick();
 		dev_level_tick();
+		log_pace();
 		gbc_hold_pieces();  // (Tyrian3D: episode 7's pictures of several pieces as one)
 
 	// Tyrian3D: the wait the 3D view moved here from JE_starShowVGA, before input is read.
@@ -3388,6 +3537,7 @@ level_loop:
 
 						if (enemy[b].armorleft < 255)
 						{
+							dev_balance("dealt", SDL_min(damage, armorleft));  // Tyrian3D dev
 							for (unsigned int i = 0; i < COUNTOF(boss_bar); i++)
 								if (temp == boss_bar[i].link_num || (pooled && gbc_body_link(boss_bar[i].link_num)))
 									boss_bar[i].color = 6;
@@ -4365,6 +4515,13 @@ draw_player_shot_loop_end:
 		{
 			reallyEndLevel = true;
 		}
+	}
+
+	if (quiet_end())
+	{
+		readyToEndLevel = false;
+		endLevel = true;
+		levelEnd = 40;
 	}
 
 	if (!endLevel && enemyOnScreen == 0)
@@ -7258,7 +7415,7 @@ void JE_eventSystem(void)
 				// (Tyrian3D: in episode 7 with d6 1 a GBC group's gun: one of its PC guns, at d1's pace, gbc_fire)
 				if (episodeNum == EPISODE_GBC && eventRec[eventLoc-1].eventdat6 == 1)
 				{
-					gbc_fire(&enemy[temp], eventRec[eventLoc-1].eventdat);
+					gbc_fire(&enemy[temp], eventRec[eventLoc-1].eventdat, false);
 					for (temp2 = 0; temp2 < 3; temp2++)
 						enemy[temp].eshotwait[temp2] = 1;
 					continue;

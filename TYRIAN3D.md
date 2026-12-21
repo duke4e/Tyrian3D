@@ -278,16 +278,26 @@ rules from the original data (`tools/content/tyrdata.py` reads it), so the rules
 |---|---|---|
 | 48 Phoenix Cannon | the Phoenix Device's fireballs | 1-3 fireballs in a fan; a hit bursts into a small blast, then an eight-way burst, at 10-11 the Phoenix's own fireworks |
 | 49 Wobble Cannon | the Wobbley's blobs | pairs weaving side to side, 1-3 pairs, damage 1-4 |
-| 50 Micro-Missile Swarm | the Mini-Missile | 1-5 tubes, 1-3 missiles a trigger, faster |
+| 50 Micro-Missile Swarm | the Mini-Missile | 1-5 tubes, 1-5 missiles a trigger, faster |
 | 51 Zica Flamer | the Zica Flamethrower | flames passing through enemies, reaching further, burning harder |
 | 52 8-Way Burst (rear) | the 8-Way MicroBomb | bombs in 2-8 directions |
-| 53 Mine Layer (rear) | the Post-It Mine | sticky mines drifting slowly ahead, more often, in pairs from 7 |
+| 53 Mine Layer (rear) | the Post-It Mine | sticky mines drifting slowly ahead, more often, in pairs from 3, threes from 7 |
 | 33 Laser Option | Laser power 6 | gun pod |
 | 34 Sonic Option | Sonic Wave power 5 | twin pods |
 | 35 Lightning Option | Lightning Cannon power 5 | rotary pod |
 | 36 Banana Option | Banana Blast power 5 | gun pod |
 | 37 Guided Option | Guided Bombs power 4 | orbiting satellite |
 | special 49 Nova | (new: stype 19, `varz.c` `nova`) | a shock racing out from the ship (8 pixels a frame for 22 frames) that wipes out the enemy shots it reaches and hits every enemy it reaches once with weapon 885 (a still blast of 40) made on it; ready again 140 frames on; the 3D view draws it as white-violet rings, a flash and sparks (`particles3d.c` `p3d_nova`) |
+
+Every power of a new gun is stronger than the one before it, and each deals about what the originals' guns do at that
+power (`tools/critic_code.py bench`: some 10 a second at 1, 23 at 6, 28-95 at 11); the sidekicks cost the originals'
+430-600 credits for each point of damage a second. Until 2026-12-21 several powers were the one before again, the
+Phoenix Cannon's 7th was weaker than its 6th, the Zica Flamer's first three did no damage, and the Laser Option, one of the
+strongest sidekicks, cost 9000 (now 30000).
+
+The blast of weapon 87 (option shape 33: the Banana Blast Rear's and the Banana Bomb's bombs, the Miscellaneous Option
+Weapons' third) is an effect in 3D, a cold ring, cloud and splinters (`particles3d.c` `p3d_frost_blast`); it was the
+sprite, a flat pixelled teal disc.
 
 **Overclock** (`player.h` `weapon_power_max`): in episode 6 and the rogue run, for one player, the guns' power goes on
 past 11 to 15 (the store's upgrade arrows, power-ups, the rogue run's upgrades; the costs go on as before: to 12-15, 78, 91, 105 and 120
@@ -796,6 +806,20 @@ The levels of Tyrian 2000 for the Game Boy Color (World Tree Games, 2000; never 
 * JUNGLE II's map had seven stand-ins of the red-visored robot (`f1b2fff7a34d63e0.std`, placeholders: robots that
   stood still where the ground was logged), so each left a corpse when shot (the user: "ostavljaju leš"); the
   robot's sheet isn't the map's tiles', none is painted there: taken out.
+* Easy's empty stretches (2026-12-21, the user: "postoje dijelovi gdje uopce nema protivnika po 20-30 sekundi, nije
+  izazovna"). Measured with `tools/pacing.py`: LAVA I stood empty for 50 s, CAMANIS 64, DELIANI 26, episode 6's
+  CRUSTGATE 89 (the originals' median is 3 s, their worst tenth 10). Three causes. The levels were thin:
+  `tools/content/fill.py` put waves of the originals into the gaps. A level waited for enemies that hung above a map
+  standing still, or for a pickup nobody took: a level of episodes 6 and 7 and a custom one now ends once nothing that can
+  be shot is still to come and the screen has stood empty for 100 ticks, 250 with a pickup on it (`tyrian2.c`
+  `quiet_end`), and waves for a boss's fight are only those that move by themselves (`compose.py` `moves_itself`).
+  And hardly anyone fired: an enemy whose PC look has no gun, but whose GBC one fires, now has a plain aimed shot
+  (`GBC_PLAIN_GUN`), and every third of those that never fire does so now and then (`GBC_ARMED`). SAVARA II's fighter,
+  whose gun was a chain's weapon and killed at a hit (167 damage), has the plain one too. Easy's shots no longer hurt a
+  point less than Normal's. Since then the longest stretch with nothing to shoot is 12 s on Easy (DELIANI, before its
+  boss), most levels' 1-6, with 3-6 enemies up at once. Left as they are: AST.BONUS (a bonus level) and FINALE (half a minute).
+* A GBC turret of two halves side by side was drawn as two whole bunkers into one another (OASIS: 26 of them); the episode's
+  build makes one of them, with both halves' armour (`build.py` `anchor`, `halves`).
 * Episode 7's enemies are as tough as the GBC's and fire as often (`tyrian2.c` `gbc_fight`, event 203,
   Tyrian3D's, before the event that makes one: `script.py` `FIGHT`, `boss.py` for a boss's pieces): the PC
   enemy drawn for a GBC one is often far tougher (a big ship for a small GBC enemy, a wall that can't be shot
@@ -804,8 +828,9 @@ The levels of Tyrian 2000 for the Game Boy Color (World Tree Games, 2000; never 
   (Easy half, Hard 1.5x), shared among an object's PC parts by their armour; it fires one gun, as a GBC
   enemy has (`gbc_fire`: the first of its PC guns that fires by itself, or its first), at the type's pace
   (bytes 5 and 6), none where it has none, and a group given a gun (command 0e) gets an event 31 (d6 1: the
-  same, its launches as they are). Its enemies' shots hurt as the GBC's do on its difficulty, a point less on
-  Easy and one more on Hard (a gun's damage + the difficulty - 1, `$054d`), at least one. Where a level still
+  same, its launches as they are). Its enemies' shots hurt as the GBC's do on its difficulty (a gun's damage +
+  the difficulty - 1, `$054d`: one more on Hard), but for Easy, where the point less left most of them half the
+  originals' (until 2026-12-21). Where a level still
   costs the ship well over its PC original, its enemies fire less often (`episode.py` `FIRE_PACE`: SAVARA's
   boss aims 6-point shots every 2 ticks from two pieces, 4 times slower; JUNGLE, DESERT, AST.BONUS, SPACE
   ATK). Measured with `TYR3D_LOG_BALANCE` (each level and its original on Easy in Arcade, the autopilot
@@ -1197,13 +1222,15 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_LOG_SPAWNS=1` | Print each enemy an event makes, and whether the 3D view showed it coming; and where the 3D view first shows an event's enemy coming (`coming:` lines: one shown and never made vanishes where it would have been) |
 | `TYR3D_LOG_SPRITES=1` | Print what the 3D view draws from sprites (an HD volume from the 4x sheets, the sprite's own volume, a flat shot, or the flat sprite) rather than as a model, to find what still lacks a model (`devtools.c` `dev_log_sprites_frame`, every captured frame; the store's weapon simulator too): each look once, as it is first drawn so, `sprites: look <kind> sheet <sheet> sprite <frame> first <first sprite> <1x1\|2x2> <volume\|flat\|sprite> layer <layer> at <x>,<y> episode <n> level <name> clock <tick> -> <a model of the same thing, or "no model">` (kinds by the objects' keys: enemy, item (coins and power-ups sheets), coming (shown before it is made), shot, enemyshot, departed (flown off the screen's top), player, sidekick, store; sheets as `models.cfg` names them; `sprite`: an enemy in sight that left no 3D object three frames running; blank sprites left out; the model near: its own sprite or shot line, which the path that drew it went without, or a sprite or frame line of another frame of its animation), and for each level as it ends and for the run, how many objects were drawn either way (`sprites: level <episode>:<name>: ...`, `sprites: run total: ...`). Shots without a model are flat volumes, as the levels draw them; since 2026-10-30 every shot sprite the game draws has a model (`models.cfg`'s shot lines), so a shot in this log is a new or a missed one. It also reports the game's own drawing over the playfield, the overlay layer the 3D view shows flat at the screen's size (texts, bars, brightened bands): `sprites: overlay <pixels> px at <x0>,<y0>-<x1>,<y1> episode <n> level <name> clock <tick> frame <presented frame>` at most once a second while it shows, and `overlay in <n> frames` in the level's and the run's totals (a sweep of the 83 levels of episodes 1-6 on 2026-10-30: none) |
 | `TYR3D_LOG_MOVES=1` | Print every enemy each tick (clock, slot, enemy, place, speed and what carries it, steering, link): `tools/gbc/moves.py` sets episode 7's paths against the GBC's |
-| `TYR3D_LOG_BALANCE=1` | Print what a level costs and gives the player, a `balance: <what> <value> clock <tick>` line each (`devtools.c` `dev_balance`): an enemy that comes (`spawn`, its type), one killed or rammed (`kill`, `rammed`: its slot), an enemy shot fired (`shot`), the damage that hits the ship (`damage`, in god mode too; right after what dealt it: `hit`, an enemy shot, or `bump`, a collision, the enemy's type), an item an enemy leaves (`drop`, or `droplost` with no free slot for it: its value) and one picked up (`pickup`), to set a level against another (episode 7's against their originals) |
+| `TYR3D_LOG_BALANCE=1` | Print what a level costs and gives the player, a `balance: <what> <value> clock <tick>` line each (`devtools.c` `dev_balance`): an enemy that comes (`spawn`, its type), one killed or rammed (`kill`, `rammed`: its slot), an enemy shot fired (`shot`), the damage that hits the ship (`damage`, in god mode too; right after what dealt it: `hit`, an enemy shot, or `bump`, a collision, the enemy's type), an item an enemy leaves (`drop`, or `droplost` with no free slot for it: its value) and one picked up (`pickup`), what each of the player's shots takes off an enemy (`dealt`), to set a level against another (episode 7's against their originals); and every few ticks a `pace: tick <n> clock <n> foes <n> walls <n> items <n> shots <n> boss <0/1>` line, what stands on the screen (`tools/pacing.py`) |
 | `TYR3D_LOG_SLOTS=1` | Print each enemy an event couldn't make because its layer's slots were all taken |
 | `TYR3D_AA=<0..3>` | Anti-aliasing over the Quality page's: 0 off, 1 SMAA low, 2 SMAA high, 3 FXAA |
 | `TYR3D_LOG_CLOUDS=1` | Print which tiles of backgrounds 2 and 3 are shown as cloud puffs, and each cloud canvas's height and the ground under it |
 | `TYR3D_TERRAIN=0` | Leave out the terrain from assets (the ground flat or with per-tile relief, backgrounds 2 and 3 flat) |
 | `TYR3D_VEGETATION=0` | Leave out the vegetation (palms, trees and grass from `assets/terrain/<map>.veg`) |
 | `TYR3D_VIEWER_FIRST=<n>` | Model viewer (`TYR3D_VIEWER=enemies`): start at the n-th sprite rule of `models.cfg` |
+| `TYR3D_LOG_CRASH=1` | On a crash, print the call stack (Windows, `crashlog.c`; needs the exe's .pdb beside it) |
+| `TYR3D_GENERATOR=<n>` | With `TYR3D_START`: the generator, its id as in the shop (1-6) |
 | `TYR3D_VIEWER_COUNT=<n>` | Model viewer: at most n pairs a page (16 stand clear of one another), each with its sprite rule's number under it and without the HUD; the viewer prints what stands where (`viewer: <i> rule <r> sheet <c> sprite <n> model <name> at <x> <y> cell <w> <h>`) and where the next page starts (`viewer: next <rule>`), for `tools/critic.py`. An enemy is shown at one animation frame with that frame's own model, and its rule's glow where and in the colour the game draws it |
 | `TYR3D_HD=0` | Leave out the HD volumes (the generated models from the 4x upscaled sheets) |
 | `TYR3D_FILTER=0` | Show the maps' tiles and the layers as sharp pixels instead of smoothly filtered |
@@ -1770,6 +1797,9 @@ before downloading).
 | `tools/lib/events.py`, `tools/lib/jsonio.py` | What the tools that edit a level's events share: `remap` (events added, dropped or replaced, the difficulty skips 66 and objects 201 counting what their events are now; until 2026-12-03 seven tools had their own copies), and JSON written UTF-8, LF, atomically and laid out a line a map row and event so diffs read; `python -m unittest discover -s tools/lib` tests them |
 | `tools/check.py` | The project's checks, here and before every push (no outside service): the tools' Python, `tools/lib`'s tests, the models (none over the 15 materials the game's loader keeps, every file `models.cfg` names there), the build of `build/dev`, short runs of the game (2D and 3D, episodes 1 and 7) with a picture of each against the last good one (`build/check/good`; `--accept` takes new ones); `--full` more runs and episode 7's bases (`rebuild.py check`); `--install-hook` runs it before each `git push`; `--tree build/old` builds and runs another tree (pictures of an older build to compare with). Runs pass `-x`: in December the game asks about Christmas first. `--menus` also the screens between the levels, one at a time, driven by keys (Settings' Extras with and without `TYR3D_DEV`, the UI gallery, the rogue screen): their keys keep to the clock, so run them on a quiet computer |
 | `tools/shot.py` | A level's pictures at given frames in one run of the game (`TYR3D_SHOTS`; the autopilot plays, the ship can't die): `python tools/shot.py <out dir> <episode:section> <frame>[,<frame>...] [--2d] [--fps 60] [--objects] [VAR=value ...]`. `--fps 60` takes frame numbers of a 60 fps video (episode 7's QA videos), `--objects` writes beside each picture the models in it and where (`TYR3D_LOG_OBJECTS`) |
+| `tools/pacing.py` | How a level plays, measured: `run [<episode> \| <episode:section> ...] [--difficulty 1,2,3] [--jobs] [--tree] [--out]` lets the autopilot fly each level fast and samples what stands on the screen (`TYR3D_LOG_BALANCE`'s `pace:` lines); `report` sets the levels beside the median and the worst tenth of episodes 1-5's (longest stretch with nothing to shoot, voids, idle time, foes at once, kills, shots in the air, damage taken, the boss's time; crashes and levels that never end) and lists what falls out, the worst first; `gaps` says where a level's empty stretches are, in ticks and clock. `export/critic/pacing/d<difficulty>`. All of episodes 6 and 7 take about a minute with 7 jobs |
+| `tools/critic_code.py` | The new content's data beside the originals': `levels [6 7 camanis2]` finds faults in the events (a sheet not loaded, an enemy without a record, links that nothing has, jumps past the end, spawns far off the sides, shots that kill at a hit) and compares the levels' make-up; `items` the new guns' and sidekicks' damage a second, energy and price at every power; `bench [--new]` what each gun really deals in a level, at powers 1, 6 and 11. `export/critic/code/*.md` |
+| `tools/content/fill.py` | Fills the empty stretches `pacing.py` found in episodes 6 and 7 with waves of the original levels (placements `kind: wave, fill: true` in the levels' files), so that about 3.5-5 enemies are up: `[6 \| 7 \| <episode:section> ...] [--target] [--samples] [--clear] [--dry]`; build the episodes after it |
 | `tools/critic.py`, `.claude/agents/visual-critic.md`, `.claude/agents/model-fixer.md` | The look's review: `critic.py models` makes boards of every enemy look, its model beside its sprite in the game's view and light, 16 a page with the sprite rule's number under each (`export/critic/models`, with the ships and sidekicks; `critic.py ships` those two pages alone); `critic.py levels` a few moments of every level (`export/critic/levels`). The visual-critic agent judges a batch of boards against a rubric (models: silhouette, colour, finish, material, reading; levels: of a piece, reading, terrain, effects, repetition) and writes findings as JSON lines to `export/critic/findings`; `critic.py report` puts them together, the worst first. The model-fixer agent takes findings, changes the models' Blender scripts, exports them and checks a board of the rules it changed (`critic.py models --first <rule> --last <rule> --out export/critic/fixes/<batch>`). First run, 2026-12-19: 1147 looks and 333 level pictures |
 | `tools/build_tree.bat` | Builds the game in a second tree (`build/dev` by default) with `build_windows.bat`'s flags, the installed vcpkg libraries as they are, for work while `build/game` runs |
 | `tools/terrain/levels_hand.json` | Terrain settings set by hand for episode 7's maps (DESERT's `#715d47`, TUNNEL's slivers), which `tools/content/gbc/terrain.py` puts over what it carries from the originals, last |

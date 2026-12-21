@@ -2467,7 +2467,9 @@
   {"t": 3224, "type": 39, "d1": 17, "d2": 30, "d3": 0, "d5": 0, "d6": 0, "d4": 0},
   {"t": 3824, "type": 11, "d1": 0, "d2": 0, "d3": 0, "d5": 0, "d6": 0, "d4": 0}
  ],
- "placements": [],
+ "placements": [
+  {"kind": "wave", "episode": 2, "name": "MARKERS", "index": 0, "start": 3240, "fill": true}
+ ],
  "banks": [28, 9, 16],
  "terrain": null,
  "gbc": 12,

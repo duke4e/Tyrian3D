@@ -39,6 +39,7 @@ bool dev_godmode(void);
 // shot, or bump, a collision, the enemy's type), an item an enemy leaves (drop, or droplost with no free slot for it;
 // its value) and one picked up (pickup).
 void dev_balance(const char *what, int value);
+bool dev_balance_on(void);
 
 // TYR3D_LOG_SPRITES: what the 3D view draws from sprites (HD volumes, the sprites' own volumes, flat shots) rather
 // than as models, each look once as it is first drawn so ("sprites: look <kind> sheet <sheet> sprite <n> first <first

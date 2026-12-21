@@ -171,6 +171,12 @@ def unseen(episode, number, sheets):
                  for other in (launched, e["eenemydie"]))
 
 
+def sheet_of(episode, number):
+    if episode not in ITEMS:
+        ITEMS[episode] = tyrdata.load_items(episode)["enemies"]
+    return ITEMS[episode][number]["shapebank"]
+
+
 def level_entries(level, importer):
     """The level's two entries: its header and events, and its maps."""
     letter = level["shapes"].upper().encode("latin1")
@@ -183,6 +189,13 @@ def level_entries(level, importer):
         if e["type"] == 5:
             # (the sheets loaded from here on: THE HOARD changes them for each boss)
             sheets = {e["d1"], e["d2"], e["d3"], e["d4"]}
+        elif e["type"] == 210:  # (Tyrian3D's: the level's sheets 5-8)
+            sheets = sheets | {e["d1"], e["d2"], e["d3"], e["d4"]}
+        if e["type"] in waves.SPAWNS and isinstance(e.get("ep"), int) and d1 > 0:
+            bank = sheet_of(e["ep"], d1)
+            # (the game would crash drawing it, or draw another enemy's pictures: GLACIER's escorts, 2026-12-21)
+            assert bank in sheets | {0, 21, 26}, \
+                f"{level['name']}: enemy {d1} of episode {e['ep']} at {e['t']} is of sheet {bank}, not loaded ({sorted(sheets)})"
         if e["type"] == 12 and "ep" in e:
             d1 = importer.enemy_block(e["ep"], d1)
         elif e["type"] in waves.SPAWNS and "ep" in e and e.get("worth"):

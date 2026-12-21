@@ -4,6 +4,7 @@ enemies) as JE_loadItemDat does (src/episodes.c), for the content tools.
 
 usage: tools/content/tyrdata.py   (prints each episode's data size and the weapon ports)
 """
+import functools
 import os
 import struct
 
@@ -60,6 +61,7 @@ def lvl_positions(path):
     return data, n, pos
 
 
+@functools.lru_cache(maxsize=None)  # (read once: episode 6's build asked for it at every event; not to be changed)
 def load_items(ep, data_dir=DATA):
     """The item data the game uses in episode ep (1-3: tyrian.hdt; 4-5: the episode's level file)."""
     if ep <= 3:

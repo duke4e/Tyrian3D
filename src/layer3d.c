@@ -660,7 +660,9 @@ bool l3d_key_seen(Uint32 key)
 	return false;
 }
 
-bool l3d_add_option_shot(unsigned int shape, int x, int y, float step_x, float step_y, Uint32 key)
+#define FROST_BLAST_SHAPE 33  // (weapon 87's, which lasts 4 ticks: fresh is its first drawn)
+
+bool l3d_add_option_shot(unsigned int shape, int x, int y, float step_x, float step_y, Uint32 key, bool fresh)
 {
 	// Its model on the shape's middle (blit_sprite_blend draws it from its top left at x, y), moving between ticks as
 	// a shot does (l3d_add_shot), its glow the line's (glow=) or none.
@@ -668,7 +670,15 @@ bool l3d_add_option_shot(unsigned int shape, int x, int y, float step_x, float s
 		return false;
 	M3DAppearance look = { 0 };
 	if (!m3d_option_shot_appearance(shape, &look))
-		return false;
+	{
+		if (shape != FROST_BLAST_SHAPE)
+			return false;
+		// (a burst of light and cold, not a thing: drawn flat it was a pixelled teal disc)
+		const float w = get_sprite_width(OPTION_SHAPES, shape), h = get_sprite_height(OPTION_SHAPES, shape);
+		if (fresh)
+			p3d_frost_blast(x + w / 2, y + h / 2, l3d_layer_height(L3D_PLAYER) - l3d_terrain_headroom, SDL_max(w, h) / 2);
+		return true;
+	}
 	const float cx = x + get_sprite_width(OPTION_SHAPES, shape) / 2.0f, cy = y + get_sprite_height(OPTION_SHAPES, shape) / 2.0f;
 	const int index = l3d_frame.object_count;
 	if (!l3d_add_object(look.model, cx + look.at_dx, cy + look.at_dy, look.height, look.yaw, 0.0f, 0))

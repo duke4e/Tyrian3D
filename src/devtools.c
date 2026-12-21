@@ -300,6 +300,10 @@ bool dev_setup_game(int episode, int section)
 		player[0].items.weapon[FRONT_WEAPON].power = player[0].items.weapon[REAR_WEAPON].power = (JE_byte)SDL_clamp(power, 1, WEAPON_POWER_OVERCLOCK);
 	}
 
+	const char *generator = SDL_getenv("TYR3D_GENERATOR");  // its id as in the shop (1-6)
+	if (generator != NULL)
+		player[0].items.generator = (JE_byte)SDL_clamp(SDL_atoi(generator), 1, POWER_NUM);
+
 	// Other game modes, as newGame() and newSuperArcadeGame() set them up.
 	const char *mode = SDL_getenv("TYR3D_MODE");
 	int mode_number = 1;
@@ -427,12 +431,17 @@ bool dev_godmode(void)
 	return debug_flight || debug_invincible() || SDL_getenv("TYR3D_GODMODE") != NULL || (until != NULL && curLoc < SDL_atoi(until));
 }
 
-void dev_balance(const char *what, int value)
+bool dev_balance_on(void)
 {
 	static int on = -1;
 	if (on < 0)
 		on = SDL_getenv("TYR3D_LOG_BALANCE") != NULL;
-	if (on)
+	return on;
+}
+
+void dev_balance(const char *what, int value)
+{
+	if (dev_balance_on())
 		printf("balance: %s %d clock %u\n", what, value, (unsigned)curLoc);
 }
 

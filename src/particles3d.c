@@ -399,6 +399,46 @@ void p3d_nova(float x, float y, float height, float reach, int life)
 	p3d_add_shake(0.35f);
 }
 
+void p3d_frost_blast(float x, float y, float height, float reach)
+{
+	P3DParticle *ring = spawn(P3D_RING, x, y, height);
+	if (ring == NULL)
+		return;
+	ring->size = 10;
+	ring->life = 14;
+	ring->grow = (2 * reach - 10) / ring->life;
+	set_colors(ring, 200, 245, 255, 210, 60, 150, 210, 0);
+	P3DParticle *flash = spawn(P3D_GLOW, x, y, height);
+	if (flash != NULL)
+	{
+		flash->size = reach * 1.5f;
+		flash->grow = -reach * 0.1f;
+		flash->life = 9;
+		set_colors(flash, 220, 250, 255, 190, 70, 160, 210, 0);
+	}
+	// (a cold cloud, puffs rolling out to its edge, and splinters flying past it)
+	for (int i = 0; i < 12; ++i)
+	{
+		const bool puff = i < 7;
+		P3DParticle *p = spawn(puff ? P3D_SMOKE : P3D_GLOW, x, y, height);
+		if (p == NULL)
+			return;
+		const float angle = random_range(0, 2 * (float)M_PI);
+		const float s = reach * (puff ? random_range(0.03f, 0.11f) : random_range(0.10f, 0.17f));
+		p->vx = cosf(angle) * s;
+		p->vy = sinf(angle) * s;
+		p->vheight = random_range(0.0f, 0.6f);
+		p->drag = 0.88f;
+		p->size = puff ? reach * random_range(0.55f, 0.85f) : random_range(1.6f, 2.6f);
+		p->grow = puff ? 0.7f : 0.0f;
+		p->life = puff ? random_range(12, 19) : random_range(12, 20);
+		if (puff)
+			set_colors(p, 190, 235, 245, 150, 60, 120, 150, 0);
+		else
+			set_colors(p, 230, 250, 255, 255, 90, 180, 230, 0);
+	}
+}
+
 void p3d_field(float x, float y, float height, P3DField field, float reach, bool pulse)
 {
 	// Cold blue-white light, unlike the explosions' fire.

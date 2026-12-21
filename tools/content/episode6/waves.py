@@ -81,6 +81,7 @@ class Source:
         self.level = tyrevents.Level(data, pos[(number - 1) * 2])
         self.events = self.level.events
         self.enemies = self.items["enemies"]
+        self._waves = {}
         # The small enemies' adjustment each spawn is made under (event 26: DELIANI, DELI and New Deli
         # turn it on for their first part, BONUS for all of it: their 1x1 enemies 10 px left and 7
         # up, as the multi-sprite cannons' muzzle pieces need), so that a new level makes them so too
@@ -159,7 +160,13 @@ class Source:
         """Sky and top waves: spawns in a row (no gap over max_gap, the same kind of enemy, at
         most max_count), with the events on their links up to span after the wave's start.
         ground: ground enemies too (levels over open space, where nothing under them matters:
-        asteroids)."""
+        asteroids). The same lists again when asked again: not to be changed."""
+        key = (max_gap, max_count, span, ground)
+        if key not in self._waves:
+            self._waves[key] = self._find_waves(*key)
+        return self._waves[key]
+
+    def _find_waves(self, max_gap, max_count, span, ground):
         boss = self.boss_links()
         events = [e for e in self.events if e["t"] < 60000]
         ground_links = set() if ground else {e["d4"] for e in events if e["type"] in GROUND_SPAWNS and e["d4"]}

@@ -126,7 +126,7 @@ def expand(level):
     placed = []
     end = None
     boss_block = None
-    for p in sorted(level["placements"], key=lambda p: p["start"]):
+    for p in sorted((p for p in level["placements"] if not p.get("fill")), key=lambda p: p["start"]):
         key = (p["episode"], p["name"])
         if key not in sources:
             sources[key] = W.Source(*key)
@@ -176,7 +176,91 @@ def expand(level):
                 e["d1"] = past  # (a look for the boss that jumps there)
     head = [e for e in own if e["t"] == 0]
     rest = [e for e in own if e["t"] > 0]
-    return counted_skips(with_small_adjust(head + sorted(rest + placed, key=lambda e: e["t"])))
+    events = sorted(rest + placed, key=lambda e: e["t"])
+    fills = [p for p in level["placements"] if p.get("fill")]
+    if fills:
+        events = with_fills(events, fills, sources, level)
+    return counted_skips(with_small_adjust(head + events))
+
+
+FILL_HOLD = 500  # clock a wave's link is taken for after the last event on it (its enemies still about)
+
+
+FILL_LINKS = 31  # (fills about when the boss comes take links 1-30: episode 7's bosses have 31-40)
+
+
+class NoLink(Exception):
+    pass
+
+
+def with_fills(events, fills, sources, level):
+    """The level's events with the waves tools/content/fill.py put where it had nothing to shoot (placements marked
+    "fill"), each on links nothing else in the level uses while it is there, and none of its events among those a skip
+    (66, 61) or an object (201) counts: there they go right before the count. The rest of the level stays as it was."""
+    taken = defaultdict(list)  # link -> [(from, to)]
+    for e in events:
+        links = [e["d4"]] if e["type"] in W.SPAWNS | W.CUSTOM_SPAWNS or W.by_link(e) else []
+        links += [e["d1"], e["d2"]] if e["type"] in (39, 79) else []
+        for link in links:
+            if link:
+                spans = taken[link]
+                if spans and spans[-1][1] >= e["t"] and spans[-1][0] <= e["t"]:
+                    spans[-1] = (spans[-1][0], max(spans[-1][1], e["t"] + FILL_HOLD))
+                else:
+                    spans.append((e["t"], e["t"] + FILL_HOLD))
+    boss = min([p["start"] for p in level["placements"] if p["kind"] == "boss"] +
+               [int(b["start"]) for b in [level.get("gbc_boss")] if b and b.get("start")], default=CLOCK_END)
+    new = []
+    for p in sorted(fills, key=lambda p: p["start"]):
+        key = (p["episode"], p["name"])
+        if key not in sources:
+            sources[key] = W.Source(*key)
+        source = sources[key]
+        w = source.waves()[p["index"]]
+        w = dict(w, events=without_still_tops(source, w["events"], speed_at(level["events"], p["start"])[2]))
+        start, end = p["start"], p["start"] + w["length"] + FILL_HOLD
+        mapping = {}
+        for link in w["links"]:
+            free = next((n for n in range(1, FILL_LINKS if end >= boss else COURIER_LINK) if n not in mapping.values() and
+                         all(b < start or a > end for a, b in taken[n])), None)
+            if not free:
+                raise NoLink(f"{level['name']}: no link free for the fill at {start}")
+            mapping[link] = free
+        for link in mapping.values():
+            taken[link].append((start, end))
+        block = place(dict(w, links=[]), start, _Same(mapping), source.episode)
+        if p.get("drop"):
+            block = with_drops(block, p["drop"])
+        new += block
+    new.sort(key=lambda e: e["t"])
+
+    def last_of(i):
+        """The last event that goes with event i: those it counts, or the one it says something of."""
+        e = events[i]
+        n = {66: e["d2"], 201: e["d1"], 61: e["d3"], 202: 1, 203: 1, 211: 1}.get(e["type"], 0)
+        if "_skip" in e:  # (an escort's, counted later: counted_skips)
+            n = max(j for j in range(len(events)) if events[j].get("_group") == e["_skip"]) - i
+        return max([i] + [last_of(j) for j in range(i + 1, min(len(events), i + 1 + n))])
+
+    out, i, k = [], 0, 0
+    while i < len(events):
+        last = last_of(i)
+        while k < len(new) and new[k]["t"] < events[last]["t"]:
+            out.append(dict(new[k], t=min(new[k]["t"], events[i]["t"])))
+            k += 1
+        out += events[i:last + 1]
+        i = last + 1
+    return out + new[k:]
+
+
+class _Same:
+    """Links already chosen (place's `links`)."""
+
+    def __init__(self, mapping):
+        self.mapping = mapping
+
+    def remap(self, links, start, end):
+        return self.mapping
 
 
 def speed_at(events, t):
@@ -252,6 +336,20 @@ def without_still_tops(source, events, top_speed):
         return (not e["d3"] and not e["d6"] and e["d4"] not in linked and
                 not en["ymove"] and not en["ycaccel"] and not en["yaccel"])
     return [e for e in events if not still(e)]
+
+
+def moves_itself(enemies, w):
+    """Whether every enemy of a wave comes down (or up, or across) by a speed of its own, so it shows where the map
+    stands too (a boss's fight): in its data, its spawn or a move of its link. The others hang above the screen for
+    good, out of reach, and the level waits for them (VAULT, DEEP ICE: 45 and 68 s after the boss)."""
+    moved = {e["d4"] for e in w["events"] if e["type"] in (19, 20) and e["d3"] == 0 and e["d4"] and e["d2"] not in (0, -99)}
+    for e in w["events"]:
+        if e["type"] not in W.SPAWNS or e["type"] == 18:  # (18: from the bottom, on the screen at once)
+            continue
+        en = enemies.get(e["d1"])
+        if en is None or not (e["d3"] or en["ymove"] or en["ycaccel"] or en["yaccel"] or e["d4"] in moved):
+            return False
+    return True
 
 
 def boss_end(source, boss, start):
@@ -359,15 +457,17 @@ def escort_waves(level, source, boss):
 
     def fits(w, most):
         return set(w["banks"]) <= banks and 2 <= w["count"] <= most and w["length"] <= 600 and             not set(w["links"]) & set(boss["links"])
-    own = [w for w in source.waves() if -600 <= w["start"] - boss["start"] <= 2500 and fits(w, 10)]
+    own = [w for w in source.waves() if -600 <= w["start"] - boss["start"] <= 2500 and fits(w, 10) and
+           moves_itself(source.enemies, w)]
     if len(own) < 2:
         seen = set()
         for p in level["placements"]:
-            if p["kind"] != "wave" or (p["episode"], p["name"], p["index"]) in seen:
+            if p["kind"] != "wave" or p.get("fill") or (p["episode"], p["name"], p["index"]) in seen:
                 continue
             seen.add((p["episode"], p["name"], p["index"]))
-            w = W.Source(p["episode"], p["name"]).waves(ground=p.get("ground", False))[p["index"]]
-            if fits(w, 8):
+            own_source = W.Source(p["episode"], p["name"])
+            w = own_source.waves(ground=p.get("ground", False))[p["index"]]
+            if fits(w, 8) and moves_itself(own_source.enemies, w):
                 own.append(w)
     rnd = random.Random(level["name"])
     return rnd.sample(own, min(2, len(own))) if own else []
@@ -382,7 +482,10 @@ def escorts(level, source, boss, start, links):
     out = [event(start + made + 2, 60, d1=ESCORT_FLAG, d2=1, d4=link) for link in sorted(source.boss_links())]
     for k in range(ESCORT_COUNT):
         t = start + made + ESCORT_FIRST + k * ESCORT_EVERY
-        placed = with_drops(place(waves[k % len(waves)], t, links, source.episode), ESCORT_COIN)
+        wave = waves[k % len(waves)]
+        # (the wave's own episode, not the boss's: the level's own waves escort too, and another episode's enemy of
+        # the same number was made instead, on a sheet the level hasn't loaded: GLACIER crashed, tools/pacing.py 2026-12-21)
+        placed = with_drops(place(wave, t, links, wave["source"][0]), ESCORT_COIN)
         # (Only what makes its enemies is skipped: those already made keep their moves.)
         by_tick = defaultdict(list)
         for e in placed:

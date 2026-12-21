@@ -705,8 +705,17 @@ def anchor(events, static):
         h = min(a[3], b[3]) - max(a[2], b[2])
         return w > 0 and h > 0
 
+    def halves(group, t, fight):
+        """The fight event of an object made at this tick half over this one with the same gun on it: a GBC turret of two
+        halves side by side, each drawn as the whole PC bunker (OASIS: 26 of them, two bunkers into one another)."""
+        if len(group) < 2 or fight is None:
+            return None
+        return next((f for g, tt, f in objects if tt == t and f is not None and len(g) == len(group) and
+                     (g[-1]["ep"], g[-1]["d1"]) == (group[-1]["ep"], group[-1]["d1"]) and
+                     0 < abs(g[0]["d2"] - group[0]["d2"]) <= 14 and abs(g[0]["d5"] - group[0]["d5"]) <= 14), None)
+
     i, n, count = 0, len(events), 0
-    placed, new_of = [], {}
+    placed, new_of, objects = [], {}, []
     while i < n:
         t, j = events[i]["t"], i
         while j < n and events[j]["type"] in (202, 203) and events[j]["t"] == t:
@@ -723,6 +732,15 @@ def anchor(events, static):
                     new_of.update({k: [] for k in range(i, last + 1)})
                     i = last + 1
                     continue
+                fight = next((k for k in range(i, j) if events[k]["type"] == 203), None)
+                half = halves(group, t, fight)
+                if half is not None:  # (one bunker, with both halves' armour, firing if either does)
+                    events[half]["d1"] = min(254, events[half]["d1"] + events[fight]["d1"])
+                    events[half]["d3"] = max(events[half]["d3"], events[fight]["d3"])
+                    new_of.update({k: [] for k in range(i, last + 1)})
+                    i = last + 1
+                    continue
+                objects.append((group, t, fight))
                 placed += [b + (t, key) for b in boxes]
                 new_of[i] = [dict(t=t, type=ANCHOR, d1=last - i + 1, d2=0, d3=0, d5=0, d6=0, d4=0), events[i]]
                 count += 1

@@ -110,6 +110,10 @@ void p3d_ship_destroyed(float x, float y, float height);
 // frames, round the ship on the screen: a white-violet ring, a flash at its heart and sparks thrown out with it.
 void p3d_nova(float x, float y, float height, float reach, int life);
 
+// The frosty blast of the Banana Blast Rear's and the Banana Bomb's bombs and of the Misc. Option Weapons' third (weapon
+// 87, option shape 33): a cold ring, cloud and splinters, reach pixels out.
+void p3d_frost_blast(float x, float y, float height, float reach);
+
 // The force fields of enemies that push or pull the ship (their "weapons" 251, 253-255), shown as
 // they act: a repulsor's rings and sparks racing out, a magnet's sparks flowing in, a short range
 // magnet's sparks streaming sideways. pulse: a ring with it (callers space them out).
