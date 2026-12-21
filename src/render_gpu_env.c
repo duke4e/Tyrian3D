@@ -373,18 +373,17 @@ static void add_glow_batch(const L3DFrame *frame, const Uint32 colors[256], cons
 {
 	// Two batches: glows in the air face the camera; glows on the ground (its enemies' layer and below) lie flat on it,
 	// a little above it: standing up, the ground cut their lower half off in a straight line (4:45's glowing ground
-	// enemies sat in orange boxes). Seen from the slanted camera a flat disc is nearly round. Those of what passes under
-	// a solid drawn over the player apart (not_on_over_solids).
-	for (int kind = 0; kind < 4; ++kind)
+	// enemies sat in orange boxes). Seen from the slanted camera a flat disc is nearly round. A pair for each draw group.
+	for (int kind = 0; kind < (DRAW_OPEN + 1) * 2; ++kind)
 	{
 		const int flat = kind & 1;
-		const bool under = kind >= 2;
+		const DrawGroup group = (DrawGroup)(kind / 2);
 		const int first = *instance_count;
 		for (int g = 0; g < frame->glow_count && *instance_count < MAX_INSTANCES; ++g)
 		{
 			const L3DGlow *glow = &frame->glows[g];
 			const bool on_ground = glow->layer == L3D_GROUND_ENEMY || glow->layer == L3D_GROUND || glow->layer == L3D_BG2_LOW;
-			if (on_ground != (flat == 1) || under_over_solid(glow->phase) != under)
+			if (on_ground != (flat == 1) || draw_group((L3DLayerType)glow->layer, glow->phase) != group)
 				continue;
 			Mat4 transform = mat4_identity();
 			transform.m[0] = transform.m[5] = transform.m[10] = glow->size;
@@ -419,8 +418,7 @@ static void add_glow_batch(const L3DFrame *frame, const Uint32 colors[256], cons
 		init_batch(b);
 		b->kind = BTBH_GPU_SCENE_GEOMETRY_CUSTOM_MESH;
 		b->custom_mesh = flat ? quad_mesh : billboard_mesh;
-		if (under)
-			not_on_over_solids(b);
+		set_draw_group(b, group);
 		b->first_instance = first;
 		b->instance_count = *instance_count - first;
 		b->albedo_texture = particle_texture;
@@ -1436,7 +1434,7 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	const Uint64 lift_start = SDL_GetPerformanceCounter();
 	setup_stand(frame, composed, heights);
 	compute_object_lifts(frame, heights);
-	hide_in_solids(frame, heights);
+	hide_in_solids(frame);
 	profile_lift_ticks += SDL_GetPerformanceCounter() - lift_start;
 	add_outside_shade(&camera, reference_height, layout.panel[2] > 0 ? layout.panel[0] : logical_w, logical_w, logical_h);
 	prepare_tile_atlas();
@@ -1504,8 +1502,14 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	add_weather_batch(frame, &camera, heights, &instance_count, &batch_count);
 	add_bird_batch(frame, &camera, heights, &instance_count, &batch_count);
 	const int first_object_batch = batch_count;
-	add_object_batches(frame, colors, &instance_count, &batch_count);
-	add_volume_batches(frame, &instance_count, &batch_count);
+	// (What stands on the ground first, while the solids' covers are marked as such: Draw groups, render_gpu_terrain.c.)
+	add_object_batches(frame, colors, true, &instance_count, &batch_count);
+	add_volume_batches(frame, true, &instance_count, &batch_count);
+	const int first_mark_batch = batch_count;
+	add_over_solid_marks(&instance_count, &batch_count);
+	const int end_mark_batch = batch_count;
+	add_object_batches(frame, colors, false, &instance_count, &batch_count);
+	add_volume_batches(frame, false, &instance_count, &batch_count);
 	if (settings3d.effects)
 		add_debris_batch(&instance_count, &batch_count);
 	log_clipping(frame);  // TYR3D_LOG_CLIP
@@ -1519,7 +1523,8 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	for (int i = 0; i < batch_count; ++i)
 	{
 		casts_shadow[i] = shadows && (i >= first_object_batch || terrain_batch[i]) &&
-		                  !(i >= first_object_batch && (glowing_shot_batch[i] || faint_object_batch[i]));
+		                  !(i >= first_object_batch && (glowing_shot_batch[i] || faint_object_batch[i])) &&
+		                  !(i >= first_mark_batch && i < end_mark_batch);
 		if (shadows && batches[i].unlit_enabled == 1 && (i < first_space_batch || i >= end_space_batch))
 			batches[i].unlit_enabled = batches[i].transparency_enabled ? 3 : 2;
 	}

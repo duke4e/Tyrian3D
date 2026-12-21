@@ -296,6 +296,9 @@ void l3d_appear_last_object(float shown);
 void l3d_key_last_object(Uint32 key, float *vx, float *vy);
 // Whether an object had the key in the last frame (or has it in this one).
 bool l3d_key_seen(Uint32 key);
+// The frame since when the object keyed so has been seen every frame without a jump: another number
+// means another object under the key. 0: never seen.
+Uint32 l3d_key_steady(Uint32 key);
 // How far the object keyed so is shown, 0 to 1: one first seen inside the playfield rather than
 // coming into it (an enemy the game makes in sight) fades in over L3D_APPEAR_FRAMES frames
 // (l3d_appear_last_object); others are shown fully.

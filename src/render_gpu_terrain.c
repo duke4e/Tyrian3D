@@ -317,6 +317,14 @@ float terrain_hole_depth(bool solid, float height)
 	return solid ? height * 1.5f + 8.0f : TERRAIN_HOLE_DEPTH;
 }
 
+// How far below its plane a solid drawn at the given height reaches the ground's plane (whole game pixels, so that
+// its rows' meshes are kept while the camera moves a little).
+float solid_cover_depth(float height)
+{
+	const float ground = stand.on ? stand.height : 0.0f;
+	return SDL_max(floorf((height - ground) / align_scale(height)), 1.0f);
+}
+
 // The ground's terrain as stored at a game position (0 over a hole or off the map), not as drawn (what
 // the lift was before stand_lift; TYR3D_LOG_CLIP=2 prints it beside the lift).
 float terrain_lift(float x, float y)
@@ -887,6 +895,107 @@ static int lift_group_root(int *group, int o)
 	return o;
 }
 
+/* --- The frame's solids ---------------------------------------------------------------------- */
+
+// Backgrounds 2 and 3 drawn as solids in the frame (setup_solids).
+static struct
+{
+	const L3DBackground *background;
+	const B3DTerrain *terrain;
+	float height, k, shift;  // its plane, align_scale there, its scroll since the tick
+	bool over;               // the game draws it over the player (over_solid)
+} solids[L3D_MAX_BACKGROUNDS];
+static int solid_count = 0;
+// The draw phases of the first and of the first the game draws over the player, -1 if there is none.
+static int solid_phase = -1, over_solid_phase = -1;
+
+// Whether a solid is drawn over the player by the game.
+bool over_solid(const L3DFrame *frame, const L3DBackground *background)
+{
+	const L3DLayerType type = frame->layers[background->layer].type;
+	return background->set >= 2 && (type == L3D_BG2_OVER || type == L3D_BG3_OVER) && terrain_background(frame, background);
+}
+
+static void setup_solids(const L3DFrame *frame, const float *heights)
+{
+	solid_count = 0;
+	solid_phase = over_solid_phase = -1;
+	for (int i = 0; i < frame->background_count; ++i)
+	{
+		const L3DBackground *b = &frame->backgrounds[i];
+		if (b->set < 2 || !terrain_background(frame, b) || b == lift_ground)
+			continue;
+		const bool over = over_solid(frame, b);
+		if (solid_phase < 0 || b->phase < solid_phase)
+			solid_phase = b->phase;
+		if (over && (over_solid_phase < 0 || b->phase < over_solid_phase))
+			over_solid_phase = b->phase;
+		solids[solid_count].background = b;
+		solids[solid_count].terrain = frame_terrains[b->set];
+		solids[solid_count].height = SDL_min(heights[b->layer] - TILE_BELOW_LAYER, solid_top(b->set));
+		solids[solid_count].k = align_scale(solids[solid_count].height);
+		solids[solid_count].shift = background_speed[b->set & 3] * ahead;
+		solids[solid_count++].over = over;
+	}
+}
+
+// Whether a solid has rock at the game point x, y of its plane as drawn, by a tile near it, and how high (its own relief).
+static bool solid_rock_at(int solid, float x, float y, float *relief)
+{
+	const B3DTerrain *t = solids[solid].terrain;
+	const float shift = solids[solid].shift;
+	MapAnchor a;
+	if (!stand_anchor(solids[solid].background, shift, x, y, &a) || !a.valid)
+		return false;
+	const int per_x = B3D_TILE_W / t->sample;
+	const float mx = a.column * B3D_TILE_W + (x - a.x), my = a.row * B3D_TILE_H + (y - shift - a.z);
+	const int sx = (int)floorf(mx / t->sample + 0.5f) + t->side_columns * per_x, sy = (int)floorf(my / t->sample + 0.5f);
+	if (sy < 0 || sy >= t->height || sx < 0 || sx >= t->width)
+		return false;
+	const Sint8 value = t->heights[sy * t->width + sx];
+	*relief = value;
+	return !(t->holes && value == B3D_TERRAIN_HOLE);
+}
+
+// How much of a footprint round x, y (game pixels as drawn; its 3 x 3 grid) of what stands at `height` a solid has rock
+// under or over, 0 to 9, and how high its top reaches there (world; none: -INFINITY).
+static int solid_at_footprint(int solid, float x, float y, float height, const float footprint[4], float *top)
+{
+	// The game points of the solid's plane under or over it as drawn: a little nearer or further from the point below
+	// the camera, by the planes' heights.
+	const float r = align_scale(height) / solids[solid].k;
+	int count = 0;
+	*top = -INFINITY;
+	for (int j = 0; j < 3; ++j)
+		for (int i = 0; i < 3; ++i)
+		{
+			const float gx = align.cx + (x + footprint[0] + (footprint[2] - footprint[0]) * i / 2 - align.cx) * r;
+			const float gy = align.cz + (y + footprint[1] + (footprint[3] - footprint[1]) * j / 2 - align.cz) * r;
+			float relief;
+			if (!solid_rock_at(solid, gx, gy, &relief))
+				continue;
+			*top = SDL_max(*top, solids[solid].height + solids[solid].k * relief);
+			++count;
+		}
+	return count;
+}
+
+// How far above background 1's plane the solids stand under a thing on the ground that the game draws over them (ROOST's
+// arches, among the top enemies over background 3's rock): it stands on them. None there: -INFINITY.
+static float solids_under(const L3DObject *object, int o, const float footprint[4])
+{
+	float under = -INFINITY;
+	for (int s = 0; s < solid_count; ++s)
+	{
+		float top;
+		if (solids[s].background->phase < object->phase &&
+		    solid_at_footprint(s, object_x(object), object_y(object), object_bases[o] + object->height + object_lifts[o],
+		                       footprint, &top) > 0)
+			under = SDL_max(under, top - stand.plane);
+	}
+	return under;
+}
+
 /*
  * Leaning with the ground. On terrain, what stands on the ground leans with the ground drawn under it, by
  * pitch and roll (its yaw stays), at most LEAN_MOST degrees:
@@ -903,6 +1012,12 @@ static int lift_group_root(int *group, int o)
  * scrolls under it. Where it leans about stays where the game puts it, and what leans is moved along the
  * camera's ray by what the lean raised it, so it is seen where the game draws it (lean_matrix). Game
  * positions stay as they are; a flat ground gives no lean.
+ *
+ * What moves over the ground (moves_over_ground) crosses ridges and cliffs, whose raised ground cut through it: it
+ * stands higher by as much as clears all the ground under it (ground_over, PIECE_SINK_MOVING), rising quickly as it
+ * comes to them (CLEAR_RISE_TICKS) and settling slowly past them (CLEAR_FALL_TICKS). What stands still may stand in
+ * raised ground beside it: a launcher in its pit, the feet of an arch. What the game draws over a solid stands on it
+ * where there is one under it (solids_under).
  */
 #define LEAN_MOST 12.0f       // degrees
 #define LEAN_TICKS 4.0f       // the time it takes to follow the ground (its time constant, game ticks)
@@ -910,6 +1025,10 @@ static int lift_group_root(int *group, int o)
 #define LEAN_STEP_FROM 1.5f   // a thing alone leans less where the ground under it is further than this from a
 #define LEAN_STEP_ALL 3.0f    // plane (root mean square, game pixels of relief), not at all from this on
 #define PIECE_SINK 0.5f       // the share of its height a piece may stand in the ground under it anywhere
+#define PIECE_SINK_MOVING 0.08f  // and one of an object that moves over the ground
+#define CLEAR_FOOTPRINT 0.85f    // the share of a footprint kept clear of the ground (a model's corners are mostly empty)
+#define CLEAR_RISE_TICKS 1.5f
+#define CLEAR_FALL_TICKS 6.0f
 #define LEAN_PRIOR 50.0f      // what leaning otherwise than the ground's plane costs, per piece and slope squared
                               // (against the world pixels the pieces float or sink)
 #define LEAN_STAY 10.0f       // and otherwise than it leant before (so that it doesn't swap between two)
@@ -922,6 +1041,7 @@ static struct
 	Uint32 key;   // 0: free
 	double time;  // when: l3d_frame_number + ahead
 	float sx, sz;
+	float clear;  // how much higher it stood to clear the ground it moves over
 } lean_states[LEAN_STATES];
 
 static double lean_now(void)
@@ -953,8 +1073,8 @@ static int lean_slot(Uint32 key, bool make)
 	return free_slot;
 }
 
-// The lean an object had (any of its pieces' keys), and how many ticks ago; false if none.
-static bool lean_recall(const Uint32 *keys, int count, float lean[2], double *ago)
+// The lean an object had (any of its pieces' keys), how much higher it stood, and how many ticks ago; false if none.
+static bool lean_recall(const Uint32 *keys, int count, float lean[2], float *clear, double *ago)
 {
 	for (int i = 0; i < count; ++i)
 	{
@@ -963,13 +1083,14 @@ static bool lean_recall(const Uint32 *keys, int count, float lean[2], double *ag
 			continue;
 		lean[0] = lean_states[slot].sx;
 		lean[1] = lean_states[slot].sz;
+		*clear = lean_states[slot].clear;
 		*ago = lean_now() - lean_states[slot].time;
 		return true;
 	}
 	return false;
 }
 
-static void lean_remember(const Uint32 *keys, int count, const float lean[2])
+static void lean_remember(const Uint32 *keys, int count, const float lean[2], float clear)
 {
 	for (int i = 0; i < count; ++i)
 	{
@@ -979,7 +1100,16 @@ static void lean_remember(const Uint32 *keys, int count, const float lean[2])
 		lean_states[slot].time = lean_now();
 		lean_states[slot].sx = lean[0];
 		lean_states[slot].sz = lean[1];
+		lean_states[slot].clear = clear;
 	}
+}
+
+// How much higher a moving thing stands now, from what it was towards what the ground under it asks for.
+static float clear_toward(bool had, float was, double ago, float target)
+{
+	if (!had)
+		return target;
+	return was + (1.0f - expf(-(float)ago / (target > was ? CLEAR_RISE_TICKS : CLEAR_FALL_TICKS))) * (target - was);
 }
 
 // From the lean it had towards the one the ground gives, smoothly in the game's time.
@@ -1045,6 +1175,28 @@ static bool fit_plane(const float *h, const float *u, const float *v, int count,
 	return true;
 }
 
+// How far the ground under a thing's footprint stands above its base (q->slope: leaning) when it stands at base + lift.
+static float ground_over(const StandQuery *q, float lift)
+{
+	StandQuery inner = *q;
+	float box[4], h[9], u[9], v[9], over = 0;
+	for (int c = 0; c < 4; ++c)
+	{
+		const float middle = (q->footprint[c & 1] + q->footprint[(c & 1) + 2]) / 2;
+		box[c] = middle + (q->footprint[c] - middle) * CLEAR_FOOTPRINT;
+	}
+	inner.footprint = box;
+	for (int step = 0; step < 2; ++step)  // (the ground under it moves a little with its height)
+	{
+		const int count = stand_samples(&inner, lift + over, h, u, v);
+		float most = 0;
+		for (int i = 0; i < count; ++i)
+			most = SDL_max(most, h[i] - q->slope[0] * u[i] - q->slope[1] * v[i] - lift);
+		over = most;
+	}
+	return over;
+}
+
 // A thing alone on the terrain: its lean (by the plane under its footprint) and its lift with it.
 static void lean_alone(const L3DObject *object, int o, const float *footprint)
 {
@@ -1052,9 +1204,9 @@ static void lean_alone(const L3DObject *object, int o, const float *footprint)
 	StandQuery q;
 	if (!stand_query(object_x(object), object_y(object), base, footprint, NULL, &q) || !q.on_ground)
 		return;
-	float was[2] = { 0, 0 };
+	float was[2] = { 0, 0 }, clear = 0;
 	double ago = 0;
-	const bool had = lean_recall(&object->key, 1, was, &ago);
+	const bool had = lean_recall(&object->key, 1, was, &clear, &ago);
 	float lift = object_lifts[o], k = align_scale(base + lift);
 	float slope[2] = { was[0] * k, was[1] * k };
 	q.slope = slope;
@@ -1072,13 +1224,17 @@ static void lean_alone(const L3DObject *object, int o, const float *footprint)
 	}
 	float lean[2];
 	lean_toward(had, was, ago, target, lean);
-	lean_remember(&object->key, 1, lean);
 	if (had ? fabsf(lean[0] - was[0]) + fabsf(lean[1] - was[1]) > 1e-4f : lean[0] != 0 || lean[1] != 0)
 	{
 		slope[0] = lean[0] * k;
 		slope[1] = lean[1] * k;
 		lift = stand_lift_query(&q);
 	}
+	const float over = SDL_max(moves_over_ground(object) ? ground_over(&q, lift) : 0.0f,
+	                           solids_under(object, o, footprint) - lift);
+	clear = clear_toward(had, clear, ago, over);
+	lean_remember(&object->key, 1, lean, clear);
+	lift += clear;
 	object_lifts[o] = lift;
 	object_leans[o] = (ObjectLean){ lean[0], lean[1], object_x(object), object_y(object), base + lift, 0.0f };
 }
@@ -1184,9 +1340,9 @@ static void lean_group(const L3DFrame *frame, const int *members, int count, flo
 		prior[1] = plane[4] / k;
 		lean_limit(prior);
 	}
-	float was[2] = { 0, 0 };
+	float was[2] = { 0, 0 }, clear = 0;
 	double ago = 0;
-	const bool had = lean_recall(keys, count, was, &ago);
+	const bool had = lean_recall(keys, count, was, &clear, &ago);
 	const float *stay = had ? was : NULL;
 	float best[2] = { prior[0], prior[1] }, height;
 	float best_cost = lean_pieces(pieces, count, x0, y0, k, best, prior, stay, h, u, v, &height);
@@ -1227,8 +1383,23 @@ static void lean_group(const L3DFrame *frame, const int *members, int count, flo
 	}
 	float lean[2];
 	lean_toward(had, was, ago, best, lean);
-	lean_remember(keys, count, lean);
 	lean_pieces(pieces, count, x0, y0, k, lean, prior, NULL, h, u, v, &height);
+	bool moving = false;
+	float on_solids = -INFINITY;
+	for (int i = 0; i < count; ++i)
+	{
+		const int o = members[i];
+		moving |= moves_over_ground(&frame->objects[o]);
+		on_solids = SDL_max(on_solids, solids_under(&frame->objects[o], o, footprints[o]));
+		pieces[i].sink *= PIECE_SINK_MOVING / PIECE_SINK;
+	}
+	float over = height;
+	if (moving)
+		lean_pieces(pieces, count, x0, y0, k, lean, prior, NULL, h, u, v, &over);
+	over = SDL_max(over, on_solids);
+	clear = clear_toward(had, clear, ago, over - height);
+	lean_remember(keys, count, lean, clear);
+	height += clear;
 	for (int i = 0; i < count; ++i)
 	{
 		const int o = pieces[i].object;
@@ -1253,6 +1424,7 @@ void compute_object_lifts(const L3DFrame *frame, const float *heights)
 	static float footprints[L3D_MAX_OBJECTS][5];
 	static bool covers[L3D_MAX_OBJECTS];
 	int piece_count = 0;
+	setup_solids(frame, heights);
 	const bool leaning = stand.on && stand.terrain != NULL;
 	for (int o = 0; o < frame->object_count; ++o)
 	{
@@ -1374,155 +1546,49 @@ void compute_object_lifts(const L3DFrame *frame, const float *heights)
 }
 
 /*
- * What the game draws under a solid (backgrounds 2 and 3 as solids, drawn over the ground's enemies) and
- * that is mostly inside it is hidden, as the game hides it under the background: the red balls SAWBLADES's
- * and IXMUCANE's launchers roll through the rock showed their tops above it and their sides at its walls.
- * Inside: where the solid has rock under the thing's footprint (its 3 x 3 grid as drawn) standing above
- * its middle. It fades out between SOLID_HIDE_FROM and SOLID_HIDE_ALL of its footprint inside: half in a
- * wall it still shows, cut by the wall as the game's background cuts it.
+ * Draw groups. The game draws its maps and enemies one over another; here most of that order comes from the heights
+ * they stand at. Not where a map is a solid (backgrounds 2 and 3 as rock with a top and walls): it scrolls at its own
+ * speed over ground that rises as high as its top or higher and over enemies taller than it, so hills cut into its
+ * walls and enemies stood up through its top (TYRIAN's platforms, ROOST's arches). The groups, from the bottom, each
+ * drawn wholly under the next whatever their depths, and by depth within itself:
+ *   1  the ground, its plants and what stands on it (DRAW_UNDER_SOLIDS)
+ *   2  the solids: their tops in the game's order (background 3's over background 2's), their walls by depth, ending
+ *      at the top of the rock they stand on
+ *   3  what flies (DRAW_OPEN), well above them all (solid_top)
+ * and where the game draws a solid over the player (over_solid: TYRIAN's rocks from its platforms with the spikes on,
+ * event 21), what it draws before it, the player and the shots too, passes under its top (DRAW_UNDER_OVER_SOLIDS).
+ * The stencil keeps them apart: the solids' covers (their tops, and their walls down to the ground's plane) are drawn
+ * first, the topmost first, and mark their pixels; nothing of the groups under them is drawn there (set_draw_group,
+ * add_background_batches). Below the ground's plane the walls go on by depth, down into sunken ground.
  *
- * What flies stands above the solids (solid_top), but where the game draws one over the player (over_solid:
- * TYRIAN's rocks from its platforms with the spikes on, event 21) the player, the shots and the enemies drawn
- * before it pass under it: they aren't drawn over its top (not_on_over_solids), and one wholly under it not at
- * all, so its shadow doesn't lie on the rock.
+ * What is wholly under a solid isn't drawn at all, so its shadow doesn't lie on the rock (hide_in_solids).
  */
-#define SOLID_HIDE_FROM 0.5f
-#define SOLID_HIDE_ALL 0.85f
 
-// The bottom and top of a ground object's bounds (game pixels before alignment, from its translation).
-static void object_span(const L3DObject *object, float *bottom, float *top)
+// The group of what the game draws in this phase, on this layer.
+DrawGroup draw_group(L3DLayerType layer, int phase)
 {
-	*bottom = 0.0f;
-	*top = 2.0f;
-	const LoadedModel *loaded = object->model >= 0 && object->model < m3d_model_count ? get_model(object->model) : NULL;
-	if (loaded == NULL)
-		return;
-	const Mat4 t = object_transform(object, loaded, 0.0f);
-	*bottom = INFINITY;
-	*top = -INFINITY;
-	for (int c = 0; c < 8; ++c)
-	{
-		const float p[3] = { loaded->center[0] + ((c & 1) ? loaded->half[0] : -loaded->half[0]),
-		                     loaded->center[1] + ((c & 2) ? loaded->half[1] : -loaded->half[1]),
-		                     loaded->center[2] + ((c & 4) ? loaded->half[2] : -loaded->half[2]) };
-		const float y = t.m[1] * p[0] + t.m[5] * p[1] + t.m[9] * p[2];
-		*bottom = SDL_min(*bottom, y);
-		*top = SDL_max(*top, y);
-	}
+	const bool on_ground = layer == L3D_GROUND_ENEMY || layer == L3D_GROUND || layer == L3D_BG2_LOW;
+	if (on_ground && phase < solid_phase)
+		return DRAW_UNDER_SOLIDS;
+	return phase < over_solid_phase ? DRAW_UNDER_OVER_SOLIDS : DRAW_OPEN;
 }
 
-// Whether a solid has rock at the game point x, y of its plane as drawn (scrolled on by shift since the tick),
-// by a tile near it, and how high (its own relief).
-static bool solid_rock_at(const B3DTerrain *t, const MapAnchor *a, float shift, float x, float y, float *relief)
+void hide_in_solids(const L3DFrame *frame)
 {
-	if (!a->valid)
-		return false;
-	const int per_x = B3D_TILE_W / t->sample;
-	const float mx = a->column * B3D_TILE_W + (x - a->x), my = a->row * B3D_TILE_H + (y - shift - a->z);
-	const int sx = (int)floorf(mx / t->sample + 0.5f) + t->side_columns * per_x, sy = (int)floorf(my / t->sample + 0.5f);
-	if (sy < 0 || sy >= t->height || sx < 0 || sx >= t->width)
-		return false;
-	const Sint8 value = t->heights[sy * t->width + sx];
-	if (t->holes && value == B3D_TERRAIN_HOLE)
-		return false;
-	*relief = (float)value;
-	return true;
-}
-
-// The draw phase of the first solid the game draws over the player in this frame, -1 if there is none.
-static int over_solid_phase = -1;
-
-// Whether a solid is drawn over the player by the game.
-bool over_solid(const L3DFrame *frame, const L3DBackground *background)
-{
-	const L3DLayerType type = frame->layers[background->layer].type;
-	return background->set >= 2 && (type == L3D_BG2_OVER || type == L3D_BG3_OVER) && terrain_background(frame, background);
-}
-
-// Whether the game draws what it draws in this phase under such a solid.
-bool under_over_solid(int phase)
-{
-	return phase < over_solid_phase;
-}
-
-void hide_in_solids(const L3DFrame *frame, const float *heights)
-{
-	for (int o = 0; o < frame->object_count; ++o)
-		object_shown[o] = 1.0f;
-	over_solid_phase = -1;
-	for (int i = 0; i < frame->background_count; ++i)
-		if (over_solid(frame, &frame->backgrounds[i]) &&
-		    (over_solid_phase < 0 || frame->backgrounds[i].phase < over_solid_phase))
-			over_solid_phase = frame->backgrounds[i].phase;
-	struct
-	{
-		const L3DBackground *background;
-		const B3DTerrain *terrain;
-		float height, k, shift;  // its plane, align_scale there, its scroll since the tick
-	} solids[L3D_MAX_BACKGROUNDS];
-	int solid_count = 0;
-	for (int i = 0; i < frame->background_count; ++i)
-	{
-		const L3DBackground *b = &frame->backgrounds[i];
-		if (b->set < 2 || !terrain_background(frame, b) || b == lift_ground)
-			continue;
-		const float height = SDL_min(heights[b->layer] - TILE_BELOW_LAYER, solid_top(b->set));
-		solids[solid_count].background = b;
-		solids[solid_count].terrain = frame_terrains[b->set];
-		solids[solid_count].height = height;
-		solids[solid_count].k = align_scale(height);
-		solids[solid_count].shift = background_speed[b->set & 3] * ahead;
-		++solid_count;
-	}
-	if (solid_count == 0)
-		return;
 	for (int o = 0; o < frame->object_count; ++o)
 	{
 		const L3DObject *object = &frame->objects[o];
-		float footprint[5];
-		const bool flies = object->layer != L3D_GROUND_ENEMY;
-		if ((flies && !under_over_solid(object->phase)) || !object_footprint(object, footprint))
+		const DrawGroup group = draw_group(object->layer, object->phase);
+		float footprint[5], top;
+		object_shown[o] = 1.0f;
+		if (group == DRAW_OPEN || !object_footprint(object, footprint))
 			continue;
-		float bottom, top;
-		object_span(object, &bottom, &top);
-		float height = object_bases[o] + object->height + object_lifts[o];
-		if (object->model >= 0 && !m3d_models[object->model].keep_origin)
-			height = SDL_max(height, 0.3f + object_lifts[o] - bottom);  // (nothing sinks: add_object_batches)
-		const float k = align_scale(height);
-		const float middle = height + k * (bottom + top) / 2;
-		const float x = object_x(object), y = object_y(object);
+		const float height = object_bases[o] + object->height + object_lifts[o];
 		for (int s = 0; s < solid_count; ++s)
-		{
-			if (solids[s].background->phase <= object->phase)
-				continue;  // (drawn under it)
-			if (flies && !over_solid(frame, solids[s].background))
-				continue;
-			// The game points of the solid's plane under its footprint as drawn: a little further from the
-			// point below the camera (the solid's plane is higher, less enlarged).
-			const float r = k / solids[s].k;
-			int inside = 0;
-			for (int j = 0; j < 3; ++j)
-				for (int i = 0; i < 3; ++i)
-				{
-					const float gx = align.cx + (x + footprint[0] + (footprint[2] - footprint[0]) * i / 2 - align.cx) * r;
-					const float gy = align.cz + (y + footprint[1] + (footprint[3] - footprint[1]) * j / 2 - align.cz) * r;
-					MapAnchor anchor;
-					float relief;
-					if (stand_anchor(solids[s].background, solids[s].shift, gx, gy, &anchor) &&
-					    solid_rock_at(solids[s].terrain, &anchor, solids[s].shift, gx, gy, &relief) &&
-					    (flies || solids[s].height + solids[s].k * relief > middle))
-						++inside;
-				}
-			if (flies)  // (cut at the rock's edge until all of it is under)
-			{
-				if (inside == 9)
-					object_shown[o] = 0.0f;
-				continue;
-			}
-			const float share = inside / 9.0f;
-			const float t = SDL_clamp((share - SOLID_HIDE_FROM) / (SOLID_HIDE_ALL - SOLID_HIDE_FROM), 0.0f, 1.0f);
-			object_shown[o] = SDL_min(object_shown[o], 1.0f - t * t * (3 - 2 * t));
-		}
+			// (cut at the rock's edge until all of it is under)
+			if (solids[s].background->phase > object->phase && (group == DRAW_UNDER_SOLIDS || solids[s].over) &&
+			    solid_at_footprint(s, object_x(object), object_y(object), height, footprint, &top) == 9)
+				object_shown[o] = 0.0f;
 	}
 }
 
@@ -1616,29 +1682,79 @@ static void terrain_foot_offset(const B3DTerrain *t, int sx, int sy, float *dx, 
 	*dz = z * t->sample;
 }
 
-// A terrain row's mesh; for a solid (lid not NULL) also its top alone, without its walls, in *lid.
-static BTBHGPUCustomMesh *build_terrain_row(const B3DTerrain *t, int set, int map_row, float hole_depth,
-                                            BTBHGPUCustomMesh **lid)
+// Adds what of a triangle stands above `bottom` to a list of triangles (its corners there new vertices): up to two.
+static int triangle_above(V3DVertex *vertices, int *vertex_count, const Uint32 corners[3], float bottom, Uint32 *out)
 {
+	Uint32 kept[4];
+	int count = 0;
+	for (int c = 0; c < 3; ++c)
+	{
+		const Uint32 from = corners[c], to = corners[(c + 1) % 3];
+		const float a = vertices[from].position[1] - bottom, b = vertices[to].position[1] - bottom;
+		if (a >= 0)
+			kept[count++] = from;
+		if ((a >= 0) == (b >= 0))
+			continue;
+		// Where the side crosses it: everything of a vertex is floats, taken part of the way.
+		enum { FLOATS = sizeof(V3DVertex) / sizeof(float) };
+		const float t = a / (a - b);
+		const float *p = (const float *)&vertices[from], *q = (const float *)&vertices[to];
+		float *cut = (float *)&vertices[*vertex_count];
+		for (int i = 0; i < FLOATS; ++i)
+			cut[i] = p[i] + (q[i] - p[i]) * t;
+		kept[count++] = (Uint32)(*vertex_count)++;
+	}
+	int n = 0;
+	for (int c = 2; c < count; ++c)
+	{
+		out[n++] = kept[0];
+		out[n++] = kept[c - 1];
+		out[n++] = kept[c];
+	}
+	return n;
+}
+
+static BTBHGPUCustomMesh *terrain_mesh_of(const V3DVertex *vertices, int vertex_count, const Uint32 *indices, int index_count)
+{
+	if (index_count == 0)
+		return NULL;
+	BTBHGPUCustomMeshReport report;
+	BTBHGPUCustomMesh *mesh = btbh_gpu_window_custom_mesh_create(window, vertices, (uint32_t)(vertex_count * sizeof(V3DVertex)),
+	                                                             (uint32_t)vertex_count, indices, (uint32_t)index_count, &report);
+	if (mesh == NULL)
+		fprintf(stderr, "warning: terrain row mesh: %s\n", report.message);
+	return mesh;
+}
+
+// A terrain row's meshes: the row, and for a solid (backgrounds 2 and 3) also its lid and its cover, down to
+// row->cover_depth.
+static void build_terrain_row(const B3DTerrain *t, TerrainRowMesh *row)
+{
+	const int set = row->set, map_row = row->map_row;
+	const float hole_depth = row->hole_depth;
+	const bool solid = set > 1;
 	const int ring_rows = terrain_ring_rows();
 	const int per_x = B3D_TILE_W / t->sample, per_y = B3D_TILE_H / t->sample;  // samples a tile
 	const int columns = (t->width - 1) / per_x;
 	const int vertices_per_tile = (per_x + 1) * (per_y + 1);
-	const int max_vertices = columns * vertices_per_tile;
+	const int max_triangles = columns * per_x * per_y * 2;
+	const int max_vertices = columns * vertices_per_tile + max_triangles * 2;  // (and the cover's cut corners)
 	static V3DVertex *vertices = NULL;
-	static Uint32 *indices = NULL, *lid_indices = NULL;
+	static Uint32 *indices = NULL, *lid_indices = NULL, *cover_indices = NULL;
 	static int capacity = 0;
 	if (capacity < max_vertices)
 	{
 		free(vertices);
 		free(indices);
 		free(lid_indices);
+		free(cover_indices);
 		vertices = malloc(sizeof(V3DVertex) * (size_t)max_vertices);
-		indices = malloc(sizeof(Uint32) * (size_t)columns * per_x * per_y * 6);
-		lid_indices = malloc(sizeof(Uint32) * (size_t)columns * per_x * per_y * 6);
-		capacity = vertices != NULL && indices != NULL && lid_indices != NULL ? max_vertices : 0;
+		indices = malloc(sizeof(Uint32) * (size_t)max_triangles * 3);
+		lid_indices = malloc(sizeof(Uint32) * (size_t)max_triangles * 3);
+		cover_indices = malloc(sizeof(Uint32) * (size_t)max_triangles * 6);
+		capacity = vertices != NULL && indices != NULL && lid_indices != NULL && cover_indices != NULL ? max_vertices : 0;
 		if (capacity == 0)
-			return NULL;
+			return;
 	}
 
 	const float length = sqrtf(sun_direction[0] * sun_direction[0] + sun_direction[1] * sun_direction[1] +
@@ -1646,7 +1762,7 @@ static BTBHGPUCustomMesh *build_terrain_row(const B3DTerrain *t, int set, int ma
 	const float light[3] = { -sun_direction[0] / length, -sun_direction[1] / length, -sun_direction[2] / length };
 	const float up = SDL_max(light[1], 0.0f);
 	const int wall_inset = SDL_clamp((int)(hole_depth / (2.0f * t->sample)), TERRAIN_WALL_INSET, SDL_max(per_x, per_y));
-	int vc = 0, ic = 0, lc = 0;
+	int vc = 0, ic = 0;
 	for (int c = 0; c < columns; ++c)
 	{
 		bool flipped;
@@ -1751,74 +1867,61 @@ static BTBHGPUCustomMesh *build_terrain_row(const B3DTerrain *t, int set, int ma
 					indices[ic++] = e;
 					indices[ic++] = d;
 				}
-				if (!ha && !hb && !he)  // (the top: no corner in a hole)
-				{
-					lid_indices[lc++] = a;
-					lid_indices[lc++] = b;
-					lid_indices[lc++] = e;
-				}
-				if (!ha && !he && !hd)
-				{
-					lid_indices[lc++] = a;
-					lid_indices[lc++] = e;
-					lid_indices[lc++] = d;
-				}
 			}
 	}
-	if (ic == 0)
-		return NULL;
-	BTBHGPUCustomMeshReport report;
-	BTBHGPUCustomMesh *mesh = btbh_gpu_window_custom_mesh_create(window, vertices, (uint32_t)(vc * sizeof(V3DVertex)),
-	                                                             (uint32_t)vc, indices, (uint32_t)ic, &report);
-	if (mesh == NULL)
-		fprintf(stderr, "warning: terrain row mesh: %s\n", report.message);
-	if (lid != NULL)
-		*lid = mesh != NULL && lc > 0 ? btbh_gpu_window_custom_mesh_create(window, vertices, (uint32_t)(vc * sizeof(V3DVertex)),
-		                                                                    (uint32_t)vc, lid_indices, (uint32_t)lc, &report)
-		                              : NULL;
-	return mesh;
+	row->mesh = terrain_mesh_of(vertices, vc, indices, ic);
+	if (!solid || row->mesh == NULL)
+		return;
+	int lc = 0, cc = 0;
+	const int surface_vertices = vc;
+	for (int i = 0; i < ic; i += 3)
+	{
+		// (The top: no corner in a hole.)
+		if (vertices[indices[i]].position[1] > -hole_depth && vertices[indices[i + 1]].position[1] > -hole_depth &&
+		    vertices[indices[i + 2]].position[1] > -hole_depth)
+			for (int c = 0; c < 3; ++c)
+				lid_indices[lc++] = indices[i + c];
+		cc += triangle_above(vertices, &vc, &indices[i], -row->cover_depth, cover_indices + cc);
+	}
+	row->lid = terrain_mesh_of(vertices, surface_vertices, lid_indices, lc);
+	row->cover = terrain_mesh_of(vertices, vc, cover_indices, cc);
 }
 
-// A terrain row's mesh (and a solid's (backgrounds 2 and 3) top alone in *lid, if asked: NULL without one).
-BTBHGPUCustomMesh *terrain_row_mesh(const B3DTerrain *t, int set, int map_row, float hole_depth,
-                                           BTBHGPUCustomMesh **lid)
+// A terrain row's meshes (NULL without any).
+const TerrainRowMesh *terrain_row_mesh(const B3DTerrain *t, int set, int map_row, float hole_depth, float cover_depth)
 {
 	++terrain_clock;
 	int slot = 0;
 	for (int i = 0; i < TERRAIN_ROWS_CACHED; ++i)
 	{
 		if (terrain_rows[i].generation == b3d_map_generation + 1 && terrain_rows[i].set == set &&
-		    terrain_rows[i].map_row == map_row && terrain_rows[i].hole_depth == hole_depth)
+		    terrain_rows[i].map_row == map_row && terrain_rows[i].hole_depth == hole_depth &&
+		    terrain_rows[i].cover_depth == cover_depth)
 		{
 			terrain_rows[i].used = terrain_clock;
-			if (lid != NULL)
-				*lid = terrain_rows[i].lid;
-			return terrain_rows[i].mesh;
+			return terrain_rows[i].mesh != NULL ? &terrain_rows[i] : NULL;
 		}
 		const bool stale = terrain_rows[i].generation != b3d_map_generation + 1;
 		const bool slot_stale = terrain_rows[slot].generation != b3d_map_generation + 1;
 		if ((stale && !slot_stale) || (stale == slot_stale && terrain_rows[i].used < terrain_rows[slot].used))
 			slot = i;
 	}
-	if (terrain_rows[slot].mesh != NULL)
-		btbh_gpu_custom_mesh_destroy(terrain_rows[slot].mesh);
-	if (terrain_rows[slot].lid != NULL)
-		btbh_gpu_custom_mesh_destroy(terrain_rows[slot].lid);
-	terrain_rows[slot].lid = NULL;
-	terrain_rows[slot].mesh = build_terrain_row(t, set, map_row, hole_depth, set > 1 ? &terrain_rows[slot].lid : NULL);
-	terrain_rows[slot].set = set;
-	terrain_rows[slot].map_row = map_row;
-	terrain_rows[slot].hole_depth = hole_depth;
-	terrain_rows[slot].generation = b3d_map_generation + 1;
-	terrain_rows[slot].used = terrain_clock;
-	if (lid != NULL)
-		*lid = terrain_rows[slot].lid;
-	return terrain_rows[slot].mesh;
+	TerrainRowMesh *row = &terrain_rows[slot];
+	if (row->mesh != NULL)
+		btbh_gpu_custom_mesh_destroy(row->mesh);
+	if (row->lid != NULL)
+		btbh_gpu_custom_mesh_destroy(row->lid);
+	if (row->cover != NULL)
+		btbh_gpu_custom_mesh_destroy(row->cover);
+	*row = (TerrainRowMesh){ .set = set, .map_row = map_row, .hole_depth = hole_depth, .cover_depth = cover_depth,
+	                         .generation = b3d_map_generation + 1, .used = terrain_clock };
+	build_terrain_row(t, row);
+	return row->mesh != NULL ? row : NULL;
 }
 
 /* --- Solids over the ground (add_background_batches) ---------------------------------------- */
 
-// A batch not drawn where a solid's top has been (the ground and its plants).
+// A batch not drawn where a solid's cover has been (the ground, its plants and what stands on it).
 void not_on_solids(BTBHGPUSceneGeometryBatch *b)
 {
 	b->stencil_reference = SOLID_STENCIL;
@@ -1826,12 +1929,14 @@ void not_on_solids(BTBHGPUSceneGeometryBatch *b)
 	b->stencil_pass = BTBH_GPU_SCENE_STENCIL_KEEP;
 }
 
-// A batch not drawn where the top of a solid the game draws over it has been (under_over_solid).
-void not_on_over_solids(BTBHGPUSceneGeometryBatch *b)
+// A batch of a draw group: not drawn where the solids over the group have been.
+void set_draw_group(BTBHGPUSceneGeometryBatch *b, DrawGroup group)
 {
-	b->stencil_reference = OVER_SOLID_STENCIL;
-	b->stencil_compare = BTBH_GPU_SCENE_DEPTH_NOT_EQUAL;
-	b->stencil_pass = BTBH_GPU_SCENE_STENCIL_KEEP;
+	if (group == DRAW_OPEN)
+		return;
+	not_on_solids(b);
+	if (group == DRAW_UNDER_OVER_SOLIDS)
+		b->stencil_reference = OVER_SOLID_STENCIL;
 }
 
 SolidPlace solid_places[192];

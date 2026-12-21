@@ -490,6 +490,7 @@ static struct
 	Uint32 frame;  // l3d_frame_number when seen
 	float x, y;
 	Uint32 first;  // l3d_frame_number since when it has been seen every frame
+	Uint32 steady; // since when it has been seen every frame without a jump (l3d_key_steady)
 	bool popped;   // first seen inside the playfield, not coming into it (l3d_key_shown)
 } motion[MOTION_SLOTS];
 
@@ -532,7 +533,7 @@ void l3d_key_last_object(Uint32 key, float *vx, float *vy)
 			last_key_new = !(motion[slot].key == key && motion[slot].frame + 1 == l3d_frame_number);
 			if (last_key_new)
 			{
-				motion[slot].first = l3d_frame_number;
+				motion[slot].first = motion[slot].steady = l3d_frame_number;
 				motion[slot].popped = in_sight(object->x, object->y);
 			}
 			else
@@ -540,7 +541,10 @@ void l3d_key_last_object(Uint32 key, float *vx, float *vy)
 				dx = object->x - motion[slot].x;
 				dy = object->y - motion[slot].y;
 				if (fabsf(dx) > MOTION_MAX_STEP || fabsf(dy) > MOTION_MAX_STEP)
+				{
 					dx = dy = 0;
+					motion[slot].steady = l3d_frame_number;
+				}
 			}
 			motion[slot].key = key;
 			motion[slot].frame = l3d_frame_number;
@@ -649,6 +653,12 @@ void l3d_key_continue(Uint32 key, Uint32 from)
 		return;
 	motion[slot].first = motion[from_slot].first;
 	motion[slot].popped = motion[from_slot].popped;
+}
+
+Uint32 l3d_key_steady(Uint32 key)
+{
+	const int slot = key_slot(key);
+	return slot < 0 ? 0 : motion[slot].steady;
 }
 
 bool l3d_key_seen(Uint32 key)

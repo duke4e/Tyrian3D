@@ -2168,15 +2168,19 @@ static bool player_ship(const L3DObject *object)
 	return object->key >= L3D_KEY_PLAYER && object->key < L3D_KEY_SIDEKICK;
 }
 
-void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], int *instance_count,
+// (ground: what stands on the ground under solids alone, DRAW_UNDER_SOLIDS, called first; then the rest)
+void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], bool ground, int *instance_count,
                                int *batch_count)
 {
-	sync_model_cache();
-	memset(glowing_shot_batch, 0, sizeof(glowing_shot_batch));
-	memset(faint_object_batch, 0, sizeof(faint_object_batch));
 	const bool clip_log = clip_log_on();
-	if (clip_log)
-		memset(clip_drawn, 0, sizeof(clip_drawn));
+	if (ground)
+	{
+		sync_model_cache();
+		memset(glowing_shot_batch, 0, sizeof(glowing_shot_batch));
+		memset(faint_object_batch, 0, sizeof(faint_object_batch));
+		if (clip_log)
+			memset(clip_drawn, 0, sizeof(clip_drawn));
+	}
 
 	for (int model_index = 0; model_index < m3d_model_count; ++model_index)
 	{
@@ -2185,7 +2189,8 @@ void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], int *in
 		for (int f = 0; f < frame->object_count; ++f)
 		{
 			const L3DObject *state = &frame->objects[f];
-			if (done[f] || state->model != model_index)
+			const DrawGroup group = draw_group(state->layer, state->phase);
+			if (done[f] || state->model != model_index || (group == DRAW_UNDER_SOLIDS) != ground)
 				continue;
 
 			const int first_instance = *instance_count;
@@ -2195,7 +2200,7 @@ void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], int *in
 				const L3DObject *object = &frame->objects[o];
 				if (done[o] || object->model != model_index || object->filter != state->filter || object->ghost != state->ghost ||
 				    object->appear != state->appear || shown_step(o) != shown_step(f) || player_ship(object) != player_ship(state) ||
-				    under_over_solid(object->phase) != under_over_solid(state->phase))
+				    draw_group(object->layer, object->phase) != group)
 					continue;
 				done[o] = true;
 				if (loaded == NULL || *instance_count >= MAX_INSTANCES || shown_step(o) == 0)
@@ -2245,8 +2250,7 @@ void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], int *in
 				init_batch(b);
 				b->kind = BTBH_GPU_SCENE_GEOMETRY_MODEL;
 				b->model = loaded->gpu;
-				if (under_over_solid(state->phase))
-					not_on_over_solids(b);
+				set_draw_group(b, group);
 				b->first_instance = first_instance;
 				b->instance_count = count;
 				if (loaded->material_count > 0)
@@ -2657,7 +2661,7 @@ void hd_tint(const Uint32 colors[256], float tint[3])
 		tint[k] = SDL_clamp((now[k] + 1) / (then[k] + 1), 0.0f, 2.0f);
 }
 
-void add_volume_batches(const L3DFrame *frame, int *instance_count, int *batch_count)
+void add_volume_batches(const L3DFrame *frame, bool ground, int *instance_count, int *batch_count)
 {
 	Uint32 colors[256];
 	frame_colors(frame, colors);
@@ -2669,7 +2673,8 @@ void add_volume_batches(const L3DFrame *frame, int *instance_count, int *batch_c
 	for (int o = 0; o < frame->object_count; ++o)
 	{
 		const L3DObject *first = &frame->objects[o];
-		if (done[o] || first->model != L3D_VOLUME)
+		const DrawGroup group = draw_group(first->layer, first->phase);
+		if (done[o] || first->model != L3D_VOLUME || (group == DRAW_UNDER_SOLIDS) != ground)
 			continue;
 
 		VolumeSheet *entry = get_volume_sheet(first->sheet, colors, colors_hash);
@@ -2692,7 +2697,7 @@ void add_volume_batches(const L3DFrame *frame, int *instance_count, int *batch_c
 			    object->sprite != first->sprite || object->large != first->large || object->style != first->style ||
 			    object->filter != first->filter || object->ghost != first->ghost || object->open_sides != first->open_sides ||
 			    object->appear != first->appear || shown_step(p) != shown_step(o) ||
-			    under_over_solid(object->phase) != under_over_solid(first->phase))
+			    draw_group(object->layer, object->phase) != group)
 				continue;
 			done[p] = true;
 			if (mesh == NULL || *instance_count >= MAX_INSTANCES || shown_step(p) == 0)
@@ -2723,8 +2728,7 @@ void add_volume_batches(const L3DFrame *frame, int *instance_count, int *batch_c
 		init_batch(b);
 		b->kind = BTBH_GPU_SCENE_GEOMETRY_CUSTOM_MESH;
 		b->custom_mesh = mesh;
-		if (under_over_solid(first->phase))
-			not_on_over_solids(b);
+		set_draw_group(b, group);
 		b->first_instance = first_instance;
 		b->instance_count = count;
 		b->albedo_texture = hd != NULL ? hd->texture : filtered_volume_texture(entry, colors, colors_hash, first->filter);

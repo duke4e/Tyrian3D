@@ -481,7 +481,7 @@ enum
 // either way or not at all (B3D_ATLAS_CELLS covers the cells of all three backgrounds).
 // Terrain: rows of the three backgrounds' maps drawn at most.
 #define MAX_TERRAIN_ROW_DRAWS 192
-#define MAX_BATCHES (L3D_MAX_LAYERS + M3D_MAX_MODELS * 4 + L3D_MAX_OBJECTS + B3D_ATLAS_CELLS * 12 + 1 + L3D_MAX_BACKGROUNDS + P3D_KIND_COUNT + 1 + 1 + MAX_TERRAIN_ROW_DRAWS + 20)
+#define MAX_BATCHES (L3D_MAX_LAYERS + M3D_MAX_MODELS * 4 + L3D_MAX_OBJECTS + B3D_ATLAS_CELLS * 12 + 1 + L3D_MAX_BACKGROUNDS + P3D_KIND_COUNT + 1 + 1 + MAX_TERRAIN_ROW_DRAWS * 4 + 20)
 extern float instances[MAX_INSTANCES * 24];
 extern BTBHGPUSceneGeometryBatch batches[MAX_BATCHES];
 extern bool glowing_shot_batch[MAX_BATCHES];
@@ -506,7 +506,7 @@ extern ClipSurface clip_surfaces[L3D_MAX_BACKGROUNDS];
 extern int clip_surface_count;
 bool clip_log_on(void);
 Mat4 object_transform(const L3DObject *object, const LoadedModel *loaded, float height);
-void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], int *instance_count, int *batch_count);
+void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], bool ground, int *instance_count, int *batch_count);
 #define SHEET_SPRITES (V3D_COLUMNS * V3D_ROWS)
 
 struct VolumeSheet
@@ -547,7 +547,7 @@ HDSheet *get_hd_sheet(const Sprite2_array *sheet);
 void forget_hd_sheets(void);
 BTBHGPUCustomMesh *get_hd_mesh(HDSheet *hd, unsigned int sprite, bool large, int style, Uint8 open);
 void hd_tint(const Uint32 colors[256], float tint[3]);
-void add_volume_batches(const L3DFrame *frame, int *instance_count, int *batch_count);
+void add_volume_batches(const L3DFrame *frame, bool ground, int *instance_count, int *batch_count);
 
 /* --- render_gpu_clouds.c ---------------------------------------------------------------------- */
 
@@ -591,10 +591,12 @@ typedef struct
 {
 	int set, map_row;
 	float hole_depth;
+	float cover_depth;        // a solid's: how far down its cover's walls go
 	unsigned int generation;  // b3d_map_generation + 1, or 0 for a free slot
 	Uint32 used;
 	BTBHGPUCustomMesh *mesh;
-	BTBHGPUCustomMesh *lid;  // a solid's: its top alone (solid_lids)
+	BTBHGPUCustomMesh *lid;    // a solid's: its top alone
+	BTBHGPUCustomMesh *cover;  // a solid's: its top and its walls down to the ground's plane
 } TerrainRowMesh;
 extern TerrainRowMesh terrain_rows[TERRAIN_ROWS_CACHED];
 extern bool terrain_batch[MAX_BATCHES];
@@ -623,17 +625,28 @@ float stand_lift(float x, float y, float base, const float footprint[4]);
 float stand_ground_at(float x, float z);
 float layer_base(const L3DFrame *frame, const float *heights, L3DLayerType layer, int phase);
 void compute_object_lifts(const L3DFrame *frame, const float *heights);
-void hide_in_solids(const L3DFrame *frame, const float *heights);
-BTBHGPUCustomMesh *terrain_row_mesh(const B3DTerrain *t, int set, int map_row, float hole_depth, BTBHGPUCustomMesh **lid);
-// The stencil value of the solids' tops.
-#define SOLID_STENCIL 1
-// And of those the game draws over the player (over_solid), marked again once the ground and its plants are drawn (the
-// renderer's pipelines don't tell stencil masks apart, so a value each rather than a bit).
-#define OVER_SOLID_STENCIL 2
+void hide_in_solids(const L3DFrame *frame);
+float solid_cover_depth(float height);
+const TerrainRowMesh *terrain_row_mesh(const B3DTerrain *t, int set, int map_row, float hole_depth, float cover_depth);
+// The draw groups of what stands and flies (render_gpu_terrain.c, Draw groups), each drawn under the solids the game
+// draws over it, whatever their depths.
+typedef enum
+{
+	DRAW_UNDER_SOLIDS,       // on the ground, under every solid
+	DRAW_UNDER_OVER_SOLIDS,  // in the air, under the solids the game draws over the player
+	DRAW_OPEN                // by depth alone
+} DrawGroup;
+DrawGroup draw_group(L3DLayerType layer, int phase);
+void set_draw_group(BTBHGPUSceneGeometryBatch *b, DrawGroup group);
 void not_on_solids(BTBHGPUSceneGeometryBatch *b);
 bool over_solid(const L3DFrame *frame, const L3DBackground *background);
-bool under_over_solid(int phase);
-void not_on_over_solids(BTBHGPUSceneGeometryBatch *b);
+// The stencil values of the solids' covers, and of the tops of those the game draws over the player (over_solid), marked
+// again once what stands on the ground is drawn (the renderer's pipelines don't tell stencil masks apart, so a value
+// each rather than a bit).
+#define SOLID_STENCIL 1
+#define OVER_SOLID_STENCIL 2
+void add_over_solid_marks(int *instance_count, int *batch_count);
+bool moves_over_ground(const L3DObject *object);
 
 // A solid's row where it is drawn, for finding what of the ground it covers.
 typedef struct
