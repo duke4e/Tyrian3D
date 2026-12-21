@@ -4774,6 +4774,27 @@ static void pad_move(Player *this_player, int playerNum, float sx, float sy)
 	pad_drove[i] = true;
 }
 
+// Tyrian3D: Autofire (settings3d.autofire): what fires with the held fire button fires without it. The button itself isn't
+// taken as pressed, so the ships' twiddle codes, which want it let go, work as ever.
+bool autofire_on(void)
+{
+	return settings3d.autofire != S3D_AUTOFIRE_OFF && !isNetworkGame && !play_demo && !record_demo;
+}
+
+// Whether autofire fires the port now. Smart: the shield recharges a point each 15 ticks its cost (shieldT) is in the
+// generator's store, which held fire keeps empty (a weak generator's shield then never recharges); while the shield
+// isn't full they fire only with what is over that cost. Measured with the MR-9 (10 a tick), a Pulse-Cannon and a
+// Missile Launcher: the shield from half to full in about 4 s, with nearly half the shots; with the MicroFusion nothing
+// is held back. A reserve of twice the cost recharges faster, but a weak generator's guns would fall silent. (Where the
+// store is always full, Arcade and two players, the guns cost the shield nothing and fire on.)
+static bool autofire_shot(const Player *this_player, JE_word port)
+{
+	if (!autofire_on())
+		return false;
+	return settings3d.autofire != S3D_AUTOFIRE_SMART || twoPlayerMode || onePlayerAction ||
+	       this_player->shield >= this_player->shield_max || power > shieldT + weaponPort[port].poweruse;
+}
+
 void JE_playerMovement(Player *this_player,
                        JE_byte inputDevice,
                        JE_byte playerNum_,
@@ -5527,7 +5548,7 @@ redo:
 			{
 				--shotRepeat[SHOT_REAR];
 			}
-			else if (button[1-1])
+			else if (button[1-1] || autofire_shot(this_player, 0))
 			{
 				shotMultiPos[SHOT_REAR] = 0;
 				b = player_shot_create(0, SHOT_REAR, this_player->x + 1 + roundf(sinf(linkGunDirec) * 20), this_player->y + roundf(cosf(linkGunDirec) * 20), *mouseX_, *mouseY_, linkGunWeapons[this_player->items.weapon[REAR_WEAPON].id-1], playerNum_);
@@ -5886,7 +5907,7 @@ redo:
 							{
 								--shotRepeat[temp];
 							}
-							else if (button[1-1])
+							else if (button[1-1] || autofire_shot(this_player, item))
 							{
 								const uint power = galagaMode ? 1 : this_player->items.weapon[temp].power,
 								           item_power = weapon_power_index(power),
@@ -5946,7 +5967,7 @@ redo:
 					{
 						--shotRepeat[SHOT_P2_CHARGE];
 					}
-					else if (button[1-1] && (!twoPlayerLinked || chargeLevel > 0))
+					else if ((button[1-1] || autofire_shot(this_player, 16)) && (!twoPlayerLinked || chargeLevel > 0))
 					{
 						shotMultiPos[SHOT_P2_CHARGE] = 0;
 						b = player_shot_create(16, SHOT_P2_CHARGE, this_player->x, this_player->y, *mouseX_, *mouseY_, chargeGunWeapons[player[1].items.weapon[REAR_WEAPON].id-1] + chargeLevel, playerNum_);
@@ -6170,7 +6191,7 @@ redo:
 									const bool auto_fire = !this_option->pwr || fire_mode == S3D_SIDEKICK_RAPID ||
 									                       (fire_mode == S3D_SIDEKICK_CHARGED &&
 									                        this_player->sidekick[i].charge >= this_option->pwr);
-									if ((button[0] && auto_fire) || button[1 + i])
+									if (((button[0] || autofire_shot(this_player, this_option->wport)) && auto_fire) || button[1 + i])
 									{
 										b = player_shot_create(this_option->wport, shot_i, this_player->sidekick[i].x, this_player->sidekick[i].y, *mouseX_, *mouseY_, this_option->wpnum + this_player->sidekick[i].charge, playerNum_);
 

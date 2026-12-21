@@ -819,12 +819,14 @@ void JE_doSpecialShot(JE_byte playerNum, uint *armor, uint *shield)
 
 	if (playerNum == 1 && player[0].items.special > 0)
 	{  /*Main Begin*/
+		// (Tyrian3D: Autofire fires it too, with Specials on Auto; on Click it wants its press)
+		const bool fire = button[1-1] || (settings3d.special_auto && autofire_on());
 
 		if (superArcadeMode > 0 && (button[2-1] || button[3-1]))
 		{
 			fireButtonHeld = false;
 		}
-		if (!button[1-1] && !(superArcadeMode != SA_NONE && (button[2-1] || button[3-1])))
+		if (!fire && !(superArcadeMode != SA_NONE && (button[2-1] || button[3-1])))
 		{
 			fireButtonHeld = false;
 		}

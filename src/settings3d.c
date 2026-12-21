@@ -16,7 +16,7 @@
 #include <string.h>
 
 Settings3D settings3d = { .view_3d = true, .models = true, .shadows = true, .ssao = true, .effects = true, .shake = true, .camera = 0, .music_midi = true,
-                          .mouse_direct = true, .sidekick_fire = S3D_SIDEKICK_CHARGED, .special_auto = true, .hud_modern = true,
+                          .mouse_direct = true, .autofire = S3D_AUTOFIRE_OFF, .sidekick_fire = S3D_SIDEKICK_CHARGED, .special_auto = true, .hud_modern = true,
                           .playfield_wide = true, .menus_modern = true,
                           .screens_fill = true, .ui_scale = 100, .voices = true, .voice_volume = 255,
                           .cube_autoplay = true, .pointer_size = 36, .debug_keys = false,
@@ -28,7 +28,7 @@ Settings3D settings3d = { .view_3d = true, .models = true, .shadows = true, .ssa
 // The settings as the player chose them, which are saved: the environment's overrides only
 // apply to settings3d, for the run.
 static Settings3D chosen = { .view_3d = true, .models = true, .shadows = true, .ssao = true, .effects = true, .shake = true, .camera = 0, .music_midi = true,
-                             .mouse_direct = true, .sidekick_fire = S3D_SIDEKICK_CHARGED, .special_auto = true, .hud_modern = true,
+                             .mouse_direct = true, .autofire = S3D_AUTOFIRE_OFF, .sidekick_fire = S3D_SIDEKICK_CHARGED, .special_auto = true, .hud_modern = true,
                              .playfield_wide = true, .menus_modern = true,
                              .screens_fill = true, .ui_scale = 100, .voices = true, .voice_volume = 255,
                              .cube_autoplay = true, .pointer_size = 36, .debug_keys = false,
@@ -37,7 +37,7 @@ static Settings3D chosen = { .view_3d = true, .models = true, .shadows = true, .
                           .pad_button = { S3D_PAD_A, S3D_PAD_Y, S3D_PAD_LB, S3D_PAD_RB, S3D_PAD_BACK, S3D_PAD_START },
                           .pad_deadzone = 20, .pad_rumble = 2, .pad_analog = true, .pad_speed = 2, .pad_curve = true };
 static bool overridden_view_3d, overridden_models, overridden_shadows, overridden_ssao, overridden_effects, overridden_shake, overridden_music, overridden_mouse,
-            overridden_sidekick_fire, overridden_special_auto, overridden_hud,
+            overridden_autofire, overridden_sidekick_fire, overridden_special_auto, overridden_hud,
             overridden_playfield, overridden_menus, overridden_screens, overridden_ui_scale, overridden_voices;
 
 static const int ui_scales[] = { 75, 90, 100, 115, 130, 150 };
@@ -220,6 +220,12 @@ static int named(const char *value, const char *(*name)(int), int count, int oth
 	return otherwise;
 }
 
+const char *settings3d_autofire_name(int mode)
+{
+	static const char *const names[S3D_AUTOFIRE_COUNT] = { "Off", "On", "Smart" };
+	return names[SDL_clamp(mode, 0, S3D_AUTOFIRE_COUNT - 1)];
+}
+
 const char *settings3d_sidekick_fire_name(int mode)
 {
 	static const char *const names[S3D_SIDEKICK_FIRE_COUNT] = { "Hold", "Charged", "Rapid" };
@@ -243,6 +249,9 @@ void settings3d_load(const ConfigSection *section)
 		if (config_get_string_option(section, "mouse", &mouse))
 			chosen.mouse_direct = SDL_strcasecmp(mouse, "original") != 0;
 		config_get_bool_option(section, "special_auto", &chosen.special_auto);
+		const char *autofire;
+		if (config_get_string_option(section, "autofire", &autofire))
+			chosen.autofire = named(autofire, settings3d_autofire_name, S3D_AUTOFIRE_COUNT, chosen.autofire);
 		const char *sidekick_fire;
 		if (config_get_string_option(section, "sidekick_fire", &sidekick_fire))
 			for (int i = 0; i < S3D_SIDEKICK_FIRE_COUNT; ++i)
@@ -336,6 +345,9 @@ void settings3d_load(const ConfigSection *section)
 	const char *special_auto = SDL_getenv("TYR3D_SPECIAL_AUTO");  // 0 or 1
 	if ((overridden_special_auto = special_auto != NULL))
 		settings3d.special_auto = SDL_atoi(special_auto) != 0;
+	const char *autofire = SDL_getenv("TYR3D_AUTOFIRE");  // off, on or smart
+	if ((overridden_autofire = autofire != NULL))
+		settings3d.autofire = named(autofire, settings3d_autofire_name, S3D_AUTOFIRE_COUNT, settings3d.autofire);
 	const char *sidekick_fire = SDL_getenv("TYR3D_SIDEKICK_FIRE");  // hold, charged or rapid
 	if ((overridden_sidekick_fire = sidekick_fire != NULL))
 		for (int i = 0; i < S3D_SIDEKICK_FIRE_COUNT; ++i)
@@ -402,6 +414,10 @@ void settings3d_changed(Settings3DField field)
 	case S3D_MOUSE:
 		chosen.mouse_direct = settings3d.mouse_direct;
 		overridden_mouse = false;
+		break;
+	case S3D_AUTOFIRE:
+		chosen.autofire = settings3d.autofire;
+		overridden_autofire = false;
 		break;
 	case S3D_SIDEKICK_FIRE:
 		chosen.sidekick_fire = settings3d.sidekick_fire;
@@ -482,6 +498,7 @@ void settings3d_save(ConfigSection *section)
 	config_set_string_option(section, "music", (overridden_music ? chosen.music_midi : settings3d.music_midi) ? "midi" : "opl");
 	config_set_string_option(section, "mouse", (overridden_mouse ? chosen.mouse_direct : settings3d.mouse_direct) ? "direct" : "original");
 	config_set_bool_option(section, "special_auto", overridden_special_auto ? chosen.special_auto : settings3d.special_auto, NO_YES);
+	config_set_string_option(section, "autofire", settings3d_autofire_name(overridden_autofire ? chosen.autofire : settings3d.autofire));
 	config_set_string_option(section, "sidekick_fire",
 	                         settings3d_sidekick_fire_name(overridden_sidekick_fire ? chosen.sidekick_fire : settings3d.sidekick_fire));
 	config_set_string_option(section, "hud", (overridden_hud ? chosen.hud_modern : settings3d.hud_modern) ? "modern" : "classic");

@@ -219,6 +219,17 @@ static const char *getSpecialPickerItem(size_t i, char *buffer, size_t bufferSiz
 	return i == 0 ? "Auto" : "Click";
 }
 
+static size_t getAutofirePickerItemsCount(void)
+{
+	return S3D_AUTOFIRE_COUNT;
+}
+
+static const char *getAutofirePickerItem(size_t i, char *buffer, size_t bufferSize)
+{
+	(void)buffer, (void)bufferSize;
+	return settings3d_autofire_name((int)i);
+}
+
 static size_t getSidekickFirePickerItemsCount(void)
 {
 	return S3D_SIDEKICK_FIRE_COUNT;
@@ -388,6 +399,7 @@ void setupMenu(void)
 		MENU_ITEM_POINTER,  // Tyrian3D: the modern pointer's size
 		MENU_ITEM_SSAO,  // Tyrian3D: the 3D view's ambient occlusion (render_gpu.c scene_ssao)
 		MENU_ITEM_SHAKE,  // Tyrian3D: the 3D view shaking (p3d_shake)
+		MENU_ITEM_AUTOFIRE,       // Tyrian3D: the guns firing by themselves (settings3d.autofire)
 		MENU_ITEM_SIDEKICK_FIRE,  // Tyrian3D: charge sidekicks firing with the main fire (settings3d.sidekick_fire)
 		MENU_ITEM_SPECIAL_AUTO,   // Tyrian3D: the special weapon firing again while fire is held (settings3d.special_auto)
 		MENU_ITEM_DEBUG_KEYS,     // Tyrian3D: keys for trying levels out (settings3d.debug_keys)
@@ -499,6 +511,8 @@ void setupMenu(void)
 				{ MENU_ITEM_SHAKE, "Screen Shake:", "The view shakes at big blasts and hits.", getTwoItemsCount, getOnOffPickerItem },
 				{ MENU_ITEM_CAMERA, "Camera:", "How the 3D camera looks at the playfield.", getCameraPickerItemsCount, getCameraPickerItem },
 				{ MENU_ITEM_MOUSE, "Mouse:", "The ship moves as far as the mouse, or as in the original.", getTwoItemsCount, getMousePickerItem },
+				{ MENU_ITEM_AUTOFIRE, "Autofire:", "Fires by itself; Smart: less while shields charge.",
+				  getAutofirePickerItemsCount, getAutofirePickerItem },
 				{ MENU_ITEM_SIDEKICK_FIRE, "Sidekicks:", "Charge sidekicks fire with the main fire: at full charge, rapidly, or on their key.",
 				  getSidekickFirePickerItemsCount, getSidekickFirePickerItem },
 				{ MENU_ITEM_SPECIAL_AUTO, "Specials:", "The special weapon fires whenever it's ready while fire is held, or a press each.",
@@ -658,7 +672,7 @@ void setupMenu(void)
 		const Menu *menu = &shown[currentMenu];
 		const bool dense = currentMenu == MENU_3D || currentMenu == MENU_CONTROLLER;
 		yMenuItems = dense ? 26 : 37;
-		dyMenuItems = dense ? 12 : currentMenu == MENU_KEYBOARD ? 15 : 21;
+		dyMenuItems = currentMenu == MENU_3D ? 11 : dense ? 12 : currentMenu == MENU_KEYBOARD ? 15 : 21;
 
 		// Draw header.
 		draw_font_hv_shadow(VGAScreen, xCenter, yMenuHeader, menu->header, large_font, centered, 15, -3, false, 2);
@@ -728,6 +742,7 @@ void setupMenu(void)
 			case MENU_ITEM_CAMERA:
 			case MENU_ITEM_MUSIC_SYNTH:
 			case MENU_ITEM_MOUSE:
+			case MENU_ITEM_AUTOFIRE:
 			case MENU_ITEM_SIDEKICK_FIRE:
 			case MENU_ITEM_SPECIAL_AUTO:
 			case MENU_ITEM_HUD:
@@ -766,6 +781,7 @@ void setupMenu(void)
 					menuItem->id == MENU_ITEM_FOG ? (size_t)settings3d.fog :
 					menuItem->id == MENU_ITEM_SHOW_FPS ? !settings3d.show_fps :
 					menuItem->id == MENU_ITEM_SOUNDFONT ? soundfont_index() :
+					menuItem->id == MENU_ITEM_AUTOFIRE ? (size_t)settings3d.autofire :
 					menuItem->id == MENU_ITEM_SIDEKICK_FIRE ? (size_t)settings3d.sidekick_fire :
 					menuItem->id == MENU_ITEM_SPECIAL_AUTO ? !settings3d.special_auto :
 					menuItem->id == MENU_ITEM_MENUS ? !settings3d.menus_modern :
@@ -1341,6 +1357,7 @@ void setupMenu(void)
 				case MENU_ITEM_CAMERA:
 				case MENU_ITEM_MUSIC_SYNTH:
 				case MENU_ITEM_MOUSE:
+				case MENU_ITEM_AUTOFIRE:
 				case MENU_ITEM_SIDEKICK_FIRE:
 				case MENU_ITEM_SPECIAL_AUTO:
 				case MENU_ITEM_HUD:
@@ -1382,6 +1399,7 @@ void setupMenu(void)
 						selectedMenuItemId == MENU_ITEM_FOG ? (size_t)settings3d.fog :
 						selectedMenuItemId == MENU_ITEM_SHOW_FPS ? !settings3d.show_fps :
 						selectedMenuItemId == MENU_ITEM_SOUNDFONT ? soundfont_index() :
+						selectedMenuItemId == MENU_ITEM_AUTOFIRE ? (size_t)settings3d.autofire :
 						selectedMenuItemId == MENU_ITEM_SIDEKICK_FIRE ? (size_t)settings3d.sidekick_fire :
 						selectedMenuItemId == MENU_ITEM_SPECIAL_AUTO ? !settings3d.special_auto :
 						selectedMenuItemId == MENU_ITEM_MENUS ? !settings3d.menus_modern :
@@ -1655,6 +1673,10 @@ void setupMenu(void)
 				case MENU_ITEM_MOUSE:
 					settings3d.mouse_direct = pickerSelectedIndex == 0;
 					settings3d_changed(S3D_MOUSE);
+					break;
+				case MENU_ITEM_AUTOFIRE:
+					settings3d.autofire = (int)pickerSelectedIndex;
+					settings3d_changed(S3D_AUTOFIRE);
 					break;
 				case MENU_ITEM_SIDEKICK_FIRE:
 					settings3d.sidekick_fire = (int)pickerSelectedIndex;

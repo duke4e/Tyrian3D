@@ -98,6 +98,7 @@ void JE_inGameDisplays(void);
 void JE_mainKeyboardInput(void);
 void JE_pauseGame(void);
 
+bool autofire_on(void);  // Tyrian3D: the guns fire by themselves (settings3d.autofire)
 void JE_playerMovement(Player *this_player, JE_byte inputDevice, JE_byte playerNum, JE_word shipGr, Sprite2_array *shipGrPtr_, JE_word *mouseX, JE_word *mouseY);
 // Tyrian3D: how far the mouse has moved the ship it moves directly since the last tick (game
 // pixels, within the ship's bounds), for the frames shown between ticks.

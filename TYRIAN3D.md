@@ -122,7 +122,12 @@ the top left of the 3D view (`show_fps`; `TYR3D_SHOW_FPS=1` for a run).
 
 The setup menu has a **3D** page: the view (3D or the original 2D screen), objects (3D or flat
 sprites), shadows, ambient occlusion (soft shading where things meet and in the hollows), effects (explosion particles, glowing shots, the ship's engine flame, deep space, weather), screen shake (the view shaking at big blasts near the ship and at hits, also in Destruct), a camera preset (Standard,
-Steep, Overhead), the mouse, Sidekicks (how the sidekicks that charge up and never run out, the Zica
+Steep, Overhead), the mouse, Autofire (Off, the default; On: what fires with the held fire button, the guns, the
+sidekicks and with Specials on Auto the special weapon, fires by itself; Smart: the same, but while the shield isn't full
+the guns fire only with the energy its recharging leaves, `mainint.c` `autofire_shot`: with a weak generator held fire
+keeps the shield from ever recharging, Smart fills it from half in about 4 s with nearly half the shots, and with a
+strong one, in Arcade and with two players it holds nothing back; the fire button fires as ever, the ships' twiddle
+codes work; `autofire` in `[tyrian3d]`; not in network games and demos), Sidekicks (how the sidekicks that charge up and never run out, the Zica
 SuperCharger's kind, fire: Charged, the default, by themselves while the main fire is held, each time
 they are fully charged; Rapid, as fast as they can, uncharged; Hold, only on their own key, as in the
 original; `sidekick_fire` in `[tyrian3d]`; network games and demos play as the original; the trailing ones, the
@@ -1181,6 +1186,7 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_UI_GALLERY=1` | The title screen shows the modern UI's widgets (tabs, item cards, pickers, bars, keys) instead of its menu, to judge the style by |
 | `TYR3D_MODEL_ICONS=0` | The modern UI's item icons as the sprites' pictures (the HD upscales), as before 2026-10-29, instead of the renders of the items' models (`assets/models/icons`), to compare (with `TYR3D_PROFILE` each render's texture prints as it is made: `model icon: <model> at <n> pixels, its texture made in <ms> ms`, what it took the main thread) |
 | `TYR3D_RENDER_ICONS=<dir>` | Once the modern store shows the ship, render the icon of every model an item's icon shows into `<dir>/<model>.png` (`render_gpu.c` `rgpu_render_icons`; `assets/models/icons` is what the UI reads; see Models), printing every item and what its icon shows (`icons: <ship\|gun\|shield\|generator\|sidekick\|special\|data cube> <id> <name>: <model or "its sprite">`), then `icons: <model>: <w>x<h> of a <n> square, written` for each render and how many |
+| `TYR3D_AUTOFIRE=off\|on\|smart` | Autofire for the run (default: the setting, 3D → Autofire); with `TYR3D_AUTOPILOT=nofire` the guns' own fire is Autofire's alone |
 | `TYR3D_SPECIAL_AUTO=0\|1` | The special weapon a press each, or again whenever it is ready while fire is held, for the run (default: the setting, 3D → Specials) |
 | `TYR3D_SIDEKICK_FIRE=hold\|charged\|rapid` | How the charging sidekicks with endless ammo fire for the run (default: the setting, 3D → Sidekicks) |
 | `TYR3D_MOUSE=direct\|original` | The ship goes where the (hidden) pointer is, which moves as on the desktop (default), or the original's mouse control (a speed, with momentum) |
