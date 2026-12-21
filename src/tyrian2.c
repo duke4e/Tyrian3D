@@ -804,6 +804,12 @@ static bool foes_to_come(void)
 	return false;
 }
 
+// (episode 6 on: a boss still alive, its bar up)
+static bool boss_stands(void)
+{
+	return (episodeNum >= 6 || custom_episode != 0) && (boss_bar[0].link_num != 0 || boss_bar[1].link_num != 0);
+}
+
 static bool quiet_end(void)
 {
 	if ((episodeNum < 6 && custom_episode == 0) || endLevel || allPlayersGone || levelTimer || returnActive ||
@@ -908,7 +914,7 @@ static void gbc_fire(struct JE_SingleEnemyType *en, int pace, bool plain)
 #define GBC_ARMED 3
 #define GBC_ARMED_EVERY 40  // clock between two of them at least (LAVA II's swarms)
 #define GBC_PACE_LEAST 30   // ticks between shots a level's pace goes down to (a turret fired an unbroken string)
-static struct { int nth, apart, pace; } gbc_arm = { GBC_ARMED, GBC_ARMED_EVERY, 0 };
+static struct { int nth, apart, pace, gun; } gbc_arm = { GBC_ARMED, GBC_ARMED_EVERY, 0, 0 };  // (gun: another episode's, arm_quiet)
 static int gbc_unarmed = 0;
 static unsigned int gbc_armed_next = 0;
 
@@ -930,6 +936,35 @@ static bool gbc_plain(const struct JE_SingleEnemyType *en, int head)
 				return false;
 	}
 	return pieces <= 1 || en->enemytype == first;
+}
+
+static int armed_pace(void)
+{
+	return initialDifficulty <= DIFFICULTY_EASY ? 100 : initialDifficulty == DIFFICULTY_NORMAL ? 80 : 60;
+}
+
+// Another episode's level with an event 213 (episode 6's REEF, ROOST and VAULT: the waves they are made of hardly
+// fire): of its enemies that can be shot and never fire each d1-th fires the plain gun d4 (that episode's; 62 is another
+// there), d2 clock apart at least. Not the bosses' (links 40 up), and of a 4-piece one the first piece only.
+#define ARMED_LINKS 40
+static void arm_quiet(struct JE_SingleEnemyType *en, int piece, int link)
+{
+	if (gbc_arm.gun == 0 || piece > 0 || link >= ARMED_LINKS || gbc_shootable(en->enemytype) == 0)
+		return;
+	int free = -1;
+	for (int j = 0; j < 3; ++j)
+	{
+		if (en->tur[j] > 0 && en->freq[j] > 0)
+			return;
+		if (free < 0 && en->tur[j] < 251)
+			free = j;
+	}
+	if (free < 0 || ++gbc_unarmed % gbc_arm.nth != 0 || curLoc < gbc_armed_next)
+		return;
+	gbc_armed_next = curLoc + gbc_arm.apart;
+	en->tur[free] = gbc_arm.gun;
+	en->eshotwait[free] = 20;
+	en->freq[free] = SDL_max(GBC_PACE_LEAST, armed_pace() * (gbc_arm.pace > 0 ? gbc_arm.pace : 100) / 100);
 }
 
 static void gbc_fight(struct JE_SingleEnemyType *en, int head)
@@ -966,7 +1001,7 @@ static void gbc_fight(struct JE_SingleEnemyType *en, int head)
 		const bool able = plain || gbc_gun(en->tur[0]) || gbc_gun(en->tur[1]) || gbc_gun(en->tur[2]);
 		if (pace == 0 && f->eventdat > 0 && own > 0 && able && ++gbc_unarmed % gbc_arm.nth == 0 && curLoc >= gbc_armed_next)
 		{
-			pace = initialDifficulty <= DIFFICULTY_EASY ? 100 : initialDifficulty == DIFFICULTY_NORMAL ? 80 : 60;
+			pace = armed_pace();
 			gbc_armed_next = curLoc + gbc_arm.apart;
 		}
 		if (pace > 0 && gbc_arm.pace > 0)
@@ -3031,7 +3066,7 @@ start_level_first:
 	gbc_armed_next = 0;
 	gbc_arm.nth = GBC_ARMED;
 	gbc_arm.apart = GBC_ARMED_EVERY;
-	gbc_arm.pace = 0;
+	gbc_arm.pace = gbc_arm.gun = 0;
 
 	JE_drawOptionLevel();
 
@@ -4535,7 +4570,9 @@ draw_player_shot_loop_end:
 
 	if (!endLevel && enemyOnScreen == 0)
 	{
-		if (readyToEndLevel && !enemyStillExploding)
+		// (Tyrian3D: nor while a boss that swings off the screen for a moment, CRUSTGATE's, is alive: its original's other
+		// enemies filled the screen meanwhile)
+		if (readyToEndLevel && !enemyStillExploding && !boss_stands())
 		{
 			if (levelTimerCountdown > 0)
 			{
@@ -6776,7 +6813,10 @@ void JE_createNewEventEnemy(JE_byte enemyTypeOfs, JE_word enemyOffset, Sint16 un
 		gbc_fight(&enemy[b-1], head);
 	}
 	else
+	{
 		gbc_object[b-1] = 0;
+		arm_quiet(&enemy[b-1], enemyTypeOfs, eventRec[eventLoc-1].eventdat4);
+	}
 	gbc_lean[b-1] = NAN;
 	gbc_anchored[b-1] = false;
 	if (episodeNum == EPISODE_GBC)
@@ -7958,10 +7998,11 @@ void JE_eventSystem(void)
 	case GBC_FIGHT:  // Tyrian3D: the next enemy's toughness and fire as the GBC's (episode 7: gbc_fight)
 		break;
 
-	case GBC_FIRE:  // Tyrian3D: how much the level's enemies fire (episode 7: gbc_fight)
+	case GBC_FIRE:  // Tyrian3D: how much the level's enemies fire (episode 7: gbc_fight; others: arm_quiet)
 		gbc_arm.nth = SDL_max(1, eventRec[eventLoc-1].eventdat);
 		gbc_arm.apart = SDL_max(0, eventRec[eventLoc-1].eventdat2);
 		gbc_arm.pace = eventRec[eventLoc-1].eventdat3;
+		gbc_arm.gun = episodeNum == EPISODE_GBC ? 0 : eventRec[eventLoc-1].eventdat4;
 		break;
 
 	case SIDE_VIEW_EVENT:  // Tyrian3D: the level seen from the side (d1 1) or from above again (0)
@@ -8127,10 +8168,15 @@ void draw_boss_bar(void)
 
 		// Tyrian3D dev: TYR3D_LOG_BOSS prints the boss's armour as it changes.
 		static unsigned int logged[2] = { 999, 999 };
-		if (SDL_getenv("TYR3D_LOG_BOSS") != NULL && armor != logged[b])
+		static unsigned int calls = 0;  // (and every twentieth look at it, where its pieces are)
+		if (SDL_getenv("TYR3D_LOG_BOSS") != NULL && (armor != logged[b] || ++calls % 20 == 0))
 		{
 			logged[b] = armor;
-			printf("boss: bar %u link %d armor %u\n", b, boss_bar[b].link_num, armor);		}
+			printf("boss: bar %u link %d armor %u\n", b, boss_bar[b].link_num, armor);
+			for (int e = 0; e < enemy_slots(); e++)
+				if (enemyAvail[e] != 1 && enemy[e].linknum == boss_bar[b].link_num)
+					printf("boss: piece %d state %d at %d %d armor %d\n", e, enemyAvail[e], enemy[e].ex, enemy[e].ey, enemy[e].armorleft);
+		}
 	}
 
 	unsigned int bars = (boss_bar[0].link_num != 0 ? 1 : 0)

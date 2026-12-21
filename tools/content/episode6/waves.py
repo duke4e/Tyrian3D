@@ -110,7 +110,8 @@ class Source:
         its block on, and the links its jumps look for (70) are the boss's too, and its jumps from one
         stage to the next and round a stage (70, 54; 71, where the map stops for it) are kept, their
         targets as far into the block ("jump", for compose.place). Without them only its last part
-        came, shot at only when its stages' time had run out."""
+        came, shot at only when its stages' time had run out. And any boss's moves go round (54) as in
+        its original: FLEET's, played once, left DELI RUIN alive (2026-12-21)."""
         links = self.boss_links()
         if not links:
             return None
@@ -154,6 +155,8 @@ class Source:
                     block.append(dict(e, t=e["t"] - start))  # (a return)
                 elif start <= e["d1"] <= end:
                     block.append(dict(e, t=e["t"] - start, jump=e["d1"] - start))
+            elif stages and e["type"] == 54 and start <= e["d1"] < e["t"] <= end + 200:
+                block.append(dict(e, t=e["t"] - start, jump=e["d1"] - start))  # (its moves round again until it is shot down)
         return dict(start=start, events=block, links=links)
 
     def waves(self, max_gap=40, max_count=16, span=1500, ground=False):

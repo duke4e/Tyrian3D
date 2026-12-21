@@ -215,11 +215,17 @@ def level_entries(level, importer):
     return [head + body, maps + raws]
 
 
+PLAIN_GUN = 115  # (episode 5's plain aimed shot, 2 damage, which stays that in episode 6's item data: main)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     levels = [json.load(open(os.path.join(LEVELS_DIR, f"{st['level']}.json"))) for st in stages()]
     for level in levels:
         level["events"] = compose.expand(level)
+        if "fire" in level:  # (its enemies that never fire do: tyrian2.c arm_quiet)
+            f = level["fire"]
+            level["events"].insert(0, dict(t=0, type=213, d1=f["nth"], d2=f["apart"], d3=f.get("pace", 0), d5=0, d6=0, d4=PLAIN_GUN))
     sections = layout()[0]
     # Episode 5's enemies the levels use as they are keep their weapons; the others' weapons may go
     # to enemies brought in from other episodes.
@@ -247,6 +253,9 @@ def main():
     # Episode 6 pays better: enemies worth more credits (the user, 2026-10-09: levels gave too
     # few), on top of the coins and gems its waves leave (compose.py).
     importer.scale_values(VALUE_FACTOR)
+    at = importer.weapons[PLAIN_GUN]
+    gun = importer.data[at:at + enemydata.WEAPON_SIZE]
+    assert (gun[3], gun[9] > 0, gun[10]) == (1, True, 2), "the plain gun of the levels' \"fire\" was given to another enemy"
     entries.append(bytes(importer.data))
     tf.write_level_file(os.path.join(OUT, "tyrian6.lvl"), entries)
     tf.write_strings(os.path.join(OUT, "levels6.dat"), script(levels))

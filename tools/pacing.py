@@ -18,6 +18,7 @@ worst first, as <out>/report_d<difficulty>.md. The measures, before the boss (th
   kills    how many are shot down a minute
   fire     enemy shots flying on average
   hurt     damage that hits the weaving ship a minute (it doesn't dodge: a measure to compare levels by)
+  boss     how long its bar is up, and whether it was shot down or just went (DIG SITE's flew by, 2026-12-21)
   end      a level that never ends is cut at LONGEST ticks and said so; a crash with where (TYR3D_LOG_CRASH)
 """
 import argparse
@@ -91,7 +92,7 @@ def measure(log, episode):
     first = text.find('pace: tick 0 ')
     text = text[max(first, 0):]
     samples, counts, damage, tick = [], collections.Counter(), collections.Counter(), 0
-    hurt_at = []
+    hits = []
     for line in text.splitlines():
         m = re.match(r'pace: tick (\d+) clock (\d+) foes (\d+) walls (\d+) items (\d+) shots (\d+) boss (\d)', line)
         if m:
@@ -105,10 +106,14 @@ def measure(log, episode):
             counts[('boss ' if boss else '') + what] += 1
             if what == 'damage':
                 damage[boss] += value
-                hurt_at.append((tick, value))
+            elif what in ('kill', 'dealt'):
+                hits.append(tick)
     crash = [line[7:] for line in log.splitlines() if line.startswith('crash: ')]
     lost = sum(1 for line in text.splitlines() if 'slot' in line and 'no ' in line)
-    return dict(samples=samples, counts=dict(counts), damage={str(k): v for k, v in damage.items()}, lost=lost,
+    bar = [x[0] for x in samples if x[6]]
+    # (whether the last boss was shot down: something hit as its bar goes)
+    fell = any(abs(t - bar[-1]) <= 7 for t in hits) if bar else None
+    return dict(fell=fell, samples=samples, counts=dict(counts), damage={str(k): v for k, v in damage.items()}, lost=lost,
                 ended=over >= 0, crash=crash, tick_s=TICK.get(episode, PC_TICK))
 
 
@@ -135,7 +140,7 @@ def numbers(data):
     return dict(empty=empty[0][0] if empty else 0.0, idle=100 * sum(x[2] == 0 for x in s) / len(s),
                 foes=statistics.mean(x[2] for x in s), kills=c.get('kill', 0) / minutes,
                 fire=statistics.mean(x[5] for x in s), hurt=data['damage'].get('0', 0) / minutes,
-                minutes=minutes, boss=len(boss) * 5 * data['tick_s'], lost=data['lost'], ended=data['ended'], crash=data.get('crash'),
+                fell=data.get('fell'), minutes=minutes, boss=len(boss) * 5 * data['tick_s'], lost=data['lost'], ended=data['ended'], crash=data.get('crash'),
                 voids=sum(1 for e in empty if e[0] >= EMPTY))
 
 
@@ -208,6 +213,8 @@ def report(a, all_levels):
                 said.insert(0, 'CRASHES: ' + ' < '.join(n['crash'][1:4]))
             elif not n['ended']:
                 said.insert(0, 'NEVER ENDS')
+            if n['fell'] is False:
+                said.append(f"its boss is gone after {n['boss']:.0f} s without being shot down")
             if n['lost']:
                 said.append(f"{n['lost']} enemies lost for want of slots")
             rows.append((start, name, n))

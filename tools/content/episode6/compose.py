@@ -141,6 +141,13 @@ def expand(level):
                                       source.enemies[e["d1"]]["shapebank"] in loaded]
             template["events"] = template["events"] + boss_speeds(source, template, speed_at(level["events"], p["start"])) + \
                 boss_jumps(source, template)
+            # (A jump does the event just before its target too: past a loop (54) that is the loop itself, and the clock
+            # went round for good (MIGRATION's GEM WAR, 2026-12-21). An event between, as the original has it there:
+            # the speeds as they are.)
+            template["events"] += [event(e["jump"] - 1, 2, *speed_at(template["events"], e["jump"] - 1))
+                                   for e in template["events"] if e["type"] == 57 and e.get("jump", 0) > 0 and any(
+                                       f["type"] == 54 and f["t"] < e["jump"] for f in template["events"])]
+            template["events"] = boss_stays(source, template)
             if not any(e["type"] in (36, 57) for e in template["events"]):
                 # (A boss whose original ends otherwise, ASTEROID2's by its map's restart: the level
                 # ends once it is gone.)
@@ -283,7 +290,9 @@ def boss_speeds(source, boss, level_speeds):
     after, and the whole map stopped where the original stops it once its boss is in place (the
     clock running on: 53). Without them a top or ground boss rose off the screen or drifted down
     with a map that went another speed (TORM's in GREY MOON never came into view). The layers that
-    carry none of its enemies keep the new level's speeds."""
+    carry none of its enemies keep the new level's speeds, but the clock goes no faster than the
+    original's: it goes with layer 1, and TORM's moves cut to half their time in GREY MOON (2 there, 1 in its own
+    level) left it hanging half off the screen's top, and flown off it alive."""
     carried = {tyrevents.SPAWN_OFFSET[e["type"]] for e in boss["events"] if e["type"] in tyrevents.SPAWN_OFFSET}
     ground, top = bool(carried & {25, 75}), 50 in carried
     end = boss["start"] + max(e["t"] for e in boss["events"])
@@ -296,13 +305,34 @@ def boss_speeds(source, boss, level_speeds):
         if t > 0 and speeds == (0, 0, 0):
             new = speeds
         else:
-            new = (speeds[0] if ground else level_speeds[0], level_speeds[1], speeds[2] if top else level_speeds[2])
+            pace = min(level_speeds[0], max(1, speeds[0]))
+            other = [v * pace // level_speeds[0] if level_speeds[0] else v for v in level_speeds]
+            new = (speeds[0] if ground else pace, level_speeds[1] if ground else other[1],
+                   speeds[2] if top else level_speeds[2] if ground else other[2])
         if new != now:
             out.append(event(t, 2, *new))
             if new[0] == 0 and t not in forced:
                 out.append(event(t, 53))
             now = new
     return out
+
+
+def boss_stays(source, boss):
+    """The boss's events with what keeps it on the screen in its original, that its links don't show (three went alive,
+    DIG SITE's, VAULT's and COLLECTOR's: tools/pacing.py, 2026-12-21):
+    - the original moving everything at once (20 with no link; 19 a layer or all, d3) moves the boss: TYRIAN X's, and
+      BRAINIAC's held in place as its map stops (its own fixed move, 19's d6);
+    - no map stop until the ground enemies are gone (4, 83 with d1 0 or 1) once boss_speeds stops the map: the boss's
+      own don't count there, and the map went on at once (ASTEROID2's, whose bunkers held it)."""
+    events = list(boss["events"])
+    end = boss["start"] + max(e["t"] for e in events)
+    layers = {99} | {{0: 2, 25: 1, 50: 3}.get(tyrevents.SPAWN_OFFSET.get(e["type"])) for e in events}
+    everything = [e for e in source.events if boss["start"] <= e["t"] <= end and
+                  (e["type"] == 20 and e["d4"] == 0 and not 80 <= e["d3"] <= 89 or e["type"] == 19 and e["d3"] in layers)]
+    events += [dict(e, t=e["t"] - boss["start"], d3=0 if e["type"] == 19 else e["d3"], d4=link)
+               for e in everything for link in sorted(boss["links"])]
+    stops = {e["t"] for e in events if e["type"] == 2 and e["d1"] == 0}
+    return [e for e in events if not (e["type"] in (4, 83) and e["d1"] in (0, 1) and any(abs(e["t"] - t) <= 5 for t in stops))]
 
 
 def boss_jumps(source, boss):

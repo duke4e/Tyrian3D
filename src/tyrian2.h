@@ -55,7 +55,7 @@ enum
 	SHEETS_EVENT = 210,      // enemy sprite sheets 5-8 (d1-d4), as event 5 loads the first four
 	GBC_ANCHOR = 211,        // episode 7: the enemies the next d1 events make anchored to the ground (gbc_anchored)
 	GBC_BODY = 212,          // episode 7: link d1's enemies one body (gbc_body)
-	GBC_FIRE = 213,          // episode 7: how much the level's enemies fire (gbc_arm)
+	GBC_FIRE = 213,          // how much the level's enemies fire (gbc_arm; episodes 6 and 7)
 };
 int level_checkpoint_clocks(int *clocks, int most);  // Tyrian3D: the level's own checkpoints' clocks (event 208)
 int level_last_event_clock(void);  // Tyrian3D: the clock of the level's last event  // (the 10th list, Tyrian3D: the specials, ITEM_LIST_SPECIAL)

@@ -824,6 +824,16 @@ The levels of Tyrian 2000 for the Game Boy Color (World Tree Games, 2000; never 
   shots, down to 30 ticks at least: event 213, `gbc_arm`) and all but DELICORE, TYRIAN and JUNGLE more waves (`fill.py --target 6.5`). A wave
   comes at most four times in a level's fills and not soon after itself (`fill.py --vary`: before, ASTEROID2 had one 18 times,
   the only one that needs no link, when the others found none free).
+* Episode 6's REEF, ROOST and VAULT were as mild (2026-12-21): the waves they are made of hardly fire (REEF none). A `"fire"`
+  in their level files arms their enemies with episode 5's plain aimed shot (event 213 with the gun in d4, `arm_quiet`;
+  `episode6/build.py` `PLAIN_GUN`), and ROOST and VAULT have more waves.
+* Six of episode 6's bosses went off the screen alive (2026-12-21; `pacing.py report` says so now of a boss that goes without
+  being shot down, `TYR3D_LOG_BOSS` prints where its pieces are). `compose.py` had left out what kept them there in their
+  originals: DIG SITE's TYRIAN X moved by events for every enemy at once, COLLECTOR's BRAINIAC held as the map stops
+  (`boss_stays`), VAULT's tank, its map stop waiting for bunkers the level hasn't; DELI RUIN's FLEET (and ICE EXIT, GEM WAR)
+  going round its moves (54) until it falls (`waves.py` `boss`; a jump past such a loop needs an event between, as a jump does
+  the event before its target too); GREY MOON's TORM on a clock twice as fast (`boss_speeds`). And from episode 6 on a level
+  with event 36 waits for a boss that swings off the screen (CRUSTGATE's, `boss_stands`).
 * A GBC turret of two halves side by side was drawn as two whole bunkers into one another (OASIS: 26 of them); the episode's
   build makes one of them, with both halves' armour (`build.py` `anchor`, `halves`).
 * Episode 7's enemies are as tough as the GBC's and fire as often (`tyrian2.c` `gbc_fight`, event 203,
@@ -1180,7 +1190,7 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_FLAME=<share>` | How much of a flame model's glowing materials is added to what is behind it, which they cover in part (`FLAME_COVER`: added alone, a fireball over white clouds was a pale spot) (`models.cfg` `model ... flame`; default 0.25, 0 draws them opaque as other models) |
 | `TYR3D_POINT_LIGHTS=<n>` | At most n point lights in a frame (default 12, 0-32): the explosions' and the glows' lights, the most important first, lights close together merged into one (`render_gpu.c` `add_explosion_lights`); every lit pixel adds up every light, so their number is the cost |
 | `TYR3D_LOG_LIGHTS=1` | Print the point lights of each frame |
-| `TYR3D_LOG_BOSS=1` | Print the boss bar's armor each time it changes |
+| `TYR3D_LOG_BOSS=1` | Print the boss bar's armor each time it changes, and where the boss's pieces are |
 | `TYR3D_LOG_EVENTS=1` | Print each of the level's events as the clock reaches it (its number, time, type and data) |
 | `TYR3D_LOG_JUMPS=1` | Print the level clock's jumps (loops, timers, mid-level bosses), scroll speed changes, warp orbs and data cubes picked up |
 | `TYR3D_TEST_EXPLOSION=<x>,<y>,<every>` | A large explosion at this screen point every so many frames, to look at the particles. (A chain of blasts stays fire, not a white patch over the floor: the fire covers what is behind it rather than adds to it, flashes and rings are dimmer beside others, `particles3d.c` `beside_others`, and lights close together give no more than `BLAST_LIGHT_MAX` in all) |
