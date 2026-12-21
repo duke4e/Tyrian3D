@@ -496,6 +496,8 @@ def report(a):
     rows = []
     for model, found in marks.items():
         m = measures[model]
+        if m['triangles'] < 4: # blank on purpose (field_gun_flash)
+            continue
         row = {k: float(np.mean([f[k] for f in found])) for k in MARKS}
         worst = min(found, key=lambda f: (not f.get('fix'), f['overall']))
         rows.append(dict(row, model=model, family=m['family'], kind=worst.get('kind', 'other'), fault=worst.get('fault', 'none'),
@@ -516,9 +518,10 @@ def report(a):
         weight = np.log2(2 + times) * min((size / 24) ** 0.7, 2)
         gain = max(0.0, GOOD - overall)
         shown = min(members, key=lambda r: (not r['fix'], r['overall']))
-        ranked.append(dict(name=name, group=group, overall=overall, count=count, members=sorted(members, key=lambda r: r['overall']),
+        form = float(np.mean([r['form'] for r in members]))
+        ranked.append(dict(name=name, group=group, overall=overall, count=count, flat=max(0.0, 6.5 - form) ** 1.5 * weight, members=sorted(members, key=lambda r: r['overall']),
                            priority=gain ** 1.5 * weight, shown=shown, episodes=sorted({e for r in members for e in r['episodes']}),
-                           form=float(np.mean([r['form'] for r in members])), depth=float(np.mean([r['depth'] for r in members]))))
+                           form=form, depth=float(np.mean([r['depth'] for r in members]))))
     ranked.sort(key=lambda f: -f['priority'])
     json.dump(rows, open(os.path.join(a.out, 'ratings.json'), 'w'), indent=0)
     overall = np.array([r['overall'] for r in rows])
@@ -539,6 +542,12 @@ def report(a):
     for i, f in enumerate(ranked[:120], 1):
         lines.append(f"| {i} | {f['name']} | {len(f['members'])} | {f['overall']:.1f} | {f['form']:.1f} | {f['count']} | "
                      f"{' '.join(map(str, f['episodes']))} | {f['shown']['fix'].replace('|', '/')} |")
+    lines += ['', '## The flat ones', '', 'By the form mark alone (volume from above and tilted), in the order they are worth raising.', '',
+              '| # | Family | Models | Form | Mark | Seen | Episodes | The flattest, and what to do |', '|---|---|---|---|---|---|---|---|']
+    for i, f in enumerate(sorted((f for f in ranked if f['flat'] > 0), key=lambda f: -f['flat'])[:60], 1):
+        worst = min(f['members'], key=lambda r: (r['form'], r['overall']))
+        lines.append(f"| {i} | {f['name']} | {len(f['members'])} | {f['form']:.1f} | {f['overall']:.1f} | {f['count']} | "
+                     f"{' '.join(map(str, f['episodes']))} | {worst['model']}: {(worst['fix'] or '-').replace('|', '/')} |")
     open(os.path.join(a.out, 'report.md'), 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
 
     def picture(model):
@@ -554,7 +563,7 @@ def report(a):
         s = f['shown']
         rest = ', '.join(f"{r['model']} {r['overall']:.0f}" for r in f['members'][:40])
         cards.append(
-            f'<article data-m="{f["overall"]:.1f}" data-k="{html.escape(s["kind"] if f["group"] == "enemies" else f["group"])}" '
+            f'<article data-m="{f["overall"]:.1f}" data-v="{f["form"]:.2f}" data-l="{f["flat"]:.2f}" data-k="{html.escape(s["kind"] if f["group"] == "enemies" else f["group"])}" '
             f'data-e="{" ".join(map(str, f["episodes"]))}" data-f="{html.escape(s["fault"])}" data-n="{html.escape(f["name"])}">'
             f'<header><b>{i}. {html.escape(f["name"])}</b><i style="--v:{f["overall"]:.1f}">{f["overall"]:.1f}</i></header>'
             f'<img loading="lazy" width="388" height="128" src="{picture(s["model"])}" alt="{html.escape(s["model"])}">'
@@ -586,14 +595,14 @@ Each strip: from above, tilted 55 degrees, the original sprite. In the order the
 often and how large they are seen.</p>
 <nav><input id="q" placeholder="Name"><select id="k"><option value="">Every kind</option></select><select id="f"><option value="">Every fault</option></select>
 <select id="e"><option value="">Every episode</option></select><select id="m"><option value="11">Every mark</option><option value="4.5">Under 4.5</option>
-<option value="6">Under 6</option></select><select id="s"><option value="p">By priority</option><option value="a">Worst first</option><option value="d">Best first</option></select><span id="c"></span></nav>
+<option value="6">Under 6</option></select><select id="s"><option value="p">By priority</option><option value="a">Worst first</option><option value="d">Best first</option><option value="l">The flat ones first</option></select><span id="c"></span></nav>
 <section>@@CARDS@@</section></main><script>
 const all=[...document.querySelectorAll('article')],box=document.querySelector('section'),g=i=>document.getElementById(i);
 const fill=(id,key)=>[...new Set(all.flatMap(a=>a.dataset[key].split(' ')).filter(Boolean))].sort().forEach(v=>g(id).add(new Option(v,v)));
 fill('k','k');fill('f','f');fill('e','e');
 function show(){let n=0;for(const a of all){const d=a.dataset,ok=d.n.includes(g('q').value.toLowerCase())&&(!g('k').value||d.k===g('k').value)&&
 (!g('f').value||d.f===g('f').value)&&(!g('e').value||d.e.split(' ').includes(g('e').value))&&+d.m<+g('m').value;a.hidden=!ok;n+=ok}
-const s=g('s').value;box.append(...(s==='p'?all:[...all].sort((a,b)=>(s==='a'?1:-1)*(a.dataset.m-b.dataset.m))));g('c').textContent=n+' families'}
+const s=g('s').value;box.append(...(s==='p'?all:s==='l'?[...all].sort((a,b)=>b.dataset.l-a.dataset.l):[...all].sort((a,b)=>(s==='a'?1:-1)*(a.dataset.m-b.dataset.m))));g('c').textContent=n+' families'}
 document.querySelector('nav').addEventListener('input',show);show()</script></html>
 """
 
