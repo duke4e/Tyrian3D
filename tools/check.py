@@ -102,7 +102,7 @@ def models():
     with open(os.path.join(folder, 'models.cfg'), encoding='utf-8', errors='replace') as f:
         for line in f:
             part = line.split('#')[0].split()
-            if len(part) >= 3 and part[0] == 'model' and not os.path.exists(os.path.join(folder, part[2])):
+            if len(part) >= 3 and part[0] == 'model' and part[2] != 'none' and not os.path.exists(os.path.join(folder, part[2])):
                 missing.append(part[2])
     step('models: 15 materials at most', not over, ', '.join(over[:8]))
     step('models: every file of models.cfg is there', not missing, ', '.join(missing[:8]))

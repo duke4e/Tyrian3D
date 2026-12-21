@@ -2,7 +2,7 @@
 28 pixels; about 45 of them in the levels: ** ALE **, ASTCITY, SAVARA IV, GREY MOON), polished (2026-10-21; it replaces
 wave2_g.py's bomb_pickup(), letters inflated from the sprite glowing up to 1.2 on a backing and a squashed lathed
 bomb). models.cfg: model bomb_pickup items/bomb_pickup.glb (unchanged) and sprite coins 89 bomb_pickup yaw=0 (no
-spin, so that the word stays readable). One sprite, no animation; no other enemy shows it and it is no other sprite's
+spin, so that the word stays beside it). One sprite, no animation; no other enemy shows it and it is no other sprite's
 pixels mirrored or in other ramps.
 
 As the sprite and its 4x upscale draw it: down its left side (columns 3-10, rows 2-26) the word BOMB in letters of
@@ -16,12 +16,8 @@ and one standing up the middle (seen edge on), the fins' ends notched at the bot
 
 Built as:
 
-- the word: the sprite's own pixels as a pixel font, raised and clean: each letter's fire pixels a block LETTER_H
-  high with its edges bevelled, its top painted pixel by pixel in the sprite's fire shades (five bands, lightest at
-  the upper left), its sides darker; under them a plate of the border's pixels (the letters' outline, counters and
-  all), PLATE_H thick, bevelled, dark red; all glowing in their own colours (emission well under 1: the bloom adds
-  on top), the plate least. The word lies at about the height of the bomb's axis (its plate's underside at
-  WORD_Z), so that the game's camera sees it and the bomb side by side as the sprite draws them;
+- the word: not here. The game writes it with its font beside the bomb (models.cfg "text bomb_pickup", 2026-12-21; it
+  was raised pixel letters on a plate);
 - the bomb: a glossy steel-blue aerial bomb lying on its side, its axis along the screen's y at AXIS_X, AXIS_Z: an
   ogive nose with its fuze at the tip (a brass cap with a small arming vane), under it the band, a ring of blue
   glass glowing from inside, round across (lightest along its middle), between thin rims, then a knurled collar
@@ -29,7 +25,7 @@ Built as:
   the game's camera), their trailing ends notched as the sprite's, their edges bevelled; a seam round the nose; a
   little emission in the shell's own blue (rounded things read near black from the slanted camera).
 
-Palette colours as the sprite's: ramp 7 for the word, ramp 3 for the bomb, ramp 9 for the band; brass is ramp 1's
+Palette colours as the sprite's: ramp 3 for the bomb, ramp 9 for the band; brass is ramp 1's
 tan, metallic.
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; the origin is
@@ -59,46 +55,6 @@ from polish_item_kit import k  # noqa: E402
 
 NAME, SPRITE = "bomb_pickup", 89
 
-# The word's pixels: the sprite's columns 3-10 (WORD_COL...) of rows 2-26 (WORD_ROW...), palette indices in hex
-# ("..": nothing; 71 the border, 72-7c the fire).
-WORD_COL, WORD_ROW = 3, 2
-WORD = """
-.. 71 71 71 71 71 .. ..
-71 7c 7b 7a 79 78 71 ..
-71 7b 7a 71 71 77 76 71
-71 7a 79 78 77 76 71 ..
-71 79 78 71 71 75 73 71
-71 78 77 76 75 73 71 ..
-.. 71 71 71 71 71 .. ..
-.. 71 7b 7a 79 78 71 ..
-71 7b 7a 71 71 77 76 71
-71 7a 79 71 71 76 75 71
-71 79 78 71 71 75 73 71
-.. 71 77 76 75 73 71 ..
-.. 71 71 71 71 71 71 ..
-71 7c 7b 71 .. 71 77 71
-71 7b 7a 79 71 77 76 71
-71 7a 79 71 77 71 75 71
-71 79 78 71 71 71 73 71
-71 78 77 71 .. 71 72 71
-.. 71 71 71 71 71 71 ..
-71 7c 7b 7a 79 78 71 ..
-71 7b 7a 71 71 77 76 71
-71 7a 79 78 77 76 71 ..
-71 79 78 71 71 75 73 71
-71 78 77 76 75 73 71 ..
-.. 71 71 71 71 71 .. ..
-"""
-# The word's heights: the plate's underside and top, the letters' top; the bevels.
-WORD_Z = 3.8
-PLATE_H, LETTER_H = 0.8, 1.7
-PLATE_BEVEL, LETTER_BEVEL = 0.3, 0.26
-# The fire's bands: the sprite's shades (palette indices) each band takes, and the band's palette index and glow.
-FIRE = [((0x7b, 0x7c), 0x7c, 0.5), ((0x79, 0x7a), 0x7a, 0.46), ((0x77, 0x78), 0x78, 0.42),
-        ((0x75, 0x76), 0x76, 0.36), ((0x72, 0x73, 0x74), 0x74, 0.3)]
-SIDE = (0x74, 0.26)                   # the letters' sides
-BORDER = (0x71, 0.16)                 # the plate
-
 # The bomb: its axis (x, z); its nose's profile along the axis (y, radius) from the band's top up, the fuze's, the
 # band (y from, to, radius), the collar, the tail cone's; the fins (FIN_T thick) and their plan (distance out from
 # the axis, y).
@@ -125,9 +81,7 @@ def materials():
     def glowing(name, index, strength, roughness=0.4, metallic=0.1):
         return k.material(name, palette=index, metallic=metallic, roughness=roughness, emission=pal[index],
                           emission_strength=strength)
-    mats = {"fire%d" % i: glowing("bomb_fire", index, glow, 0.35) for i, (_, index, glow) in enumerate(FIRE)}
-    mats["side"] = glowing("bomb_fire_side", SIDE[0], SIDE[1], 0.45)
-    mats["border"] = glowing("bomb_border", BORDER[0], BORDER[1], 0.5, 0.2)
+    mats = {}
     mats["shell"] = glowing("bomb_shell", 0x3c, 0.08, 0.2, 0.45)
     mats["shell_dark"] = k.material("bomb_shell_dark", palette=0x39, metallic=0.45, roughness=0.28)
     mats["band"] = k.material("bomb_band", palette=0x9b, metallic=0.0, roughness=0.08, emission=pal[0x9b],
@@ -135,93 +89,6 @@ def materials():
     mats["band_rim"] = glowing("bomb_band_rim", 0x95, 0.15, 0.3, 0.3)
     mats["brass"] = k.material("bomb_brass", palette=0x1b, metallic=0.85, roughness=0.25)
     return mats
-
-
-# --- The word -------------------------------------------------------------------------------------------------------
-
-def word_cells():
-    """{(column, row): palette index} of the word's pixels (the sprite's columns and rows)."""
-    cells = {}
-    for r, line in enumerate(WORD.strip("\n").split("\n")):
-        for c, code in enumerate(line.split()):
-            if code != "..":
-                cells[(WORD_COL + c, WORD_ROW + r)] = int(code, 16)
-    return cells
-
-
-def pixel_x(c):
-    return c - 12.0
-
-
-def pixel_y(r):
-    return 14.0 - r
-
-
-def blocks(name, cells, z0, z1, top_key, side_key, mats, bevel):
-    """The cells as one block solid from z0 to z1: a box per pixel, the walls between neighbours left out and the
-    corners shared (but not where two pixels touch only at a corner: there each keeps its own, so that the solid
-    stays clean for the bevel); top_key(cell) names each top face's material, side_key the walls'; the edges
-    bevelled."""
-    bm = bmesh.new()
-    verts = {}
-    pinches = set()
-    for (c, r) in cells:
-        for dc, dr in ((1, 1), (1, -1)):
-            if (c + dc, r + dr) in cells and (c + dc, r) not in cells and (c, r + dr) not in cells:
-                pinches.add((c + max(dc, 0), r + max(dr, 0)))
-
-    def v(cell, corner, z):
-        cc, rr = corner
-        key = (cc, rr, z, cell if corner in pinches else None)
-        if key not in verts:
-            verts[key] = bm.verts.new((pixel_x(cc), pixel_y(rr), z))
-        return verts[key]
-
-    order = []
-
-    def slot(key):
-        if key not in order:
-            order.append(key)
-        return order.index(key)
-    for cell in sorted(cells):
-        c, r = cell
-        # The cell's corners (column, row of pixel edges): r is the top edge, r + 1 the bottom one.
-        tl, tr, br, bl = (c, r), (c + 1, r), (c + 1, r + 1), (c, r + 1)
-        bm.faces.new((v(cell, bl, z1), v(cell, br, z1), v(cell, tr, z1), v(cell, tl, z1))).material_index = slot(
-            top_key(cell))
-        bm.faces.new((v(cell, tl, z0), v(cell, tr, z0), v(cell, br, z0), v(cell, bl, z0))).material_index = slot(
-            side_key)
-        for (dc, dr), (a, b) in (((1, 0), (br, tr)), ((-1, 0), (tl, bl)), ((0, -1), (tr, tl)), ((0, 1), (bl, br))):
-            if (c + dc, r + dr) in cells:
-                continue
-            bm.faces.new((v(cell, a, z0), v(cell, b, z0), v(cell, b, z1), v(cell, a, z1))).material_index = slot(
-                side_key)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    # Flat runs of one material merged (the undersides, the plate's top, a letter's pixels of one band), to keep the
-    # model light.
-    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(1.0), verts=bm.verts[:], edges=bm.edges[:],
-                             delimit={"MATERIAL"})
-    obj = kit.from_bmesh(name, bm)
-    for key in order:
-        obj.data.materials.append(mats[key])
-    kit.bevel(obj, bevel, segments=2, angle=30.0)
-    kit.weighted(obj, 35.0)
-    return obj
-
-
-def word(mats):
-    cells = word_cells()
-    fire = {cell: index for cell, index in cells.items() if index != 0x71}
-
-    def band(cell):
-        for i, (shades, _, _) in enumerate(FIRE):
-            if fire[cell] in shades:
-                return "fire%d" % i
-        return "side"
-    plate = blocks("word_plate", cells, WORD_Z, WORD_Z + PLATE_H, lambda cell: "border", "border", mats, PLATE_BEVEL)
-    letters = blocks("word_letters", fire, WORD_Z + PLATE_H - 0.2, WORD_Z + PLATE_H + LETTER_H, band, "side", mats,
-                     LETTER_BEVEL)
-    return [plate, letters]
 
 
 # --- The bomb -------------------------------------------------------------------------------------------------------
@@ -367,7 +234,7 @@ def build():
     opts = kit.options()
     k.reset()
     mats = materials()
-    parts = word(mats) + bomb(mats)
+    parts = bomb(mats)
     for obj in parts:
         kit.drop_unused_materials(obj)
         triangulate(obj)

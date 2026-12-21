@@ -17,12 +17,11 @@ polish_gyges_wall.Plate's grid (STEP 0.5, its lines on the pixels' edges, so the
 camera's line of sight (y - z tan 20): the plate a shallow dish over the ellipse of its pixels' moments (ELLIPSE; their
 overlap with it 0.94), its floor PLATE[0] high with a rounded rim rising PLATE[1] over it; the bun a flattened tube
 along the sprite's diagonal (DOG_AXIS), shifted to its right as the sprite draws more bun there; the sausage a round bar
-on it; the words a dark backing under their outline pixels with their bright strokes raised on it (LETTERS), standing
-over the plate's edge where they meet it. Painted by the sprite's shades (polish_green_shell's Paint: each face the ink
-of the pixels under it, plate, bun, sausage or word, in that ink's shade there, blurred, lifted and lighter where the
-game's sun lights it less; the words' pixels exactly as drawn, so that they read), the words glowing in their own reds
-(0x70 0.12, 0x76 0.42, 0x78 0.5), the sausage's yellow streak a little (0x7a, 0.15). Heights: z 0 (its underside) to 4.7
-(the sausage; the words 1.6, the plate's rim 1.8). Deterministic (no random numbers; the faces' centres and normals
+on it. The words are not here: the game writes them with its font over and under the plate (models.cfg "text hot_dog",
+2026-12-21; they were raised pixel letters). Painted by the sprite's shades (polish_green_shell's Paint: each face the ink
+of the pixels under it, plate, bun or sausage, in that ink's shade there, blurred, lifted and lighter where the
+game's sun lights it less), the sausage's yellow streak a little (0x7a, 0.15). Heights: z 0 (its underside) to 4.7
+(the sausage; the plate's rim 1.8). Deterministic (no random numbers; the faces' centres and normals
 rounded before they pick their shades).
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; the origin is the
@@ -46,7 +45,7 @@ sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
 import polish_item_kit as kit  # noqa: E402
 import polish_gyges_wall as gw  # noqa: E402  (Plate, the shear to the camera, the faces' light)
-from polish_green_shell import edt, seg_dist, limit_materials  # noqa: E402
+from polish_green_shell import seg_dist, limit_materials  # noqa: E402
 from polish_k_pod import triangulate  # noqa: E402
 
 W, H = 24, 28                     # the sprite; its origin its middle, the pixel edge (12, 14)
@@ -61,8 +60,6 @@ ELLIPSE = ((0.15, 0.26), (12.55, 8.2), 8.9)   # its outline: the ellipse of its 
 DOG_AXIS = [(15.9, 6.2), (6.4, 19.0)]   # the hot dog: its axis (pixel edges, the top right end to the bottom left)
 BUN = (0.7, 3.7, 1.3, 2.6)        # the bun: its axis's shift to the right, half-width, axis height, how high it rises
 SAUSAGE = (1.35, 3.4)             # the sausage on it: its radius and its axis's height
-LETTERS = (0.9, 0.7, 0.45)        # HOT and DOG: their dark backing's height, the strokes' rise over it, their rounding
-GLOW = {0x70: 0.12, 0x72: 0.2, 0x74: 0.3, 0x76: 0.42, 0x78: 0.5, 0x7a: 0.58, 0x7c: 0.62}
 
 
 def px(c):
@@ -87,6 +84,12 @@ def up(m):
     return np.repeat(np.repeat(m, S, 0), S, 1)
 
 
+def words_of(a):
+    """The pixels of HOT and DOG."""
+    rows = np.arange(H)[:, None] + np.zeros((1, W), int)
+    return (a >> 4 == 7) & (a >= 0) & ((rows <= 5) | (rows >= 21) | ((rows == 6) & (np.arange(W)[None, :] < 6)))
+
+
 class Field:
     def __init__(self, values):
         self.v = values
@@ -109,8 +112,7 @@ def rounded(depth, height, fall):
 
 class HotDog:
     """The pick-up in the picture's plane: the plate a shallow dish over its pixels (blue, and the hot dog's), the hot
-    dog a bun along the sprite's diagonal with the sausage on it, the words a dark backing under their outline pixels
-    with their bright strokes raised on it."""
+    dog a bun along the sprite's diagonal with the sausage on it."""
 
     def __init__(self, a):
         self.a = a
@@ -118,9 +120,6 @@ class HotDog:
         ys = TOP - (np.arange(H * S) + 0.5) / S
         X, Y = np.meshgrid(xs, ys)
         ramp = np.where(a >= 0, a >> 4, -1)
-        rows = np.arange(H)[:, None] + np.zeros((1, W), int)
-        words = (ramp == 7) & ((rows <= 5) | (rows >= 21) | ((rows == 6) & (np.arange(W)[None, :] < 6)))
-        self.words = words
         (ex, ey), (ea, eb), ang = ELLIPSE
         t = np.radians(ang)
         u = (X - ex) * np.cos(t) + (Y - ey) * np.sin(t)
@@ -144,14 +143,7 @@ class HotDog:
         ds = seg_dist(X, Y, [(x0, y0), (x1, y1)])
         sausage = np.where(ds < sr, sz + np.sqrt(np.clip(sr * sr - ds * ds, 0.0, None)), -1.0)
         top = np.maximum(np.where(dm, plate, -1.0), np.maximum(bun, sausage))
-        # The words.
-        wm = gw.blur(up(words.astype(float)), 0.35 * S) > 0.5
-        bright = words & (a > 0x70)
-        bm = gw.blur(up(bright.astype(float)), 0.3 * S) > 0.5
-        back, srise, rnd = LETTERS
-        word_top = rounded(edt(wm, 1.0 / S), back, 0.35) + np.where(bm, rounded(edt(bm, 1.0 / S), srise, rnd), 0.0)
-        top = np.where(wm, np.maximum(top, word_top), top)
-        cells = (dm | wm | (bun > 0) | (sausage > 0)) & (top > 0.0)
+        cells = (dm | (bun > 0) | (sausage > 0)) & (top > 0.0)
         self.cells_f = Field(cells.astype(float))
         self.top_f = Field(np.where(cells, top, 0.0))
         self.sausage_f = Field((sausage > 0).astype(float))
@@ -169,14 +161,13 @@ INKS = {   # shades, (metallic, roughness), lift, contrast (about shade 7), comp
     "plate": ([0x33, 0x35, 0x37, 0x39, 0x3b, 0x3d], (0.35, 0.25), 0.8, 1.0, 1.6),
     "bun": ([0x16, 0x18, 0x1a, 0x1c, 0x1e], (0.0, 0.6), 0.6, 1.0, 1.4),
     "sausage": ([0x72, 0x74, 0x76, 0x78, 0x7a, 0x7c], (0.1, 0.32), 0.3, 1.0, 1.0),
-    "word": ([0x70, 0x72, 0x74, 0x76, 0x78, 0x7a, 0x7c], (0.1, 0.3), 0.0, 1.0, 0.0),
 }
 LIT_MEAN = 0.72
 
 
 def mat_of(key):
     shades, (met, rough), _, _, _ = INKS[key[0]]
-    glow = GLOW.get(key[1], 0.0) if key[0] == "word" else (0.15 if key[1] >= 0x7a else 0.0)
+    glow = 0.15 if key[1] >= 0x7a else 0.0
     extra = dict(emission=k.level_palette()[key[1]], emission_strength=glow) if glow > 0 else {}
     return k.material("hot_dog_%s_%x" % (key[0], key[1]), palette=key[1], metallic=met, roughness=rough, **extra)
 
@@ -185,20 +176,15 @@ class Paint:
     def __init__(self, a, dog):
         shade = np.where(a >= 0, a & 15, 0).astype(float)
         ramp = np.where(a >= 0, a >> 4, -1)
-        masks = {"plate": ramp == 3, "bun": ramp == 1, "sausage": (ramp == 7) & ~dog.words, "word": dog.words}
+        masks = {"plate": ramp == 3, "bun": ramp == 1, "sausage": ramp == 7}
         self.inks = []
         for name, (shades, _, lift, contrast, comp) in INKS.items():
             mask = masks[name]
-            # the words keep their pixels' own shades (outline dark, strokes bright: their legibility), unblurred
-            soft = gw.fill(shade, mask) if name == "word" else gw.blur(gw.fill(shade, mask), 0.45)
-            self.inks.append((name, shades, gw.blur(mask.astype(float), 0.5 if name != "word" else 0.3),
+            soft = gw.blur(gw.fill(shade, mask), 0.45)
+            self.inks.append((name, shades, gw.blur(mask.astype(float), 0.5),
                               7.0 + contrast * (soft - 7.0), lift, comp))
 
-    def sample(self, field, Xa, Ya, nearest=False):
-        if nearest:
-            c = np.clip(np.floor(np.asarray(Xa) - LEFT).astype(int), 0, W - 1)
-            r = np.clip(np.floor(TOP - np.asarray(Ya)).astype(int), 0, H - 1)
-            return field[r, c]
+    def sample(self, field, Xa, Ya):
         fc = np.clip(np.asarray(Xa, float) - LEFT - 0.5, 0.0, W - 1.0)
         fr = np.clip(TOP - np.asarray(Ya, float) - 0.5, 0.0, H - 1.0)
         c0 = np.minimum(np.floor(fc).astype(int), W - 2)
@@ -212,11 +198,11 @@ class Paint:
         weights = np.stack([self.sample(ink[2], Xa, Ya) for ink in self.inks], 0)
         which = weights.argmax(0)
         names = [ink[0] for ink in self.inks]
-        per = [gw.nearest(self.sample(soft, Xa, Ya, nearest=(name == "word")) + lift + comp * (LIT_MEAN - lit_by),
+        per = [gw.nearest(self.sample(soft, Xa, Ya) + lift + comp * (LIT_MEAN - lit_by),
                           shades) for name, shades, _, soft, lift, comp in self.inks]
         out = []
         for i, w in enumerate(which):
-            if on_sausage[i] and names[w] != "word":
+            if on_sausage[i]:
                 w = names.index("sausage")
             out.append((names[w], int(per[w][i])))
         return out
@@ -238,6 +224,7 @@ def build():
     opts = kit.options()
     out = kit.outdir(opts)
     a = parse_picture(PICTURE)
+    a[words_of(a)] = -1            # (the game writes them with its font: models.cfg "text hot_dog")
     dog = HotDog(a)
     saved = gw.STEP
     gw.STEP = STEP               # Plate reads its grid's spacing from its module (while it is built and meshed)

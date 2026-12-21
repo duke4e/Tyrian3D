@@ -127,6 +127,8 @@ typedef struct
 	float center[3];
 	float half[3];    // half the size of its bounds, model units
 	float footprint;  // larger of width and depth, model units
+	BTBHGPUCustomMesh *text;      // what is written on it (M3DModel.text), as quads of text_atlas
+	BTBHGPUTexture *text_atlas;
 } LoadedModel;
 extern LoadedModel loaded_models[M3D_MAX_MODELS];
 

@@ -68,7 +68,7 @@ models.cfg: unchanged (the model, sprite and frame lines of green_shell_153 ... 
 yaw=0, height=-4: on ?TUNNEL?'s ground the shell rests on the terrain, on the top layer it sits 4 lower).
 
 Kept here for other scripts: edt, seg_dist and limit_materials (round 36's, unchanged), which polish_skull_chest.py,
-polish_hot_dog.py, polish_nose_drip_face.py, polish_missile_sign.py and polish_brain.py import; polish_station.py
+polish_hot_dog.py, polish_nose_drip_face.py and polish_brain.py import; polish_station.py
 imports limit_materials (its capsule).
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's outline as the
@@ -130,8 +130,8 @@ def fnum(v):
 
 
 # --- Shared with other scripts ------------------------------------------------------------------------------------------
-# Round 36's helpers, kept as they were: polish_skull_chest.py, polish_hot_dog.py, polish_nose_drip_face.py,
-# polish_missile_sign.py and polish_brain.py import them from here (the shell itself no longer uses them).
+# Round 36's helpers, kept as they were: polish_skull_chest.py, polish_hot_dog.py, polish_nose_drip_face.py
+# and polish_brain.py import them from here (the shell itself no longer uses them).
 
 def edt(mask, step):
     """Each cell's distance to the nearest cell outside the mask (exact; Felzenszwalb and Huttenlocher's two passes)."""

@@ -27,6 +27,12 @@ Voice design and adopting voices need a paid plan (the API refuses them on the f
   dictionary                  uploads pronunciation.json as an ElevenLabs pronunciation
                               dictionary (used when cast.json defaults.pronunciation is
                               "dictionary"; the default "alias" substitutes the respellings here)
+  announcer [--takes N] [--speaker K] [--install [N=TAKE ...]]
+                              the woman who speaks in the levels ("Danger.", "Data acquired."; the game's
+                              sounds 32-40): renders each line N times (default 3, about 200 characters a
+                              round) to data/voices/announcer/<sound>-<take>.wav to listen to; --install puts
+                              a take of each (the first, or the one named: 37=2) where the game plays it
+                              (data/tyrian2000/sfx), as loud as the one it replaces
   status                      the account's credits and voice slots (one request)
 
 ElevenLabs documentation used (2026-10-24): see DOCS below.
@@ -1205,6 +1211,74 @@ def cmd_try(ctx):
     return 0
 
 
+# The announcer's lines: the game's sounds (src/sndmast.c, by number) and what each says.
+ANNOUNCER = {32: ("voice1", "Cleared enemy platform."), 33: ("voice2", "Large enemy approaching."), 34: ("voice3", "Enemies ahead."),
+             35: ("voice4", "Good luck."), 36: ("voice5", "Level completed."), 37: ("voice6", "Danger."),
+             38: ("voice7", "Warning: spikes ahead."), 39: ("voice8", "Data acquired."), 40: ("voice9", "Unexplained speed increase.")}
+SFX = os.path.join(ROOT, "data", "tyrian2000", "sfx")
+
+
+def rms(a):
+    """The level of a sound where it is one (its silences left out)."""
+    loud = [x * x for x in a if abs(x) > 300]
+    return math.sqrt(sum(loud) / len(loud)) if loud else 0.0
+
+
+def cmd_announcer(ctx):
+    args = ctx.args
+    folder = os.path.join(VOICES, "announcer")
+    chosen = {n: 1 for n in ANNOUNCER}
+    for pick in args.install or []:
+        m = re.fullmatch(r"(\d+)=(\d+)", pick)
+        if not m or int(m[1]) not in ANNOUNCER:
+            raise Fatal(f"--install {pick}: say <sound>=<take>, sounds {min(ANNOUNCER)} to {max(ANNOUNCER)}")
+        chosen[int(m[1])] = int(m[2])
+    if args.install is not None:
+        for n, (title, text) in ANNOUNCER.items():
+            path, take = os.path.join(SFX, f"{n:02d}_{title}.wav"), os.path.join(folder, f"{n}-{chosen[n]}.wav")
+            if not os.path.exists(take):
+                raise Fatal(f"{os.path.relpath(take, ROOT)} is missing (run announcer first)")
+            ffmpeg = ffmpeg_path(args)
+            old, new = decode_segment(ffmpeg, path, "", 48000), decode_segment(ffmpeg, take, "", 48000)
+            gain = min(rms(old) / max(rms(new), 1.0), 32000 / max(1, max(new), -min(new)))
+            new = array.array("h", (int(x * gain) for x in new))
+            with wave.open(path + ".tmp", "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(48000)
+                w.writeframes(new.tobytes())
+            os.replace(path + ".tmp", path)
+            print(f"{os.path.relpath(path, ROOT)}: take {chosen[n]}, {len(new) / 48000:.2f} s (was {len(old) / 48000:.2f} s): {text}")
+        return 0
+    os.makedirs(folder, exist_ok=True)
+    spent = 0
+    for n, (title, text) in ANNOUNCER.items():
+        for take in range(1, args.takes + 1):
+            seg = {"index": take, "speaker": args.speaker, "break": "paragraph",
+                   "pieces": [{"p": 0, "a": 0, "b": len(text), "text": text, "tts": text, "sep": ""}]}
+            j = ctx.job({"id": f"announcer:{n}"}, seg)
+            j = dict(j, kind="tts", jobs=[j])
+            if not j["conf"]["voice_id"]:
+                raise Fatal(f"{args.speaker} has no voice yet")
+            if not ctx.cached(j):
+                spent += render(ctx, j)
+            rate = int(j["format"].split("_")[1])
+            a = decode_segment(ffmpeg_path(args), ctx.cache_paths(j["key"])[0], j["format"], rate)
+            first, last = trim_silence(a, rate, -45.0)
+            pcm = a[first:last].tobytes()
+            if j["post_speed"] != 1.0:
+                pcm, _ = ff(ffmpeg_path(args), ["-f", "s16le", "-ar", str(rate), "-ac", "1", "-i", "-", "-af",
+                                                f"atempo={j['post_speed']}", "-f", "s16le", "-ar", str(rate), "-ac", "1", "-"], pcm)
+            with wave.open(os.path.join(folder, f"{n}-{take}.wav"), "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(rate)
+                w.writeframes(pcm)
+            print(f"data/voices/announcer/{n}-{take}.wav: {len(pcm) / 2 / rate:.2f} s: {text}")
+    print(f"{spent} credits; listen, then: generate.py announcer --install [<sound>=<take> ...]")
+    return 0
+
+
 def cmd_dictionary(ctx):
     rules = []
     for t in ctx.pron["terms"]:
@@ -1274,13 +1348,19 @@ def main():
     p.add_argument("text")
     p.add_argument("--ffmpeg")
     p.add_argument("--model")
+    p = sub.add_parser("announcer", help="the woman who speaks in the levels: takes of her lines, and the chosen into the game")
+    p.add_argument("--takes", type=int, default=3)
+    p.add_argument("--speaker", default="archive", help="whose voice of cast.json (default: archive, the ship's female AI)")
+    p.add_argument("--install", nargs="*", metavar="SOUND=TAKE")
+    p.add_argument("--ffmpeg")
+    p.add_argument("--model")
     sub.add_parser("dictionary", help="upload pronunciation.json as a pronunciation dictionary")
     sub.add_parser("status", help="credits and voice slots of the account")
     args = ap.parse_args()
     try:
-        ctx = Context(args, need_script=args.cmd not in ("status", "dictionary", "adopt"))
+        ctx = Context(args, need_script=args.cmd not in ("status", "dictionary", "adopt", "announcer"))
         return {"estimate": cmd_estimate, "design": cmd_design, "adopt": cmd_adopt, "generate": cmd_generate,
-                "build": cmd_build, "try": cmd_try, "dictionary": cmd_dictionary, "status": cmd_status}[args.cmd](ctx)
+                "build": cmd_build, "try": cmd_try, "announcer": cmd_announcer, "dictionary": cmd_dictionary, "status": cmd_status}[args.cmd](ctx)
     except Fatal as e:
         print(f"stopped: {e}", file=sys.stderr)
         return 2

@@ -26,7 +26,25 @@ typedef struct
 	float yaw, pitch, roll;   // degrees, applied to face the model up the screen
 	bool keep_origin;         // drawn at its own origin (pieces of one object), not centred in height
 	bool flame;               // its glowing materials drawn added to what is behind (fire as glowing gas, not lumps)
+	int text;                 // what is written on it (models.cfg "text"): its m3d_texts index + 1, or 0
 } M3DModel;
+
+// Words written in the scene with the game's font (models.cfg "text" lines): signs, and the words on some items.
+#define M3D_TEXT_PIECES 16
+typedef struct
+{
+	char word[16];            // "": a line from x, y to x1, y1, `size` wide
+	float x, y, x1, y1;       // game pixels from the sprite's centre, y down the screen; a word's middle
+	float size;               // a word's capitals' height
+} M3DTextPiece;
+typedef struct
+{
+	Uint8 top[3], bottom[3];  // its colours, from the tops of the letters to their feet
+	int count;
+	M3DTextPiece pieces[M3D_TEXT_PIECES];
+} M3DText;
+#define M3D_MAX_TEXTS 16
+extern M3DText m3d_texts[M3D_MAX_TEXTS];
 
 typedef enum
 {

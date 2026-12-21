@@ -1832,8 +1832,12 @@ void sync_model_cache(void)
 		return;
 	generation = m3d_generation;
 	for (int i = 0; i < M3D_MAX_MODELS; ++i)
+	{
 		if (loaded_models[i].gpu != NULL)
 			btbh_gpu_model_destroy(loaded_models[i].gpu);
+		if (loaded_models[i].text != NULL)
+			btbh_gpu_custom_mesh_destroy(loaded_models[i].text);
+	}
 	memset(loaded_models, 0, sizeof(loaded_models));
 }
 
@@ -2003,6 +2007,8 @@ LoadedModel *get_model(int index)
 	{
 		loaded->load_attempted = true;
 		const M3DModel *model = &m3d_models[index];
+		if (model->text != 0 && strcmp(model->path + SDL_max((int)strlen(model->path) - 5, 0), "/none") == 0)
+			return NULL;  // (words alone: written_model)
 		BTBHGPUModelReport report;
 		loaded->gpu = btbh_gpu_window_model_load(window, model->path, &report);
 		if (loaded->gpu == NULL)
@@ -2168,6 +2174,125 @@ static bool player_ship(const L3DObject *object)
 	return object->key >= L3D_KEY_PLAYER && object->key < L3D_KEY_SIDEKICK;
 }
 
+// Quads of a model's words (M3DModel.text) in the plane of the screen, in model units: its corners' positions, its
+// texture's corners and its colours.
+typedef struct
+{
+	float position[3];
+	float normal[3];
+	float uv[2];
+	float tangent[4];
+	float color[4];
+	float joints[4];
+	float weights[4];
+} WordVertex;
+#define WORD_QUADS 256
+static WordVertex word_vertices[WORD_QUADS * 4];
+static uint32_t word_indices[WORD_QUADS * 6];
+
+static void word_quad(int *count, const float at[4][2], float height, const float uv[4], const float shade[4][4])
+{
+	if (*count == WORD_QUADS)
+		return;
+	const uint32_t v = (uint32_t)*count * 4;
+	for (int i = 0; i < 4; ++i)
+	{
+		WordVertex *w = &word_vertices[v + i];
+		*w = (WordVertex){ { at[i][0], height, at[i][1] }, { 0, 1, 0 }, { uv[i == 1 || i == 2 ? 2 : 0], uv[i >= 2 ? 3 : 1] },
+		                   { 1, 0, 0, 1 } };
+		memcpy(w->color, shade[i], sizeof(w->color));
+	}
+	const uint32_t corners[6] = { v, v + 1, v + 2, v, v + 2, v + 3 };
+	memcpy(&word_indices[*count * 6], corners, sizeof(corners));
+	++*count;
+}
+
+// A model's words as a mesh, from the font's raster for the size they show at (`points`: the window's points to a game
+// pixel): made again when that is another.
+static void write_model_text(LoadedModel *loaded, const M3DText *text, float points)
+{
+	if (!load_text_fonts())
+		return;
+	float cap = 1;
+	for (int i = 0; i < text->count; ++i)
+		cap = SDL_max(cap, text->pieces[i].word[0] != '\0' ? text->pieces[i].size : 0);
+	const TextRaster *raster = text_raster_for(TEXT_LARGE, cap * points / text_cap[TEXT_LARGE]);
+	BTBHGPUTexture *atlas = btbh_gpu_font_atlas(raster->font);
+	if (loaded->text != NULL && loaded->text_atlas == atlas)
+		return;
+	float top[3], bottom[3];
+	for (int k = 0; k < 3; ++k)
+	{
+		top[k] = srgb_to_linear(text->top[k]);
+		bottom[k] = srgb_to_linear(text->bottom[k]);
+	}
+	const BTBHGPUFontGlyph *stem = &raster->glyphs['I' - 32];  // (its middle is solid: the lines' texture)
+	const float su = (stem->u0 + stem->u1) / 2, sv = (stem->v0 + stem->v1) / 2;
+	int quads = 0;
+	for (int pass = 0; pass < 5; ++pass)  // a dark outline (the words four times, a little off each way), then the words
+	{
+		// (At the height of the model's middle: beside it, as the slanted camera sees it.)
+		const bool outline = pass < 4;
+		const float height = loaded->center[1] + 0.5f + 0.05f * pass;
+		for (int i = 0; i < text->count; ++i)
+		{
+			const M3DTextPiece *p = &text->pieces[i];
+			const float off = outline ? (p->word[0] != '\0' ? p->size * 0.09f : p->size * 0.4f) : 0.0f;
+			const float dx = (pass & 1) ? off : -off, dy = (pass & 2) ? off : -off;
+			float shade[4][4];
+			for (int c = 0; c < 4; ++c)
+				for (int k = 0; k < 4; ++k)
+					shade[c][k] = k == 3 ? (outline ? 0.6f : 1.0f) : outline ? 0.0f : c < 2 ? top[k] : bottom[k];
+			if (p->word[0] == '\0')
+			{
+				const float along_x = p->x1 - p->x, along_y = p->y1 - p->y;
+				const float length = SDL_max(sqrtf(along_x * along_x + along_y * along_y), 0.01f);
+				const float ax = along_x / length * p->size / 2, ay = along_y / length * p->size / 2;  // (its ends square)
+				const float x0 = p->x - ax + dx, y0 = p->y - ay + dy, x1 = p->x1 + ax + dx, y1 = p->y1 + ay + dy;
+				const float at[4][2] = { { x0 + ay, y0 - ax }, { x1 + ay, y1 - ax }, { x1 - ay, y1 + ax }, { x0 - ay, y0 + ax } };
+				word_quad(&quads, at, height, (const float[4]){ su, sv, su, sv }, shade);
+				continue;
+			}
+			const float scale = p->size / text_cap[TEXT_LARGE], drawn_scale = scale / raster->scale;
+			float pen = p->x - text_width(TEXT_LARGE, p->word, p->size) / 2 + dx;
+			const float feet = p->y + p->size / 2 + dy;
+			for (const char *c = p->word; *c != '\0'; ++c)
+			{
+				const BTBHGPUFontGlyph *g = text_glyph(TEXT_LARGE, *c);
+				if (g == NULL)
+					continue;
+				const BTBHGPUFontGlyph *drawn = &raster->glyphs[g - text_glyphs[TEXT_LARGE]];
+				if (*c != ' ' && drawn->width > 0 && drawn->height > 0)
+				{
+					const float x0 = pen + drawn->offset_x * drawn_scale, y0 = feet + drawn->offset_y * drawn_scale;
+					const float x1 = x0 + drawn->width * drawn_scale, y1 = y0 + drawn->height * drawn_scale;
+					const float at[4][2] = { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } };
+					word_quad(&quads, at, height, (const float[4]){ drawn->u0, drawn->v0, drawn->u1, drawn->v1 }, shade);
+				}
+				pen += g->advance * scale;
+			}
+		}
+	}
+	if (loaded->text != NULL)
+		btbh_gpu_custom_mesh_destroy(loaded->text);
+	loaded->text = NULL;
+	loaded->text_atlas = atlas;
+	if (quads == 0)
+		return;
+	BTBHGPUCustomMeshReport report;
+	loaded->text = btbh_gpu_window_custom_mesh_create(window, word_vertices, quads * 4 * sizeof(WordVertex), quads * 4,
+	                                                  word_indices, quads * 6, &report);
+	if (loaded->text == NULL)
+		fprintf(stderr, "warning: no mesh of a model's words: %s\n", report.message);
+}
+
+// A model to draw, or one that is words alone (its file "none").
+static LoadedModel *drawn_model(int index)
+{
+	LoadedModel *loaded = get_model(index);
+	return loaded != NULL ? loaded : m3d_models[index].text != 0 ? &loaded_models[index] : NULL;
+}
+
 // (ground: what stands on the ground under solids alone, DRAW_UNDER_SOLIDS, called first; then the rest)
 void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], bool ground, int *instance_count,
                                int *batch_count)
@@ -2194,7 +2319,7 @@ void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], bool gr
 				continue;
 
 			const int first_instance = *instance_count;
-			const LoadedModel *loaded = get_model(model_index);
+			LoadedModel *loaded = drawn_model(model_index);
 			for (int o = f; o < frame->object_count; ++o)
 			{
 				const L3DObject *object = &frame->objects[o];
@@ -2241,6 +2366,34 @@ void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], bool gr
 
 			const int count = *instance_count - first_instance;
 			if (count == 0 || loaded == NULL)
+				continue;
+
+			// How opaque the words on it are (as it fades below).
+			const float written = (state->ghost ? 0.5f : 1.0f) * (state->appear != 0 ? appear_alpha(state->appear) : 1.0f) *
+			                      shown_step(f) / SHOWN_STEPS;
+			if (m3d_models[model_index].text != 0 && *batch_count < MAX_BATCHES)
+			{
+				float x0, y0, x1, y1;
+				const bool seen = rgpu_playfield_to_window(state->x, state->y, &x0, &y0) &&
+				                  rgpu_playfield_to_window(state->x + 10, state->y, &x1, &y1);
+				write_model_text(loaded, &m3d_texts[m3d_models[model_index].text - 1], seen ? SDL_max(fabsf(x1 - x0) / 10, 1.0f) : 4);
+				if (loaded->text != NULL)
+				{
+					BTBHGPUSceneGeometryBatch *b = &batches[(*batch_count)++];
+					init_batch(b);
+					b->kind = BTBH_GPU_SCENE_GEOMETRY_CUSTOM_MESH;
+					b->custom_mesh = loaded->text;
+					set_draw_group(b, group);
+					b->first_instance = first_instance;
+					b->instance_count = count;
+					b->albedo_texture = loaded->text_atlas;
+					b->albedo_alpha = (Uint8)(255 * written);
+					b->unlit_enabled = 1;
+					b->transparency_enabled = 1;
+					glowing_shot_batch[b - batches] = true;  // (no shadow)
+				}
+			}
+			if (loaded->gpu == NULL)
 				continue;
 
 			const uint32_t material_count = loaded->material_count > 0 ? loaded->material_count : 1;

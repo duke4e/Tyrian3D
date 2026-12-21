@@ -1680,6 +1680,12 @@ export reverses the triangles' winding (`tools/blender/glb_winding.py`):
 BTBH takes clockwise triangles as the front of static models, glTF counter-clockwise; models
 from elsewhere need the same treatment once.
 
+Where a sprite is or has writing it stays writing (2026-12-21, the user: text is better left as text than modelled):
+the WARNING signs of FLEET and SOH JIN and the words on the BOMB and HOT DOG pick-ups are the game's font (Oxanium) with a
+dark outline, drawn in the scene at their enemy's place, height and draw group, so that what flies over them covers them
+(`models.cfg` `text` lines: words and lines in game pixels, two colours; `render_gpu_3d.c` `write_model_text` makes a
+mesh of the glyphs from the raster for the size they show at). A model whose file is `none` is its text alone.
+
 Items (coins, gems, crystals, data cubes, armour, power-ups) are grey models that take the colour
 of the sprite's current frame (`color=sprite` in `models.cfg`), so one model serves every colour
 and follows animations that cycle colours; see the options at the top of `models.cfg`.
@@ -1825,6 +1831,7 @@ before downloading).
 | `tools/critic_code.py` | The new content's data beside the originals': `levels [6 7 camanis2]` finds faults in the events (a sheet not loaded, an enemy without a record, links that nothing has, jumps past the end, spawns far off the sides, shots that kill at a hit) and compares the levels' make-up; `items` the new guns' and sidekicks' damage a second, energy and price at every power; `bench [--new]` what each gun really deals in a level, at powers 1, 6 and 11. `export/critic/code/*.md` |
 | `tools/content/fill.py` | Fills the empty stretches `pacing.py` found in episodes 6 and 7 with waves of the original levels (placements `kind: wave, fill: true` in the levels' files), so that about 3.5-5 enemies are up: `[6 \| 7 \| <episode:section> ...] [--target] [--samples] [--clear] [--dry]`; build the episodes after it |
 | `tools/critic.py`, `.claude/agents/visual-critic.md`, `.claude/agents/model-fixer.md` | The look's review: `critic.py models` makes boards of every enemy look, its model beside its sprite in the game's view and light, 16 a page with the sprite rule's number under each (`export/critic/models`, with the ships and sidekicks; `critic.py ships` those two pages alone); `critic.py levels` a few moments of every level (`export/critic/levels`). The visual-critic agent judges a batch of boards against a rubric (models: silhouette, colour, finish, material, reading; levels: of a piece, reading, terrain, effects, repetition) and writes findings as JSON lines to `export/critic/findings`; `critic.py report` puts them together, the worst first. The model-fixer agent takes findings, changes the models' Blender scripts, exports them and checks a board of the rules it changed (`critic.py models --first <rule> --last <rule> --out export/critic/fixes/<batch>`). First run, 2026-12-19: 1147 looks and 333 level pictures |
+| `tools/model_critic.py`, `.claude/agents/model-critic.md` | Every model rated: `measure` (how flat each `.glb` is as the camera sees it, how often the levels show it), `boards` (32 a board: from above, tilted 55 degrees, its sprite; what the viewer doesn't show whole by Blender; about 15 minutes), then `model-critic` agents mark the boards (`export/ratings/marks/*.jsonl`; form, detail, finish, likeness, overall, and what to do), `report` puts the families in the order they are worth the work (`export/ratings/report.md`, `report.html`) |
 | `tools/build_tree.bat` | Builds the game in a second tree (`build/dev` by default) with `build_windows.bat`'s flags, the installed vcpkg libraries as they are, for work while `build/game` runs |
 | `tools/terrain/levels_hand.json` | Terrain settings set by hand for episode 7's maps (DESERT's `#715d47`, TUNNEL's slivers), which `tools/content/gbc/terrain.py` puts over what it carries from the originals, last |
 | `tools/content/gbc/sheet.py` | Episode 7's own enemies' sprites (sheet W, `newshw.shp`) from their models' top views (needs PIL) |
@@ -1921,6 +1928,12 @@ same voices (3,180 credits), its story text and end hints on the same day (207 c
 repeated, and a voice is found by its text, so 3 were rendered).
 another take of a cube is `generate.py generate --retake E:N`, a speaker's tempo its `settings.speed`
 and `generate.py build --only ...` (from the cache, free).
+
+The woman who speaks in the levels ("Danger.", "Data acquired.", "Good luck.": the game's sounds 32-40, 11 kHz in the
+original) can be rendered too: `generate.py announcer` makes three takes of her nine lines in the Archive's voice (the
+cubes' female AI; `--speaker` another) in `data/voices/announcer`, `announcer --install [37=2 ...]` puts the first or the
+named take of each into `data/tyrian2000/sfx`, as loud as the one it replaces (`TYR3D_ORIGINAL_SFX=1` plays the
+original's).
 
 `tools/voices/say_placeholders.py --out DIR --only 1:1,1:101 --stories` makes placeholder voices with
 macOS's `say` (no account), to try the playback with `TYR3D_VOICES_DIR=DIR`.

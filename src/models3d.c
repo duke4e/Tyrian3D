@@ -17,6 +17,8 @@ bool m3d_enabled = false;
 
 int m3d_model_count = 0;
 M3DModel m3d_models[M3D_MAX_MODELS];
+M3DText m3d_texts[M3D_MAX_TEXTS];
+static int text_count = 0;
 unsigned int m3d_generation = 0;
 
 typedef enum { CLASS_ANY, CLASS_GROUND, CLASS_SKY, CLASS_TOP } LayerClass;
@@ -321,6 +323,7 @@ static void parse_line(char *line, const char *dir, const char *file, int line_n
 		int n = 0;
 		model->keep_origin = false;
 		model->flame = false;
+		model->text = 0;
 		for (int t = 3; t < count; ++t)
 		{
 			if (strcmp(tokens[t], "origin") == 0)
@@ -334,6 +337,61 @@ static void parse_line(char *line, const char *dir, const char *file, int line_n
 		model->yaw = numbers[1];
 		model->pitch = numbers[2];
 		model->roll = numbers[3];
+		return;
+	}
+
+	// text <model> top=#rrggbb bottom=#rrggbb <WORD>@<x>:<y>:<height>... line@<x>:<y>:<x1>:<y1>:<width>...
+	if (strcmp(tokens[0], "text") == 0 && count >= 2)
+	{
+		const int model = find_model(tokens[1]);
+		if (model < 0 || text_count == M3D_MAX_TEXTS)
+		{
+			WARN(model < 0 ? "unknown model '%s'" : "too many texts ('%s')", tokens[1]);
+			return;
+		}
+		M3DText *text = &m3d_texts[text_count++];
+		*text = (M3DText){ .top = { 255, 255, 255 }, .bottom = { 255, 255, 255 } };
+		m3d_models[model].text = text_count;
+		for (int t = 2; t < count; ++t)
+		{
+			const bool top = strncmp(tokens[t], "top=#", 5) == 0;
+			const char *at = strchr(tokens[t], '@');
+			if (top || strncmp(tokens[t], "bottom=#", 8) == 0)
+			{
+				const long rgb = strtol(strchr(tokens[t], '#') + 1, NULL, 16);
+				for (int k = 0; k < 3; ++k)
+					(top ? text->top : text->bottom)[k] = (Uint8)(rgb >> (16 - 8 * k));
+			}
+			else if (at != NULL && text->count < M3D_TEXT_PIECES)
+			{
+				M3DTextPiece p = { .word = "" };
+				float numbers[5] = { 0 };
+				int n = 0;
+				for (const char *c = at; c != NULL && n < 5; c = strchr(c + 1, ':'))
+					numbers[n++] = option_float(c + 1, 0.0f);
+				const bool line = strncmp(tokens[t], "line@", 5) == 0;
+				p.x = numbers[0];
+				p.y = numbers[1];
+				p.x1 = numbers[2];
+				p.y1 = numbers[3];
+				p.size = numbers[line ? 4 : 2];
+				if (n != (line ? 5 : 3))
+				{
+					WARN("text: '%s' has %d numbers", tokens[t], n);
+					continue;
+				}
+				if (!line)
+				{
+					SDL_strlcpy(p.word, tokens[t], SDL_min(sizeof(p.word), (size_t)(at - tokens[t]) + 1));
+					for (char *c = p.word; *c != '\0'; ++c)
+						if (*c == '_')
+							*c = ' ';
+				}
+				text->pieces[text->count++] = p;
+			}
+			else
+				WARN("text: unknown '%s'", tokens[t]);
+		}
 		return;
 	}
 
@@ -575,6 +633,7 @@ static void parse_line(char *line, const char *dir, const char *file, int line_n
 static void load(void)
 {
 	m3d_model_count = 0;
+	text_count = 0;
 	rule_count = 0;
 	override_count = 0;
 	frame_model_count = 0;
