@@ -180,6 +180,8 @@ def api_key():
         if not k:
             raise Fatal("no API key: set ELEVENLABS_API_KEY, or run npx @elevenlabs/cli@latest onboard connect --env-path .env.local, "
                         "or put the key in ~/.config/tyrian3d/elevenlabs_key")
+        if not re.fullmatch(r"[A-Za-z0-9_-]{20,120}", k):  # (something else pasted there: never send it anywhere)
+            raise Fatal("what is given as the API key doesn't look like one (letters, digits and _ only)")
         _key = k
     return _key
 
