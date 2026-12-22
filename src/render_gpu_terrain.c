@@ -297,6 +297,7 @@ bool terrain_background(const L3DFrame *frame, const L3DBackground *background)
 // 2's lower still.
 #define SOLID_BELOW_AIR 6.0f
 #define SOLID_BG2_BELOW_BG3 12.0f
+#define SOLID_OVER_FLAT 1.0f  // over a flat map under it (solid_height)
 
 // How high solids stand, as a share of the room below what flies (the user found them too deep at
 // full height).
@@ -310,7 +311,8 @@ float solid_top(int set)
 
 // The height a background is drawn at as a solid, its layer being at `height`: never above what flies; one under the
 // ground's enemies, whose layer lies on the ground, as high as the others; one over a flat map (no
-// solid, clouds or water: TIME WAR's pillars over its background 2) at its layer's, above that map.
+// solid, clouds or water: TIME WAR's pillars over its background 2) just above that map, so that what the
+// game draws over it (the pillars' guns) still stands over its top, not in it as at its own layer's height.
 float solid_height(const L3DFrame *frame, const L3DBackground *background, float height)
 {
 	const float top = solid_top(background->set);
@@ -319,7 +321,8 @@ float solid_height(const L3DFrame *frame, const L3DBackground *background, float
 		const L3DBackground *b = &frame->backgrounds[i];
 		if (b->set > 1 && b->layer < background->layer && !terrain_background(frame, b) &&
 		    !b3d_map_empty(b->set) && !b3d_set_has_clouds(b->set) && !water_overlay(b))
-			return height;
+			return SDL_min(height, SDL_max(top, (l3d_layer_height(frame->layers[b->layer].type) + SOLID_OVER_FLAT) *
+			                                    rgpu_camera.height_scale));
 	}
 	return frame->layers[background->layer].type == L3D_BG2_LOW ? top : SDL_min(height, top);
 }
