@@ -1189,7 +1189,7 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 		{
 			const int set = frame->backgrounds[i].set;
 			if (set >= 2 && set <= B3D_SETS)
-				ok[set] = ok[set] && !composed_now[i] && frame->backgrounds[i].effect_count == 0;
+				ok[set] = ok[set] && !composed_now[i] && !b3d_filtered(&frame->backgrounds[i]);
 		}
 		bool any = frame_terrains[1] != NULL;
 		for (int set = 2; set <= B3D_SETS; ++set)

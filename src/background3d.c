@@ -184,12 +184,17 @@ static Uint8 **row_above(const L3DBackground *b, Uint8 **position, int width)
 #define SIDE_BAND_ROWS 24
 #define SIDE_MAX_ROWS 600
 #define SIDE_MIRROR (-2)  // not generated: mirror the map
+#define SIDE_OWN (-1)
+#define SIDE_TURNED(kind) (-3 - (kind))  // a tile kind mirrored left to right (and back again)
 
 typedef struct
 {
 	unsigned int made_for;  // b3d_map_generation + 1, or 0
-	Sint16 left[SIDE_MAX_ROWS][SIDE_COLUMNS];   // tile kind (see tile_kind); SIDE_MIRROR
+	Sint16 left[SIDE_MAX_ROWS][SIDE_COLUMNS];   // tile kind (see tile_kind); SIDE_MIRROR; SIDE_TURNED
 	Sint16 right[SIDE_MAX_ROWS][SIDE_COLUMNS];
+	// (close_edges: what the 3D view shows in place of the map's own outermost columns, empty where they cut a piece of
+	// the map; SIDE_OWN: what the map has)
+	Sint16 outer[2][SIDE_MAX_ROWS];
 } MapSides;
 
 static MapSides map_sides[B3D_SETS];
@@ -465,8 +470,290 @@ static void save_sides(Uint64 hash, int rows, const MapSides *sides)
 static void mirror_sides(MapSides *sides)
 {
 	for (int r = 0; r < SIDE_MAX_ROWS; ++r)
+	{
+		sides->outer[0][r] = sides->outer[1][r] = SIDE_OWN;
 		for (int c = 0; c < SIDE_COLUMNS; ++c)
 			sides->left[r][c] = sides->right[r][c] = SIDE_MIRROR;
+	}
+}
+
+/*
+ * Where the map shows something right up to its edge and the column generated beside it is empty (no tile of the map ever
+ * follows the edge's there: the original never showed that side), a rock or a platform ended in a wall straight as a
+ * ruler, seen in the wide view (FRUIT's hexagons, GAUNTLET's rock); or the map's own outermost column, which the original
+ * hardly showed, is empty beside a piece that goes on (ASTEROID2's base, MINES's rock). There the map's piece goes on
+ * mirrored instead, all of what hangs together with it, as far as its outline closes; what was generated in its way is
+ * left out, with all that hangs together with that, and so are pieces that end at the map's edge in such a wall
+ * themselves. (Applied to the sides as they are kept in files, not kept there.)
+ */
+#define CUT_PIXELS 8  // of a tile's 28 pixel side, so many showing at the edge with nothing beside them are a cut, unless
+                      // the map has the two tiles side by side further in (a straight wall is drawn so)
+#define EDGE_CELLS (SIDE_COLUMNS + 1)  // a row's cells going out: the map's outermost column, then the side's
+
+typedef struct
+{
+	Uint32 left, right;  // which pixels show along each side of the tile
+	bool top, bottom;    // whether any does
+	bool empty;
+} TileRim;
+
+// Whether a pixel of a background's tile shows (background 1's black is space).
+static bool tile_pixel_shows(int set, Uint8 value)
+{
+	return set == 1 ? (value & 0x0f) > 1 : value != 0;
+}
+
+static void tile_rim(int set, const MapSet *m, int kind, TileRim *rim)
+{
+	memset(rim, 0, sizeof(*rim));
+	rim->empty = true;
+	if (kind < 0 || kind >= m->tile_count)
+		return;
+	const Uint8 *data = m->first_tile + kind * m->tile_stride;
+	for (int y = 0; y < B3D_TILE_H; ++y)
+		for (int x = 0; x < B3D_TILE_W; ++x)
+			if (tile_pixel_shows(set, data[y * B3D_TILE_W + x]))
+			{
+				rim->empty = false;
+				rim->left |= x == 0 ? 1u << y : 0;
+				rim->right |= x == B3D_TILE_W - 1 ? 1u << y : 0;
+				rim->top |= y == 0;
+				rim->bottom |= y == B3D_TILE_H - 1;
+			}
+}
+
+typedef struct
+{
+	const int *grid;
+	int width, rows;
+	bool left_side;
+	const TileRim *rims;             // per kind
+	Sint16 (*side)[SIDE_COLUMNS];    // sides->left or right
+	Sint16 *outer;                   // sides->outer of this side
+	int axis;                        // the mirror stands this many columns in from the map's edge (0 or 1)
+	bool (*mirrored)[EDGE_CELLS];    // the map's piece goes on there
+} EdgeCloser;
+
+// The map's tile `in` columns in from the edge.
+static int edge_kind(const EdgeCloser *e, int row, int in)
+{
+	return e->grid[row * e->width + (e->left_side ? in : e->width - 1 - in)];
+}
+
+static Sint16 *edge_cell(const EdgeCloser *e, int row, int cell)
+{
+	return cell == 0 ? &e->outer[row] : &e->side[row][e->left_side ? SIDE_COLUMNS - cell : cell - 1];
+}
+
+// What stands in a cell, as MapSides has it: the map mirrored on the axis, or what is there now.
+static int cell_kind(const EdgeCloser *e, int row, int cell, bool mirrored)
+{
+	const int now = *edge_cell(e, row, cell);
+	if (!mirrored && now == SIDE_OWN)
+		return edge_kind(e, row, 0);
+	if (!mirrored && now != SIDE_MIRROR)
+		return now;
+	const int axis = mirrored ? e->axis : 0, wide = e->width - axis;
+	const int out = cell - 1 + axis;  // columns out from the axis
+	const bool turned = (out / wide & 1) == 0;
+	const int kind = edge_kind(e, row, axis + (turned ? out % wide : wide - 1 - out % wide));
+	return turned ? SIDE_TURNED(kind) : kind;
+}
+
+// Its rim as it is drawn, with left towards the map's middle.
+static TileRim cell_rim(const EdgeCloser *e, int row, int cell, bool mirrored)
+{
+	const int kind = cell_kind(e, row, cell, mirrored);
+	const bool turned = kind < SIDE_MIRROR;
+	TileRim rim = e->rims[turned ? SIDE_TURNED(kind) : kind];
+	if (turned != e->left_side)
+	{
+		const Uint32 t = rim.left;
+		rim.left = rim.right;
+		rim.right = t;
+	}
+	return rim;
+}
+
+// Goes from a cell over all that hangs together with it, mirrored or as it is now: cells whose sides both show something
+// where they meet. `mark` is set for each.
+static void edge_flood(const EdgeCloser *e, int row, int cell, bool mirrored, bool (*mark)[EDGE_CELLS], int *stack)
+{
+	const int first = e->axis == 0 || !mirrored ? 1 : 0;
+	int size = 0;
+	if (cell < first || mark[row][cell] || cell_rim(e, row, cell, mirrored).empty)
+		return;
+	mark[row][cell] = true;
+	stack[size++] = row * EDGE_CELLS + cell;
+	while (size > 0)
+	{
+		const int at = stack[--size], r = at / EDGE_CELLS, c = at % EDGE_CELLS;
+		const TileRim here = cell_rim(e, r, c, mirrored);
+		static const int dr[4] = { 0, 0, -1, 1 }, dc[4] = { -1, 1, 0, 0 };
+		for (int k = 0; k < 4; ++k)
+		{
+			const int nr = r + dr[k], nc = c + dc[k];
+			if (nr < 0 || nr >= e->rows || nc < first || nc >= EDGE_CELLS || mark[nr][nc] || e->mirrored[nr][nc])
+				continue;
+			const TileRim there = cell_rim(e, nr, nc, mirrored);
+			if (k == 0 ? !here.left || !there.right : k == 1 ? !here.right || !there.left
+			    : k == 2 ? !here.top || !there.bottom : !here.bottom || !there.top)
+				continue;
+			mark[nr][nc] = true;
+			stack[size++] = nr * EDGE_CELLS + nc;
+		}
+	}
+}
+
+// Whether that many pixels along a tile's side are a cut.
+static bool cut_pixels(Uint32 bare)
+{
+	int pixels = 0;
+	for (; bare != 0; bare &= bare - 1)
+		++pixels;
+	return pixels >= CUT_PIXELS;
+}
+
+// Whether the map has the two tiles side by side as they stand here, the one nearer its middle first: not at its
+// outermost columns, which cut.
+static bool side_by_side(const EdgeCloser *e, int inner, int outer)
+{
+	const int left = e->left_side ? outer : inner, right = e->left_side ? inner : outer;
+	for (int r = 0; r < e->rows; ++r)
+		for (int c = 2; c + 3 < e->width; ++c)
+			if (e->grid[r * e->width + c] == left && e->grid[r * e->width + c + 1] == right)
+				return true;
+	return false;
+}
+
+// Whether the piece of the map beside the axis is cut there by what stands beside it.
+static bool edge_cut(const EdgeCloser *e, int row)
+{
+	const int cell = 1 - e->axis, edge = edge_kind(e, row, e->axis), beside = cell_kind(e, row, cell, false);
+	if (e->mirrored[row][cell] || beside < 0 || (e->axis == 1 && !e->rims[beside].empty) ||
+	    (e->axis == 0 && *edge_cell(e, row, 0) != SIDE_OWN))
+		return false;
+	const Uint32 shown = e->left_side ? e->rims[edge].left : e->rims[edge].right;
+	return cut_pixels(shown & ~cell_rim(e, row, cell, false).left) && !side_by_side(e, edge, beside);
+}
+
+// The other way round: a piece generated beside the map that ends at the map's edge in such a wall goes, where it hangs
+// together with nothing of the map's (COLLECTOR's hulls). Returns in how many rows.
+static int drop_cut_pieces(const EdgeCloser *e, int blank)
+{
+	static bool piece[SIDE_MAX_ROWS][EDGE_CELLS];
+	static int stack[SIDE_MAX_ROWS * EDGE_CELLS];
+	int cut = 0;
+	for (int row = 0; row < e->rows; ++row)
+	{
+		const int beside = cell_kind(e, row, 1, false), edge = cell_kind(e, row, 0, false);
+		if (e->mirrored[row][1] || beside < 0 || edge < 0 ||
+		    !cut_pixels(cell_rim(e, row, 1, false).left & ~cell_rim(e, row, 0, false).right) || side_by_side(e, edge, beside))
+			continue;
+		memset(piece, 0, sizeof(piece));
+		edge_flood(e, row, 1, false, piece, stack);
+		bool joined = false;
+		for (int r = 0; r < e->rows && !joined; ++r)
+			joined = piece[r][1] && (cell_rim(e, r, 1, false).left & cell_rim(e, r, 0, false).right) != 0;
+		if (joined)
+			continue;
+		for (int r = 0; r < e->rows; ++r)
+			for (int c = 1; c < EDGE_CELLS; ++c)
+				if (piece[r][c])
+					*edge_cell(e, r, c) = (Sint16)blank;
+		++cut;
+	}
+	return cut;
+}
+
+// Returns how many rows were cut.
+static int close_side(EdgeCloser *e, int blank)
+{
+	static bool drop[SIDE_MAX_ROWS][EDGE_CELLS], piece[SIDE_MAX_ROWS][EDGE_CELLS];
+	static int stack[SIDE_MAX_ROWS * EDGE_CELLS];
+	int closed = 0;
+	for (int turn = 0; turn < 32; ++turn)
+	{
+		// The cuts, and the map's pieces that go on there.
+		int cut = 0;
+		memset(piece, 0, sizeof(piece));
+		for (int r = 0; r < e->rows; ++r)
+			if (edge_cut(e, r))
+			{
+				edge_flood(e, r, 1 - e->axis, true, piece, stack);
+				++cut;
+			}
+		if (cut == 0)
+			break;
+		closed += cut;
+
+		// What was generated there goes, and what hangs together with it or runs into the piece from beside it.
+		memset(drop, 0, sizeof(drop));
+		for (int r = 0; r < e->rows; ++r)
+			for (int c = 0; c < EDGE_CELLS; ++c)
+			{
+				if (!piece[r][c])
+					continue;
+				edge_flood(e, r, c, false, drop, stack);
+				static const int dr[4] = { 0, 0, -1, 1 }, dc[4] = { -1, 1, 0, 0 };
+				for (int k = 0; k < 4; ++k)
+				{
+					const int nr = r + dr[k], nc = c + dc[k];
+					if (nr < 0 || nr >= e->rows || nc < 1 || nc >= EDGE_CELLS || piece[nr][nc] || e->mirrored[nr][nc])
+						continue;
+					const TileRim there = cell_rim(e, nr, nc, false);
+					if (k == 0 ? there.right : k == 1 ? there.left : k == 2 ? there.bottom : there.top)
+						edge_flood(e, nr, nc, false, drop, stack);
+				}
+			}
+		for (int r = 0; r < e->rows; ++r)
+			for (int c = 0; c < EDGE_CELLS; ++c)
+				if (piece[r][c])
+				{
+					e->mirrored[r][c] = true;
+					*edge_cell(e, r, c) = (Sint16)cell_kind(e, r, c, true);
+				}
+				else if (drop[r][c])
+					*edge_cell(e, r, c) = (Sint16)blank;
+	}
+	return closed;
+}
+
+static void close_edges(int set, const MapSet *m, const int *grid, int rows, MapSides *sides)
+{
+	static TileRim rims[B3D_TILES_PER_SET + 1];
+	static bool mirrored[SIDE_MAX_ROWS][EDGE_CELLS];
+	int blank = m->tile_count;
+	for (int k = m->tile_count; k >= 0; --k)
+		tile_rim(set, m, k, &rims[k]);
+	if (set == 1)  // (only space, with tiles that show nothing: a ground all over has no outline to close)
+	{
+		int empty = 0;
+		for (int i = 0; i < rows * m->width; ++i)
+			if (grid[i] >= m->tile_count || rims[grid[i]].empty)
+			{
+				blank = grid[i];
+				++empty;
+			}
+		if (empty < rows * m->width / 20)
+			return;
+	}
+	int closed[2] = { 0, 0 }, dropped = 0;
+	for (int side = 0; side < 2; ++side)
+	{
+		memset(mirrored, 0, sizeof(mirrored));
+		for (int axis = 1; axis >= 0; --axis)
+		{
+			EdgeCloser e = { grid, m->width, rows, side == 0, rims, side == 0 ? sides->left : sides->right,
+			                 sides->outer[side], axis, mirrored };
+			closed[axis] += close_side(&e, blank);
+			if (axis == 0)
+				dropped += drop_cut_pieces(&e, blank);
+		}
+	}
+	if (closed[0] + closed[1] + dropped > 0 && SDL_getenv("TYR3D_LOG_SIDES") != NULL)
+		printf("background %d: rows cut at the map's edge go on mirrored: %d, and %d a column in; pieces cut beside it gone: %d\n",
+		       set, closed[0], closed[1], dropped);
 }
 
 static void make_sides(int set, const MapSet *m, MapSides *sides)
@@ -554,6 +841,7 @@ static void make_sides(int set, const MapSet *m, MapSides *sides)
 			       set, (SDL_GetTicksNS() - start) / 1e6, failed, 2 * ((rows + SIDE_BAND_ROWS - 1) / SIDE_BAND_ROWS), unbound);
 			save_sides(hash, rows, sides);
 		}
+		close_edges(set, m, grid, rows, sides);
 	}
 	free(grid);
 	free(left_edge);
@@ -590,12 +878,20 @@ void b3d_prepare_sides(void)
 static int map_kind_at(int set, const MapSet *m, int map_row, int c, bool *flipped)
 {
 	const MapSides *sides = sides_for(set, m);
-	*flipped = false;
-	if (map_row < SIDE_MAX_ROWS && c < 0 && c >= -SIDE_COLUMNS && sides->left[map_row][SIDE_COLUMNS + c] != SIDE_MIRROR)
-		return sides->left[map_row][SIDE_COLUMNS + c];
-	if (map_row < SIDE_MAX_ROWS && c >= m->width && c < m->width + SIDE_COLUMNS &&
-	    sides->right[map_row][c - m->width] != SIDE_MIRROR)
-		return sides->right[map_row][c - m->width];
+	int kind = SIDE_MIRROR;
+	if (map_row < SIDE_MAX_ROWS)
+	{
+		if (c < 0 && c >= -SIDE_COLUMNS)
+			kind = sides->left[map_row][SIDE_COLUMNS + c];
+		else if (c >= m->width && c < m->width + SIDE_COLUMNS)
+			kind = sides->right[map_row][c - m->width];
+		else if ((c == 0 || c == m->width - 1) && sides->outer[c > 0][map_row] != SIDE_OWN)
+			kind = sides->outer[c > 0][map_row];
+	}
+	*flipped = kind < SIDE_MIRROR;
+	if (kind != SIDE_MIRROR)
+		return *flipped ? SIDE_TURNED(kind) : kind;
+	// The map, continuing mirrored beyond its sides.
 	const int period = floor_div(c, m->width);
 	*flipped = (period & 1) != 0;
 	int column = c - period * m->width;
@@ -612,32 +908,14 @@ static int collect_row(const L3DBackground *b, const MapSet *m, bool fill_empty,
 		return count;  // past either end of the map
 
 	const int map_row = (int)(entry / m->width);
-	Uint8 **const row_start = m->map + map_row * m->width;
 	const int first_column = (int)(entry % m->width);
-	const MapSides *sides = sides_for(b->set, m);
 
 	for (int t = first_tile; t <= last_tile && count < capacity; ++t)
 	{
 		const int c = first_column + t;
 
-		// Beside the map: the generated columns.
-		int kind = SIDE_MIRROR;
-		if (map_row < SIDE_MAX_ROWS && c < 0 && c >= -SIDE_COLUMNS)
-			kind = sides->left[map_row][SIDE_COLUMNS + c];
-		else if (map_row < SIDE_MAX_ROWS && c >= m->width && c < m->width + SIDE_COLUMNS)
-			kind = sides->right[map_row][c - m->width];
-
-		// Otherwise the map, continuing mirrored beyond its sides.
-		bool flipped = false;
-		if (kind == SIDE_MIRROR)
-		{
-			const int period = floor_div(c, m->width);
-			flipped = (period & 1) != 0;
-			int column = c - period * m->width;
-			if (flipped)
-				column = m->width - 1 - column;
-			kind = tile_kind(m, row_start[column]);
-		}
+		bool flipped;
+		const int kind = map_kind_at(b->set, m, map_row, c, &flipped);
 
 		int cell;
 		if (kind < m->tile_count)
@@ -754,10 +1032,20 @@ bool b3d_clouds = false;
 bool b3d_terrain_ground = false;
 bool b3d_solids = false;
 
+// Whether a filter keeps a background from being terrain: lava's and water's waver do; the ice filter only recolours
+// it, which terrain's textures take on (remap_colors: ICE EXIT's crystals).
+bool b3d_filtered(const L3DBackground *b)
+{
+	for (int e = 0; e < b->effect_count; ++e)
+		if (b->effects[e] != L3D_EFFECT_ICE)
+			return true;
+	return false;
+}
+
 bool b3d_solid_background(const L3DFrame *frame, const L3DBackground *b)
 {
-	return b3d_solids && b->set > 1 && frame->layers[b->layer].type != L3D_BG2_LOW && b->effect_count == 0 &&
-	       b3d_terrain(b->set) != NULL;
+	(void)frame;
+	return b3d_solids && b->set > 1 && !b3d_filtered(b) && b3d_terrain(b->set) != NULL;
 }
 
 // Whether a background's map shows nothing anywhere (no tile, or only tiles of colour 0, which the

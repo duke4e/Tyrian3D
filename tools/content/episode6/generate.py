@@ -498,6 +498,8 @@ def hoard_fights(part):
 
 
 LEVELS = [
+    # (the committed map has palms where the generator put the feet of DESERTRUN's arches (tiles 27-30, 37-40, 9, 10, 19, 20):
+    # without the arch, which is enemies, they were rocks cut off flat. Made again, take them out again: 2026-12-22)
     dict(name="DIG SITE", terrain=DESERT_TERRAIN, shapes=")", song=33, seed=4, map=DESERT, plan=dig_site, **DESERT_MATS,
          waves=[(3, "CAMANIS"), (3, "SAWBLADES")], boss=(3, "TYRIAN X"), ground=DESERT, boss_time=6100,
          look=(4, "SURFACE"), speeds=(1, 2, 3), wealth=12000,

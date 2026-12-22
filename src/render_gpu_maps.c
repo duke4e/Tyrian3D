@@ -1363,7 +1363,7 @@ void add_background_batches(const L3DFrame *frame, const bool *composed, const C
 		float height = heights[background->layer] - TILE_BELOW_LAYER - (composed[i] ? 0.1f : 0.0f);
 		const bool solid = background->set > 1 && terrain_background(frame, background) && background != lift_ground;
 		if (solid)
-			height = SDL_min(height, solid_top(background->set));
+			height = solid_height(frame, background, height);
 		note_cloud_ground(frame, background, height, solid, relief_ground && background->set == 1);  // (the clouds stay above)
 		const float shift = background_speed[background->set & 3] * ahead;
 		float rect[4];
@@ -1469,9 +1469,11 @@ void add_background_batches(const L3DFrame *frame, const bool *composed, const C
 					tiles[kept++] = tiles[t];
 					continue;
 				}
+				// (A short loop shows the same row of the map more than once: TIME WAR's pillars.)
 				bool seen = false;
 				for (int r = 0; r < terrain_row_count && !seen; ++r)
-					seen = terrain_row_draws[r].set == background->set && terrain_row_draws[r].map_row == tiles[t].map_row;
+					seen = terrain_row_draws[r].set == background->set && terrain_row_draws[r].map_row == tiles[t].map_row &&
+					       fabsf(terrain_row_draws[r].z - (tiles[t].z + shift)) < 0.5f * B3D_TILE_H;
 				if (seen || terrain_row_count == (int)COUNTOF(terrain_row_draws))
 					continue;
 				float brightness = 1.0f;

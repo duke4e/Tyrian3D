@@ -482,8 +482,8 @@ BOSS_LEAVE_OUT = {(4, "APPROACH"): {803, 805, 806, 808}}
 # (levels whose boss, on the ground in its original, flies, as SAVARA V's does: SAVARA II's jungle trees stood through
 # SAVARA's boss, the user 2026-11-11: "boss clippa kroz drveće". Its ground spawns are sky ones (12 pixels right, as
 # the ground layer puts them, coming down the ground's scroll faster), and its speed changes (19) hold it against the
-# ground's scroll as before)
-BOSS_FLY = {"SAVARA II"}
+# ground's scroll as before; TUNNEL's rolls over the rocks, background 3, which hid it: 2026-12-22)
+BOSS_FLY = {"SAVARA II", "TUNNEL"}
 REPEAT = 100  # (ticks: a boss's piece made again this much later is its next coming)
 
 

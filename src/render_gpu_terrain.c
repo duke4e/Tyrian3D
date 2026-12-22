@@ -285,13 +285,11 @@ bool terrain_batch[MAX_BATCHES];  // batches of terrain (they cast shadows)
 
 bool terrain_background(const L3DFrame *frame, const L3DBackground *background)
 {
-	// Backgrounds 2 and 3 as solids only when drawn over the ground's enemies (under them, a
-	// solid would bury them); solid, they aren't blended. Background 2 covering the ground is the
-	// ground: its terrain is the ground's (covering_ground).
-	if (background->set < 1 || background->set > B3D_SETS || frame_terrains[background->set] == NULL)
-		return false;
-	return background->set == 1 || frame->layers[background->layer].type != L3D_BG2_LOW ||
-	       background == covering_ground(frame);
+	// Backgrounds 2 and 3 are solids; solid, they aren't blended. Background 2 covering the ground is the
+	// ground: its terrain is the ground's (covering_ground). One drawn under the ground's enemies is a solid
+	// too: they stand on it where it is under them (solids_under: DELICORE's floors, BONUS's decks).
+	(void)frame;
+	return background->set >= 1 && background->set <= B3D_SETS && frame_terrains[background->set] != NULL;
 }
 
 // Solids stand below what flies (sky enemies and above) so nothing flies through them: background 3's
@@ -308,6 +306,22 @@ float solid_top(int set)
 {
 	const float top = l3d_layer_height(L3D_SKY_ENEMY) * rgpu_camera.height_scale - SOLID_BELOW_AIR;
 	return SOLID_EXTRUDE * (set == 3 ? top : top - SOLID_BG2_BELOW_BG3);
+}
+
+// The height a background is drawn at as a solid, its layer being at `height`: never above what flies; one under the
+// ground's enemies, whose layer lies on the ground, as high as the others; one over a flat map (no
+// solid, clouds or water: TIME WAR's pillars over its background 2) at its layer's, above that map.
+float solid_height(const L3DFrame *frame, const L3DBackground *background, float height)
+{
+	const float top = solid_top(background->set);
+	for (int i = 0; i < frame->background_count; ++i)
+	{
+		const L3DBackground *b = &frame->backgrounds[i];
+		if (b->set > 1 && b->layer < background->layer && !terrain_background(frame, b) &&
+		    !b3d_map_empty(b->set) && !b3d_set_has_clouds(b->set) && !water_overlay(b))
+			return height;
+	}
+	return frame->layers[background->layer].type == L3D_BG2_LOW ? top : SDL_min(height, top);
 }
 
 // How far a terrain's walls go down where it has holes, drawn at the given height: in the ground,
@@ -516,7 +530,8 @@ void setup_stand(const L3DFrame *frame, const bool *composed, const float *heigh
 	for (int i = 0; i < frame->background_count; ++i)
 	{
 		const L3DBackground *b = &frame->backgrounds[i];
-		if (b == lift_ground || b->set < 2 || b->blend || frame->layers[b->layer].type != L3D_BG2_LOW)
+		if (b == lift_ground || b->set < 2 || b->blend || frame->layers[b->layer].type != L3D_BG2_LOW ||
+		    terrain_background(frame, b))
 			continue;
 		const float height = heights[b->layer] - TILE_BELOW_LAYER - (composed[i] ? 0.1f : 0.0f);
 		stand.low = b;
@@ -932,7 +947,7 @@ static void setup_solids(const L3DFrame *frame, const float *heights)
 			over_solid_phase = b->phase;
 		solids[solid_count].background = b;
 		solids[solid_count].terrain = frame_terrains[b->set];
-		solids[solid_count].height = SDL_min(heights[b->layer] - TILE_BELOW_LAYER, solid_top(b->set));
+		solids[solid_count].height = solid_height(frame, b, heights[b->layer] - TILE_BELOW_LAYER);
 		solids[solid_count].k = align_scale(solids[solid_count].height);
 		solids[solid_count].shift = background_speed[b->set & 3] * ahead;
 		solids[solid_count++].over = over;

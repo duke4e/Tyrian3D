@@ -190,9 +190,16 @@
  },
  "6ecacae4c50b7490": {
   "classes": 6,
-  "heights": {},
+  "heights": {
+   "0": 0,
+   "2": 10,
+   "4": 10,
+   "3": 0,
+   "5": "~"
+  },
   "level": "AST. CITY",
-  "void": "hole"
+  "void": "hole",
+  "detail": 1.5
  },
  "72cffcdaf07380dd": {
   "classes": 6,
@@ -575,8 +582,7 @@
  "ad33fadb8ad32f83": {
   "level": "TYRIAN",
   "background": 3,
-  "solid": true,
-  "clear": false
+  "solid": true
  },
  "702bc783600308be": {
   "classes": 6,
@@ -668,15 +674,14 @@
   "background": 3,
   "solid": true,
   "level": "TUNNEL (gbc)",
-  "episode": 7,
-  "slivers": 21
+  "episode": 7
  },
  "31b8d8bc635b79c9": {
   "level": "HARVEST",
   "background": 3,
   "vegetation": true
  },
- "ccddb6ecda72e9f4": {
+ "8d458db516428900": {
   "classes": 6,
   "heights": {},
   "palms": true,
@@ -794,7 +799,8 @@
    "#616361": 16,
    "#183c53": 0,
    "#424444": 16,
-   "#06121c": "~"
+   "#06121c": "~",
+   "#6d5229": 16
   },
   "level": "SAVARA (gbc)",
   "episode": 7
@@ -1016,5 +1022,93 @@
   },
   "level": "DESERT (gbc)",
   "episode": 7
+ },
+ "92ab9f23900be6a9": {
+  "level": "DELIANI",
+  "background": 2,
+  "solid": true,
+  "bevel": 2.0,
+  "bevel_depth": 2.0
+ },
+ "1e524e1fa31872b1": {
+  "level": "DELIANI",
+  "background": 3,
+  "solid": true
+ },
+ "70a8efff8a59dbe1": {
+  "level": "CAMANIS",
+  "background": 2,
+  "solid": true
+ },
+ "11c7b322d8d3f032": {
+  "level": "FLEET",
+  "background": 3,
+  "solid": true
+ },
+ "53b3d3f3239f46e6": {
+  "level": "ICE EXIT",
+  "background": 2,
+  "solid": true
+ },
+ "9a137c6994f0d136": {
+  "level": "TIME WAR",
+  "background": 3,
+  "solid": true
+ },
+ "53f862d37e62d77f": {
+  "level": "FRUIT",
+  "background": 2,
+  "solid": true
+ },
+ "59f3382e68fa6c6c": {
+  "level": "DELI RUIN",
+  "background": 2,
+  "solid": true,
+  "bevel": 2.0,
+  "bevel_depth": 2.0
+ },
+ "f8664c8c8e64792c": {
+  "level": "DELI RUIN",
+  "background": 3,
+  "solid": true
+ },
+ "727e9cd19afb2ab4": {
+  "level": "DEEP ICE",
+  "background": 3,
+  "solid": true
+ },
+ "765017f6510c61b2": {
+  "level": "GLACIER",
+  "background": 2,
+  "solid": true
+ },
+ "ca1d7cea775e9cc6": {
+  "level": "CAMANIS (gbc)",
+  "background": 2,
+  "solid": true,
+  "episode": 7
+ },
+ "f4320bf10b30a4c6": {
+  "level": "ICE EXIT (gbc)",
+  "background": 2,
+  "solid": true,
+  "episode": 7
+ },
+ "9dfb49d9dad27450": {
+  "level": "FLEET (gbc)",
+  "background": 3,
+  "solid": true,
+  "episode": 7
+ },
+ "8a0674c8d2dea330": {
+  "level": "DELIANI (gbc)",
+  "background": 3,
+  "solid": true,
+  "episode": 7
+ },
+ "a39e3d509b6a103e": {
+  "level": "COLLECTOR",
+  "background": 3,
+  "solid": true
  }
 }

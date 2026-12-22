@@ -39,7 +39,7 @@ How the terrain comes to be, for tracing a cause (`TYRIAN3D.md`, "terrain"; `too
 - A map's name is a hash of its tiles; `assets/terrain/<hash>.ter` holds its heights. No file: background 1 gets a relief by
   tiles, backgrounds 2 and 3 are flat pictures (or clouds or water, if that is what they are).
 - `tools/terrain/levels.json` and `levels_hand.json` say which surfaces are how high (`heights`, `materials`), what black is
-  (`void`), whether an upper map is a `solid`, and whether it is cut away round the ground enemies (`clear`, `slivers`).
+  (`void`), whether an upper map is a `solid` (whole, unless `clear`: then cut away round the ground enemies).
 - A surface whose colour is near none of the map's `materials` takes the height of the nearest other one (`~`): a plain
   floor half up, half down (`material_heights` prints the classes it left).
 - `assets/terrain/<hash>.era` erases what is painted under objects and palms (`make_cleanground.py`; its picture

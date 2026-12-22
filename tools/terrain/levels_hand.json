@@ -5,7 +5,9 @@
    "#715d47": 0
   }
  },
- "TUNNEL (gbc) background 3": {
-  "slivers": 21
+ "SAVARA (gbc)": {
+  "materials": {
+   "#6d5229": 16
+  }
  }
 }

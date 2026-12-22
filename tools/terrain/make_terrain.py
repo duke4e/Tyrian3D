@@ -52,10 +52,11 @@ towers under its girders), "roads": false (no roads along what moves, for maps w
 swim or hover over the terrain rather than walk on it).
 
 Backgrounds 2 and 3 (their maps' entries with "solid": true) become solids: their plane on top,
-rounded off over "bevel" pixels at the edges, walls down to the ground where they are clear or
-where ground enemies are under them, round what their models cover and beyond their far sides as
-far as the walls stand over them there ("slivers": what that leaves thinner than so many samples goes too) (the game only makes them solid where they are drawn over the
-ground's enemies, and keeps their tops below what flies). A background 2 that the game draws under
+rounded off over "bevel" pixels at the edges, walls down to the ground where they are clear (the game only makes them
+solid where they are drawn over the ground's enemies, and keeps their tops below what flies). They are whole: what is
+under them is hidden by them, as in the 2D game (the draw groups see to it since 2026-12-21). Until 2026-12-22 they were
+cut away round every ground enemy under them and along its whole track, which took a third of TUNNEL's rocks and half of
+episode 7's TYRIAN plateau; "clear": true still does that for a map that needs it. A background 2 that the game draws under
 the ground's enemies and that covers the whole map (ICESECRET's ice, over a ground that never shows)
 is the ground instead: its entry has "ground": true, and its terrain is made as the ground's is.
 """
@@ -780,17 +781,9 @@ def heights(name, rgb, opaque, info, s, fit=None):
     exported (its classes)."""
     if info["background"] > 1 and not s.get("ground"):
         h, hole = solid_heights(rgb, opaque, s)
-        # Clear where ground enemies are under it (in the game hidden under the background): they
-        # stand or move in notches and trenches rather than inside the rock.
         standing, _ = ground_enemies(name)
-        if s.get("clear", True):  # (not where it would take a piece the level needs: levels.json "clear": false, TYRIAN's
-            # platform the spikes are fixed to; what passes under it is hidden by it, as in the game)
+        if s.get("clear"):  # (notches and trenches for the ground enemies under it; see the top)
             hole |= solid_clearance(name, h.shape, info["background"])
-        if s.get("slivers"):
-            # (what the clearance leaves thinner than this many samples taken out too: TUNNEL's rocks, cleared round its
-            # rows of red balls, stood as thin slabs between them, the user: "vizualni defekti")
-            k = int(s["slivers"])
-            hole |= ~ndimage.binary_opening(~hole, np.ones((k, k), bool))
         return h, hole, standing
     lum, labels, _ = classify(rgb, s["classes"], fit, frozen(name, s["classes"]))
     target = np.zeros(labels.shape, np.float32)

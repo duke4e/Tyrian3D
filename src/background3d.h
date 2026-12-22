@@ -155,8 +155,9 @@ extern bool b3d_clouds;
 // The ground is terrain this frame (render_gpu.c): no background is composed then.
 extern bool b3d_terrain_ground;
 // Backgrounds 2 and 3 may be solids this frame (render_gpu.c: when there are models), and whether a
-// background is one: it has terrain and is drawn over the ground's enemies, unfiltered.
+// background is one: it has terrain and no filter that wavers it (b3d_filtered).
 extern bool b3d_solids;
+bool b3d_filtered(const L3DBackground *b);
 bool b3d_solid_background(const L3DFrame *frame, const L3DBackground *b);
 // Marks (1) the layer pixels (L3D_WIDTH x L3D_ROWS) that a background's cloud tiles cover.
 void b3d_cloud_mask(const L3DBackground *b, Uint8 *mask);

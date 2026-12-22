@@ -52,6 +52,13 @@ def peaks(field, mask, distance):
     return list(zip(xs.tolist(), ys.tolist()))
 
 
+def pond_mask(rgb):
+    """The water of a map's few ponds (none on a map that is blue all over: TIME WAR's ground)."""
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    water = (b > r * 1.15) & (b >= g) & (b > 0.12)
+    return water if water.mean() < 0.05 else np.zeros_like(water)
+
+
 def green_regions(rgb):
     """Green areas: (green, big ones (forests, meadows), small ones (palms))."""
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
@@ -121,6 +128,10 @@ def detect(name, rgb, s, painted=None, clear=None):
     plants = []
     colours = np.zeros((6, 3), np.float32)
 
+    if s.get("palms"):  # (the plants on a pond's rim are the pond's: DESERTRUN)
+        labels, _ = ndimage.label(small)
+        rim = np.unique(labels[ndimage.binary_dilation(pond_mask(rgb if painted is None else painted), iterations=2)])
+        small = small & ~np.isin(labels, rim[rim > 0])
     if s.get("palms") and small.any():
         soft = ndimage.gaussian_filter(small.astype(np.float32), 3.0)
         for x, y in peaks(soft, small & ~keep_clear, 7):

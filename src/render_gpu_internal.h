@@ -604,6 +604,7 @@ extern TerrainRowMesh terrain_rows[TERRAIN_ROWS_CACHED];
 extern bool terrain_batch[MAX_BATCHES];
 bool terrain_background(const L3DFrame *frame, const L3DBackground *background);
 float solid_top(int set);
+float solid_height(const L3DFrame *frame, const L3DBackground *background, float height);
 float terrain_hole_depth(bool solid, float height);
 float terrain_lift(float x, float y);
 

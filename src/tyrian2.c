@@ -2049,6 +2049,15 @@ static bool stranded_enemy(int i)
 
 static void draw_enemy_slots(int layer, int from, int to);
 
+// Tyrian3D: episode 7's sky enemies that go with the map (the ground's go by themselves): what they leave behind them
+// that doesn't move on its own goes with it too. (TUNNEL's rolling balls left some standing on the screen for good.)
+static void left_with_map(struct JE_SingleEnemyType *e, int map_speed)
+{
+	if (episodeNum == 7 && !e->scoreitem && e->exc == 0 && e->eyc == 0 && e->excc == 0 && e->eycc == 0 &&
+	    e->xaccel == 0 && e->yaccel == 0)
+		e->fixedmovey = map_speed;
+}
+
 // (enemyOffset: where the layer's slots end. Tyrian3D: then its spare ones, episode 7's: varz.h ENEMY_SLOTS)
 void JE_drawEnemy(int enemyOffset)
 {
@@ -2515,6 +2524,7 @@ enemy_still_exists:
 								e->eyc = roundf((float)aimY / maxMagAim * e->launchtype);
 							}
 						}
+						left_with_map(e, enemy[i].fixedmovey);
 
 						do
 						{
@@ -3752,6 +3762,7 @@ level_loop:
 
 												enemy[b-1].ex = enemy[temp2].ex;
 												enemy[b-1].ey = enemy[temp2].ey;
+												left_with_map(&enemy[b-1], enemy[temp2].fixedmovey);
 											}
 											b = temp_b;
 										}

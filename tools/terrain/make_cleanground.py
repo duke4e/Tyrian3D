@@ -911,6 +911,8 @@ class Cleaner:
             return []
         hist = np.bincount(T[bare[0]].ravel(), minlength=256) / float(TILE_W * TILE_H)
         rgb = self.rgb.astype(np.int32)
+        import make_vegetation as mv
+        pond = mv.pond_mask(self.rgb.astype(np.float32) / 255)
         out = []
         for x, y, size in palms:
             R = int(size * 1.6) + 2
@@ -920,7 +922,9 @@ class Cleaner:
             win = rgb[y0:y + RS + 1, x0:x + RS + 1]
             ix = self.idx[y0:y + RS + 1, x0:x + RS + 1]
             green = (win[..., 1] > win[..., 0] * 1.08) & (win[..., 1] > win[..., 2] * 1.02)
-            foreign = hist[ix] < 0.004
+            # (a pond isn't a palm's: DESERTRUN's went with the plants on its rim, until 2026-12-22)
+            water = pond[y0:y + RS + 1, x0:x + RS + 1]
+            foreign = (hist[ix] < 0.004) & ~water
             yy, xx = np.mgrid[y0:y0 + win.shape[0], x0:x0 + win.shape[1]]
             d2 = (xx - x) ** 2 + (yy - y) ** 2
             m = (green & (d2 <= R * R)) | (foreign & (d2 <= RS * RS))
@@ -932,7 +936,7 @@ class Cleaner:
                 continue
             m = np.isin(lab, keep)
             m = ndimage.binary_fill_holes(ndimage.binary_closing(m, np.ones((3, 3), bool)) | m)
-            out.append((x0, y0, ndimage.binary_dilation(m, iterations=1) & (d2 <= (RS + 1) ** 2)))
+            out.append((x0, y0, ndimage.binary_dilation(m, iterations=1) & (d2 <= (RS + 1) ** 2) & ~water))
         return out
 
 

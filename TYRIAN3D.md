@@ -531,9 +531,11 @@ The levels of Tyrian 2000 for the Game Boy Color (World Tree Games, 2000; never 
   leaves tiles out by number. Only layer 1 was spliced into the committed levels (`make_level` would remake their
   events too), then their terrain made again on the new maps (`tools/content/gbc/terrain.py`): DESERT's darker
   sand (`#715d47`) is ground (raised 4, it stood in square islands), ICE EXIT's light ice channel lies 12 below
-  its cobbles (the original's ICE EXIT has no heights, rolling only: the GBC's canyon was flat), and TUNNEL's
-  background 3 takes `slivers` 21 (`make_terrain.py`: what the clearance round the ground enemies leaves thinner
-  than that many samples goes too; its rocks stood as thin slabs between the rows of red balls). The old maps'
+  its cobbles (the original's ICE EXIT has no heights, rolling only: the GBC's canyon was flat). TUNNEL's red balls and its boss
+  roll over its rocks (background 3) since 2026-12-22: they are sky enemies, the rocks drawn under them (event 42;
+  `BOSS_FLY` in `tools/content/gbc/build.py`), as the GBC's sprites are always over its map. What such an enemy launches or
+  leaves goes with the map as it does, if it has no movement of its own (`left_with_map` in `src/tyrian2.c`, episode 7 only:
+  the balls' pieces stood still on the screen). The old maps'
   sides are still in `assets/sides` (small, unused) till `tools/precompute_sides.sh` is run again.
   Space levels are the original's
   blank tile with the stars. Backgrounds 2 and 3 (the GBC has one map) are made anew from the original's
@@ -1214,6 +1216,7 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_SHAKE=0\|1` | The view's shaking off or on for the run (default: the setting, 3D → Screen Shake, `shake` in `[tyrian3d]`) |
 | `TYR3D_SSAO_TUNE=<radius>,<intensity>,<power>,<bias>` | Tune the ambient occlusion (defaults 14, 3.5, 1, 0.05; the radius and the bias in game pixels: how far round a point it looks for what hides it, how far over a surface a point must stand to count) |
 | `TYR3D_SSAO_DEBUG=1\|2` | 1: the scene shows the ambient occlusion alone, in grey (the see-through surfaces still drawn over it); 2: every other scene is drawn without it, to see before and after in one run (Destruct and the jukebox don't repeat frame for frame) |
+| `TYR3D_LOG_SIDES=1` | Print how many rows of each map were cut at its edge and go on mirrored (`close_edges`) |
 | `TYR3D_SIDES=mirror` | Continue the background maps beyond their sides mirrored, as before the generated columns |
 | `TYR3D_WINDOW_SIZE=<w>x<h>` | With `TYR3D_WINDOWED`: the window's size, for checking other aspect ratios |
 | `TYR3D_GLINTS=<scale>,<strength>,<sharpness>,<tilt>` | Tune the sun's glints on water (defaults 1, 0.5, 140, 3) |
@@ -1297,7 +1300,7 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
   second, whatever the display's pace; `WAVES`): fighters in Vs at the ship, across ahead of it, up from behind it and
   round, standing ahead strafing, diving from high; turrets and domes in the meadows; mines; rings that restore the
   shield and the armor, capsules, bombs, cash, some left by a formation's last fighter (a whole formation down: +500).
-  Two sets of stone arches stand across the rail (`ARCH_SETS`; the model `rail_arch`, `tools/modelkit/make_rail_arch.py`),
+  Two sets of steel arches stand across the rail (`ARCH_SETS`; the model `rail_arch`, `tools/modelkit/make_rail_arch.py`),
   one after another and each a little to one side: through one, +100; through every one of a set, +1000 and a bomb;
   into one's stone, hurt and thrown off. Then the boss, SAVARA's big red jet built from its seven pieces as SAVARA's events place them: up from behind over the
   ship, round at it, firing fans, launching fighters, and at half its armor charging. The HUD (`ui.c`
@@ -1328,7 +1331,10 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
   2026-11-04, `SIDE_CACHE_VERSION` 5, the tiles were weighed by their use alone: grid-like crests,
   water and islands stopping short at the edge, bands cut off straight). They are made ahead of
   time for every level (`tools/precompute_sides.sh`, into `assets/sides`); a map without them
-  gets them when it loads, kept in `tyrian3d-sides` in the user's directory. Further out the
+  gets them when it loads, kept in `tyrian3d-sides` in the user's directory. Where nothing in the map can follow its
+  edge, or the map's own outermost column is empty beside a piece that goes on, the piece ended in a wall straight as a
+  ruler; there it goes on mirrored as far as its outline closes, and what was generated in its way goes, as do pieces cut so themselves (`close_edges`,
+  at every load, not in the kept files; `TYR3D_LOG_SIDES=1` counts the rows). Further out the
   map continues mirrored; everything beyond the map slowly darkens. `TYR3D_SIDES=mirror`
   mirrors only, for comparison. The terrain covers the generated columns too, so new sides want
   the terrain, clean ground and vegetation made again (`make_terrain.py`'s classes are frozen
@@ -1388,7 +1394,11 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
   first, the topmost first, and mark their pixels, where nothing of the groups under them is drawn (`set_draw_group`,
   `add_solid_covers`, `add_over_solid_marks`). An enemy wholly under a solid isn't drawn at all (`hide_in_solids`), nor
   are the plants there (`not_on_solids`, `under_solid`); a ground thing the game draws over a solid stands on it (`solids_under`:
-  ROOST's arches). To put something in another group, change `draw_group`. The walls of the solids go on down into the
+  ROOST's arches, what is on DELICORE's floors and BONUS's decks: a background 2 drawn under the ground enemies is a solid
+  too, `solid_height`; so is one over a flat map that is no terrain, cloud or water: TIME WAR's pillars). The solids are whole: until 2026-12-22 they were cut away round everything the ground enemies'
+  models cover and along their tracks (`"clear": true` in `levels.json` still does it), which with the groups only left holes.
+  The ice filter leaves a solid a solid (`b3d_filtered`: ICE EXIT's crystals); lava's and water's waver draw it flat.
+  To put something in another group, change `draw_group`. The walls of the solids go on down into the
   ground as drawn (a wall, of a solid or a hole, is textured with its surface's pattern from a little way in, as deep as half
   its height, not its edge stretched down: `TERRAIN_WALL_INSET`).
 - **Layers over flat backgrounds and the camera.** The enemies of a layer the game draws after
@@ -1805,7 +1815,7 @@ before downloading).
 | `tools/upscale_sfx.py` | Upscales the sound effects and voices with AudioSR into the data's `sfx` directory (run with AudioSR's Python) |
 | `tools/hd_sheets.py` | Puts the upscaled atlases back together as 4x sprite sheets (`data/hd/sheets/<sheet>.hd`) for the HD volumes, and copies the upscaled HUD panels to `data/hd` |
 | `tools/sprite_reference.py` | An enemy type's reference picture for modelling: every animation frame from the 4x upscales, beside the original |
-| `tools/terrain/make_terrain.py` | Terrain for the background maps: `classify` sorts an exported ground map's pixels into surfaces (a review image in `export/terrain`), `build` writes `assets/terrain/<map>.ter` from the settings in `tools/terrain/levels.json` (class heights, chasms where space is black, backgrounds 2 and 3 as solids, or with `"ground": true` a background 2 that covers the whole ground under its enemies as the ground itself; level pads under what stands and gentle roads along what moves, as far as the terrain drawn under them reaches, so their models stand flat; solids clear round what the models cover, unless `"clear": false`: TYRIAN's platform with the spikes on) and a relief image to review (with the enemies' tracks), `sheets` puts the reliefs on contact sheets, `freeze` keeps the maps' classes as they are found now in `tools/terrain/centroids.json` (k-means on the map with its generated columns: new columns would number them otherwise), which `classify` and `build` then use (needs numpy, scipy, PIL) |
+| `tools/terrain/make_terrain.py` | Terrain for the background maps: `classify` sorts an exported ground map's pixels into surfaces (a review image in `export/terrain`), `build` writes `assets/terrain/<map>.ter` from the settings in `tools/terrain/levels.json` (class heights, chasms where space is black, backgrounds 2 and 3 as solids, or with `"ground": true` a background 2 that covers the whole ground under its enemies as the ground itself; level pads under what stands and gentle roads along what moves, as far as the terrain drawn under them reaches, so their models stand flat) and a relief image to review (with the enemies' tracks), `sheets` puts the reliefs on contact sheets, `freeze` keeps the maps' classes as they are found now in `tools/terrain/centroids.json` (k-means on the map with its generated columns: new columns would number them otherwise), which `classify` and `build` then use (needs numpy, scipy, PIL) |
 | `tools/fix_macho_tls.py` | Makes pip's scipy load on macOS 27 (its modules' zero-fill thread-local sections carry a file offset the new dyld refuses): clears the offsets and signs the modules again. The terrain tools' Python is a venv in `~/Library/Caches/Tyrian3D/tools-venv` (numpy, scipy, Pillow from pip, then this over its `site-packages`) |
 | `tools/terrain/make_cleanground.py` | Clean ground (replaces `make_erasures.py`): for the ground maps, the art painted under and round the ground enemies (wrecks, housings, stumps, the objects themselves, their copies where none stands) and the painted palms, erased and filled with the map's own ground round them, where a model takes its place, into `assets/terrain/<map>.era`; the stand-ins shown there while no enemy covers the place into `assets/terrain/<map>.std`; review pictures `export/terrain/<map>_clean.png` and `export/terrain/standins.txt` (what stands in for each look). Overrides (paintings that stay, stand-in looks, maps left alone) in `tools/terrain/cleanground.json`. Run it before `make_terrain.py build` and `make_vegetation.py`, which take the clean ground. Episode 6's and the custom episodes' maps are cleaned with what the game's own maps teach about their tilesets, not teaching them |
 | `tools/terrain/footprints.py` | What the ground enemies' models cover of the ground seen from above (their triangles as the renderer turns and scales them), for the clean ground and the vegetation's keep-out; `check` compares them with the renderer's `groundmodel:` boxes |
@@ -1834,7 +1844,7 @@ before downloading).
 | `tools/model_critic.py`, `.claude/agents/model-critic.md` | Every model rated: `measure` (how flat each `.glb` is as the camera sees it, how often the levels show it), `boards` (32 a board: from above, tilted 55 degrees, its sprite; what the viewer doesn't show whole by Blender; about 15 minutes), then `model-critic` agents mark the boards (`export/ratings/marks/*.jsonl`; form, detail, finish, likeness, overall, and what to do), `report` puts the families in the order they are worth the work (`export/ratings/report.md`, `report.html`) |
 | `tools/terrain_critic.py`, `.claude/agents/terrain-critic.md` | The 3D terrain checked: `layers` (every map's rows against its `.ter`: what has no terrain, which layers are flat; no game runs), `run` (one run a level: the game's own 2D layers beside the 3D view of the same moments, and what the 3D lacks; about a minute a level), `place` (a piece of a map beside its heights), then a `terrain-critic` agent writes the faults with cause and fix (`export/terrain/findings.jsonl`) and `report` ranks them (`export/terrain/report.md`). First pass 2026-12-22: 47 faults of 10 causes |
 | `tools/build_tree.bat` | Builds the game in a second tree (`build/dev` by default) with `build_windows.bat`'s flags, the installed vcpkg libraries as they are, for work while `build/game` runs |
-| `tools/terrain/levels_hand.json` | Terrain settings set by hand for episode 7's maps (DESERT's `#715d47`, TUNNEL's slivers), which `tools/content/gbc/terrain.py` puts over what it carries from the originals, last |
+| `tools/terrain/levels_hand.json` | Terrain settings set by hand for episode 7's maps (DESERT's `#715d47`, SAVARA's `#6d5229`), which `tools/content/gbc/terrain.py` puts over what it carries from the originals, last |
 | `tools/content/gbc/sheet.py` | Episode 7's own enemies' sprites (sheet W, `newshw.shp`) from their models' top views (needs PIL) |
 | `tools/content/tyrdata.py` | Reads the game's item data (weapons, ports, sidekicks, ships, enemies...) for the content tools |
 | `tools/blender/` | The model pipeline (see Models) |
