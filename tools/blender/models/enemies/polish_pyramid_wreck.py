@@ -30,6 +30,8 @@ Also here: the helpers the other wreck scripts of these buildings use (polish_bl
 polish_glass_city_wreck.py, polish_window_block_wreck.py): value noise, a height-field cutter, rubble chunks and
 blocks, faces dropped or refined, a canonical mesh order after booleans, triangulation before export.
 
+2026-12-22: the stone matt (no metal, roughness 0.9), as the live pyramid's is since then (the model critic's round 2).
+
 Coordinates as polish_pyramid.py's: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the sand; the
 whole's origin is the corner where the four sprites meet; P(c, r) is a pixel edge of the 48 x 56 picture (column c,
 row r), here of the painting (the live geometry moved up PAINT_DY).
@@ -581,9 +583,9 @@ def gone(co):
 
 def materials():
     m = live.materials()
-    m["break"] = k.material("pyr_break", palette=0x16, metallic=0.25, roughness=0.7)
-    m["soot"] = k.material("pyr_soot", palette=0x13, metallic=0.1, roughness=0.85)
-    m["scorch"] = k.material("pyr_scorch", palette=0x17, metallic=0.3, roughness=0.55)
+    m["break"] = k.material("pyr_break", palette=0x16, metallic=0.0, roughness=0.9)
+    m["soot"] = k.material("pyr_soot", palette=0x13, metallic=0.0, roughness=0.9)
+    m["scorch"] = k.material("pyr_scorch", palette=0x17, metallic=0.0, roughness=0.9)
     m["ember"] = emissive("pyr_ember", 0x1c, 0.3, 0.2, 0.4)
     return m
 

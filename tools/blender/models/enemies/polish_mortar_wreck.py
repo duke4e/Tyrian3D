@@ -36,6 +36,9 @@ this one mirrored, so the same method serves it).
 Coordinates as polish_mortar.py's: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the ground (z = 0);
 the whole's origin is the corner where the four sprites meet: column c is x = c + 0.5 - 24, row r is y = 27.5 - r.
 
+2026-12-22, the model critic's marks: the live barrel is several parts now (barrel...: its rings, bolts and framed panel);
+the wreck burns all of them. Every piece exported again.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --preview <prefix>, --whole <prefix> (the uncut
 wreck too, <prefix>mortar_wreck.glb).
 """
@@ -296,7 +299,7 @@ def build_whole():
     bpy.data.objects.remove(bar)
     for i, obj in enumerate(whole):
         mk.apply(obj)
-        if obj.name.startswith(HAND) or obj.name == "barrel":
+        if obj.name.startswith(HAND) or obj.name.startswith("barrel"):
             burn_part(obj, burns, m, 60 if obj.name.startswith(("hook", "knuckle", "neck", "thumb")) else 40,
                       seed=1.3 * i)
     whole += shards(SHARDS, m)

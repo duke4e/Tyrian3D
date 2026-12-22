@@ -58,6 +58,12 @@ the citadel's bays (polish_coral_citadel.py: the citadel on the floor with heigh
 Z_BAY), over the dark pods there. Replaces wave3_ae_coral.py (all of it: its worm, its egg and halves()) and
 wave3_ae_art.py's WORM and EGG (read only by it).
 
+2026-12-22 (the model critic's finding on the egg's upper half, 5.0: "bare", hard-edged dark patches): the egg was an
+even capsule with the sprite's pixels blurred on it. Its shell has relief now (egg_relief): ribs from end to end, faint
+growth rings, the sprite's veins raised a little, a ring round it where its two sprites meet, and the glow lies sunk in a
+lip like an eye in its socket; its shading is soft (EGG_BROAD) but in the glow and the streak of light. The worm is as it
+was.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of each whole
 and piece against enemy_x27.png, and the worm's containment in the column), --preview <prefix> (each whole: top and
 3/4 views; --pieces 1 also each piece's), --only <model,...>, --whole <prefix> (the uncut wholes as
@@ -116,16 +122,24 @@ WORM_CUT = 0x46
 # --- The egg ----------------------------------------------------------------------------------------------------------
 EGG_Y = 1.0                  # its middle (rows 3-50)
 EGG_HALF, EGG_W, EGG_H = 24.0, 12.0, 10.5   # half its length, half its width (its ends round of that radius), height
-EGG_SEGMENTS = 36            # round its upper half
+EGG_SEGMENTS = 48            # round its upper half
 EGG_LOW = -7.0               # its sides reach this far under the floor (degrees), its bottom closing them
-EGG_BLUR = 0.65              # the sprite's shades blurred (pixels)
+EGG_BLUR = 0.65              # the sprite's shades blurred (pixels) in its glow and its streak of light,
+EGG_BROAD, EGG_FINE = 1.9, 0.3    # and everywhere else this much, with this share of the fine shading left
+# Its relief (pixels, along its surface's normal): ribs from end to end (every so many degrees, how deep the grooves
+# between them, their half width in pixels), growth rings (every so many pixels, how deep, half width), the ring round it
+# where its two sprites meet (height, half width; it stops at the glow), the lip round the glow (height, half width as a
+# share of GLOW_ZONE) and how deep the glow lies in it, the veins (how high a shade over the sprite's broad light).
+EGG_RIBS, EGG_GROWTH = (30.0, 0.36, 0.85), (6.0, 0.12, 0.9)
+EGG_RING, EGG_LIP, EGG_SINK, EGG_VEIN = (1.15, 1.15), (0.95, 0.17), 0.9, 0.22
+STREAK_ZONE = ((6.6, 15.8), (4.6, 6.4))    # the streak of light: its middle and half sizes in the picture
 # (lowest shade, palette index, emission) in the glow; outside it the shades stop at 0x3c and nothing glows.
 EGG_BANDS = [(-99.0, 0x34, 0.0), (4.5, 0x35, 0.0), (5.5, 0x36, 0.0), (6.5, 0x37, 0.0), (7.5, 0x38, 0.0),
              (8.5, 0x39, 0.0), (9.5, 0x3a, 0.0), (10.5, 0x3b, 0.0), (11.5, 0x3c, 0.0), (12.5, 0x3d, 0.32),
              (13.3, 0x3e, 0.46), (14.0, 0x6f, 0.6)]   # (the blurred white crescent peaks at 14.37)
 GLOW_ZONE = ((-0.5, 0.3), (7.6, 5.2))   # the glow's middle and half sizes in the sprite's picture (x, y)
 GLOW_3C = 0.18                          # 0x3c's emission in the glow
-EGG_FINISH = dict(metallic=0.15, roughness=0.1)
+EGG_FINISH = dict(metallic=0.15, roughness=0.18)
 EGG_CUT = (0x3b, 0.2)          # the cut faces: the egg's inside, glowing faintly
 
 
@@ -271,11 +285,11 @@ egg_normal = pylon.turned_normal(EGG, EGG_SQUASH, 0.0)
 
 
 def egg_ys():
-    """The rings' ys: every 0.7 pixels, closer near the ends."""
+    """The rings' ys: every 0.8 pixels, closer near the ends."""
     ys, y = [], EGG.x[0] + 0.02
     while y < EGG.x[1] - 0.02:
         ys.append(y)
-        y += max(0.08, min(0.7, 0.45 / max(abs(EGG.slope(y)), 1e-6)))
+        y += max(0.08, min(0.8, 0.6 / max(abs(EGG.slope(y)), 1e-6)))
     ys.append(EGG.x[1] - 0.02)
     return ys
 
@@ -334,19 +348,63 @@ class SpriteShades:
         weight = blur(cov, EGG_BLUR, s)
         self.shade = blur(np.pad(up(shade * cover), pad), EGG_BLUR, s) / np.maximum(weight, 1e-6)
         self.shade[weight < 1e-3] = 6.0
+        calm = np.minimum(shade, 9.0) * cover           # (the glow's light left out of the broad shading)
+        weight = blur(cov, EGG_BROAD, s)
+        self.broad = blur(np.pad(up(calm), pad), EGG_BROAD, s) / np.maximum(weight, 1e-6)
+        self.broad[weight < 1e-3] = 6.0
         self.pad = pad
 
-    def sample(self, x, y):
+    def sample(self, x, y, broad=False):
         s = self.SCALE
         fx = (x + 12.0) * s + self.pad - 0.5
         fy = (28.0 - y) * s + self.pad - 0.5
-        f = self.shade
+        f = self.broad if broad else self.shade
         hh, ww = f.shape
         x0, y0 = int(math.floor(fx)), int(math.floor(fy))
         tx, ty = fx - x0, fy - y0
         x0, y0 = max(0, min(ww - 2, x0)), max(0, min(hh - 2, y0))
         a, b, c, d = f[y0, x0], f[y0, x0 + 1], f[y0 + 1, x0], f[y0 + 1, x0 + 1]
         return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty
+
+
+def hump(d, w):
+    return max(0.0, 1.0 - (d / w) ** 2) ** 2
+
+
+def step(e0, e1, x):
+    t = min(1.0, max(0.0, (x - e0) / (e1 - e0)))
+    return t * t * (3 - 2 * t)
+
+
+def zone(sx, sy, spec):
+    (gx, gy), (rx, ry) = spec
+    return math.hypot((sx - gx) / rx, (sy - gy) / ry)
+
+
+def egg_relief(p, shades):
+    """How far the egg stands out of its even surface at a point p of it (along its normal)."""
+    if p.z < -0.05:
+        return 0.0
+    sx, sy = p.x, p.y + p.z * math.tan(T)
+    g = zone(sx, sy, GLOW_ZONE)
+    clear = step(1.05, 1.7, g)              # the ribs, the rings and the veins keep clear of the glow
+    w = max(EGG(p.y), 0.05)
+    a = math.degrees(math.atan2(p.z / EGG_SQUASH, p.x))
+    every, deep, half = EGG_RIBS
+    off = abs(((a - 90.0) % every) - every / 2)
+    h = -deep * hump(math.radians(off) * w, half) * step(1.5, 5.0, w)
+    every, deep, half = EGG_GROWTH
+    off = abs(((p.y - EGG_Y) % every) - every / 2)
+    h -= deep * hump(off, half)
+    h += EGG_VEIN * max(-1.5, min(3.0, shades.sample(sx, sy) - shades.sample(sx, sy, True)))
+    h *= clear
+    high, half = EGG_RING
+    h += (high - min(h, 0.0)) * hump(sy + 0.6, half * 1.35) * step(1.0, 1.35, g)
+    high, half = EGG_LIP
+    h += high * hump(g - 1.02, 2.2 * half) - EGG_SINK * step(0.98, 0.7, g)
+    # never past its own width: the pieces' box cuts there
+    room = (EGG_W - 0.03 - abs(p.x)) / max(abs(egg_normal(p).x), 0.05)
+    return min(h * step(-0.2, 1.4, p.z), max(room, 0.0))
 
 
 def blur(a, sigma, scale):
@@ -441,7 +499,7 @@ def egg_picture(sheet=None):
     return rows
 
 
-def paint_egg(obj, outward, m, shades):
+def paint_egg(obj, outward, m, shades, relief):
     """The egg's shell in the sprite's shades where the game's camera sees each point, banded."""
     (gx, gy), (rx, ry) = GLOW_ZONE
     tan = math.tan(T)
@@ -453,7 +511,11 @@ def paint_egg(obj, outward, m, shades):
         s = shades.sample(sx, sy)
         inside = ((sx - gx) / rx) ** 2 + ((sy - gy) / ry) ** 2 < 1.0
         if not inside:
-            s = min(s, 12.45)
+            # softly shaded, but for the streak of light; the grooves darker, the rings and the lip lighter
+            clear = max(EGG_FINE, 1.0 - step(0.8, 1.2, zone(sx, sy, STREAK_ZONE)))
+            clear = max(clear, 1.0 - step(1.0, 1.3, zone(sx, sy, GLOW_ZONE)))
+            broad = shades.sample(sx, sy, True)
+            s = min(broad + (s - broad) * clear + max(-1.2, min(0.4, 1.5 * relief[v.index])), 12.45)
         values.append(s)
         glow.append(inside)
     band_split(obj, values, [(lo, m[index]) for lo, index, _ in EGG_BANDS])
@@ -472,7 +534,18 @@ def paint_egg(obj, outward, m, shades):
     def normal(co):
         if co.z < -0.05 and abs(co.x) < EGG(co.y) * 0.98:
             return Vector((0.0, 0.0, -1.0))
-        return egg_normal(co)
+        n = egg_normal(co)
+        base = co - n * egg_relief(co, shades)
+        across = n.cross(Vector((0.0, 1.0, 0.0)))
+        if across.length < 1e-3:
+            return n
+        across.normalize()
+        along = n.cross(across)
+        e = 0.12
+        out = n.copy()
+        for t in (across, along):
+            out -= t * ((egg_relief(base + t * e, shades) - egg_relief(base - t * e, shades)) / (2 * e))
+        return out.normalized()
     pylon.set_normals(obj, normal)
     # The bottom (under the floor) flat.
     return obj
@@ -481,7 +554,11 @@ def paint_egg(obj, outward, m, shades):
 def build_egg(sheet=None):
     m = egg_materials()
     shell, outward = egg_shell(m)
-    paint_egg(shell, outward, m, SpriteShades(sheet))
+    shades = SpriteShades(sheet)
+    relief = [egg_relief(v.co, shades) for v in shell.data.vertices]
+    for v in shell.data.vertices:
+        v.co = v.co + egg_normal(v.co) * relief[v.index]
+    paint_egg(shell, outward, m, shades, relief)
     mk.apply(shell)
     triangulate([shell])
     return [shell], m

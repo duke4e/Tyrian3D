@@ -36,6 +36,9 @@ sprite's middle is its origin. The highest point is a sheet's 4.8 (the live hang
 Coordinates as polish_roof_hangar.py's: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera (z 0:
 the floor); in the picture's plane column c's left edge is x = c - 24, row r's top edge y = 42 - r.
 
+(2026-12-22: the terrace the live hangar had for a day was under the ruin too; both are without it again, as the kerb and
+the apron are the map's: the user.)
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --preview <prefix>, --only <model,...>, --whole
 <prefix> (the uncut wreck too, sheared).
 """
@@ -275,7 +278,7 @@ def build_whole(m):
         if name not in FRONT_KEEP:
             continue
         outline = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-        panel = ak.prism_on("front_" + name, outline, front_z, z0 - 0.2, z1 - 0.1, m["gable"])
+        panel = ak.prism_on("front_" + name, outline, front_z, z0 - 0.2, z1 * 0.6, m["gable"])
         paint_faces(panel, m["side"], m["trim"], m["inside"])
         solids.append(mk.shade(panel, 35))
     # Grey wreckage on the floor.

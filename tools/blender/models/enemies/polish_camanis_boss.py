@@ -17,12 +17,13 @@ its own.
 
 As the sprites and their 4x upscales draw it (the picture's columns and rows; symmetric about the middle of column 59
 in coverage, 99.9 %, lit from the upper left): the hull, a wide grey bowl (columns 4-114 of rows 64-137), its deck flat
-with a purple wing sloping down each flank (columns 4-17 of rows 70-118, three ribs across it at rows 84-88), ribbed
-rails along the crease (columns 18-27 of rows 70-112), the gun port's housing on the deck beside each tank's bend
-(columns 24-33 of rows 84-96, its hatch columns 25-31 of rows 89-94), a curved scoop sunk under it (columns 26-41 of
-rows 96-107), an arc round the deck's front and panel lines, the front chamfered down to the rim (rows 129-137); the
-two barrels lying in dark slots (columns 49-53 of rows 109-121) with their red lamps in sockets at the muzzles (rows
-122-127) either side of a raised chin (columns 56-63 of rows 108-121). On the hull the two dark blue tanks (columns
+with a purple wing sloping down each flank (columns 4-17 of rows 70-118, three ribs across it at rows 84-88), a grey
+spar and pipes along the crease (columns 18-27 of rows 70-112), the gun port's housing on the deck beside each tank's
+bend (columns 24-33 of rows 84-96, its hatch columns 25-31 of rows 89-94), curved plates overlapping round the heart
+under it (columns 26-41 of rows 96-107), a ring of plates round the deck's front, the front rolling down to the rim
+(rows 129-137); the two barrels lying in dark slots (columns 49-53 of rows 109-121) with their red lamps in housings at
+the muzzles (rows 119-129) either side of the nose of the keel that comes down over the machinery (columns 55-63 of
+rows 90-121). On the hull the two dark blue tanks (columns
 33-52 and 66-85), glossy, running down the screen from under the engine hoods into the heart they turn into (rows
 72-103): two bulging lobes over the turns (rows 72-82), a dip between them where the gap between the tanks closes
 (row 74), a dark basin inside the rim, the machinery in it (a vent, a grid plate and a block, columns 51-67 of rows
@@ -36,28 +37,28 @@ side (columns 12-18 of rows 29-81 and 1-9 of rows 45-81): a foot (the inner one 
 valve on its outer side, a collar and a beaded tip.
 
 Built as a CAD modeller would (polish_machine_kit): the hull a prism of its outline whose top and underside are cut on
-a pixel grid and moved to their surfaces (the flat deck, the wing's plane, the front chamfer following the bowl, a belly
-curving down to 3.4 under it), flat stretches dissolved again, its scoop, panel lines, slots and arc cut by exact
-booleans; the tanks lofted superellipses (half-width 10.6, half-height 6.2, axis 4.4 over the base); the heart a
+a pixel grid and moved to their surfaces (the flat deck, a dark bed under its plates, a belly curving down to 3.4 under
+it), flat stretches dissolved again, its slots cut by exact booleans, plates with curved tops laid on it (shell,
+hull_plates); the tanks lofted superellipses (half-width 10.6, half-height 6.2, axis 4.4 over the base); the heart a
 heightfield over its outline (the tanks' profile in from its rim, the basin 3 lower inside, the lobes 0.7 higher); the
 hoods prisms of their plan cut by the planes of their top, front, chamfer and flank, bevelled, their vents and grille
 cut in, slats in the vents; plates and ribs curved over the tanks; the masts turned about axes leaning back up the
 screen (7.5 and 11.7 degrees, their tips 10 and 8.8 over the base: the sprite draws them standing up, the game's camera
-then sees them where it does); the lamps half-sunk ellipsoids with a light glint at their upper left; the machinery,
-the housings, the chin bevelled boxes. Faces are painted by how they face the sun (smooth bands along the light for the
-tanks, the heart and the lamps). The left half's parts are built and the right's built the same way and mirrored about
-x = -0.5 (each side its own: the ports and lamps differ between the frames, the damage between the sides); the hull,
-the tanks, the heart, the machinery and the chin are built whole. Each look is built whole and cut along the sprites'
-edges (polish_coral_manta.cut: the pieces keep the whole's shading across the cuts, their caps dark), each piece moved
-so that its sprite's centre is its origin, its parts joined into one mesh and triangulated (the same output with and
-without --check, run after run).
+then sees them where it does); the lamps half-sunk ellipsoids with a light glint at their upper left; the machinery and
+the housings bevelled boxes, the keel a lofted beam. Faces are painted by how they face the sun (smooth bands along the
+light for the tanks, the heart and the lamps). The left half's parts are built and the right's built the same way and
+mirrored about x = -0.5 (each side its own: the ports and lamps differ between the frames, the damage between the
+sides); the hull's body, the tanks, the heart, the machinery and the keel are built whole. Each look is built whole and
+cut along the sprites' edges (polish_coral_manta.cut: the pieces keep the whole's shading across the cuts, their caps
+dark), each piece moved so that its sprite's centre is its origin, its parts joined into one mesh and triangulated (the
+same output with and without --check, run after run).
 
-Heights: z from -3.4 (the belly) to 12.6 (the hoods' tops; tanks 10.6, heart 11.3, masts 11.6), over the layer it is
-drawn on: in the sky (22 + the terrain's headroom) its hoods reach 2.6 over background 3's plane (CAMANIS' background 3
-only has small grey flecks) and stay 9.4 under the player's; on the top layer the player flies through its upper parts,
-as the 2D game draws the boss over the ship; on the ground (the fight) its pieces stand at their origin 4 over the
-terrain (no height= needed: the belly 0.6 over the ground), the game lifting the 23 pieces onto one height, the
-terrain's under their middle (render_gpu.c compute_object_lifts).
+Heights: z from -3.4 (the belly) to 13.2 (the hoods' slats; their tops 12.6, the keel 12.4, tanks 10.6, heart 11.3,
+masts 11.6), over the layer it is drawn on: in the sky (22 + the terrain's headroom) its hoods reach 3.2 over
+background 3's plane (CAMANIS' background 3 only has small grey flecks) and stay 8.8 under the player's; on the top
+layer the player flies through its upper parts, as the 2D game draws the boss over the ship; on the ground (the fight)
+its pieces stand at their origin 4 over the terrain (no height= needed: the belly 0.6 over the ground), the game
+lifting the 23 pieces onto one height, the terrain's under their middle (render_gpu.c compute_object_lifts).
 
 The guns' frames (animate 2: they play when the guns fire; no other enemy, launched ones included, shows these
 sprites), frame models of their pieces: the left port (117; enemy 216: 117 195 233 271 197 235 273 and back) slides its
@@ -77,18 +78,18 @@ torn and burnt, debris in the craters, embers in cracks down its right (columns 
 lower half; the left hood's inner flank cracked with embers (columns 47-55 of rows 8-21); the right hood burnt over its
 top (columns 66-87 of rows 5-14), embers in it, its outer chamfer torn away (columns 86-91 of rows 5-16); the right
 outer mast's casing blown off its core (rows 58-70), the wing's purple plating torn up between the right masts' feet;
-the right tank's ribbed panel smashed; the left port and the chin shot away, the right barrel broken off, the left
-rails along the crease broken. How: the map blurred into how smashed each point is, faded out towards the pieces that
-keep their intact look (SEAM_FADE, so that a damaged piece meets an intact neighbour exactly); the hull's top pressed in
-by it (DENT, with noise), faces charred by it (mottled black, 0x02, 0x04, 0x06); small parts shot away where it is
-high; the hood's chamfer cut away by an exact boolean over the gone pixels (each run of rows its own cutter); seeded
-debris chunks and ember chips (0x76 at 0.4) laid on the surface.
+the right tank's ribbed panel smashed; the left port and the keel's nose shot away, the right barrel broken off, the
+left spar and pipes along the crease broken. How: the map blurred into how smashed each point is, faded out towards the
+pieces that keep their intact look (SEAM_FADE, so that a damaged piece meets an intact neighbour exactly); the hull's
+top pressed in by it (DENT, with noise), faces charred by it (mottled black, 0x02, 0x04, 0x06); small parts shot away
+where it is high; the hood's flank cut away by an exact boolean over the gone pixels (each run of rows its own cutter);
+seeded debris chunks and ember cracks (0x76 at 0.4) laid on the surface.
 
-Materials (palette indices; at most 15 a piece): greys 0x01 0x02 0x04 0x06 0x08 0x09 0x0b; purples 0x54 0x57 0x5a; the
-tanks 0x32 0x34 0x36 0x39 (emission 0.04-0.12, so the glossy blue does not read black from the game's camera) and their
-glint 0x3d (0.25); the lamps 0x97 (0.32) and their glint 0x8b (0.4); the vents 0x72 (0.2); the barrels' lamps 0x76
-(0.4), 0x78 (0.5), 0x7b (0.6); the ports' fire 0x72 (0.3), 0x75 (0.4), 0x78 (0.45), 0x7a (0.5) round cores 0x7c (0.55),
-0x7e (0.6); the embers 0x76 (0.4).
+Materials (palette indices; at most 15 a piece): greys 0x01 0x02 0x04 0x06 0x08 0x09 0x0b; purples 0x54 0x57 0x5a 0x5c;
+the tanks 0x32 0x34 0x36 0x39 (emission 0.04-0.12, so the glossy blue does not read black from the game's camera) and
+their glint 0x3d (0.25); the lamps 0x97 (0.32) and their glint 0x8b (0.4); the vents 0x72 (0.2); the barrels' lamps
+0x76 (0.4), 0x78 (0.5), 0x7b (0.6); the ports' fire 0x72 (0.3), 0x75 (0.4), 0x78 (0.45), 0x7a (0.5) round cores 0x7c
+(0.55), 0x7e (0.6); the embers 0x76 (0.4).
 
 The tanks' straight runs and the hoods, 2026-12-19 (the critic's finding on rules 1163, 1164, 1167 and 1169,
 camanis_boss_4, _6, _41 and _45: the tank under each hood a matt drum of flat facets with a white crescent laid on
@@ -106,6 +107,34 @@ and its grille has the sprite's second line down (GRILLE_DOWN_2, column 37): two
 silhouettes are as they were (the whole 0.973). The pieces that changed, exported: camanis_boss_2 4 6 8 39 41 43 45
 47 79 81 83 and the damaged look's 14 16 18 89 93 (15 materials a piece at most); the others came out byte for byte
 as before.
+
+The hull as a bowl of plates, 2026-12-22 (the critic's finding on rules 1162, 1165, 1168 and 1176-1184: the wings, the
+skirt round the heart and the rim flat faces with lines drawn on them, the machinery one plain box, the lamps lying on
+the deck, the hoods' purple flanks and the tanks bare). The hull's top is no longer one surface cut by lines: its body
+is a flat deck and a dark bed, and what the sprite draws lies on it as plates with curved tops at different heights,
+their seams real gaps over the bed. All of them are laid out about the bowl's middle (BOWL_ROW: bowl_at gives a point's
+angle and how far in from the outline it is), so the pieces meet by themselves:
+- the rim, a panel between each two seams (RIM_SEAMS), rolling down to the outline as a quarter of an ellipse, two
+  rivets a panel; inside it the ring plate (RING_*), crowned; between that and the heart three curved plates, the inner
+  over the outer, following the heart's outline (COLLARS). The critic's dished oval was the old model's scoop: the
+  sprite's dark line there is the edge of a plate over the next;
+- the wing, a shell from 1.3 at its outer edge to 6.3 at the spar (wing_z) in three panels, its ribs steps on it;
+  the spar a rounded beam to 8.2 in four lengths, two pipes with clips beside it;
+- the keel over the machinery (KEEL), rounded, 12.4 at its top, with two pairs of ribs reaching to the tanks' sides, its
+  front end the nose between the barrels; the barrels thicker, each lamp in a housing with a visor (LAMP_HOUSE), louvres
+  beside it; three grips on the ports' hatches;
+- the hoods' outer flanks swell to a rounded leading edge (HOOD_LEFT_SWELL), with panels, and the purple skirt is a
+  cowl of three strips swelling round the tank (COWL_*); the vents' slats stand up;
+- the tanks have straps, the rail its clips, and a soft light line down their shadow side (TANK_RIM). The dark between
+  the tanks stays open (the critic asked for a grating): the sprite shows the level there;
+- the heart's mesh follows its outline in rings (it was a pixel grid, whose steps showed as teeth along its edge and
+  as white triangles in its glare), its bands painted from the surface's own slope (paint_heart).
+The painted glints of the tanks and the blue lamps are rough now (0.4; 0.12 and 0.1 before): as mirrors they threw the
+sun back at some places of the screen, a white flare under the game's bloom.
+The right half's plates are a shade darker than the left's (shade_side), as the sprites draw them. In the damaged look
+the same plates are pressed in, charred and shot away. Sizes, origins and the pieces are as they were.
+Round 3, the same day (found while looking at the damaged boss in play): its embers were a red square tile for each red
+pixel of the sprites; they are thin cracks winding through those parts now (embers). Only damaged pieces changed.
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera (z = 0 the base, on
 its layer); the whole's origin is the middle of the picture (60, 70): column c's left edge is x = c - 60, row r's top
@@ -129,7 +158,8 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector, noise
+from mathutils import Matrix, Vector, geometry, noise
+from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
@@ -193,9 +223,25 @@ HULL_LEFT = [(59.5, 73.6), (54.4, 73.6), (53.0, 64.4), (32.0, 64.4), (31.0, 66.0
              (10.4, 106.6), (11.6, 109.0), (13.0, 111.4), (14.8, 114.0), (16.6, 116.6), (18.6, 119.0),
              (21.0, 121.6), (24.0, 124.6), (27.0, 127.4), (30.0, 129.6), (33.0, 131.4), (36.0, 133.2),
              (39.0, 134.8), (42.0, 136.2), (46.0, 137.4), (52.0, 138.0), (59.5, 138.0)]
-WING_EDGE = 18.0                # the crease between the purple wing and the deck (column edge)
-FRONT = (80.0, 55.5, 57.8, 2.3)  # the bowl's outline: centre row, half-width, half-height, power
-FRONT_DECK = 0.86               # the deck's front edge, in the bowl's measure (the front chamfer outside it)
+WING_EDGE = 17.6                # the crease between the purple wing and the spar (column edge)
+# The hull's plates lie on its bowl: measured round its middle (row BOWL_ROW on the axis) by the angle from straight down
+# the screen, and by how far in from its outline. The rim: a turned ring that rolls down to the outline (its width and
+# its inner edge's height run out towards the wings), the angles of its seams. The ring plate inside it: how wide, its
+# height, its seams.
+BOWL_ROW = 80.0
+RIM_W, RIM_TOP, RIM_ROLL = (1.3, 7.6), (1.4, 4.1), (81.0, 48.0)
+RIM_SEAMS = (2.6, 10.0, 18.5, 27.0, 36.0, 45.0, 54.0, 63.0, 72.0, 82.0)
+RING_W, RING_TOP, RING_END, RING_SEAMS = 7.0, 5.5, 55.0, (2.6, 18.5, 36.5)
+SEAM = 0.5                      # the gaps between plates (pixels)
+WING_Z = (1.3, 6.3)             # the wing's shell: its height along the rim and along the spar
+WING_SEAM = (0.40, 0.47)        # the shell's seams: how far down it the one across lies, how far in the one along it
+# The curved plates that overlap round the heart: how far from the heart they reach, their heights there; from which row
+# of the heart's edge round to which column.
+COLLARS = [((0.2, 6.2), (8.0, 6.9), 93.6, 47.6), ((5.7, 11.6), (6.4, 5.7), 95.6, 47.4),
+           ((11.1, 16.6), (5.3, 4.8), 96.6, 45.6)]
+# The spar along the wing's crease: a rounded beam (columns, rows, height), and two pipes beside it (column, rows).
+SPAR = (17.9, 22.3, 72.2, 111.4, 8.2)
+SPAR_PIPES = [(24.3, 70.4, 99.0, 0.75), (26.5, 69.6, 83.4, 0.6)]
 
 # The tanks: the left one's axis (x), half-width, half-height, the height of its axis, its superellipse power; its
 # straight run from inside the hood down to the bend; the bend a half ellipse round the axis (its half-height).
@@ -217,6 +263,7 @@ TANK_BANDS = [(-9.0, "t2"), (0.3, "t5"), (0.6, "t8"), (0.84, "tb"), (0.96, "glin
 # tank's axis, row) and reach; the bands of that brightness.
 TANK_STREAK = (0.70, 0.86, 1.5)
 TANK_SHINE = (4.5, 24.5, 6.0)
+TANK_RIM = (0.74, 0.16)          # the soft line down its shadow side: where (its normal's x) and its reach
 RUN_BANDS = [(-9.0, "t5"), (0.9, "t8"), (1.3, "tb"), (1.9, "glint")]
 
 # On the tank: the clamp's plates (columns, rows), the ribbed panel (columns, rows) and its ribs (rows), the rail.
@@ -256,31 +303,35 @@ SHARDS = [(5.0, 11.4, 63.6, 70.2, 4.2, 0.55), (5.0, 11.2, 74.6, 83.6, 3.0, 0.3)]
 LAMP = (31.6, 58.1, 3.2, 8.6, 11.5, 6.0)
 LAMP_MOUNT = [(28.8, 66.4), (32.4, 66.4), (32.4, 81.6), (28.8, 81.6)]
 
-# The hull's fittings: the rails along the wing's crease (column, rows), the ribs across the wing (rows), the gun
-# port's housing (columns, rows, height over the deck) and the pit its hatch closes (columns, rows, floor), the scoop
-# (middle column and row, half-axes, turn, depth), the panel lines (columns, rows), the barrels' slots.
-CREASE_RAILS = [(19.6, 72.0, 112.0), (22.6, 71.0, 84.0), (25.6, 70.0, 82.0)]
-WING_RIBS = [84.0, 86.0, 88.0]
+# The hull's fittings: the ribs across the wing (rows), the gun port's housing (columns, rows, height over the deck) and
+# the pit its hatch closes (columns, rows, floor), the barrels' slots.
+WING_RIBS = [84.0, 86.1, 88.2]
 PORT_HOUSING = (23.6, 33.6, 83.6, 96.4, 1.0)
 PORT_PIT = (24.8, 32.4, 88.4, 95.4)
 PORT_FLOOR = Z_DECK - 0.8
-SCOOP = (34.0, 102.0, 7.5, 3.0, -0.52, 0.8)
-GROOVES = [(40.9, 41.6, 119.6, 129.4), (41.6, 48.2, 121.9, 122.6), (57.9, 58.5, 128.6, 134.8),
-           (36.6, 37.2, 108.0, 117.2)]
-ARC = (0.775, 18.6, 48.2, 0.38)  # the arc's measure in the bowl, its columns, its half-width
 SLOT = (48.2, 55.8, 108.6, 121.6, 1.4)
-# The barrel (its axis' column, rows, height), its lamp's socket (row of its middle, radius), the chin between the
-# barrels (columns, rows, height over the deck).
-BARREL_COL, BARREL_ROWS, BARREL_Z = 51.5, (111.8, 121.6), Z_DECK - 0.05
+# The barrel (its axis' column, rows, height, radius), its lamp's socket (row of its middle, radius), the housing it sits
+# in (columns, rows, height) and the louvres beside it (columns, rows), the keel's nose between the barrels.
+BARREL_COL, BARREL_ROWS, BARREL_Z, BARREL_R = 51.5, (110.4, 121.0), Z_DECK + 0.7, 1.6
 LAMP_ROW, SOCKET_R = 125.0, 2.4
-CHIN = (55.6, 63.4, 108.6, 121.4, 1.5)
+LAMP_HOUSE = (47.7, 55.4, 119.6, 129.4, 7.6)
+LOUVRES = (41.6, 47.0, (120.6, 122.6, 124.6))
 BARREL_BROKEN = 114.6            # where the right barrel breaks off in the damaged look (row)
 # The machinery in the U: the vent, the grid plate and the block under them (columns, rows, top, bevel).
 BLOCKS = [(54.8, 64.2, 81.6, 85.4, 11.4, 0.4), (52.8, 66.2, 85.6, 90.2, 11.8, 0.4),
-          (50.8, 68.2, 90.6, 103.6, 12.2, 0.6)]
+          (51.6, 67.4, 90.8, 103.0, 10.9, 0.9)]
 BLOCK_SLOTS = [(0, 55.6, 63.4, 82.8, 83.4), (0, 55.6, 63.4, 84.0, 84.6), (1, 53.4, 65.6, 88.0, 88.6),
-               (1, 56.8, 57.4, 85.8, 90.0), (1, 61.6, 62.2, 85.8, 90.0), (2, 51.4, 67.6, 95.0, 95.6),
-               (2, 58.2, 60.8, 91.2, 95.0)]
+               (1, 56.8, 57.4, 85.8, 90.0), (1, 61.6, 62.2, 85.8, 90.0)]
+# The keel that runs from the machinery down over the heart's edge to the deck between the barrels: (row, half-width,
+# top), its hatch lines (rows); the ribs across it that reach to the heart's flanks (row, half-length, half-width, top),
+# the arms it spreads on the deck (columns, rows, height).
+KEEL = [(90.7, 3.6, 11.8), (91.4, 4.2, 12.4), (97.0, 4.2, 12.4), (100.0, 3.6, 12.0), (102.8, 3.0, 11.0),
+        (105.4, 2.7, 9.2), (108.0, 3.0, 7.8), (110.4, 3.9, 7.4), (119.4, 3.9, 7.0), (120.8, 3.4, 6.4),
+        (121.4, 2.6, 5.6)]
+KEEL_LINES = [96.2, 101.6, 107.0, 112.6, 117.4]
+KEEL_RIBS = [(93.4, 8.9, 1.35, 11.9), (98.6, 8.9, 1.35, 11.6)]
+KEEL_ARMS = [(48.6, 55.6, 104.4, 108.2, 6.0)]
+CHIN = (55.6, 63.4, 108.6, 121.4)            # the keel's nose (it is shot away in the damaged look)
 
 # The hood (the left one; mirrored): its plan, its flat top, the planes of its front (sloping down the screen from row
 # 13), its left chamfer (falling to the left from column 34) and its right flank (from column 48.5).
@@ -288,8 +339,14 @@ HOOD_PLAN = [(33.0, 0.6), (48.0, 0.6), (54.9, 7.6), (54.9, 21.6), (37.4, 21.6), 
              (24.0, 31.8), (21.2, 27.6), (21.2, 25.4)]
 Z_HOOD = 12.6
 HOOD_FRONT = (13.2, Z_HOOD, 33.0, 6.2)        # row, height; row, height
-HOOD_LEFT = (34.0, Z_HOOD, 21.0, 5.4)         # column, height; column, height
+HOOD_LEFT = (34.0, Z_HOOD, 21.0, 4.6)         # column, height; column, height
+HOOD_LEFT_SWELL = 1.7                         # how far that flank swells over its plane (a rounded leading edge)
 HOOD_RIGHT = (48.6, Z_HOOD, 55.0, 7.4)
+# The purple cowl on its front, round the tank's left: its edges from the hood's flat top (row 13.8) to its foot: the
+# outer one along the flank, the inner one along the tank (columns, rows); how far it swells, the seams in it.
+COWL_OUTER = [(33.8, 13.9), (29.6, 18.4), (25.4, 22.6), (22.0, 26.2), (24.4, 31.6)]
+COWL_INNER = [(46.6, 13.9), (39.6, 16.6), (35.0, 21.0), (32.9, 27.0), (32.6, 34.2)]
+COWL_SWELL, COWL_SEAMS = 2.7, (0.36, 0.68)
 HOOD_BOTTOM = 3.0
 
 
@@ -312,13 +369,14 @@ def materials():
         "p4": mat("p4", 0x54, 0.25, 0.45),
         "p7": mat("p7", 0x57, 0.25, 0.42),
         "pa": mat("pa", 0x5a, 0.25, 0.4),
+        "pc": mat("pc", 0x5c, 0.25, 0.4),
         "t2": mat("t2", 0x32, 0.4, 0.28, 0.04),
         "t5": mat("t5", 0x34, 0.4, 0.24, 0.06),
         "t8": mat("t8", 0x36, 0.4, 0.2, 0.08),
-        "tb": mat("tb", 0x39, 0.4, 0.18, 0.12),
-        "glint": mat("glint", 0x3d, 0.25, 0.12, 0.25),
-        "lamp": mat("lamp", 0x97, 0.05, 0.15, 0.32),
-        "lamp_hot": mat("lamp_hot", 0x8b, 0.05, 0.1, 0.4),
+        "tb": mat("tb", 0x39, 0.4, 0.26, 0.12),
+        "glint": mat("glint", 0x3d, 0.1, 0.42, 0.25),
+        "lamp": mat("lamp", 0x97, 0.05, 0.26, 0.32),
+        "lamp_hot": mat("lamp_hot", 0x8b, 0.05, 0.4, 0.4),
         "vent": mat("vent", 0x72, 0.1, 0.4, 0.2),
         "red": mat("red", 0x76, 0.05, 0.2, 0.4),
         "red_hot": mat("red_hot", 0x78, 0.05, 0.2, 0.5),
@@ -329,7 +387,7 @@ def materials():
         "glow4": mat("glow4", 0x7a, 0.05, 0.2, 0.5),
         "core3": mat("core3", 0x7c, 0.0, 0.2, 0.55),
         "core4": mat("core4", 0x7e, 0.0, 0.2, 0.6),
-        "ember": mat("ember", 0x76, 0.05, 0.3, 0.4),
+        "ember": mat("ember", 0x76, 0.05, 0.6, 0.4),
     }
 
 
@@ -390,6 +448,81 @@ def grid_prism(name, outline, top, bottom, mat, step=1.0):
     bm.to_mesh(obj.data)
     bm.free()
     return obj
+
+
+def shell(name, place, ns, nt, top, mat, edge=0.3, drop=1.6, angle=50.0):
+    """A plate with a curved top: place(s, t) -> (x, y) over the unit square (its sides are the plate's sides), its top
+    at top(x, y), its edges eased `edge` in and down (round; crisp with an angle under 45), its walls down to `drop`
+    under them; closed."""
+    def spread(a, b, n):
+        length = max(math.hypot(b[0] - a[0], b[1] - a[1]), 1e-3)
+        e = min(0.3, edge / length)
+        return [0.0, e] + [e + (1.0 - 2.0 * e) * i / n for i in range(1, n)] + [1.0 - e, 1.0]
+    ss = spread(place(0.0, 0.4), place(1.0, 0.4), ns)
+    ts = spread(place(0.5, 0.0), place(0.5, 1.0), nt)
+    a, b = len(ss), len(ts)
+    verts = []
+    for i, s in enumerate(ss):
+        for j, t in enumerate(ts):
+            x, y = place(s, t)
+            verts.append((x, y, top(x, y) - (edge if i in (0, a - 1) or j in (0, b - 1) else 0.0)))
+    loop = [(i, 0) for i in range(a)] + [(a - 1, j) for j in range(1, b)] + \
+        [(i, b - 1) for i in range(a - 2, -1, -1)] + \
+           [(0, j) for j in range(b - 2, 0, -1)]
+    low = {}
+    for i, j in loop:
+        x, y, z = verts[i * b + j]
+        low[(i, j)] = len(verts)
+        verts.append((x, y, z - drop))
+    faces = [(i * b + j, (i + 1) * b + j, (i + 1) * b + j + 1, i * b + j + 1)
+             for i in range(a - 1) for j in range(b - 1)]
+    for p, q in zip(loop, loop[1:] + loop[:1]):
+        faces.append((q[0] * b + q[1], p[0] * b + p[1], low[p], low[q]))
+    for i in range(a - 1):
+        ring = [(i, 0)] + ([(0, j) for j in range(1, b)] if i == 0 else [(i, b - 1)])
+        ring += [(i + 1, b - 1)] + ([(a - 1, j) for j in range(b - 2, -1, -1)] if i == a - 2 else [(i + 1, 0)])
+        faces.append([low[q] for q in ring])
+    p, q, r = (Vector(verts[i]) for i in (b + 1, 2 * b + 1, b + 2))
+    if (q - p).cross(r - p).z < 0:
+        faces = [tuple(reversed(f)) for f in faces]
+    return k.smooth(k.mesh_object(name, verts, faces, mat), angle)
+
+
+def along(points, t):
+    """The point of a polyline at t (0 to 1 of its length), smoothed (Catmull-Rom)."""
+    n = len(points) - 1
+    f = min(max(t, 0.0), 1.0) * n
+    i = min(int(f), n - 1)
+    u = f - i
+    a, b, c, d = (Vector(points[min(max(j, 0), n)]) for j in (i - 1, i, i + 1, i + 2))
+    if i == 0:
+        a = 2 * b - c
+    if i == n - 1:
+        d = 2 * c - b
+    return 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u ** 3)
+
+
+def stud(name, x, y, z, r, mat):
+    """A small round rivet."""
+    rings = [[Vector((x + r * c * math.cos(math.pi * j / 3), y + r * c * math.sin(math.pi * j / 3), z + h * r))
+              for j in range(6)] for c, h in ((1.0, -0.5), (0.95, 0.35))]
+    return k.smooth(k.loft(name, rings, mat, end_point=(x, y, z + 0.75 * r)), 60)
+
+
+def bar_across(name, points, half, mat, segments=6, foot=1.2):
+    """A half-round bar along points (each on its crest's line, their heights the crest's), half wide on either side."""
+    rings = []
+    pts = [Vector(p) for p in points]
+    for i, p in enumerate(pts):
+        t = pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]
+        n = Vector((-t.y, t.x, 0.0)).normalized()
+        ring = [p + n * half - Vector((0, 0, half + foot))]
+        for j in range(segments + 1):
+            a = math.pi * j / segments
+            ring.append(p + n * (half * math.cos(a)) + Vector((0, 0, half * (math.sin(a) - 1.0))))
+        ring.append(p - n * half - Vector((0, 0, half + foot)))
+        rings.append(ring)
+    return k.smooth(k.loft(name, rings, mat), 50)
 
 
 def mirror_about_axis(objects, suffix="_r"):
@@ -679,20 +812,50 @@ def debris(m, dmg, surface):
     return parts
 
 
+EMBER_STEP = 0.44                # the cracks' mesh, in pixels
+EMBER_REACH, EMBER_EDGE = 0.75, 0.75    # how far a red pixel's heat spreads, and where it ends
+EMBER_WIDTH, EMBER_WIND = 0.17, 2.1     # the cracks' width (of the noise they follow) and how tightly they wind
+
+
 def embers(m, dmg, surface):
-    """The embers glowing in the cracks: a small glowing chip on the surface at each pixel the sprites draw red."""
-    verts, faces = [], []
-    for (c, r), ch in sorted(dmg.cells.items(), key=lambda kv: (kv[0][1], kv[0][0])):
-        if ch != "e":
+    """The embers glowing in the cracks: thin hot cracks winding through the parts the sprites draw red, wider and
+    narrower as they go, lying on the plating."""
+    cells = [(XE(c) + 0.5, YE(r) - 0.5) for (c, r), ch in sorted(dmg.cells.items()) if ch == "e"]
+    corners = {}
+
+    def heat(i, j):
+        """How far the raster's corner lies inside the glow (over 0: glowing)."""
+        if (i, j) not in corners:
+            x, y = i * EMBER_STEP, j * EMBER_STEP
+            near = (math.exp(-((x - a) ** 2 + (y - b) ** 2) / (2 * EMBER_REACH ** 2)) for a, b in cells
+                    if abs(x - a) < 2.5 and abs(y - b) < 2.5)
+            spread = sum(near) - EMBER_EDGE
+            crack = abs(noise.noise(Vector((x / EMBER_WIND, y / EMBER_WIND, 5.1))))
+            corners[(i, j)] = min(spread, 2.0 * (EMBER_WIDTH * min(1.0, 0.35 + 0.8 * spread) - crack))
+        return corners[(i, j)]
+
+    squares = {(int(math.floor(a / EMBER_STEP)) + di, int(math.floor(b / EMBER_STEP)) + dj)
+               for a, b in cells for di in range(-5, 7) for dj in range(-5, 7)}
+    verts, faces, known = [], [], {}
+    for i, j in sorted(squares):
+        around = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+        outline = []                                    # the glowing part of the square, cut along the crack's edge
+        for p, q in zip(around, around[1:] + around[:1]):
+            hp, hq = heat(*p), heat(*q)
+            if hp > 0.0:
+                outline.append(p)
+            if (hp > 0.0) != (hq > 0.0):
+                t = hp / (hp - hq)
+                outline.append((round(p[0] + (q[0] - p[0]) * t, 3), round(p[1] + (q[1] - p[1]) * t, 3)))
+        outline = list(dict.fromkeys(outline))
+        heights = [surface(a * EMBER_STEP, b * EMBER_STEP) for a, b in outline]
+        if len(outline) < 3 or any(z is None for z in heights):
             continue
-        x0, x1, y0, y1 = XE(c) + 0.08, XE(c) + 0.92, YE(r) - 0.92, YE(r) - 0.08
-        zs = [surface(x, y) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
-        if any(z is None for z in zs):
-            continue
-        z = max(zs) + 0.06
-        i = len(verts)
-        verts += [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)]
-        faces.append((i, i + 1, i + 2, i + 3))
+        for (a, b), z in zip(outline, heights):
+            if (a, b) not in known:
+                known[(a, b)] = len(verts)
+                verts.append((a * EMBER_STEP, b * EMBER_STEP, z + 0.12))
+        faces.append([known[v] for v in outline])
     if not faces:
         return []
     return [k.mesh_object("embers", verts, faces, m["ember"])]
@@ -700,26 +863,126 @@ def embers(m, dmg, surface):
 
 # --- The hull -------------------------------------------------------------------------------------------------------
 
-def bowl_measure(x, y):
-    """How far out (x, y) lies in the bowl's outline (1 on it), below its centre row; 0 above it."""
-    row0, a, b, p = FRONT
-    d = abs(x - AX) / a
-    dy = max(0.0, YE(row0) - y) / b
-    return (d ** p + dy ** p) ** (1.0 / p)
+_BOWL = {}
+
+
+def bowl_radius(angle):
+    """How far the hull's outline is from the bowl's middle at an angle from straight down (radians; symmetric)."""
+    key = round(abs(angle) * 720 / math.pi)
+    if key not in _BOWL:
+        outline = whole_plan(HULL_LEFT)
+        cx, cy = AX, YE(BOWL_ROW)
+        found = []
+        for turn in (-0.03, 0.0, 0.03):                 # (smoothed a little: the outline is a polygon)
+            a = key * math.pi / 720 + turn
+            dx, dy = -math.sin(a), -math.cos(a)
+            best = 0.0
+            for i in range(len(outline)):
+                (ax, ay), (bx, by) = outline[i], outline[(i + 1) % len(outline)]
+                ex, ey = bx - ax, by - ay
+                det = dx * -ey + ex * dy
+                if abs(det) < 1e-9:
+                    continue
+                r = ((ax - cx) * -ey + ex * (ay - cy)) / det
+                u = (dx * (ay - cy) - dy * (ax - cx)) / det
+                if r > 0 and -1e-6 <= u <= 1 + 1e-6:
+                    best = max(best, r)
+            found.append(best)
+        _BOWL[key] = 0.25 * found[0] + 0.5 * found[1] + 0.25 * found[2]
+    return _BOWL[key]
+
+
+def bowl_place(angle, inset):
+    """The point `inset` in from the outline at an angle (degrees, to the left)."""
+    a = math.radians(angle)
+    r = bowl_radius(a) - inset
+    return AX - r * math.sin(a), YE(BOWL_ROW) - r * math.cos(a)
+
+
+def bowl_at(x, y):
+    """Where a point lies on the bowl: its angle (degrees) and how far in from the outline; None above it."""
+    dx, dy = abs(x - AX), YE(BOWL_ROW) - y
+    if dy <= 0:
+        return None
+    a = math.atan2(dx, dy)
+    return math.degrees(a), bowl_radius(a) - math.hypot(dx, dy)
+
+
+def rim_share(angle):
+    return smoothstep(RIM_ROLL[0], RIM_ROLL[1], abs(angle))
+
+
+def rim_width(angle):
+    return RIM_W[0] + (RIM_W[1] - RIM_W[0]) * rim_share(angle)
+
+
+def rim_z(angle, inset):
+    """The rim: from its inner edge rolling down to the outline as a quarter of an ellipse."""
+    high = RIM_TOP[0] + (RIM_TOP[1] - RIM_TOP[0]) * rim_share(angle)
+    u = min(1.0, max(0.0, 1.0 - inset / rim_width(angle)))
+    return Z_RIM_LOW + (high - Z_RIM_LOW) * math.sqrt(max(0.0, 1.0 - u ** 2.2))
+
+
+def ring_z(angle, inset):
+    """The ring plate inside the rim, crowned a little and falling outwards."""
+    u = min(1.0, max(0.0, 1.0 - (inset - rim_width(angle)) / RING_W))
+    return RING_TOP - 0.9 * u * u
+
+
+def wing_outer(r):
+    """The wing's outer edge (x on the left) at row r: just inside the rim."""
+    if r <= 81.8:
+        return XE(5.0)
+    a = math.radians(80.0)
+    y = YE(r)
+    for _ in range(30):                                 # the angle at which the rim's inner edge reaches this row
+        radius = bowl_radius(a) - rim_width(math.degrees(a)) - 0.25
+        a = 0.5 * a + 0.5 * math.acos(max(-1.0, min(1.0, (YE(BOWL_ROW) - y) / radius)))
+    return AX - radius * math.sin(a)
+
+
+_WING = [wing_outer(70.0 + 0.5 * i) for i in range(90)]
+
+
+def wing_z(x, y):
+    """The wing's shell over the left half: from its outer edge up to the spar, round (steep at the rim, level at the
+    spar); lower where it runs out to a point."""
+    f = min(max((70.0 - y - 70.0) / 0.5, 0.0), 88.9)
+    i = int(f)
+    xo = _WING[i] + (_WING[i + 1] - _WING[i]) * (f - i)
+    wide = max(XE(WING_EDGE) - xo, 0.3)
+    u = min(1.0, max(0.0, (x - xo) / wide))
+    high = WING_Z[0] + (WING_Z[1] - WING_Z[0]) * min(1.0, wide / 10.0)
+    return WING_Z[0] + (high - WING_Z[0]) * math.sin(u * math.pi / 2) ** 0.85
 
 
 def hull_top(x, y):
-    """The hull's top: the flat deck, the purple wing sloping from the crease down to the rim at the flanks, the front
-    chamfer round the bowl."""
-    d = abs(x - AX)
-    z = Z_DECK
-    crease = abs(XE(WING_EDGE) - AX)
-    if d > crease:
-        z = min(z, Z_DECK - (d - crease) * (Z_DECK - Z_RIM) / (abs(XE(4.0) - AX) - crease))
-    rho = bowl_measure(x, y)
-    if rho > FRONT_DECK:
-        z = min(z, Z_DECK - (rho - FRONT_DECK) / (1.0 - FRONT_DECK) * (Z_DECK - Z_RIM))
-    return max(Z_RIM, z)
+    """The top of the hull with its plates: the wing, the rim, the ring plate, the flat deck."""
+    if x > AX:
+        x = MX(x)
+    if x < XE(WING_EDGE) and (y > YE(82.0) or x > wing_outer(70.0 - y)):
+        return wing_z(x, y)
+    at = bowl_at(x, y)
+    if at is None:
+        return Z_DECK
+    angle, inset = at
+    width = rim_width(angle)
+    if inset < width:
+        return rim_z(angle, inset)
+    if inset < width + RING_W and angle < RING_END:
+        return ring_z(angle, inset)
+    return Z_DECK
+
+
+def bed_top(x, y):
+    """The dark bed under the hull's plates, seen in their seams; the flat deck where there are none."""
+    if x > AX:
+        x = MX(x)
+    at = bowl_at(x, y)
+    if x < XE(WING_EDGE) + 1.0 or (at is not None and at[1] < rim_width(at[0]) + (RING_W - 1.0 if at[0] < RING_END else
+                                                                                  0.0)):
+        return max(Z_RIM_LOW + 0.2, min(hull_top(x, y) - 1.1, hull_top(x + 1.0, y) - 1.1))
+    return Z_DECK
 
 
 def outline_distance(outline):
@@ -736,42 +999,220 @@ def outline_distance(outline):
     return dist
 
 
-def hull_surface(dmg):
+def hull_surface(dmg, top=hull_top):
     """The hull's top as built: intact, or with the smashed plating pressed in."""
     if dmg is None:
-        return hull_top
-    return lambda x, y: max(Z_RIM_LOW + 0.5, hull_top(x, y) - dmg.dent(x, y))
+        return top
+    return lambda x, y: max(Z_RIM_LOW + 0.25, top(x, y) - dmg.dent(x, y))
 
 
 def hull(m, dmg=None):
+    """The hull's body: its flat deck and the dark bed its plates lie on (hull_plates), its belly."""
     outline = whole_plan(HULL_LEFT)
     dist = outline_distance(outline)
 
     def belly(x, y):
         return Z_RIM_LOW - (Z_RIM_LOW - Z_BELLY) * smoothstep(0.0, 16.0, dist(x, y))
-    body = grid_prism("hull", outline, hull_surface(dmg), belly, m["g8"], step=1.0)
-    crease = XE(WING_EDGE)
-
-    def pick(c, n):
-        if n.z < -0.3:
-            return m["dark"]
-        if n.z < 0.35:
-            return m["g4"]           # the rim's band
-        d = abs(c.x - AX)
-        if d > abs(crease - AX) + 0.05 and n.z < 0.995 and bowl_measure(c.x, c.y) < 0.93:
-            return m["p7"]           # the purple wing
-        if n.z < 0.995:
-            return m["g6"]           # the front chamfer
-        return m["g8"]
-    mk.paint(body, pick)
+    body = grid_prism("hull", outline, hull_surface(dmg, bed_top), belly, m["g8"], step=1.0)
+    mk.paint(body, lambda c, n: m["g8"] if n.z > 0.35 and hull_top(c.x, c.y) == Z_DECK and
+             bed_top(c.x, c.y) == Z_DECK else m["dark"])
     mk.cleanup(body, dissolve=0.3)
     mk.shade(body, 30.0)
     return body
 
 
+def heart_edge(first_row, last_col, count=24):
+    """The heart's outline from a row on its outer side round to a column at its bottom: points and outward normals."""
+    pts = [Vector((XE(c), YE(r))) for c, r in HEART_LEFT[4:]]
+    fine = [along(pts, i / 200.0) for i in range(201)]
+    fine = [p for p in fine if p.y <= YE(first_row) and p.x <= XE(last_col)]
+    out = []
+    for i in range(count + 1):
+        j = i * (len(fine) - 1) / count
+        a = fine[int(j)]
+        b = fine[min(int(j) + 1, len(fine) - 1)]
+        p = a.lerp(b, j - int(j))
+        t = fine[min(int(j) + 9, len(fine) - 1)] - fine[max(int(j) - 9, 0)]
+        n = Vector((t.y, -t.x)).normalized()
+        out.append((p, n if n.y < 0 else -n))
+    return out
+
+
+def hull_plates(m, dmg=None):
+    """The left half's plates on the hull: the rim's panels with their rivets, the ring plate inside it, the two curved
+    plates overlapping round the heart, the wing's shell and its ribs, the spar along the crease with its two pipes.
+    Their names begin with hp_ (the right half's are painted a shade darker: shade_side)."""
+    parts = []
+    dense = 1.0 if dmg is None else 1.6                 # (the smashed plating is bent: it needs more points)
+
+    def pressed(top):
+        return top if dmg is None else lambda x, y: max(Z_RIM_LOW + 0.3, top(x, y) - dmg.dent(x, y))
+
+    def on_bowl(fn):
+        return lambda x, y: fn(*(bowl_at(x, y) or (90.0, 0.0)))
+    # The rim: a panel between each two seams, rolling down to the outline (its points closer where it is steeper).
+    for i, (a0, a1) in enumerate([(-RIM_SEAMS[0], RIM_SEAMS[0])] + list(zip(RIM_SEAMS, RIM_SEAMS[1:]))):
+        gap = math.degrees(SEAM / 2 / 55.0)
+
+        def place(s, t, a0=a0 + gap, a1=a1 - gap):
+            a = a0 + (a1 - a0) * s
+            w = rim_width(a) - SEAM / 2
+            return bowl_place(a, w * (1.0 - math.sin(t * math.pi / 2)) + 0.05)
+        panel = shell(f"hp_rim{i}", place, int(4 * dense), int(5 * dense), pressed(on_bowl(rim_z)), m["g8"], edge=0.22,
+                      drop=0.9)
+        parts.append(paint_faces(panel, m, "g8", "g8", lit="g9", top_min=0.93, lit_min=0.93))
+        if a0 < 0 or a1 > 70:
+            continue
+        for j in (0.2, 0.8):
+            a = a0 + (a1 - a0) * j
+            x, y = bowl_place(a, rim_width(a) - 1.7)
+            if not smashed(dmg, x, y, 0.4):
+                parts.append(stud(f"hp_rivet{i}_{j}", x, y, pressed(on_bowl(rim_z))(x, y), 0.55, m["gb"]))
+    # The ring plate.
+    seams = [(-RING_SEAMS[0], RING_SEAMS[0])] + list(zip(RING_SEAMS, RING_SEAMS[1:] + (RING_END,)))
+    for i, (a0, a1) in enumerate(seams):
+        gap = math.degrees(SEAM / 2 / 47.0)
+
+        def place(s, t, a0=a0 + gap, a1=a1 - gap):
+            a = a0 + (a1 - a0) * s
+            return bowl_place(a, rim_width(a) + SEAM / 2 + (RING_W - SEAM / 2) * (1.0 - t))
+        panel = shell(f"hp_ring{i}", place, max(3, int((a1 - a0) / 3.2 * dense)), int(3 * dense),
+                      pressed(on_bowl(ring_z)), m["g9"], edge=0.35, drop=1.6)
+        parts.append(paint_faces(panel, m, "g9", "g6", lit="gb", top_min=0.8, lit_min=0.97))
+    # The plates round the heart, the inner over the outer.
+    for i, ((d0, d1), (z0, z1), row, last) in enumerate(COLLARS):
+        edge = heart_edge(row, last)
+
+        def place(s, t, edge=edge, d0=d0, d1=d1):
+            j = s * (len(edge) - 1)
+            a, b = edge[int(j)], edge[min(int(j) + 1, len(edge) - 1)]
+            p, n = a[0].lerp(b[0], j - int(j)), a[1].lerp(b[1], j - int(j)).normalized()
+            q = p + n * (d0 + (d1 - d0) * t)
+            return q.x, q.y
+        dist = heart_distance()
+
+        def top(x, y, d0=d0, d1=d1, z0=z0, z1=z1):
+            u = min(1.0, max(0.0, (dist(x, y) - d0) / (d1 - d0)))
+            return z0 + (z1 - z0) * u * u
+        plate = shell(f"hp_collar{i}", place, int(11 * dense), int(4 * dense), pressed(top), m["g9"], edge=0.4,
+                      drop=2.4 - 0.7 * i)
+        parts.append(paint_faces(plate, m, "g9" if i != 1 else "g8", "g6", lit="gb", top_min=0.8, lit_min=0.965))
+    # The wing: a shell in three panels, from the back edge under the masts down to its point.
+    across, in_from = WING_SEAM
+
+    def wing_place(s0, s1, t0, t1):
+        def place(s, t):
+            s, t = s0 + (s1 - s0) * s, t0 + (t1 - t0) * t
+            ro, rc = 81.6 + (111.6 - 81.6) * t, 73.0 + (111.6 - 73.0) * t
+            outer, inner = Vector((wing_outer(ro) + 0.1, YE(ro))), Vector((XE(WING_EDGE), YE(rc)))
+            q = outer.lerp(inner, s)
+            return q.x, q.y
+        return place
+    for i, (s0, s1, t0, t1, ns, nt) in enumerate(((0.0, 1.0, 0.0, across - 0.008, 8, 6),
+                                                  (0.0, in_from - 0.03, across + 0.008, 1.0, 4, 7),
+                                                  (in_from + 0.03, 1.0, across + 0.008, 1.0, 4, 7))):
+        panel = shell(f"hp_wing{i}", wing_place(s0, s1, t0, t1), int(ns * dense), int(nt * dense), pressed(wing_z),
+                      m["pa"], edge=0.25, drop=1.3)
+        parts.append(paint_faces(panel, m, "pa", "p7", lit="pc", top_min=0.6, lit_min=0.97))
+    for i, r in enumerate(WING_RIBS):
+        x0, x1 = wing_outer(r + 0.6) + 0.7, XE(WING_EDGE) - 0.15
+
+        def place(s, t, x0=x0, x1=x1, r=r):
+            return x0 + (x1 - x0) * s, YE(r + 0.6 - 1.2 * t)
+        rib = shell(f"hp_rib{i}", place, int(6 * dense), 1, pressed(lambda x, y: wing_z(x, y) + 0.95), m["pc"],
+                    edge=0.3, drop=1.2)
+        parts.append(paint_faces(rib, m, "pc", "p4", lit="pc", top_min=0.6, lit_min=0.6))
+    # The spar: a rounded beam, in lengths (the damaged look loses those that are smashed), and the two pipes.
+    c0, c1, r0, r1, high = SPAR
+    cuts, mid = [r0, 78.4, 90.0, 101.4, r1], XE((c0 + c1) / 2)
+    lengths = list(zip(cuts, cuts[1:]))
+    if dmg is not None:                                 # (what is left of each length between the smashed places)
+        left = []
+        for a, b in lengths:
+            step = (b - a) / 4
+            whole = [not smashed(dmg, mid, YE(a + step * (j + 0.5)), 0.5) for j in range(4)] + [False]
+            start = None
+            for j, stands in enumerate(whole):
+                if stands and start is None:
+                    start = a + step * j
+                elif not stands and start is not None:
+                    left.append((start, a + step * j))
+                    start = None
+        lengths = left
+    for i, (a, b) in enumerate(lengths):
+        parts.append(spar_length(f"hp_spar{i}", mid, (XE(c1) - XE(c0)) / 2, a + 0.12, b - 0.12, high, m,
+                                 b > r1 - 0.1))
+    for i, (c, a, b, r) in enumerate(SPAR_PIPES):
+        lengths = [(a, b)] if dmg is None else [(a + 3.0 * j, min(a + 3.0 * j + 3.0, b))
+                                                for j in range(int(math.ceil((b - a) / 3.0)))]
+        for j, (a, b) in enumerate(lengths):
+            if smashed(dmg, XE(c), YE((a + b) / 2), 0.45):
+                continue
+            z = Z_DECK + r + 0.1
+            pipe = mk.tube(f"hp_pipe{i}_{j}", [(XE(c), YE(b), z), (XE(c), YE(a), z)], r, m["g8"], 10)
+            parts.append(paint_faces(k.smooth(pipe, 50), m, "g9", "g6", lit="gb", top_min=0.75, lit_min=0.75))
+        for r_ in (a + 3.0, (a + b) / 2, b - 3.0) if dmg is None else ():
+            clip = bevelled_box(f"hp_clip{i}_{r_:.0f}", XE(c) - r - 0.35, XE(c) + r + 0.35, YE(r_ + 0.6), YE(r_ - 0.6),
+                                Z_DECK - 0.3, Z_DECK + 2 * r + 0.45, m["g6"], 0.25, 1)
+            parts.append(paint_faces(clip, m, "g8", "g4", top_min=0.8))
+    # The louvres beside the barrel's lamp.
+    c0, c1, rows = LOUVRES
+    for i, r in enumerate(rows):
+        if smashed(dmg, XE((c0 + c1) / 2), YE(r + 0.7), 0.5):
+            continue
+
+        def place(s, t, r=r):
+            return XE(c0 + (c1 - c0) * s), YE(r + 1.35 - 1.35 * t)
+
+        def top(x, y, r=r):
+            return hull_top(x, y) + 0.35 + 0.65 * (YE(r) + 0.0 - y) / 1.35
+        bar = shell(f"hp_louvre{i}", place, 2, 1, pressed(top), m["g8"], edge=0.16, drop=1.3)
+        parts.append(paint_faces(bar, m, "gb", "g4", lit="gb", top_min=0.6, lit_min=0.7))
+    return parts
+
+
+def spar_length(name, x, half, r0, r1, high, m, last):
+    """A length of the spar: a rounded section, its ends eased; the last one's front rounds down to the deck."""
+    rings = []
+    rows = [(r0, 0.86), (r0 + 0.35, 1.0)]
+    if last:
+        rows += [(r0 + (r1 - r0) * 0.62, 1.0)]
+        rows += [(r1 - (r1 - r0) * 0.38 * math.cos(math.pi / 2 * i / 6), math.cos(math.pi / 2 * i / 6 * 0.93) ** 0.7)
+                 for i in range(1, 7)]
+    else:
+        rows += [(r1 - 0.35, 1.0), (r1, 0.86)]
+    low = Z_DECK - 1.2
+    for r, share in reversed(rows):                     # (up the screen: increasing y)
+        ring = []
+        for j in range(13):
+            a = math.pi * j / 12
+            u = math.copysign(abs(math.cos(a)) ** 0.62, math.cos(a))
+            v = math.sin(a) ** 0.62
+            ring.append(Vector((x + u * half * (0.35 + 0.65 * share if last else 0.5 + 0.5 * share), YE(r),
+                                low + 1.0 + (high - low - 1.0) * v * share)))
+        rings.append([Vector((ring[0].x, YE(r), low))] + ring + [Vector((ring[-1].x, YE(r), low))])
+    beam = k.smooth(k.loft(name, rings, m["g9"]), 45)
+    return paint_faces(beam, m, "g9", "g6", lit="gb", top_min=0.86, lit_min=0.86)
+
+
+SIDE_SHADE = {"gb": "g9", "g9": "g8", "g8": "g6", "g6": "g4", "pc": "pa", "pa": "p7", "p7": "p4"}
+
+
+def shade_side(objects, m):
+    """The right half's hull plates a shade darker, as the sprites draw them (lit from the upper left)."""
+    swap = {m[a].name: m[b] for a, b in SIDE_SHADE.items()}
+    for obj in objects:
+        if obj.name.startswith("hp_"):
+            mats = obj.data.materials
+            for i in range(len(mats)):
+                if mats[i] is not None and mats[i].name in swap:
+                    mats[i] = swap[mats[i].name]
+    return objects
+
+
 # --- The tanks ------------------------------------------------------------------------------------------------------
 
-def tank_ring(p, t, sw=1.0, sh=1.0, inflate=0.0, segments=36):
+def tank_ring(p, t, sw=1.0, sh=1.0, inflate=0.0, segments=32):
     across = Vector((t.y, -t.x, 0.0)).normalized()     # to the right of the path
     up = Vector((0, 0, 1))
     ring = []
@@ -791,7 +1232,7 @@ def straight_tank(name, x, m):
     y = TANK_TOP_Y
     while y > TANK_JOINT_Y + 0.5:
         ys.append(y)
-        y -= 1.0
+        y -= 1.5
     ys.append(TANK_JOINT_Y)
     for y in ys:
         rings.append(tank_ring(Vector((x, y, TANK_Z)), Vector((0, -1, 0))))
@@ -827,19 +1268,76 @@ def heart_z(dist, x, y):
     return z
 
 
-def heart(m):
-    outline, open_edges = heart_outline()
-    segs = [(outline[i], outline[(i + 1) % len(outline)]) for i in range(len(outline)) if i not in open_edges]
+_HEART = {}
 
-    def dist(x, y):
-        best = 1e9
-        for (ax, ay), (bx, by) in segs:
-            vx, vy = bx - ax, by - ay
-            t = max(0.0, min(1.0, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy + 1e-12)))
-            best = min(best, math.hypot(x - ax - t * vx, y - ay - t * vy))
-        return best
-    obj = grid_prism("heart", ccw(outline), lambda x, y: heart_z(dist, x, y), lambda x, y: TANK_Z - 2.0, m["t5"],
-                     step=0.9)
+
+def heart_distance():
+    """distance(x, y) from the heart's closed edge (its seams with the straight runs are open)."""
+    if "dist" not in _HEART:
+        outline, open_edges = heart_outline()
+        segs = [(outline[i], outline[(i + 1) % len(outline)]) for i in range(len(outline)) if i not in open_edges]
+        known = {}
+
+        def dist(x, y):
+            key = (round(x, 4), round(y, 4))
+            if key not in known:
+                best = 1e9
+                for (ax, ay), (bx, by) in segs:
+                    vx, vy = bx - ax, by - ay
+                    t = max(0.0, min(1.0, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy + 1e-12)))
+                    best = min(best, math.hypot(x - ax - t * vx, y - ay - t * vy))
+                known[key] = best
+            return known[key]
+        _HEART["dist"] = dist
+    return _HEART["dist"]
+
+
+HEART_RINGS = (0.12, 0.42, 0.95, 1.7, 2.7, 3.9, 5.2, 6.6, 8.0, 9.4, 10.8)
+
+
+def heart(m):
+    """The heart, from points on rings in from its edge (closer where it is steeper: a grid's steps showed as a saw's
+    teeth along its rim) and a grid between them, triangulated."""
+    outline, open_edges = heart_outline()
+    outline = ccw(outline)
+    dist = heart_distance()
+    edge = []
+    for i in range(len(outline)):
+        a, b = Vector(outline[i]), Vector(outline[(i + 1) % len(outline)])
+        n = max(1, int(round((b - a).length / 1.1)))
+        edge += [a.lerp(b, j / n) for j in range(n)]
+    points = list(edge)
+
+    def add(q, near):
+        if inside(outline, q.x, q.y) and all((q - p).length > near for p in points):
+            points.append(q)
+    count = len(edge)
+    for d in HEART_RINGS:
+        ring = []
+        for i, p in enumerate(edge):
+            t = (edge[(i + 2) % count] - edge[i - 2]).normalized()
+            q = p + Vector((-t.y, t.x)) * d
+            if abs(dist(q.x, q.y) - d) < 0.06 and (d < 5 or i % 2 == 0):
+                ring.append(q)
+        for q in ring:
+            add(q, min(0.24, 0.6 * d) if d < 1 else 0.7)
+    x0, x1 = min(p[0] for p in outline), max(p[0] for p in outline)
+    y0, y1 = min(p[1] for p in outline), max(p[1] for p in outline)
+    for j in range(int((y1 - y0) / 1.5) + 1):
+        for i in range(int((x1 - x0) / 1.5) + 1):
+            add(Vector((x0 + 1.5 * (i + 0.5 * (j % 2)), y0 + 1.5 * j)), 0.95)
+    found = geometry.delaunay_2d_cdt(points, [(i, (i + 1) % count) for i in range(count)], [], 1, 1e-5)
+    flat, faces = found[0], [tuple(f) for f in found[2]]
+    verts = [(p.x, p.y, heart_z(dist, p.x, p.y)) for p in flat]
+    base = len(verts)
+    verts += [(p.x, p.y, TANK_Z - 2.0) for p in flat[:count]]
+    a, b, c = (flat[i] for i in faces[0])
+    if (b - a).cross(c - a) < 0:
+        faces = [f[::-1] for f in faces]
+    faces += [((i + 1) % count, i, base + i, base + (i + 1) % count) for i in range(count)]
+    faces.append(tuple(base + i for i in reversed(range(count))))
+    obj = k.mesh_object("heart", verts, faces, m["t5"])
+    k.recalc_normals(obj)
     k.smooth(obj, 60)
     return obj
 
@@ -850,22 +1348,48 @@ def run_shine(obj, m, axis_x):
     mesh = obj.data
     mesh.update()
     lit = [0.0] * len(mesh.vertices)
+    side = [0.0] * len(mesh.vertices)
     count = [0] * len(mesh.vertices)
     for poly in mesh.polygons:
         for vi in poly.vertices:
             lit[vi] += poly.normal.dot(LIGHT)
+            side[vi] += poly.normal.x
             count[vi] += 1
     left, row, reach = TANK_SHINE
     sx, sy = axis_x - left, YE(row)
     values = []
-    for v, total, n in zip(mesh.vertices, lit, count):
+    for v, total, turned, n in zip(mesh.vertices, lit, side, count):
         streak = TANK_STREAK[2] * smoothstep(TANK_STREAK[0], TANK_STREAK[1], total / max(n, 1))
+        if v.co.z > TANK_Z:      # the soft line down its shadow side (the sprite's columns 51-52)
+            streak = max(streak, 1.6 * max(0.0, 1.0 - abs(turned / max(n, 1) - TANK_RIM[0]) / TANK_RIM[1]))
         shine = 3.0 * max(0.0, 1.0 - math.hypot(v.co.x - sx, v.co.y - sy) / reach) if v.co.z > TANK_Z else 0.0
         values.append(max(streak, shine))
     band_split(obj, values, [(lo, m[name]) for lo, name in RUN_BANDS])
     mk.paint(obj, lambda c, n: m["t2"] if n.z < -0.3 else None)
     k.smooth(obj, 50)        # (band_split makes the faces again, flat: every face of the run showed as a facet)
     return obj
+
+
+def paint_heart(obj, m):
+    """The heart in its bands by how its surface faces the sun (its own slope at each point, not its faces': their
+    borders were ragged), the basin's floor dark."""
+    dist = heart_distance()
+    r0, r1, depth = HEART_BASIN
+    floor = TANK_Z + TANK_H - 0.6 * depth
+    values = []
+    for v in obj.data.vertices:
+        x, y, e = v.co.x, v.co.y, 0.35
+        if v.co.z < TANK_Z - 1.0:
+            values.append(-1.0)
+            continue
+        n = Vector((heart_z(dist, x - e, y) - heart_z(dist, x + e, y), heart_z(dist, x, y - e) - heart_z(dist, x, y + e),
+                    2 * e)).normalized()
+        value = n.dot(LIGHT)
+        if dist(x, y) > r0 - 1.0:
+            value = min(value, TANK_BANDS[1][0] + 0.45 * (v.co.z - floor))
+        values.append(value)
+    band_split(obj, values, [(lo, m[name]) for lo, name in TANK_BANDS])
+    return k.smooth(obj, 60)      # (band_split makes the faces again, flat)
 
 
 def tanks(m):
@@ -875,11 +1399,7 @@ def tanks(m):
     # the line that faces the sun, and a round soft shine on the end under the hood.
     for o, x in zip(parts[:2], (TANK_X, MX(TANK_X))):
         run_shine(o, m, x)
-    paint_light(parts[2], m, TANK_BANDS, under="t2")
-    # The basin's floor darker (the heart's faces lower than its rim, inside it).
-    r0, r1, depth = HEART_BASIN
-    mk.paint(parts[2], lambda c, n: m["t2"] if c.z < TANK_Z + TANK_H - 0.6 * depth and n.z > 0.5 and
-             c.y < TANK_JOINT_Y - 4.0 else None)
+    paint_heart(parts[2], m)
     # The seams where the tanks meet the heart: dark bands round them.
     for i, x in enumerate((TANK_X, MX(TANK_X))):
         band = k.loft(f"tank_seam{i}", [tank_ring(Vector((x, y, TANK_Z)), Vector((0, -1, 0)), inflate=0.22)
@@ -896,8 +1416,10 @@ def hood_front(x, y):
 
 
 def hood_left(x, y):
+    """The hood's left flank: from the flat top down to the leading edge, swelling (a rounded shoulder)."""
     c0, z0, c1, z1 = HOOD_LEFT
-    return linear(XE(c0), z0, XE(c1), z1)(x)
+    t = min(1.15, max(0.0, (XE(c0) - x) / (c0 - c1)))
+    return linear(XE(c0), z0, XE(c1), z1)(x) + HOOD_LEFT_SWELL * math.sin(math.pi * min(t, 1.0)) ** 0.9
 
 
 def hood_right(x, y):
@@ -948,10 +1470,14 @@ def torn_away(dmg, rows):
 
 def hood(m, dmg=None):
     body = mk.prism("hood", plan(HOOD_PLAN), HOOD_BOTTOM, 30.0, m["g8"])
-    for i, top in enumerate((lambda x, y: Z_HOOD, hood_front, hood_left, hood_right)):
+    for i, top in enumerate((lambda x, y: Z_HOOD, hood_front, hood_right)):
         mk.boolean(body, plane_box(f"hood_plane{i}", top), "INTERSECT")
+    c0, c1 = HOOD_LEFT[0], HOOD_LEFT[2]
+    xs = [XE(c1 - 2.0)] + [XE(c1 + (c0 - c1) * i / 9) for i in range(10)]
+    flank = [(x, hood_left(x, 0.0)) for x in xs] + [(XE(c0) + 60.0, Z_HOOD), (XE(c0) + 60.0, -20.0), (xs[0], -20.0)]
+    mk.boolean(body, mk.prism("hood_flank", flank, -90.0, 90.0, m["g8"], axis="y"), "INTERSECT")
     mk.cleanup(body)
-    mk.bevel(body, 0.4, 2, 25.0)
+    mk.bevel(body, 0.55, 3, 32.0)
     fy = Vector((0.0, -(HOOD_FRONT[1] - HOOD_FRONT[3]) / (YE(HOOD_FRONT[0]) - YE(HOOD_FRONT[2])), 1.0)).normalized()
 
     def pick(c, n):
@@ -959,15 +1485,13 @@ def hood(m, dmg=None):
             return m["dark"]
         if n.z > 0.97:
             return m["g6"]           # its flat top (the sprite's 0x05-0x07 between the grille's black lines)
-        if n.dot(fy) > 0.97 and c.x < XE(42.0):
-            return m["p7"]           # the purple skirt
         if n.dot(fy) > 0.97:
-            return m["g6"]
-        if n.x < -0.2:
-            return m["g4"]           # the left chamfer
+            return m["g6"] if c.x > XE(42.0) else m["p4"]     # (the purple cowl lies on it)
+        if n.x < -0.12:
+            return m["g4"]           # the left flank (its plates lie on it)
         if n.y < -0.5:
             return m["p4"]           # the skirt's foot
-        return m["dark"]             # the right flank
+        return m["g4"]               # the right flank
     mk.paint(body, pick)
     # The three red vents across its back (rows 1-5) and the grille under them (two slots across, one down).
     cutters = []
@@ -993,9 +1517,10 @@ def hood(m, dmg=None):
     for i, (c0, c1) in enumerate(VENTS):
         for j in range(2):
             cx = XE(c0) + (j + 1) * (XE(c1) - XE(c0)) / 3
-            slat = bevelled_box(f"hood_slat{i}_{j}", cx - 0.22, cx + 0.22, YE(VENT_ROWS[1]) + 0.2, YE(VENT_ROWS[0]),
-                                Z_HOOD - 1.0, Z_HOOD - 0.25, m["g6"], 0.08, 1)
-            parts.append(slat)
+            slat = bevelled_box(f"hood_slat{i}_{j}", cx - 0.24, cx + 0.24, YE(VENT_ROWS[1]) - 0.35,
+                                YE(VENT_ROWS[0]) - 0.1, Z_HOOD - 1.0, Z_HOOD + 0.5, m["g8"], 0.16, 1)
+            parts.append(paint_faces(slat, m, "gb", "g6", lit="gb", top_min=0.7, lit_min=0.6))
+    parts += hood_plates(m, dmg)
     # The collar where the tank goes in under the hood.
     collar = k.loft("tank_collar", [tank_ring(Vector((TANK_X, y, TANK_Z)), Vector((0, -1, 0)), inflate=0.45)
                                     for y in (YE(15.4), YE(17.2), YE(18.2), YE(19.0))], m["g8"])
@@ -1007,6 +1532,57 @@ def hood(m, dmg=None):
     mk.paint(collar, lambda c, n: None if XE(c0) <= c.x <= XE(c1) or n.z < -0.3 else m["dark"])
     parts.append(collar)
     return parts
+
+
+def hood_plates(m, dmg=None):
+    """The hood's armour: two raised plates on its left flank (the leading edge), the purple cowl swelling on its front
+    round the tank, in three strips."""
+    parts = []
+    out = []
+    for r0, r1, top_in, top_out in ((1.5, 13.0, 1.0, 0.0), (13.7, 24.6, 0.0, 0.0)):
+        def place(s, t, r0=r0, r1=r1):
+            r = r0 + (r1 - r0) * t
+            # from the leading edge (the plan's slant from (33, 0.6) to (21.2, 25.4)) in to the flat top's edge or,
+            # below it, to the cowl's outer edge
+            lead = 33.0 - 11.8 * (r - 0.6) / 24.8 + 1.0
+            back = min(33.7, 33.7 - (r - 13.4) * 0.985) if r > 13.4 else 33.7
+            return XE(lead + (max(back - 0.5, lead + 0.4) - lead) * s), YE(r)
+        out.append((place, r0, r1))
+    for i, (place, r0, r1) in enumerate(out):
+        if dmg is not None and any(dmg.cell(*place(s, t)) == "-" for s in (0.1, 0.4) for t in (0.2, 0.5, 0.8)):
+            continue             # torn off with the flank
+        plate = shell(f"hood_plate{i}", place, 5, 4,
+                      lambda x, y: min(Z_HOOD - 0.3, hood_left(x, y), hood_front(x, y) + 0.6) + 0.55,
+                      m["g6"], edge=0.3, drop=1.0)
+        parts.append(paint_faces(plate, m, "g8", "g4", lit="g8", top_min=0.93, lit_min=0.9))
+    outer = [Vector((XE(c), YE(r))) for c, r in COWL_OUTER]
+    inner = [Vector((XE(c), YE(r))) for c, r in COWL_INNER]
+    seams = (0.0,) + COWL_SEAMS + (1.0,)
+    for i, (s0, s1) in enumerate(zip(seams, seams[1:])):
+        a, b = s0 + (0.018 if i else 0.0), s1 - (0.018 if i < 2 else 0.0)
+
+        def spread(s, t):
+            q = along(outer, t).lerp(along(inner, t), s)
+            return q, s
+
+        def height(s, t, q):
+            swell = COWL_SWELL * math.sin(math.pi * (0.08 + 0.84 * s)) ** 0.8 * smoothstep(0.02, 0.5, t) * \
+                (1.0 - 0.75 * smoothstep(0.72, 1.0, t))
+            return min(Z_HOOD, hood_front(q.x, q.y)) + 0.45 + max(0.0, swell)
+        parts.append(cowl_strip(f"hood_cowl{i}", spread, height, a, b, m))
+    return parts
+
+
+def cowl_strip(name, spread, height, a, b, m, ns=4, nt=9):
+    """A strip of the cowl between two of its seams (its own height at each point of its net)."""
+    heights = {}
+
+    def place(s, t):
+        q, share = spread(a + (b - a) * s, t)
+        heights[(round(q.x, 5), round(q.y, 5))] = height(share, t, q)
+        return q.x, q.y
+    strip = shell(name, place, ns, nt, lambda x, y: heights[(round(x, 5), round(y, 5))], m["p7"], edge=0.28, drop=2.4)
+    return paint_faces(strip, m, "pa", "p4", lit="pc", top_min=0.62, lit_min=0.965)
 
 
 # --- The tanks' fittings ------------------------------------------------------------------------------------------
@@ -1062,15 +1638,26 @@ def tank_fittings(m, dmg=None):
         rib = sleeve(f"rib{i}", XE(RIBS[0]) + 0.3, XE(RIBS[1]) - 0.3, YE(r + 0.5), YE(r - 0.5), 0.5, m["g8"], step=0.25)
         paint_faces(rib, m, "g9", "g6", lit="gb", top_min=0.95, lit_min=0.7)
         parts.append(k.smooth(rib, 35))
-    # The rail along the tank's inner side (column 54, rows 43-59) on two brackets.
-    x = XE(54.5)
-    rail = mk.tube("tank_rail", [(x, YE(42.8), TANK_Z + 1.6), (x, YE(59.2), TANK_Z + 1.6)], 0.85, m["g6"], 10)
+    # The rail along the tank's inner side (column 54, rows 43-59): a pipe with rounded ends in three clips.
+    x, z = XE(54.4), TANK_Z + 2.0
+    rail = mk.tube("tank_rail", [(x, YE(r), z) for r in (59.6, 59.2, 58.6, 43.4, 42.8, 42.4)], 0.95, m["g8"], 12,
+                   radii=[0.35, 0.75, 0.95, 0.95, 0.75, 0.35])
     paint_faces(rail, m, "g9", "g6", lit="gb", top_min=0.8, lit_min=0.6)
     parts.append(k.smooth(rail, 50))
-    for i, r in enumerate((43.6, 58.4)):
-        bracket = bevelled_box(f"rail_bracket{i}", XE(52.4), x + 0.5, YE(r) - 0.5, YE(r) + 0.5, TANK_Z,
-                               TANK_Z + 1.9, m["g4"], 0.15, 1)
-        parts.append(paint_faces(bracket, m, "g6", "g4", top_min=0.9))
+    for i, r in enumerate((45.0, 51.2, 57.2)):
+        clip = bevelled_box(f"rail_clip{i}", XE(51.4), x + 1.15, YE(r) - 0.65, YE(r) + 0.65, TANK_Z, z + 1.3, m["g6"],
+                            0.3, 1)
+        parts.append(paint_faces(clip, m, "g8", "g4", lit="g9", top_min=0.8, lit_min=0.7))
+    # The straps round the tank at the clamp's ends, and the ring where its two lengths are joined (rows 51-53).
+    for i, (r, wide, proud, name) in enumerate(((27.2, 0.75, 0.75, "g6"), (36.65, 0.5, 0.95, "g4"),
+                                                (45.4, 0.75, 0.75, "g6"),
+                                                (52.4, 0.55, 0.5, "g4"))):
+        rings = [tank_ring(Vector((TANK_X, YE(r) + dy, TANK_Z)), Vector((0, 1, 0)), inflate=out)
+                 for dy, out in ((-wide, -0.2), (-wide, proud - 0.25), (-wide + 0.25, proud), (wide - 0.25, proud),
+                                 (wide, proud - 0.25), (wide, -0.2))]
+        strap = k.smooth(k.loft(f"tank_strap{i}", rings, m[name]), 40)
+        parts.append(paint_faces(strap, m, "g8" if name == "g6" else "g6", name, lit="gb" if name == "g6" else "g8",
+                                 top_min=0.93, lit_min=0.8))
     return parts
 
 
@@ -1193,26 +1780,9 @@ def port_shot(dmg):
 
 
 def hull_fittings(m, dmg=None):
-    """The ribbed rails along the wing's crease, the ribs across the wing, the gun port's housing (left; mirrored).
-    Damaged: the rails broken where smashed, the housing gone where the port is smashed."""
-    parts = []
-    for i, (c, r0, r1) in enumerate(CREASE_RAILS):
-        x0 = XE(c)
-        lengths = [(r0, r1)]
-        if dmg is not None:     # in lengths of 2 pixels, those smashed gone
-            lengths = [(r, min(r + 2.0, r1)) for r in [r0 + 2.0 * j for j in range(int(math.ceil((r1 - r0) / 2.0)))]]
-            lengths = [(a, b) for a, b in lengths if not smashed(dmg, x0 + 0.5, YE((a + b) / 2), 0.45)]
-        for j, (a, b) in enumerate(lengths):
-            rail = bevelled_box(f"crease_rail{i}_{j}", x0, x0 + 1.0, YE(b), YE(a), Z_DECK - 0.4, Z_DECK + 0.55,
-                                m["g9"], 0.25, 2)
-            parts.append(paint_faces(rail, m, "gb", "g6", lit="gb", top_min=0.9, lit_min=0.5))
-    for i, r in enumerate(WING_RIBS):
-        pts = []
-        for j in range(13):
-            x = XE(5.2) + (XE(WING_EDGE) - XE(5.2)) * j / 12
-            pts.append((x, YE(r + 0.5), hull_top(x, YE(r + 0.5)) + 0.05))
-        rib = mk.tube(f"wing_rib{i}", pts, 0.42, m["pa"], 8)
-        parts.append(paint_faces(k.smooth(rib, 50), m, "pa", "p7", lit="pa", top_min=0.8, lit_min=0.6))
+    """The hull's plates (hull_plates) and the gun port's housing (left; mirrored). Damaged: the housing gone where the
+    port is smashed."""
+    parts = hull_plates(m, dmg)
     # The gun port's housing (columns 24-33, rows 84-96): a raised block, a pit for the hatch in its top.
     if port_shot(dmg):
         return parts
@@ -1245,7 +1815,7 @@ def port_parts(m, state, dmg=None):
     if port_shot(dmg):
         return []
     slide, fire = PORT_STATES[state]
-    parts = [port_hatch(m, slide)]
+    parts = port_hatch(m, slide)
     c0, c1, r0, r1 = PORT_PIT
     cx, cy = XE((c0 + c1) / 2), YE((r0 + r1) / 2)
     for i, (name, r) in enumerate(fire):
@@ -1260,62 +1830,22 @@ def port_hatch(m, slide):
     h = PORT_HOUSING[4]
     hatch = bevelled_box("port_hatch", XE(c0) + 0.1 + slide, XE(c1) - 0.1 + slide, YE(r1) + 0.1, YE(r0) - 0.1,
                          Z_DECK + h - 0.75, Z_DECK + h - 0.2, m["g9"], 0.18, 2)
-    paint_faces(hatch, m, "gb", "g6", lit="gb", top_min=0.9, lit_min=0.6)
-    return hatch
+    paint_faces(hatch, m, "g8", "g6", lit="gb", top_min=0.9, lit_min=0.6)
+    grips = []
+    for r in (r0 + 1.6, r0 + 3.4, r1 - 1.7):
+        grip = bevelled_box(f"port_grip{r:.0f}", XE(c0) + 0.9 + slide, XE(c1) - 0.9 + slide, YE(r + 0.45), YE(r - 0.45),
+                            Z_DECK + h - 0.5, Z_DECK + h + 0.3, m["g9"], 0.2, 1)
+        grips.append(paint_faces(grip, m, "gb", "g6", lit="gb", top_min=0.8, lit_min=0.6))
+    return [hatch] + grips
 
 
-def hull_cuts(m, body, top=hull_top):
-    """The scoop, the panel lines, the barrels' slots cut into the hull (both halves); top: the hull's surface the
-    panel lines follow."""
-    cutters = []
-    cx, cy, ax, ay, ang, depth = SCOOP
-    for side in (1, -1):
-        pts = []
-        for j in range(28):
-            a = 2 * math.pi * j / 28
-            u, v = ax * math.cos(a), ay * math.sin(a)
-            x = u * math.cos(ang) - v * math.sin(ang)
-            y = u * math.sin(ang) + v * math.cos(ang)
-            px = XE(cx) + x
-            pts.append((px if side > 0 else MX(px), YE(cy) + y))
-        cutters.append(mk.prism(f"scoop{side}", ccw(pts), Z_DECK - depth, Z_DECK + 3.0, m["g6"]))
-    for i, (c0, c1, r0, r1) in enumerate(GROOVES):
-        for side in (1, -1):
-            x0, x1 = (XE(c0), XE(c1)) if side > 0 else (MX(XE(c1)), MX(XE(c0)))
-            cutters.append(mk.box(f"groove{i}{side}", x0, x1, YE(r1), YE(r0), -1.0, 9.0, m["g4"]))
+def hull_cuts(m, body):
+    """The barrels' slots cut into the hull's deck (both halves)."""
     c0, c1, r0, r1, depth = SLOT
     for side in (1, -1):
         x0, x1 = (XE(c0), XE(c1)) if side > 0 else (MX(XE(c1)), MX(XE(c0)))
-        cutters.append(mk.box(f"slot{side}", x0, x1, YE(r1), YE(r0), Z_DECK - depth, Z_DECK + 3.0, m["black"]))
-    # The arc round the deck's front, following the bowl (from the wing's crease to the barrel's slot).
-    rho, c0, c1, half = ARC
-    row0, a, b, p = FRONT
-    pts = []
-    for i in range(41):
-        x = XE(c0) + (XE(c1) - XE(c0)) * i / 40
-        u = abs(x - AX) / a
-        dy = b * max(0.0, rho ** p - u ** p) ** (1.0 / p)
-        pts.append(Vector((x, YE(row0) - dy)))
-    strip = []
-    for i, q in enumerate(pts):
-        t = (pts[min(i + 1, 40)] - pts[max(i - 1, 0)]).normalized()
-        nrm = Vector((-t.y, t.x))
-        strip.append((q + nrm * half, q - nrm * half))
-    for side in (1, -1):
-        outline = [s[0] for s in strip] + [s[1] for s in reversed(strip)]
-        outline = [(o.x if side > 0 else MX(o.x), o.y) for o in outline]
-        arc = mk.prism(f"groove_arc{side}", ccw(outline), -1.0, 9.0, m["g4"])
-        arc.name = f"groove_arc{side}"
-        cutters.append(arc)
-    for c in cutters:
-        groove_depth = 0.45
-        if c.name.startswith("groove"):
-            # a shallow groove: only as deep as groove_depth under the surface over it
-            for v in c.data.vertices:
-                if v.co.z < 0:
-                    v.co.z = top(v.co.x, v.co.y) - groove_depth
-            c.data.update()
-        mk.boolean(body, c, "DIFFERENCE")
+        slot = mk.box(f"slot{side}", x0, x1, YE(r1), YE(r0), Z_DECK - depth, Z_DECK + 3.0, m["black"])
+        mk.boolean(body, slot, "DIFFERENCE")
     mk.cleanup(body, dissolve=0.0)
     return body
 
@@ -1336,6 +1866,66 @@ def machinery(m):
     for obj in parts:
         mk.cleanup(obj, dissolve=0.0)
         mk.shade(obj, 35.0)
+    # The ribs across the block that reach to the heart's flanks: half-round bars bending down at their ends.
+    for i, (r, reach, half, top) in enumerate(KEEL_RIBS):
+        pts = []
+        for j in range(13):
+            u = -1.0 + 2.0 * j / 12
+            pts.append((AX + reach * u, YE(r), top - 2.6 * max(0.0, abs(u) - 0.62) ** 2 / 0.144))
+        rib = bar_across(f"keel_rib{i}", pts, half, m["g8"], segments=8, foot=0.8)
+        parts.append(paint_faces(rib, m, "g9", "g6", lit="gb", top_min=0.8, lit_min=0.75))
+        for s in (-1, 1):
+            parts.append(stud(f"keel_stud{i}{s}", AX + s * 6.4, YE(r), top - 0.25, 0.7, m["gb"]))
+    return parts
+
+
+def keel_at(r):
+    """The keel's half-width and height at a row."""
+    for (r0, w0, z0), (r1, w1, z1) in zip(KEEL, KEEL[1:]):
+        if r <= r1:
+            u = max(0.0, (r - r0) / (r1 - r0))
+            return w0 + (w1 - w0) * u, z0 + (z1 - z0) * u
+    return KEEL[-1][1:]
+
+
+def keel(m, dmg=None):
+    """The rounded keel from the machinery over the heart's edge down to the deck between the barrels, in lengths with
+    hatch lines between them, and the arms it spreads on the deck. In the damaged look its nose is shot away."""
+    parts = []
+    c0, c1, r0, r1 = CHIN
+    broken = smashed(dmg, (XE(c0) + XE(c1)) / 2, (YE(r0) + YE(r1)) / 2, 0.55)
+    cuts = [KEEL[0][0]] + KEEL_LINES + [KEEL[-1][0]]
+    for i, (a, b) in enumerate(zip(cuts, cuts[1:])):
+        if broken and a > 106.0:
+            break
+        a, b = a + (0.17 if i else 0.0), b - (0.17 if i < len(cuts) - 2 else 0.0)
+        rows = sorted({a, a + 0.3, b - 0.3, b} | {q[0] for q in KEEL if a + 0.5 < q[0] < b - 0.5})
+        rings = []
+        for r in reversed(rows):
+            w, z = keel_at(r)
+            if r in (a, b):
+                w, z = w - 0.2, z - 0.25
+            low = min(z - 2.2, Z_DECK - 0.4 if r > 104.0 else 9.0)
+            ring = [Vector((AX + w, YE(r), low))]
+            for j in range(15):
+                t = math.pi * j / 14
+                ring.append(Vector((AX + w * math.copysign(abs(math.cos(t)) ** 0.6, math.cos(t)), YE(r),
+                                    z - 2.0 + 2.0 * math.sin(t) ** 0.6)))
+            rings.append(ring + [Vector((AX - w, YE(r), low))])
+        length = k.smooth(k.loft(f"keel{i}", rings, m["g9"]), 45)
+        parts.append(paint_faces(length, m, "g9", "g6", lit="gb", top_min=0.85, lit_min=0.88))
+    for i, (c0, c1, r0, r1, z) in enumerate(KEEL_ARMS):
+        for side in (1, -1):
+            if smashed(dmg, XE((c0 + c1) / 2) if side > 0 else MX(XE((c0 + c1) / 2)), YE((r0 + r1) / 2), 0.7):
+                continue
+
+            def place(s, t, c0=c0, c1=c1, r0=r0, r1=r1, side=side):
+                x = XE(c0 + (c1 + 2.0 - c0) * s)
+                return x if side > 0 else MX(x), YE(r1 - (r1 - r0) * t)
+            arm = shell(f"keel_arm{i}{side}", place, 3, 3,
+                        lambda x, y, z=z, c1=c1: z + 1.4 * max(0.0, 1.0 - abs(abs(x - AX) - 3.0) / 6.0), m["g8"], edge=0.4,
+                        drop=1.8)
+            parts.append(paint_faces(arm, m, "g8", "g4", lit="g9", top_min=0.85, lit_min=0.9))
     return parts
 
 
@@ -1347,35 +1937,64 @@ def guns(m, dmg=None):
     if smashed(dmg, bx, (y0 + y1) / 2, 0.45):
         y0 = YE(BARREL_BROKEN)       # broken off, a stub left at its back
     z = BARREL_Z
-    barrel = lathe_axis("barrel", [(0.0, 0.01), (0.15, 1.35), (y1 - y0 - 0.6, 1.35), (y1 - y0 - 0.3, 1.0),
-                                   (y1 - y0, 0.01)], (bx, y0, z), (0, 1, 0), m["g8"], 14)
-    k.smooth(barrel, 50)
-    paint_faces(barrel, m, "gb", "g6", lit="gb", top_min=0.8, lit_min=0.5)
+    long, full = y1 - y0, BARREL_R
+    barrel = lathe_axis("barrel", [(0.0, 0.01), (0.05, full), (long * 0.18, full), (long * 0.18 + 0.15, full + 0.35),
+                                   (long * 0.18 + 1.2, full + 0.35), (long * 0.18 + 1.35, full), (long * 0.68, full),
+                                   (long * 0.68 + 0.15, full + 0.35), (long * 0.68 + 1.2, full + 0.35),
+                                   (long * 0.68 + 1.35, full), (long - 0.7, full), (long - 0.2, full * 0.7),
+                                   (long, 0.01)], (bx, y0, z), (0, 1, 0), m["g8"], 16)
+    k.smooth(barrel, 40)
+    paint_faces(barrel, m, "gb", "g6", lit="gb", top_min=0.75, lit_min=0.6)
     left.append(barrel)
-    sx, sy, sr = XE(BARREL_COL), YE(LAMP_ROW), SOCKET_R
-    socket = mk.lathe("socket", [(sr + 0.4, Z_DECK - 1.0), (sr + 0.4, Z_DECK + 0.6), (sr + 0.1, Z_DECK + 1.0),
-                                 (sr - 0.4, Z_DECK + 1.0), (sr - 0.5, Z_DECK + 0.6), (0.01, Z_DECK + 0.4)],
-                      (sx, sy), m["g8"], 24, squash=(1.0, 1.3))
-    k.smooth(socket, 40)
-    paint_faces(socket, m, "gb", "g6", lit="gb", top_min=0.8, lit_min=0.5)
-    left.append(socket)
+    left += lamp_house(m, dmg)
     return left
 
 
-def chin(m, dmg=None):
-    """The raised chin between the barrels (built whole; smashed away in the damaged look)."""
-    c0, c1, r0, r1, h = CHIN
-    if smashed(dmg, (XE(c0) + XE(c1)) / 2, (YE(r0) + YE(r1)) / 2, 0.55):
-        return []
-    obj = bevelled_box("chin", XE(c0), XE(c1), YE(r1), YE(r0), Z_DECK - 0.5, Z_DECK + h, m["g9"], 0.6, 3)
-    paint_faces(obj, m, "g9", "g6", lit="gb", top_min=0.9, lit_min=0.55)
-    return [mk.shade(obj, 35.0)]
+def lamp_house(m, dmg=None):
+    """The raised housing at the barrel's muzzle: slanted sides, a round socket for the lamp in its top and a hood over
+    the lamp's upper half."""
+    c0, c1, r0, r1, top = LAMP_HOUSE
+    x0, x1, y0, y1 = XE(c0), XE(c1), YE(r1), YE(r0)
+    sx, sy, sr = XE(BARREL_COL), YE(LAMP_ROW), SOCKET_R
+    rings = []
+    for z, grow in ((Z_DECK - 0.9, 0.6), (Z_DECK + 0.6, 0.5), (top - 0.45, -0.35), (top, -0.8)):
+        ring = []
+        for j in range(32):
+            u, v = mk.superellipse_point(2 * math.pi * j / 32, 4.5)
+            ring.append(Vector(((x0 + x1) / 2 + u * ((x1 - x0) / 2 + grow), (y0 + y1) / 2 + v * ((y1 - y0) / 2 + grow), z)))
+        rings.append(ring)
+    house = k.smooth(k.loft("lamp_house", rings, m["g8"]), 40)
+    pit = mk.prism("lamp_pit", [(sx + (sr - 0.35) * math.cos(2 * math.pi * j / 24),
+                                 sy + (sr - 0.35) * 1.3 * math.sin(2 * math.pi * j / 24)) for j in range(24)],
+                   LENS_Z - 0.3, top + 3.0, m["dark"])
+    mk.boolean(house, pit, "DIFFERENCE")
+    mk.cleanup(house, dissolve=0.0)
+    mk.shade(house, 40.0)
+    paint_faces(house, m, "g8", "g6", lit="gb", top_min=0.9, lit_min=0.75, keep=("dark",))
+    # The hood: a visor arching over the lamp's upper half, open down the screen.
+    rings = []
+    for i in range(6):
+        u = i / 5
+        y = sy + 0.9 + 3.2 * u
+        high = 1.75 * math.cos(u * 1.15) ** 0.8
+        wide = (sr + 0.35) * (1.0 - 0.42 * u * u)
+        outer = [Vector((sx + wide * math.cos(math.pi * j / 12), y, top - 0.45 + high * math.sin(math.pi * j / 12)))
+                 for j in range(13)]
+        inner = [Vector((sx + (wide - 0.5) * math.cos(math.pi * j / 12), y,
+                         top - 0.45 + max(0.05, high - 0.45) * math.sin(math.pi * j / 12))) for j in range(12, -1, -1)]
+        rings.append(outer + inner)
+    visor = k.smooth(k.loft("lamp_visor", rings, m["g9"]), 45)
+    paint_faces(visor, m, "gb", "g6", lit="gb", top_min=0.7, lit_min=0.6)
+    return [house, visor]
+
+
+LENS_Z = LAMP_HOUSE[4] - 0.75    # the lamp's lens sits in its socket
 
 
 def lamp_lens(m, mat):
     """The (left) barrel's red lamp: a lens in its socket."""
     sx, sy, sr = XE(BARREL_COL), YE(LAMP_ROW), SOCKET_R
-    return mk.dome("lamp_lens", (sx, sy), (sr - 0.45, (sr - 0.45) * 1.3, 0.9), Z_DECK + 0.45, m[mat], 20, 6)
+    return mk.dome("lamp_lens", (sx, sy), (sr - 0.4, (sr - 0.4) * 1.3, 1.35), LENS_Z, m[mat], 20, 6)
 
 
 # --- The whole -------------------------------------------------------------------------------------------------------
@@ -1405,14 +2024,26 @@ def inside(poly, x, y):
     return hit
 
 
-def damage_surface(dmg):
+def damage_surface(dmg, objects):
     """surface(x, y): the height of the damaged boss's plating at (x, y) for the embers and the debris (the hull
     pressed in, the hoods), or None where they do not go (on the tanks and the heart, off the boss, torn away)."""
     hull_plan = whole_plan(HULL_LEFT)
     heart_plan = heart_outline()[0]
     hood_l = plan(HOOD_PLAN)
     hood_r = [(MX(x), y) for x, y in hood_l]
-    top = hull_surface(dmg)
+    trees = []                  # the hull and its plates as they are built
+    for obj in objects:
+        if obj.name.startswith(("hull", "hp_")):
+            bm = bmesh.new()
+            bm.from_mesh(obj.data)
+            bm.transform(obj.matrix_world)
+            trees.append(BVHTree.FromBMesh(bm))
+            bm.free()
+
+    def top(x, y):
+        hits = [tree.ray_cast(Vector((x, y, 40.0)), Vector((0, 0, -1)))[0] for tree in trees]
+        hits = [hit.z for hit in hits if hit is not None]
+        return max(hits) if hits else None
 
     def surface(x, y):
         for tx in (TANK_X, MX(TANK_X)):
@@ -1436,19 +2067,21 @@ def build_whole(state=None):
     m = materials()
     dmg = Damage() if state["damaged"] else None
     body = hull(m, dmg)
-    hull_cuts(m, body, hull_surface(dmg))
+    hull_cuts(m, body)
     if dmg is not None:
         char([body], m, dmg)
     mk.shade(body, 30.0)
     parts = [body] + tanks(m)
-    centre = machinery(m) + chin(m, dmg)
+    centre = machinery(m) + keel(m, dmg)
     if dmg is not None:
         char(centre, m, dmg)
     parts += centre
     parts += build_side(m, state["port_l"], state["lamp_l"], dmg)
-    parts += mirrored(build_side(m, state["port_r"], state["lamp_r"], Damage(mirror=True) if dmg else None))
+    parts += shade_side(mirrored(build_side(m, state["port_r"], state["lamp_r"], Damage(mirror=True) if dmg else None)),
+                        m)
     if dmg is not None:
-        surface = damage_surface(dmg)
+        bpy.context.view_layer.update()
+        surface = damage_surface(dmg, parts)
         parts += debris(m, dmg, surface) + embers(m, dmg, surface)
     whole = [o for o in mk.meshes() if len(o.data.polygons) > 0]
     for obj in whole:
@@ -1496,6 +2129,25 @@ def piece_mask(sheet, sprite, piece):
     return mask
 
 
+def merge_slivers(obj, m, least=8):
+    """A shade that only a few faces of a piece have (a sliver of a plate over the cut) painted in the next darker one,
+    so that it does not take one of the 15 materials a model may have."""
+    mats = obj.data.materials
+    slot = {mat.name: i for i, mat in enumerate(mats)}
+    count = [0] * len(mats)
+    for poly in obj.data.polygons:
+        count[poly.material_index] += 1
+    turn = {}
+    for a, b in SIDE_SHADE.items():
+        i = slot.get(m[a].name)
+        if i is not None and 0 < count[i] < least and m[b].name in slot:
+            turn[i] = slot[m[b].name]
+    for poly in obj.data.polygons:
+        poly.material_index = turn.get(poly.material_index, poly.material_index)
+    if turn:
+        drop_unused([obj])
+
+
 def export_piece(whole, m, name, sprite, piece, options, sheet):
     box = box_of(piece)
     parts = [p for p in (cut(src, box, m["dark"]) for src in whole) if p is not None]
@@ -1507,6 +2159,7 @@ def export_piece(whole, m, name, sprite, piece, options, sheet):
         for obj in sorted(parts, key=lambda o: -mk.triangles([o]))[:10]:
             print("    %-22s %6d" % (obj.name, mk.triangles([obj])))
     parts = [join(parts, name)]
+    merge_slivers(parts[0], m)
     parts[0].data.name = name
     for src in whole:
         src.hide_render = True

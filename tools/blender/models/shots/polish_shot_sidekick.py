@@ -719,24 +719,26 @@ def capsule(name, x, half, spine_w, nose=7.0, tail=-7.0, cap=2.2, depth=0.78):
 # === The Warfly's diamond (50 51) =====================================================================================
 
 # A diamond (columns 0-10, rows 0-12) round its middle (column 5, row 6: x -0.5, y 0.5), its sprite's colours lying in
-# rings of m = |dx| / 5.5 + |dy| / 6.5 (the rhombus: 1 on its rim): a low pyramid of fire with flat facets and sharp
-# ridges along its diagonals, terraced so that the bright rings stand a little proud of the dark one between them; the
-# same mesh for both frames, other materials (51: the star dimmed, its outer bright ring gone dark).
-DIAMOND = dict(centre=(-0.5, 0.5), a=5.5, b=6.5, height=1.9)
+# rings of m = |dx| / 5.5 + |dy| / 6.5 (the rhombus: 1 on its rim): a cut gem of fire 3.6 high (2026-12-22, the models'
+# critic: "a tent 1.9 high with a painted ring"; it was a pyramid with the rings painted on): a steep girdle up to a
+# raised frame (the sprite's outer bright ring), a groove inside it glowing orange, a pyramid out of the groove and a
+# bead of light on its point; the same mesh for both frames, other materials (51: the star dimmed, its frame gone
+# dark, the groove and the bead still alight).
+DIAMOND = dict(centre=(-0.5, 0.5), a=5.5, b=6.5, height=3.6, bead=(1.0, 1.2, 0.95), bead_z=3.15)
 # the rings: (m of the ring, height there as a fraction of the middle's); the faces outside each ring take the band of
 # the next entry of the frames' lists below
-DIAMOND_RINGS = ((0.1, 0.93), (0.25, 0.8), (0.32, 0.7), (0.42, 0.66), (0.6, 0.5), (0.7, 0.44), (0.8, 0.3), (1.0, 0.0))
-DIAMOND_FRAMES = {  # name: (the middle's band, then the band outside each ring, the last the rim; outermost last)
+DIAMOND_RINGS = ((0.16, 0.88), (0.42, 0.5), (0.52, 0.36), (0.58, 0.47), (0.76, 0.4), (1.0, 0.0))
+DIAMOND_FRAMES = {  # name: (the middle's band, then the band outside each ring, the last the rim; outermost last), bead
     # (a shade or two hotter than the sprite's own rings: the dark rings read as holes in a pyramid seen at a slant)
-    "shot_sidekick_warfly": (0x7d, 0x79, 0x76, 0x76, 0x77, 0x7b, 0x7b, 0x77),
-    "shot_sidekick_warfly_51": (0x7a, 0x78, 0x75, 0x75, 0x74, 0x73, 0x73, 0x75),
+    "shot_sidekick_warfly": ((0x7b, 0x79, 0x77, 0x75, 0x7b, 0x77, 0x73), 0x7e),
+    "shot_sidekick_warfly_51": ((0x79, 0x76, 0x78, 0x73, 0x74, 0x73, 0x72), 0x7c),
 }
 
 
 def diamond(name, frame):
     cx, cy = DIAMOND["centre"]
     a, b, height = DIAMOND["a"], DIAMOND["b"], DIAMOND["height"]
-    indices = DIAMOND_FRAMES[frame]
+    indices, bead = DIAMOND_FRAMES[frame]
     mats = {}
     for i in indices:
         if i not in mats:
@@ -766,7 +768,9 @@ def diamond(name, frame):
     materials = [mats[i] for i in indices]
     obj = polar_mesh(name, phis, rings, 0, top, materials, under=len(indices) - 1)
     obj.data.transform(Matrix.Translation((cx, cy, 0)))
-    return [k.smooth(obj, 20)]
+    light = k.ellipsoid(name + "_bead", (cx, cy, DIAMOND["bead_z"]), DIAMOND["bead"],
+                        band_material("warfly_bead", bead, roughness=0.45), 12, 8)
+    return [k.smooth(obj, 20), k.smooth(light, 80)]
 
 
 # === The Mint-O-Ship's gem (27) =======================================================================================
@@ -968,8 +972,8 @@ MODELS = {
     "shot_sidekick_gerund": ((48,), "three blue drops, white heads, the middle one larger", (0.0, 4.0)),
     "shot_sidekick_capsule": ((262,), CAPSULES["shot_sidekick_capsule"][4], (-1.0, 0.0)),
     "shot_sidekick_capsule_2": ((263,), CAPSULES["shot_sidekick_capsule_2"][4], (-0.5, 0.0)),
-    "shot_sidekick_warfly": ((50,), "a low pyramid of fire, rings round a white-yellow middle", (-0.5, 0.5)),
-    "shot_sidekick_warfly_51": ((51,), "the same dimmed, its outer bright ring dark", (-0.5, 0.5)),
+    "shot_sidekick_warfly": ((50,), "a cut gem of fire, a bead of light in its middle", (-0.5, 0.5)),
+    "shot_sidekick_warfly_51": ((51,), "the same dimmed, its frame dark, the groove and bead alight", (-0.5, 0.5)),
     "shot_sidekick_mint": ((27,), "a green gem cut with a table, a white highlight", (0.5, 0.5)),
     "shot_sidekick_wobbley_233": ((233,), "a blue bolt, diagonal", px(8.0, 2.0)),
     "shot_sidekick_wobbley_234": ((234,), "a blue bolt, hooked", px(8.5, 2.5)),

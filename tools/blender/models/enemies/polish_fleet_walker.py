@@ -96,6 +96,15 @@ and _l: "the right half is mid-grey where the left is dark, and has ragged white
   the edge is one clean strip.
 All ten hatch models were exported again (--only hatch: fleet_hatch_l / _r and their eight frames, 6 materials each).
 
+2026-12-22, the model critic's marks (fleet_hatch 4.8: a black tile; fleet_walker_156 and _164 4.8: a flat dark block):
+- the hatch: its greys two to three shades lighter (HATCH_GREYS' h ones), the frame taller with a wide chamfer, a ring
+  of mitred solids (frame_ring()), the lid sunk in it, the plate and the rails standing on it with sloping sides, the slits
+  cut in, pins at their ends (lid(), PINS). All ten hatch models were exported again. The walker's own flat copies in its
+  bays use the same functions, without the pins: they change when their pieces are exported next.
+- the foot: the housing over it is the sprite's three parts, a panelled and a ribbed block with a shining cylinder and its
+  collars between them (LEG_BLOCKS, LEG_CYLINDER); the foot is an eight-sided frame with a socket, a ring and the eye in
+  it, small feet at its sides (FOOT_SECTION, FOOT_TOES). 156, 164, 118 and 126 were exported again.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes as the
 camera sees them against enemy_O.png), --preview <prefix>, --only <model,...> (or the groups hatch, walker),
 --whole <prefix> (the sheared wholes as GLBs, for looking at).
@@ -149,8 +158,9 @@ MATS = {
     "lamp": (0x0e, 0.1, 0.2, 0.45), "lens": (0x0a, 0.3, 0.1, 0.0),
     # the hatch enemies' own greys (2026-12-19, see the docstring): the walker's shades, matt, so that the sun's
     # glint does not turn the flat lid and frame mid-grey where they lie towards it
-    "h1": (0x01, 0.3, 0.75, 0.0), "h2": (0x02, 0.35, 0.75, 0.0), "h3": (0x03, 0.4, 0.75, 0.0),
-    "h4": (0x04, 0.45, 0.75, 0.0), "h6": (0x06, 0.45, 0.6, 0.0), "h8": (0x08, 0.45, 0.6, 0.0),
+    # (2026-12-22: two to three shades lighter: the whole hatch read as a black tile)
+    "h1": (0x01, 0.3, 0.75, 0.0), "h2": (0x04, 0.35, 0.7, 0.0), "h3": (0x05, 0.4, 0.65, 0.0),
+    "h4": (0x07, 0.4, 0.6, 0.0), "h6": (0x0a, 0.35, 0.55, 0.0), "h8": (0x0b, 0.35, 0.5, 0.0),
 }
 HATCH_GREYS = {"g1": "h1", "g2": "h2", "g3": "h3", "g4": "h4", "g6": "h6", "g8": "h8"}
 
@@ -444,118 +454,115 @@ class InsideDistance:
 # The whole hatch (191 beside 193) about its picture's middle: x = c - 24, y = 14 - r.
 FRAME_OUT = (-23.0, 23.0, -10.0, 12.0)      # the frame's outer edges (columns 1-46, rows 2-23)
 FRAME_IN = (-20.0, 20.0, -7.0, 10.0)        # its opening (columns 4-43, rows 4-20: the dark gap round the lid)
-FRAME_Z = 3.4                               # its top
-CHAMFER = (1.0, 0.75)                       # the outer edge's chamfer: width, drop
-INNER_ROUND = 0.3                           # the opening's edge, rounded
+FRAME_Z = 5.4                               # its top
+CHAMFER = (1.25, 2.3)                       # the outer edge's chamfer: width, drop
+INNER_ROUND = 0.45                          # the opening's edge, rounded
 FLOOR_Z = 1.0                               # the well's black floor under the lid
 LID = (-19.6, 19.6, -6.6, 9.6)              # the lid (columns 5-42 of rows 5-19, a little gap all round)
 LID_Z, LID_T = 2.5, 0.7                     # its top and thickness
 HINGE = (9.25, LID_Z - 0.35)                # the hinge along its top edge: (y, z)
 # The raised stepped plate (columns 10-38 of rows 11-18, 15-33 of rows 8-10) and its bevel; how proud.
 PLATE = [(-14.0, -5.0), (15.0, -5.0), (15.0, 3.0), (10.0, 3.0), (10.0, 6.0), (-9.0, 6.0), (-9.0, 3.0), (-14.0, 3.0)]
-PLATE_UP, PLATE_BEVEL = 0.45, 0.45
+PLATE_UP, PLATE_BEVEL = 1.15, 0.7
 # The vent slits (rows 14 and 16 of columns 5-9 and 39-42), the seams (columns 19-20 and 28-29 of rows 6-7): x0, x1,
 # y0, y1; how deep.
 SLITS = [(-19.6, -14.6, -0.9, -0.1), (-19.6, -14.6, -2.9, -2.1), (15.6, 19.6, -0.9, -0.1), (15.6, 19.6, -2.9, -2.1)]
 SEAMS = [(-5.0, -3.4, 6.0, 9.6), (4.0, 5.6, 6.0, 9.6)]
-SLOT_DEPTH = 0.4
+SLOT_DEPTH = 0.5
+# The lock's pins at the slits' inner ends (the sprite's light pixels there): x, y, radius, how high.
+PINS = [(sx, y) for sx in (-14.9, 15.9) for y in (0.7, -1.5, -3.7)]
+PIN_R, PIN_UP = 0.62, 0.95
 # The rail along the lid's lower edge (row 19, columns 11-39), broken where the seams run (columns 20 and 28).
 RAIL = [(-13.0, -4.0), (-3.0, 4.0), (5.0, 16.0)]
 RAIL_Y = (-6.0, -5.0)
-RAIL_UP = 0.3
+RAIL_UP = 0.6
 # The frames' lid angles (degrees): the rail, seen as a lit bar, at rows 14, 12, 9, 7 (the hinge at row 4.5).
 HATCH_FRAMES = [(195, 197, 51.0), (199, 201, 60.0), (203, 205, 72.0), (229, 231, 80.0)]
 
 
 def frame_ring(m, zs=1.0, prefix="hatch"):
-    """The frame: a ring over its outline, its top chamfered along the outer edge and rounded along the opening's;
-    its walls straight down to z 0. Painted: its top dark steel (the sprite's band), the chamfer lit up the screen and
-    to the left, dark the other way; the walls dark."""
-    x0, x1, y0, y1 = FRAME_OUT
-    ix0, ix1, iy0, iy1 = FRAME_IN
+    """The frame: rectangles lofted into a ring with mitred corners: straight walls, the outer edge's chamfer (lit up the
+    screen and to the left, dark the other way), a flat top (the sprite's band), the opening's edge falling into the gap.
+    (It was a mesh over the outline until 2026-12-22: ragged edges where the chamfer met the opening's round.)"""
+    def rectangle(r, grow, z):
+        x0, x1, y0, y1 = r
+        return [(x0 - grow, y0 - grow, z * zs), (x1 + grow, y0 - grow, z * zs), (x1 + grow, y1 + grow, z * zs),
+                (x0 - grow, y1 + grow, z * zs)]
     cw, cd = CHAMFER
-
-    def height(x, y, d):
-        d_out = -rect_sd(x, y, x0, x1, y0, y1)
-        d_in = rect_sd(x, y, ix0, ix1, iy0, iy1)
-        z = FRAME_Z - cd * max(0.0, 1.0 - d_out / cw)
-        if d_in < INNER_ROUND:
-            t = max(0.0, d_in) / INNER_ROUND
-            z -= 0.25 * (1.0 - math.sqrt(max(0.0, 1.0 - (1.0 - t) ** 2)))
-        return z * zs
-
-    def border(x, y, d):
-        return -rect_sd(x, y, x0, x1, y0, y1)
-
-    def opening(x, y, d):
-        return rect_sd(x, y, ix0, ix1, iy0, iy1)
-    mats = {"top": m["g4"], "side": m["g2"]}
-    # (a mesh line where the opening's rounded edge ends: without it the mesh's own triangles, wider than the edge,
-    # made it a ragged row of facets that sparkled)
-    obj = relief(f"{prefix}_frame", [rect(x0, x1, y0, y1), list(reversed(rect(ix0, ix1, iy0, iy1)))], height, mats,
-                 side="side", bottom=0.0, spacing=0.6, borders=[(border, cw), (opening, INNER_ROUND)],
-                 smooth_angle=30.0, band=1.3)
+    r = INNER_ROUND
+    loops = [rectangle(FRAME_OUT, 0.0, 0.0), rectangle(FRAME_OUT, 0.0, FRAME_Z - cd),
+             rectangle(FRAME_OUT, -0.3, FRAME_Z - cd + 0.75), rectangle(FRAME_OUT, -cw, FRAME_Z),
+             rectangle(FRAME_IN, r, FRAME_Z), rectangle(FRAME_IN, r * 0.3, FRAME_Z - r * 0.4),
+             rectangle(FRAME_IN, 0.0, FRAME_Z - r * 1.3), rectangle(FRAME_IN, 0.0, 0.0)]
+    verts = [v for loop in loops for v in loop]
+    faces = [(4 * i + j, 4 * i + (j + 1) % 4, 4 * i + 4 + (j + 1) % 4, 4 * i + 4 + j)
+             for i in range(len(loops) - 1) for j in range(4)]
+    last = 4 * (len(loops) - 1)
+    faces += [(last + j, last + (j + 1) % 4, (j + 1) % 4, j) for j in range(4)]     # its underside: closed (to be cut)
+    obj = k.mesh_object(f"{prefix}_frame", verts, faces, m["g4"])
+    k.recalc_normals(obj)
+    k.smooth(obj, 25)
 
     def pick(c, n):
-        if n.z < 0.3:
+        if n.z < 0.2:
             return m["g2"]
         if n.z > 0.97:
             return m["g4"]
-        if rect_sd(c.x, c.y, ix0, ix1, iy0, iy1) < INNER_ROUND + 0.1:
-            return m["g3"]                  # the opening's rounded edge: in the gap's shadow
+        inside = FRAME_IN[0] - r < c.x < FRAME_IN[1] + r and FRAME_IN[2] - r < c.y < FRAME_IN[3] + r
+        if inside:
+            return m["g3"]                  # the opening's edge: in the gap's shadow
         return m["g8"] if (n.y - n.x) > 0.0 else m["g3"]
     paint_faces(obj, pick)
     return obj
 
 
+def inset_corners(poly, d):
+    """A polygon of right angles (counter-clockwise) moved in by d, its corners mitred."""
+    out = []
+    n = len(poly)
+    for i, (x, y) in enumerate(poly):
+        (ax, ay), (bx, by) = poly[i - 1], poly[(i + 1) % n]
+        for ux, uy in ((x - ax, y - ay), (bx - x, by - y)):
+            length = math.hypot(ux, uy)
+            x, y = x - uy / length * d, y + ux / length * d
+        out.append((x, y))
+    return out
+
+
 def lid(m, zs=1.0, prefix="hatch"):
-    """The lid: its top a mesh over the lid's outline, the stepped plate raised over it with bevels, the slits and
-    seams sunk into it, the rail along its lower edge (mesh lines along all their edges); its walls down to its
-    thickness. Painted: the lid dark, the plate's bevels lit up the screen and to the left, dark the other way, the
-    slits and seams black, the rail lit."""
+    """The lid: a slab with bevelled edges, black slits and seams cut into it, the stepped plate standing on it with
+    sloping sides (lit up the screen and to the left, dark the other way) and the rail's bars along its lower edge; one
+    joined mesh, so that it swings as one."""
     lx0, lx1, ly0, ly1 = LID
+    slab = mk.box(f"{prefix}_lid", lx0, lx1, ly0, ly1, (LID_Z - LID_T) * zs, LID_Z * zs, m["g3"])
+    cutters = []
+    for i, (x0, x1, y0, y1) in enumerate(SLITS + SEAMS):
+        cutters.append(mk.box(f"{prefix}_cut{i}", x0 - (0.5 if x0 <= lx0 else 0.0), x1 + (0.5 if x1 >= lx1 else 0.0), y0,
+                              y1 + (0.5 if y1 >= ly1 else 0.0), (LID_Z - SLOT_DEPTH) * zs, (LID_Z + 1.0) * zs, m["g1"]))
+    mk.boolean(slab, cutters, "DIFFERENCE")
+    mk.cleanup(slab)
+    paint_faces(slab, lambda c, n: m["g2"] if n.z < 0.3 and c.z < (LID_Z - SLOT_DEPTH) * zs else None)
+    parts = [slab]
 
-    def plate_d(x, y):
-        return poly_sd(x, y, PLATE)
-
-    def rail_d(x, y):
-        return min(rect_sd(x, y, a, b, RAIL_Y[0], RAIL_Y[1]) for a, b in RAIL)
-
-    def slot_d(x, y):
-        return min(rect_sd(x, y, *s) for s in SLITS + SEAMS)
-
-    def height(x, y, d):
-        z = LID_Z
-        p = plate_d(x, y)
-        if p < 0.0:
-            z += PLATE_UP * min(1.0, -p / PLATE_BEVEL)
-        if rail_d(x, y) < 0.0:
-            z += RAIL_UP
-        if slot_d(x, y) < 0.0:
-            z -= SLOT_DEPTH
-        return z * zs
-    borders = [(lambda x, y, d: -plate_d(x, y), 0.0), (lambda x, y, d: -plate_d(x, y), PLATE_BEVEL),
-               (lambda x, y, d: -rail_d(x, y), 0.0), (lambda x, y, d: -slot_d(x, y), 0.0)]
-
-    def paint(x, y, d):
-        if slot_d(x, y) < 0.0:
-            return "slot"
-        if rail_d(x, y) < 0.0:
-            return "rail"
-        return "top"
-    mats = {"top": m["g3"], "side": m["g2"], "slot": m["g1"], "rail": m["g6"]}
-    obj = relief(f"{prefix}_lid", [rect(lx0, lx1, ly0, ly1)], height, mats, paint=paint, side="side",
-                 bottom=(LID_Z - LID_T) * zs, spacing=0.45, borders=borders, smooth_angle=30.0, band=1.0)
-
-    def pick(c, n):
-        if n.z > 0.97 or n.z < 0.3:
-            return None
-        # the plate's bevels
-        if plate_d(c.x, c.y) < 0.05:
-            return m["g6"] if (n.y - n.x) > 0.0 else m["g2"]
-        return None
-    paint_faces(obj, pick)
-    return obj
+    def raised(name, poly, up, slope, mats):
+        loops = [(poly, LID_Z - 0.1), (poly, LID_Z + up * 0.2), (inset_corners(poly, slope), LID_Z + up)]
+        n = len(poly)
+        verts = [(x, y, z * zs) for loop, z in loops for x, y in loop]
+        faces = [(n * i + j, n * i + (j + 1) % n, n * i + n + (j + 1) % n, n * i + n + j) for i in range(2)
+                 for j in range(n)]
+        faces += [tuple(range(2 * n, 3 * n)), tuple(range(n - 1, -1, -1))]
+        obj = k.mesh_object(name, verts, faces, m[mats[0]])
+        k.recalc_normals(obj)
+        k.smooth(obj, 25)
+        flat, lit, dark = mats
+        paint_faces(obj, lambda c, n: m[flat] if n.z > 0.97 else m[lit] if (n.y - n.x) > 0.0 else m[dark])
+        return obj
+    parts.append(raised(f"{prefix}_plate", PLATE, PLATE_UP, PLATE_BEVEL, ("g3", "g6", "g2")))
+    for i, (x0, x1) in enumerate(RAIL):
+        parts.append(raised(f"{prefix}_rail{i}", rect(x0, x1, *RAIL_Y), RAIL_UP, 0.25, ("g6", "g8", "g3")))
+    for obj in parts:
+        mk.apply(obj)
+    return join(parts, f"{prefix}_lid")
 
 
 def floor(m, zs=1.0, prefix="hatch"):
@@ -577,6 +584,13 @@ def hatch(m, angle=0.0, zs=1.0, prefix="hatch"):
         top.data.transform(rot)
         top.data.update()
     parts.append(top)
+    if zs == 1.0:                       # (the hatch enemies' own; the walker's flat copies have none)
+        for i, (x, y) in enumerate(PINS):
+            pin = mk.dome(f"{prefix}_pin{i}", (x, y), (PIN_R, PIN_R, PIN_UP), LID_Z - 0.1, m["g8"], 10, 3)
+            if angle:
+                pin.data.transform(rot)
+                pin.data.update()
+            parts.append(pin)
     for obj in parts:
         mk.apply(obj)
     return parts
@@ -1349,10 +1363,19 @@ def hips(mk_, m):
 LEG_MOUNT = [(40.4, 83.6), (56.6, 83.6), (56.6, 90.4), (53.4, 91.0), (53.6, 93.6), (49.6, 94.4), (46.0, 94.0),
              (44.0, 92.4), (40.4, 90.4)]
 LEG_STRUT = [(44.2, 93.0), (54.8, 93.0), (54.8, 96.8), (52.6, 97.8), (49.6, 101.4), (45.2, 101.4), (44.2, 100.0)]
-LEG_HOUSING = [(42.4, 108.6), (52.6, 108.6), (52.8, 113.8), (56.2, 114.6), (56.6, 119.8), (42.4, 119.8)]
+# The housing over the foot (2026-12-22: the sprite's three parts; it was one flat-topped box): a low bed, a panelled block
+# on its left, a ribbed one on its right (column from, to, row from, to, top), and between them the shining cylinder
+# (column, from row, to row, radius, its axis' height) with two collars (their rows).
+LEG_BED = (42.6, 56.4, 108.4, 119.6, 3.6)
+LEG_BLOCKS = [(42.4, 46.8, 111.0, 119.4, 5.6), (52.4, 56.4, 113.4, 119.4, 5.2)]
+LEG_CYLINDER = (49.7, 106.8, 120.0, 2.75, 5.9)
+LEG_CYLINDER_COLLARS = [(111.4, 112.7), (117.6, 119.4)]
 LEG_RODS = [(47.0, 100.0, 109.0, 1.9, 4.8), (51.0, 97.5, 110.0, 1.4, 5.4)]
 LEG_AXLE = (41.0, 56.0, 86.8, 1.9, 6.4)          # from column, to column, row, radius, height
-FOOT = (49.6, 125.4, 6.9, 6.2, 5.2)              # column, row, radii (x, y), height
+FOOT = (49.6, 125.4, 6.6, 6.3, 5.4)              # column, row, radii (x, y), height
+# Its section from the ground up over its eight-sided frame and down into the eye's socket: (share of the radii, height).
+FOOT_SECTION = [(1.0, 0.0), (1.0, 2.0), (0.93, 2.9), (0.74, 5.4), (0.6, 5.4), (0.52, 4.2), (0.5, 3.0)]
+FOOT_TOES = [(43.4, 125.0), (55.9, 125.0)]       # the small feet either side (column, row)
 
 
 def legs(mk_, m):
@@ -1368,7 +1391,36 @@ def legs(mk_, m):
         return obj
     parts.append(block("w_leg_mount", LEG_MOUNT, 7.6, ["g2", "g3", "g3", "g5", "g6"]))
     parts.append(block("w_leg_strut", LEG_STRUT, 6.8, ["g2", "g3", "g4", "g6", "g8"]))
-    parts.append(block("w_leg_housing", LEG_HOUSING, 7.0, ["g2", "g3", "g4", "g6", "g8"], 1.3))
+
+    def solid(name, c0, c1, r0, r1, top, keys, edge=0.6, low=0.0):
+        obj = mk.box(name, wp(c0, 0)[0], wp(c1, 0)[0], WY - r1, WY - r0, low, top, m[keys[2]])
+        mk.bevel(obj, edge, 2, 30)
+        mk.shade(obj, 35)
+        paint_faces(obj, lambda c, n: shade_by_sun(m, keys, n, keys[0]))
+        return obj
+    dark, mid = ["g3", "g4", "g5", "g7", "g8"], ["g4", "g5", "g7", "g9", "ga"]
+    parts.append(solid("w_leg_bed", *LEG_BED, dark))
+    for i, (c0, c1, r0, r1, top) in enumerate(LEG_BLOCKS):
+        parts.append(solid(f"w_leg_block{i}", c0, c1, r0, r1, top, dark, 0.8))
+        if i == 0:          # its panel, raised, a slot beside it
+            parts.append(solid("w_leg_panel", c0 + 0.8, c1 - 0.7, r0 + 3.4, r1 - 1.6, top + 0.7, mid, 0.35, top - 0.3))
+        else:               # its ribs
+            for q in range(3):
+                parts.append(solid(f"w_leg_rib{q}", c0 + 0.5, c1 - 0.3, r0 + 0.6 + 1.8 * q, r0 + 1.6 + 1.8 * q, top + 0.6,
+                                   mid, 0.25, top - 0.3))
+    cu, ca, cb, crad, cz = LEG_CYLINDER
+    bright = ["g5", "g7", "ga", "gb", "gc"]
+    cylinder = mk.tube("w_leg_cylinder", [(wp(cu, ca)[0], wp(cu, ca)[1], cz), (wp(cu, cb)[0], wp(cu, cb)[1], cz)], crad,
+                       m["ga"], 20)
+    k.smooth(cylinder, 45)
+    paint_faces(cylinder, lambda c, n: shade_by_sun(m, bright, n))
+    parts.append(cylinder)
+    for i, (ra, rb) in enumerate(LEG_CYLINDER_COLLARS):
+        ring = mk.tube(f"w_leg_collar{i}", [(wp(cu, r_)[0], wp(cu, r_)[1], cz) for r_ in (ra, ra + 0.25, rb - 0.25, rb)],
+                       crad, m["g6"], 20, radii=[crad + 0.2, crad + 0.5, crad + 0.5, crad + 0.2])
+        k.smooth(ring, 40)
+        paint_faces(ring, lambda c, n: shade_by_sun(m, mid, n))
+        parts.append(ring)
     u0, u1, r, rad, z = LEG_AXLE
     axle = mk.tube("w_leg_axle", [(wp(u0, r)[0], wp(u0, r)[1], z), (wp(u1, r)[0], wp(u1, r)[1], z)], rad, m["g5"], 18)
     k.smooth(axle, 45)
@@ -1387,14 +1439,29 @@ def legs(mk_, m):
     parts.append(clamp)
     fu, fr, rx, ry, fh = FOOT
     x, y = wp(fu, fr)
-    foot = mk.dome("w_foot", (x, y), (rx, ry, fh), 0.0, m["g4"], 44, 8, 2.6)
-    paint_faces(foot, lambda c, n: shade_by_sun(m, ["g2", "g3", "g4", "g6", "g8"], n))
-    ring = mk.tube("w_foot_ring", [(x + 4.3 * math.cos(2 * math.pi * j / 48), y + 3.9 * math.sin(2 * math.pi * j / 48),
-                                    fh - 0.05) for j in range(49)], 0.75, m["g8"], 10, cap=False)
+    turned_by = math.radians(22.5)
+    rings = [[Vector((x + rx * f * math.cos(turned_by + math.pi * j / 4) / math.cos(turned_by),
+                      y + ry * f * math.sin(turned_by + math.pi * j / 4) / math.cos(turned_by), z)) for j in range(8)]
+             for f, z in FOOT_SECTION]
+    foot = k.loft("w_foot", rings, m["g4"])
+    mk.bevel(foot, 0.3, 2, 25)
+    mk.shade(foot, 30)
+
+    def foot_shade(c, n):
+        out = max(abs(c.x - x) / rx, abs(c.y - y) / ry, (abs(c.x - x) / rx + abs(c.y - y) / ry) * 0.7071)
+        if out < 0.58:
+            return m["g2"]              # the socket
+        return shade_by_sun(m, ["g5", "g7", "g9", "gb", "gc"] if out < 0.95 and n.z > 0.2 else dark, n, "g3")
+    paint_faces(foot, foot_shade)
+    ring = mk.tube("w_foot_ring", [(x + 2.75 * math.cos(2 * math.pi * j / 28), y + 2.6 * math.sin(2 * math.pi * j / 28),
+                                    3.5) for j in range(29)], 0.5, m["g8"], 8, cap=False)
     k.smooth(ring, 60)
-    hub = mk.dome("w_foot_hub", (x, y), (2.9, 2.6, 0.9), fh - 0.35, m["g1"], 28, 4)
-    lens = k.ellipsoid("w_foot_lens", (x - 0.2, y + 0.2, fh + 0.35), (1.35, 1.25, 0.7), m["lens"], 16, 8)
+    hub = k.ellipsoid("w_foot_hub", (x, y, 3.2), (2.3, 2.2, 1.9), m["g4"], 20, 10)
+    k.smooth(hub, 70)
+    lens = k.ellipsoid("w_foot_lens", (x - 0.1, y + 0.1, 4.7), (1.1, 1.05, 0.75), m["lens"], 14, 7)
     k.smooth(lens, 70)
+    for i, (tu, tr) in enumerate(FOOT_TOES):
+        parts.append(solid(f"w_toe{i}", tu - 1.3, tu + 1.3, tr - 2.2, tr + 2.2, 2.6, mid, 0.6))
     parts += [foot, ring, hub, lens]
     for obj in parts:
         mk.apply(obj)

@@ -101,6 +101,14 @@ pixel inside the outline (BOWL_RIM; the rounding began at the outline itself, it
 and the normals of the points next to the outline are the fire's own slope a little inside it (rim_normals(): they
 lay nearly flat, every other one a dark speck in the game's light, which the dark paint had hidden).
 
+2026-12-22, the tongue made again as a body (the critic's marks: 3.9 for both halves, "a slab", "a tongue, not a shield"):
+until then a heightfield 3.0 high with a straight wall round it, painted from the sprite's pixels (what is said of the
+tongue above). Now a loft (tongue_section): two round lobes 9 thick beside a groove 3.1 deep, the sides rolling
+round and under without a wall, the back arched, the tip curling up; in five reds by the turn to the light, as the
+sprite shades it (the left lobe and the groove's right wall lit), glossy, with small taste buds; at the root the
+three sores are fleshy funnels with glowing bores, under them the skin's folds. Its top is still no higher than 3.0
+(the funnels' lips 4.2, under the nostrils' floor at 4.3), so that the nose covers it at rest: the body hangs down to z -6.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the outlines as the camera
 sees them against the sprites' pixels, each object and each piece), --preview <prefix>, --only <name,...>.
 """
@@ -110,6 +118,7 @@ import sys
 
 import bpy
 import numpy as np
+from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
@@ -119,11 +128,11 @@ import polish_machine_kit as mk  # noqa: E402
 import polish_gyges_wall as gw  # noqa: E402  (Plate, the shear to the camera, the faces' light)
 import polish_green_eye as ge  # noqa: E402  (the eyeball: 5 270 is 5 79's pixels in ramp 3)
 from polish_green_shell import edt, limit_materials  # noqa: E402
+from polish_deli_boss import join  # noqa: E402
 
 S = 4                             # the fine grid of the fields: S cells a pixel
-RIM = 5.0                         # the nose's skin this many shades darker beside the dark pixels (Paint.rim), the
-TONGUE_RIM = 2.5                  # tongue's flesh (its root is full of dark pixels: more would darken all of it)
-OUTLINE = 0.8                     # the nose's and the tongue's outline: the pixels blurred this much (soft_mask's
+RIM = 5.0                         # the nose's skin this many shades darker beside the dark pixels (Paint.rim)
+OUTLINE = 0.8                     # the nose's outline: the pixels blurred this much (soft_mask's
 #                                   blur; polish_gyges_wall.Contour: its contour itself, which Plate's border follows)
 
 
@@ -570,100 +579,193 @@ def nose_models(out, options, only):
 
 
 # --- The tongue (x5e 267 over 269) -------------------------------------------------------------------------------------
-# A slab TONGUE_H high over the outline (rounded over TONGUE_FALL: a thick, fleshy edge), a little domed across, the
-# median groove sunk along column GROOVE_C; at its root the three sores sunk SORE_DEPTH into lumps round them (LUMPS),
-# their fire glowing. Its top stays under the nose's lowest parts over it at rest (NOSTRIL_FLOOR).
+# A body lofted down the screen through sections over the sprite's outline (each row's first and last pixel, smoothed):
+# two round lobes beside a groove, their sides rolling round and under, its back arched and its tip curling up. Its top
+# stays under the nose's lowest parts over it at rest (NOSTRIL_FLOOR), so most of the body hangs below the layer's plane
+# (z 0): TONGUE_TOP is the crest's height down it, TONGUE_THICK how thick it is there (both by row).
 
 TONGUE_W, TONGUE_H_PX = 24, 56
 TONGUE_LAYOUT = [("nosedrip_nostrils", 267, 0, 0), ("nosedrip_tongue", 269, 0, 28)]
-TONGUE_H = 3.0
-TONGUE_FALL = 2.6
-GROOVE_C, GROOVE_ROWS, GROOVE = 12.0, (11.0, 47.0), (0.45, 1.8)   # column, rows, (depth, half-width)
-GROOVE_SHADE = 2.5                # the groove painted this many shades darker at its floor
-LUMPS = [((5.0, 9.0), (3.6, 3.2), 0.5), ((10.5, 8.0), (3.4, 3.6), 0.6), ((15.5, 6.6), (3.0, 2.8), 0.5)]
-SORE_DEPTH = 0.7
+TONGUE_ROWS = (2.2, 49.6)
+TONGUE_TOP = [(2.0, -0.6), (8.0, 1.2), (14.0, 2.5), (20.0, 3.0), (30.0, 2.6), (38.0, 2.0), (44.0, 2.4), (49.6, 3.0)]
+TONGUE_THICK = [(2.0, 3.6), (6.0, 6.0), (12.0, 8.4), (20.0, 9.0), (34.0, 8.6), (42.0, 7.0), (47.0, 4.8), (49.6, 2.6)]
+TONGUE_CREST = 0.46               # the lobes' crests: this far out from the middle (of the half-width)
+GROOVE_ROWS, GROOVE_DEPTH = ((9.0, 15.0), (42.0, 48.5)), 3.1   # the groove opens and closes over these rows
+TONGUE_UNDER = 0.4                # the share of its thickness under its widest line (its sides roll under)
+TONGUE_T = [1.0, 0.985, 0.94, 0.87, 0.78, 0.68, 0.57, 0.46, 0.36, 0.26, 0.17, 0.09, 0.03]   # the sections' points across
+# Its flesh: palette indices by the turn to the light (the sprite's own scheme: the left lobe and the groove's right wall
+# lit, the right side falling into shade), wet: glossy.
+TONGUE_BASE, TONGUE_LIGHT = 6.9, 6.4
+TONGUE_BANDS = [(-99.0, 0x41), (2.4, 0x43), (4.4, 0x45), (6.2, 0x47), (8.0, 0x49), (8.42, 0x4b)]
+# The sores at its root (the sprite's fire-red spots: column, row; how far the funnel leans out in x and y; its size), as
+# fleshy funnels: profile (radius, height over the skin); from the fourth point on their glowing bore.
+SORES = [((4.2, 9.9), (-0.45, 0.1), 0.92), ((10.6, 8.7), (-0.1, -0.1), 1.05), ((15.6, 7.7), (0.25, 0.05), 1.0)]
+FUNNEL = [(3.4, -1.6), (2.9, 0.4), (2.45, 1.75), (1.95, 2.25), (1.55, 1.9), (1.3, 0.95), (0.95, 0.45), (0.01, 0.35)]
+# The skin's folds under them, over the lobes (column, row): the sprite's lit chevron.
+FOLDS = [[(11.6, 12.0), (9.4, 13.0), (6.6, 14.6), (3.6, 17.2), (1.9, 20.0)], [(13.2, 12.0), (15.6, 12.6), (18.6, 13.8), (21.6, 16.4)]]
+FOLD_R = (0.35, 1.05, 0.3)        # their radius at their ends and in their middles
+BUDS = (2.6, 0.5, 0.3)            # the taste buds: how far apart, their radius and height
 
 
-class Tongue:
-    def __init__(self):
-        pic = self.pic = Picture(TONGUE, TONGUE_W, TONGUE_H_PX, 2)
-        a = pic.a
-        body = a >= 0
-        self.fine_inside = pic.soft_mask(body)
-        self.inside = pic.fine(self.fine_inside.astype(float))
-        self.depth = pic.fine(edt(self.fine_inside, 1.0 / S))
-        self.outline = gw.Contour(pic, body, sigma=OUTLINE, fine=S)
-        self.sore_mask = pic.ramp == 7
-        self.sore = pic.fine(gw.blur(pic.up(self.sore_mask.astype(float)), 0.6 * S))
-        known = body & (pic.ramp == 4) & (a != 0x40)
-        soft = gw.blur(gw.fill(pic.shade, known), 0.6)
-        broad = gw.blur(gw.fill(pic.shade, known), 2.2)
-        self.fine_shade = pic.coarse(soft - broad)
+def tongue_edges(pic):
+    """Each row's outline (left, right; x) as smooth functions of the row, from its first and last pixel."""
+    rows, lo, hi = [], [], []
+    for r in range(pic.h):
+        cs = np.nonzero(pic.a[r] >= 0)[0]
+        if len(cs):
+            rows.append(r + 0.5)
+            lo.append(pic.x(cs[0]))
+            hi.append(pic.x(cs[-1] + 1))
+    rows, lo, hi = np.array(rows), np.array(lo, float), np.array(hi, float)
 
-    def heights(self, X, Y):
-        pic = self.pic
-        X, Y = np.asarray(X, float), np.asarray(Y, float)
-        rows = pic.top - Y
-        d = self.depth(X, Y)
-        z = rounded(d, TONGUE_H, TONGUE_FALL)
-        for (c, r), radii, h in LUMPS:
-            z = z + dome(X, Y, (pic.x(c), pic.y(r)), radii, h, power=1.0)
-        z = z - GROOVE[0] * self.groove(X, Y) * np.clip(d / 2.0, 0.0, 1.0)
-        z = z + np.clip(0.06 * self.fine_shade(X, Y), -0.15, 0.15)
-        z = z - SORE_DEPTH * smoothstep(0.3, 0.8, self.sore(X, Y)) * np.clip(d / 1.5, 0.0, 1.0)
-        z = np.minimum(z, TONGUE_H)
-        return np.where(self.inside(X, Y) > 0.5, np.maximum(z, 0.05), 0.0)
-
-    def groove(self, X, Y):
-        pic = self.pic
-        rows = pic.top - np.asarray(Y, float)
-        across = np.exp(-((np.asarray(X, float) - pic.x(GROOVE_C)) / GROOVE[1]) ** 2)
-        return across * smoothstep(GROOVE_ROWS[0], GROOVE_ROWS[0] + 3.0, rows) * \
-            (1.0 - smoothstep(GROOVE_ROWS[1] - 4.0, GROOVE_ROWS[1], rows))
-
-    def cells(self, X, Y):
-        return self.outline.inside(X, Y)
+    def smooth(v):
+        w = np.exp(-0.5 * ((rows[:, None] - rows[None, :]) / 1.0) ** 2)
+        return (w * v[None, :]).sum(1) / w.sum(1)
+    lo, hi = smooth(lo), smooth(hi)
+    return lambda r: (float(np.interp(r, rows, lo)), float(np.interp(r, rows, hi)))
 
 
-# The sores glow in the fire's reds (polish_drip.py's strengths for these shades).
-SORE_GLOWS = {0x72: 0.12, 0x73: 0.15, 0x74: 0.18, 0x75: 0.22, 0x76: 0.25, 0x77: 0.3, 0x78: 0.33}
-TONGUE_INKS = lambda pic: [   # noqa: E731
-    Ink("flesh", (pic.ramp == 4) & (pic.a >= 0x42), [0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c],
-        (0.05, 0.4), lift=0.6, comp=1.4),
-    Ink("sore", pic.ramp == 7, [0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78], (0.0, 0.3), lift=0.6, comp=0.0,
-        glows=SORE_GLOWS, sigma=0.4),
-    # the groove's floor and walls (only where forced; on a tie of weights the flesh, listed first, wins): the flesh,
-    # duller (a long wall in the sun's glint would draw a white line down the tongue)
-    Ink("groove", (pic.ramp == 4) & (pic.a >= 0x42), [0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48], (0.0, 0.8), lift=0.6,
-        comp=1.4),
-]
-TONGUE_DARK = 0x40
+def curve_at(rows, r):
+    """A table's (row, value) smooth value at r."""
+    for (r0, v0), (r1, v1) in zip(rows, rows[1:]):
+        if r <= r1:
+            t = min(1.0, max(0.0, (r - r0) / (r1 - r0)))
+            return v0 + (v1 - v0) * t * t * (3 - 2 * t)
+    return rows[-1][1]
+
+
+def tongue_section(edges, r):
+    """The section at row r: its points (x, z), the upper side from right to left, then the under side back."""
+    x0, x1 = edges(r)
+    end = min(1.0, max(0.0, (r - TONGUE_ROWS[0]) / 2.6), max(0.0, (TONGUE_ROWS[1] - r) / 3.4))
+    end = math.sqrt(max(0.0, 1.0 - (1.0 - end) ** 2))            # (both ends round off)
+    xc, hw = (x0 + x1) / 2, max(0.15, (x1 - x0) / 2 * (0.25 + 0.75 * end))
+    top, thick = curve_at(TONGUE_TOP, r), curve_at(TONGUE_THICK, r) * max(0.08, end)
+    crest = top - (1.0 - end) * 1.2
+    waist = crest - (1.0 - TONGUE_UNDER) * thick
+    (a0, a1), (b0, b1) = GROOVE_ROWS
+    g = min(1.0, max(0.0, (r - a0) / (a1 - a0))) * min(1.0, max(0.0, (b1 - r) / (b1 - b0)))
+    g = GROOVE_DEPTH * g * g * (3 - 2 * g)
+    pts = []
+    for t in TONGUE_T + [-t for t in reversed(TONGUE_T)]:
+        a = abs(t)
+        if a > TONGUE_CREST:
+            z = waist + (crest - waist) * math.sqrt(max(0.0, 1.0 - ((a - TONGUE_CREST) / (1.0 - TONGUE_CREST)) ** 2.3))
+        else:
+            z = crest - g * (1.0 - a / TONGUE_CREST) ** 1.7
+        z += 0.1 * end * math.sin(1.7 * r + 5.0 * t) * math.sin(0.9 * r - 4.0 * t) * (1.0 - a ** 6)   # (soft flesh)
+        pts.append((xc + hw * t, z))
+    for i in range(1, 10):
+        t = -math.cos(math.pi * i / 10)
+        pts.append((xc + hw * t, waist - TONGUE_UNDER * thick * math.sqrt(1.0 - t * t)))
+    return pts
+
+
+def tongue_parts(pic):
+    """The tongue in the picture's plane: its body, the folds, the funnels, the buds."""
+    from polish_orb_red import band_split
+    pal = k.level_palette()
+
+    def m(index, rough=0.34, glow=0.0):
+        extra = dict(emission=pal[index], emission_strength=glow) if glow else {}
+        return k.material("tongue_%x" % index, palette=index, metallic=0.0, roughness=rough, **extra)
+    flesh = [(lo, m(index)) for lo, index in TONGUE_BANDS]
+    light = Vector((-0.6, 0.6, 1.0)).normalized()                # (the game's sun)
+
+    def shade(obj, angle, lift=0.0):
+        obj.data.update()
+        band_split(obj, [TONGUE_BASE + lift + TONGUE_LIGHT * (Vector(v.normal).dot(light) - light.z)
+                         for v in obj.data.vertices], flesh)
+        return k.smooth(obj, angle)
+    edges = tongue_edges(pic)
+    rows = [TONGUE_ROWS[0] + 0.12, 2.8, 3.6, 4.6]
+    rows += [5.6 + 1.15 * i for i in range(33)] + [43.4, 44.4, 45.4, 46.3, 47.1, 47.8, 48.4, 48.9, 49.25, 49.48]
+    rings = [[Vector((x, pic.y(r), z)) for x, z in tongue_section(edges, r)] for r in rows]
+    mid = [sum(ring, Vector()) / len(ring) for ring in (rings[0], rings[-1])]
+    body = k.loft("body", rings, flesh[0][1], start_point=mid[0], end_point=mid[1])
+    k.recalc_normals(body)
+    shade(body, 70)
+    bpy.context.view_layer.update()
+    surface = mk.surface([body])
+
+    def on(c, r):
+        return surface(pic.x(c), pic.y(r))
+    parts = [body]
+    for i, path in enumerate(FOLDS):
+        dense = mk.chaikin([(pic.x(c), pic.y(r)) for c, r in path], 2, closed=False)
+        pts, radii = [], []
+        for j, (x, y) in enumerate(dense):
+            hit = surface(x, y)
+            if hit is None:
+                continue
+            t = j / (len(dense) - 1)
+            pts.append(hit[0] - hit[1] * 0.2)
+            radii.append(FOLD_R[0] + (FOLD_R[1] - FOLD_R[0]) * math.sin(math.pi * t) ** 0.7)
+        fold = mk.tube("fold%d" % i, pts, 1.0, flesh[0][1], 10, radii=radii)
+        k.recalc_normals(fold)
+        parts.append(shade(fold, 70, 0.4))
+    pit, wall = m(0x76, 0.2, 0.34), m(0x73, 0.25, 0.2)
+    for i, ((c, r), lean, size) in enumerate(SORES):
+        hit = on(c, r)
+        n = Vector((lean[0], lean[1], 1.0)).normalized()
+        obj = mk.lathe("sore%d" % i, [(rad * size, z * size) for rad, z in FUNNEL], (0.0, 0.0), flesh[0][1], segments=16,
+                       squash=(1.0, 1.12))
+        for v in obj.data.vertices:                              # (an uneven, torn lip)
+            a = math.atan2(v.co.y, v.co.x)
+            if v.co.z > 0.8:
+                v.co.z += 0.28 * math.sin(3 * a + 2.1 * i) + 0.14 * math.sin(5 * a + i)
+        shade(obj, 60, 0.3)
+        mk.paint(obj, lambda co, nn, s_=size: (pit if math.hypot(co.x, co.y) < 1.05 * s_ else wall)
+                 if math.hypot(co.x, co.y) < 1.6 * s_ and nn.x * co.x + nn.y * co.y < 0.25 else None)
+        rot = Vector((0.0, 0.0, 1.0)).rotation_difference(n).to_matrix().to_4x4()
+        obj.data.transform(Matrix.Translation(hit[0]) @ rot)
+        parts.append(k.smooth(obj, 60))
+    apart, rad, h = BUDS
+    buds = []
+    for j in range(40):
+        r = 17.0 + j * apart * 0.62
+        if r > 46.5:
+            break
+        x0, x1 = edges(r)
+        for i in range(-4, 5):
+            t = (i + (0.5 if j % 2 else 0.0)) * apart / ((x1 - x0) / 2) + 0.05 * math.sin(7.0 * i + 3.0 * j)
+            if not 0.24 < abs(t) < 0.8:
+                continue
+            hit = surface((x0 + x1) / 2 + t * (x1 - x0) / 2, pic.y(r))
+            if hit is None:
+                continue
+            bud = mk.lathe("bud", [(rad, -0.2), (0.7 * rad, 0.7 * h), (0.02, h)], (0.0, 0.0), flesh[4][1], segments=6)
+            rot = Vector((0.0, 0.0, 1.0)).rotation_difference(hit[1]).to_matrix().to_4x4()
+            bud.data.transform(Matrix.Translation(hit[0]) @ rot)
+            buds.append(bud)
+    bud = join(buds, "buds")
+    k.recalc_normals(bud)
+    parts.append(k.smooth(bud, 60))
+    return parts, flesh[1][1]
 
 
 def tongue_models(out, options, only):
-    tongue = Tongue()
-    pic = tongue.pic
-    if "check" in options and only is None:
-        sheets = options["check"]
-        coverage_check("the tongue (its 24 x 56 picture)", pic, tongue.cells, TONGUE_LAYOUT,
-                       os.path.join(sheets, "enemy_x5e.png"))
-    plate = gw.Plate((pic.left, -pic.left, -pic.top, pic.top), tongue.heights, cells=tongue.cells,
-                     outline=tongue.outline.signed)
-    dark = (pic.a == 0x40) | (pic.a == 0x01) | (pic.a == 0x41)
-    paint = Paint(pic, TONGUE_INKS(pic), dark, "tongue", TONGUE_DARK)
-
-    def paint_faces(obj, kinds, wall_z):
-        centres, normals = gw.face_data(obj)
-        centres, normals = np.round(centres, 4), np.round(normals, 4)
-        g = tongue.groove(centres[:, 0], centres[:, 1])
-        force = ["groove" if v > 0.3 else None for v in g]
-        # (the rim's shade not on the sores, which lie among dark pixels: they keep their shades and their glow)
-        flesh = 1.0 - smoothstep(0.05, 0.25, tongue.sore(centres[:, 0], centres[:, 1]))
-        rim = paint.rim(centres[:, 0], centres[:, 1], TONGUE_RIM, gw.STEP) * flesh
-        top = paint.keys(centres[:, 0], centres[:, 1], normals, force=force, cell=gw.STEP,
-                         offset=-GROOVE_SHADE * g + rim)
-        paint.assign(obj, [top[i] if kinds[i] == 0 else "dark" for i in range(len(kinds))])
-    export_pieces(pic, plate, TONGUE_LAYOUT, paint_faces, out, options, only)
+    from polish_coral_manta import cut
+    k.reset()
+    pic = Picture(TONGUE, TONGUE_W, TONGUE_H_PX, 2)
+    whole, cap = tongue_parts(pic)
+    for obj in whole:
+        mk.apply(obj)
+    bpy.context.view_layer.update()
+    if "check" in options:
+        mk.compare("the tongue (its 24 x 56 picture)", mk.coverage(whole, TONGUE_W, TONGUE_H_PX), (pic.a >= 0).tolist())
+    for name, sprite, c0, r0 in TONGUE_LAYOUT:
+        if only is not None and name not in only:
+            continue
+        box = box_of(pic, c0, r0)
+        wide = (box[0] - 9.0, box[1] + 9.0, box[2] - (9.0 if r0 else 0.0), box[3] + (0.0 if r0 else 9.0))
+        parts = [p for p in (cut(src, wide, cap) for src in whole) if p is not None]
+        for src in whole:
+            src.hide_render = True
+        piece = gw.finish_piece(name, parts, box, out, options)
+        bpy.data.objects.remove(piece)
+        for src in whole:
+            src.hide_render = False
 
 
 # --- The bowl of flames (5 156 beside 158) ------------------------------------------------------------------------------

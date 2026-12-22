@@ -29,7 +29,7 @@ deep blue with pale reflections (0x33-0x3e).
 Built for the game's camera in the picture's plane (polish_sheet9_kit: heightfield solids on the sprites' grid, sheared
 along the camera's line of sight, painted from the pixels under them): the crater one plate whose top rises from its
 outline (round, over CRATER_SLOPE: narrow at its far side, broad at its near side) to its crest (CRATER_H: lower at the
-far rim) and falls into the shaft over SHAFT_LIP to its floor (CRATER_FLOOR), the sprite's dark crack creased into it,
+far rim) and falls into the shaft over SHAFT_LIP to its floor (CRATER_FLOOR), cracked and stepped (below),
 its fine shading a little relief (DETAIL); cut on the sprites' grid lines into its four pieces (their walls painted dark,
 seen only when a piece is gone). Each dome one plate too: the pedestal a disc PED_H high (rounded over PED_ROLL), the
 glass a dome GLASS_H over it (the picture's ellipse), painted by its frame's picture: the glass in its ramp's shades
@@ -46,6 +46,14 @@ the silhouette checks 0.997 the crater's pieces and 0.988 the domes, were 1.000:
 and the plates are painted by the picture at the middle of each face's cell with the cell's mean normal (by_cell: a
 cell's two triangles the same colour, the glass's border along the cells' sides and not a comb of triangles). All ten
 models are made again (the domes' frames with them); their colours and glows are as they were.
+
+2026-12-22, the model critic's round 2 (tan_crater_bl 5 of 10, its neighbours 6: "a few faint cracks", bare smooth
+slopes): the crater's rock is broken up. CRACKS: V-shaped cracks up to 2.4 deep, tapering, the sprite's branching ones at
+the lower left, one under the shaft and hairlines through the rest of the ring (crack_depth(); painted CRACK_DARK shades
+darker a unit down, no darker than 0x13); SLABS: the rock between them lies higher or lower and leans its own way
+(slab_height()); LEDGES: the outer slope steps down to its foot in ledges, their edges ragged; ROUGH: smooth noise over it
+all. The outline, the crest, the shaft and the pieces' cuts are as they were, and all four pieces come from the one
+heightfield, so they meet. The domes are not touched.
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; the crater's picture
 column c's middle at x = c + 0.5 - 24, row r's at y = 27.5 - r; a dome's at x = c + 0.5 - 12, y = 13.5 - r. Each piece's
@@ -264,9 +272,30 @@ CRATER_H = (5.6, 9.4)                 # its crest: at the far rim, at the near s
 CRATER_SLOPE = (2.6, 11.0)            # how far in from its outline it rises to the crest: far, near
 CRATER_FLOOR = 0.08                   # the shaft's floor (a share of the crest)
 SHAFT_LIP = (-0.5, 2.6)               # the shaft's wall: from this far outside its rim to this far inside
-CREASE = 1.1                          # the dark crack's depth
 DETAIL = (0.18, 0.45)                 # the fine shading's relief: per shade, its limit
-ROCK_LIFT = (0.5, 1.4)                # the rock painted this many shades lighter (and more where the sun misses it)
+# The cracks (picture columns and rows, pixel edges; half-width, depth; they taper to their ends): the sprite's branching
+# ones at the lower left, a short one under the shaft, and hairlines through the rest of the ring.
+CRACKS = [
+    (0.66, 2.4, [(16.4, 25.6), (14.8, 28.2), (13.2, 29.8), (12.2, 31.6), (10.8, 33.4), (10.4, 35.2)]),
+    (0.58, 2.0, [(0.8, 34.2), (4.6, 31.8), (6.4, 31.6), (8.4, 33.0), (10.4, 35.2), (12.4, 36.6), (14.8, 38.2),
+                (15.6, 40.4), (15.0, 45.0)]),
+    (0.5, 1.4, [(12.2, 31.6), (14.6, 32.8), (17.8, 32.4), (20.8, 34.0), (22.0, 36.6)]),
+    (0.46, 1.1, [(26.4, 26.6), (26.8, 29.6), (25.4, 32.0), (26.4, 34.4)]),
+    (0.42, 0.9, [(32.6, 20.6), (35.4, 18.8), (38.4, 19.8), (42.0, 17.8), (47.0, 17.6)]),
+    (0.42, 0.9, [(33.0, 31.0), (35.2, 34.2), (34.0, 37.6), (36.6, 40.4), (36.4, 44.0)]),
+    (0.42, 0.9, [(15.6, 17.4), (12.4, 15.0), (11.6, 12.6), (8.6, 10.6)]),
+    (0.4, 0.8, [(23.0, 14.6), (24.0, 11.8), (22.8, 8.0)]),
+]
+# The slabs between them (their middles; how much higher each lies, how it leans to the right and up the screen).
+SLABS = [((6.0, 26.0), 0.3, 0.05, -0.08), ((18.0, 32.0), -0.5, -0.09, 0.05), ((6.2, 36.6), -0.7, 0.13, 0.08),
+         ((12.0, 40.6), 0.2, -0.10, 0.09), ((21.0, 41.0), 0.5, 0.05, -0.08), ((8.0, 17.6), 0.0, -0.07, 0.0),
+         ((17.0, 11.6), 0.4, 0.08, 0.05), ((29.0, 11.4), -0.3, -0.06, 0.05), ((41.4, 14.0), 0.3, 0.05, 0.08),
+         ((43.0, 25.0), -0.4, 0.05, -0.05), ((41.0, 36.0), 0.4, -0.07, -0.07), ((30.4, 41.4), -0.4, 0.07, 0.08),
+         ((29.6, 31.0), 0.4, 0.08, -0.05), ((35.4, 25.6), 0.0, -0.08, 0.05)]
+CRACK_DARK = 2.6                      # shades darker a unit down into a crack
+LEDGES = (2.8, 0.36)                  # the outer slope steps down in ledges: this high, this much of the way flat
+ROUGH = 0.28                          # the rock's unevenness, about three pixels across
+ROCK_LIFT = (1.1, 2.0)                # the rock painted this many shades lighter (and more where the sun misses it)
 TANS = [0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e]
 CRATER_PIECES = [("tan_crater_tl", 51, (0, 0)), ("tan_crater_tr", 53, (24, 0)), ("tan_crater_bl", 55, (0, 28)),
                  ("tan_crater_br", 93, (24, 28))]
@@ -321,6 +350,48 @@ def zone_keys(painter, zones, X, Y, normals):
     return out
 
 
+def crack_depth(X, Y):
+    """How deep the cracks go at each point (0 beside them), V-shaped, tapering to their ends."""
+    out = np.zeros_like(X)
+    for width, depth, line in CRACKS:
+        pts = [(c - 24.0, 28.0 - r) for c, r in line]
+        total = sum(np.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:]))
+        done = 0.0
+        for a, b in zip(pts, pts[1:]):
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            length = np.hypot(dx, dy)
+            t = np.clip(((X - a[0]) * dx + (Y - a[1]) * dy) / length ** 2, 0.0, 1.0)
+            dist = np.hypot(X - a[0] - t * dx, Y - a[1] - t * dy)
+            along = (done + t * length) / total
+            taper = np.clip(np.minimum(along, 1.0 - along) * 5.0 + 0.45, 0.0, 1.0)
+            out = np.maximum(out, depth * taper * np.clip(1.25 - dist / (width * taper), 0.0, 1.0))
+            done += length
+    return out
+
+
+def slab_height(X, Y):
+    """The slabs' own heights and leans, meeting over about a pixel."""
+    num, den = np.zeros_like(X), np.zeros_like(X)
+    dist = [np.hypot(X - (c - 24.0), Y - (28.0 - r)) for (c, r), _, _, _ in SLABS]
+    near = np.minimum.reduce(dist)
+    for d, ((c, r), lift, right, up) in zip(dist, SLABS):
+        w = np.exp(-((d - near) / 0.7) ** 2)
+        num += w * (lift + np.clip(right * (X - c + 24.0) + up * (Y - 28.0 + r), -1.0, 1.0))
+        den += w
+    return num / den
+
+
+def noise(X, Y, size, seed):
+    """Smooth noise (-1 to 1), its lumps about size across."""
+    grid = np.random.RandomState(seed).uniform(-1.0, 1.0, (64, 64))
+    u, v = X / size + 32.0, Y / size + 32.0
+    i, j = np.floor(u).astype(int), np.floor(v).astype(int)
+    fu, fv = u - i, v - j
+    fu, fv = fu * fu * (3 - 2 * fu), fv * fv * (3 - 2 * fv)
+    g = lambda a, b: grid[a % 64, b % 64]
+    return ((g(i, j) * (1 - fu) + g(i + 1, j) * fu) * (1 - fv) + (g(i, j + 1) * (1 - fu) + g(i + 1, j + 1) * fu) * fv)
+
+
 class Crater:
     def __init__(self):
         self.pic = Pic(parse(CRATER_ART), -24.0, CRATER_TOP)
@@ -334,8 +405,6 @@ class Crater:
         hole = own & (shade <= 5) & (rows >= 14) & (rows <= 26) & (cols >= 15) & (cols <= 32)
         hole = nk.erode(nk.dilate(hole, 1), 1)
         self.hole = Region(self.pic, hole, sigma=0.8)
-        crack = own & (shade <= 4) & (rows >= 29) & (rows <= 34) & (cols <= 12)
-        self.crack = blur(crack.astype(float), 0.5)
         self.soft = blur(fill(shade.astype(float), own), 0.6)
         self.broad = blur(fill(shade.astype(float), own), 2.0)
 
@@ -348,11 +417,20 @@ class Crater:
         w = CRATER_SLOPE[0] + (CRATER_SLOPE[1] - CRATER_SLOPE[0]) * t
         rise = round_rise(np.maximum(d, 0.0), w)
         lip = 1.0 - smoothstep(SHAFT_LIP[0], SHAFT_LIP[1], dh)
-        z = h * rise * (CRATER_FLOOR + (1.0 - CRATER_FLOOR) * lip)
+        body = h * rise
+        # the outer slope's ledges: ragged (their height wanders round the ring), only outside the crest
+        step, flat = LEDGES
+        phase = body / step + 0.45 * noise(X, Y, 6.0, 3) + 0.15 * noise(X, Y, 2.2, 4)
+        low = np.floor(phase)
+        stepped = body + step * flat * (low + smoothstep(0.55, 0.95, phase - low) - (phase - 0.25))
+        body = body + (np.maximum(stepped, 0.4) - body) * smoothstep(0.2, 1.2, d) * smoothstep(w + 1.0, w - 1.5, d)
+        z = body * (CRATER_FLOOR + (1.0 - CRATER_FLOOR) * lip)
         pic = self.pic
         fine = pic.sample(self.soft, X, Y) - pic.sample(self.broad, X, Y)
         z = z + np.clip(DETAIL[0] * fine, -DETAIL[1], DETAIL[1]) * np.clip(z / 3.0, 0.0, 1.0)
-        z = z - CREASE * pic.sample(self.crack, X, Y) * np.clip(z / 4.0, 0.0, 1.0)
+        solid = np.clip(z / 3.0, 0.0, 1.0) * lip
+        z = z + (slab_height(X, Y) + ROUGH * noise(X, Y, 3.0, 5) + 0.5 * ROUGH * noise(X, Y, 1.4, 6)) * solid
+        z = z - crack_depth(X, Y) * np.clip(z / 3.0, 0.0, 1.0) * lip
         return np.where(d > 0, np.maximum(z, 0.05), 0.0)
 
     def cells(self, X, Y):
@@ -371,9 +449,12 @@ def crater_keys(cr, painter):
     def keys(obj, kinds, wall_z):
         X, Y, normals = by_cell(obj, kinds)
         dh = cr.hole.depth(X, Y)
+        deep = crack_depth(X, Y)
         out = zone_keys(painter, ["rock"] * len(kinds), X, Y, normals)
         return [("dark", 0x11) if kinds[i] != 0 else ("dark", 0x10) if dh[i] > SHAFT_LIP[1] - 0.6 else
-                ("dark", 0x12) if dh[i] > 0.9 and key[1] > 0x13 else key for i, key in enumerate(out)]
+                ("dark", 0x12) if dh[i] > 0.9 and key[1] > 0x13 else
+                ("rock", max(0x13, key[1] - int(round(CRACK_DARK * deep[i])))) if deep[i] > 0.2 else key
+                for i, key in enumerate(out)]
     return keys
 
 

@@ -33,6 +33,12 @@ Replaces wave3_u.py's pipe (its whole and the four r.model("maze_pipe...") piece
 frames (CAGE_X, pipe_cage(), CAGE and its model loop); maze_pipe_cage_115.glb is no longer used (115 is
 maze_pipe_cage itself).
 
+2026-12-22, the model critic's mark (4.9: a dark tube with a flat bright strip): the flanges stand 0.85 proud (FLANGE) with
+a groove where two meet and hexagonal bolts round them; the crest's light is the sprite's, white at the pieces' edges and
+dying away to their middles (SHINE); two light rails run along the flanks (rows 6 and 23); the plain piece has an
+inspection plate with four screws; the ends step down in collars (END) and are open, a wall and a dark bore. All eight
+pieces were exported again: they share the flange.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's silhouette
 against enemy_S.png), --preview <prefix>, --only <name,...>.
 """
@@ -49,19 +55,37 @@ import polish_machine_kit as mk  # noqa: E402
 from polish_machine_kit import k  # noqa: E402
 
 AXIS_Y, AXIS_Z, R = -1.0, 10.0, 10.0
-SEGMENTS = 48
-# The half flange at each edge: from |x| = FLANGE_FROM its rim rises (over FLANGE_RISE) to R + FLANGE_PROUD.
-FLANGE_FROM, FLANGE_RISE, FLANGE_PROUD = 10.7, 0.45, 0.32
-# The left end's radius along x from its tip (x, radius): the spigot into the socket, a shoulder, the reducer, a
-# shoulder, the pipe.
-END = [(-12.0, 7.6), (-10.6, 7.6), (-10.15, 8.25), (-9.75, 8.8), (-5.6, 9.0), (-4.7, 9.45), (-3.9, 9.9), (-3.2, 10.0)]
+SEGMENTS = 32
+# The half flange at each edge (2026-12-22: 0.85 proud where it was 0.32, bolted, a groove where two meet): its section
+# from the pipe out to the edge (how far from the piece's middle, how proud of the pipe).
+FLANGE = [(10.0, 0.0), (10.14, 0.62), (10.36, 0.85), (11.6, 0.85), (11.82, 0.62), (11.9, 0.1), (12.0, 0.1)]
+# The bolts round each half flange: where along the pipe, every how many degrees from the crest (to how far round), their
+# radius, how high they stand.
+BOLT_X, BOLT_STEP, BOLT_LAST, BOLT_R, BOLT_UP = 11.0, 30.0, 105.0, 0.55, 0.42
+# The open ends: the wall's thickness, how deep the dark bore goes (nothing of it shows where the next piece meets it).
+WALL, BORE = 1.5, 3.0
+# The left end's radius along x from its tip (x, radius): the spigot into the socket, a groove, a collar, the reducer,
+# a second collar, a groove, the pipe: steps the sprite's shoulders make, 15, 18 and 20 pixels across.
+END = [(-12.0, 7.3), (-11.8, 7.6), (-10.6, 7.6), (-10.5, 7.1), (-10.2, 7.1), (-10.1, 8.75), (-9.85, 9.0), (-8.6, 9.0),
+       (-8.35, 8.75), (-8.25, 8.35), (-6.1, 8.6), (-5.9, 9.65), (-5.65, 9.95), (-4.2, 9.95), (-3.95, 9.65),
+       (-3.85, 9.2), (-3.5, 9.2), (-3.35, 10.0)]
+COLLARS = [(-10.15, -8.3), (-5.95, -3.9)]      # the end's collars, in the flanges' lighter steel
+GROOVES = [(-10.55, -10.15), (-3.9, -3.4)]
 # The caged segment: the rails along its crest either side of the band (|y| from the axis, radius), the band's
 # half-width; the hoops: (x where the plane crosses the axis, its tilt: dx per height above the axis).
 RAIL_Y, RAIL_R = 1.55, 0.42
 BAND_HALF = 1.0
 HOOP_R, HOOP_WIDTH, HOOP_THICK = 10.26, 1.7, 0.52
 HOOPS = [(3.0, -0.78), (-3.0, 0.78), (-2.1, -0.77), (2.1, 0.77)]
-SHINE = 7.0                            # the highlight painted along the plain pipe's crest: degrees either side
+# The light along the plain pipe's crest (the sprite's row 14: white at the pieces' edges, dying away towards the
+# middle): one inside another, (from |x|, how wide there, out to |x|, how wide there: degrees either side), its middle
+# SHINE_AT degrees round towards the bottom of the screen (where the game's camera has the pipe's middle).
+SHINE = [("shine_dim", 0.0, 1.6, 9.9, 7.5), ("shine", 3.6, 0.0, 9.9, 5.0), ("shine_hot", 6.4, 0.0, 9.9, 2.8)]
+SHINE_AT, SHINE_UP = -9.0, 0.03
+# The two light rails along its flanks (the sprite's rows 6 and 23): degrees from the crest, their radius.
+FLANK_RAILS, FLANK_RAIL_R = (36.0, -76.0), 0.42
+# The inspection plate on the plain pipe's lower flank: x and degrees from the crest (from, to), how proud.
+PLATE = (-3.1, 3.1, -56.0, -28.0, 0.42)
 # The core's blisters: their angle from the crest (degrees, either side), and per frame: half-length along the pipe,
 # half-width round it (pixels), height; colours.
 CORE_ANGLE = 30.0
@@ -88,16 +112,18 @@ def materials(core=None, heart=None):
         return k.material(name, palette=index, metallic=0.0, roughness=roughness, emission=glow[index],
                           emission_strength=strength)
     m = {
-        "pipe": mat("mpipe_body", 0x35, 0.6, 0.22),
-        "shine": mat("mpipe_shine", 0x3b, 0.5, 0.2),
-        "flange": mat("mpipe_flange", 0x37, 0.65, 0.2),
+        "pipe": mat("mpipe_body", 0x36, 0.5, 0.3),
+        "shine_dim": mat("mpipe_shine_dim", 0x38, 0.3, 0.3),
+        "shine": mat("mpipe_shine", 0x3b, 0.2, 0.3),
+        "shine_hot": lit("mpipe_shine_hot", 0x3f, 0.15, 0.3),
+        "flange": mat("mpipe_flange", 0x38, 0.5, 0.28),
+        "bolt": mat("mpipe_bolt", 0x3b, 0.4, 0.35),
         "seam": mat("mpipe_seam", 0x31, 0.4, 0.5),
-        "cap": mat("mpipe_cap", 0x32, 0.5, 0.4),
+        "cap": mat("mpipe_cap", 0x37, 0.5, 0.4),
         "rail": mat("mpipe_rail", 0x3b, 0.6, 0.2),
         "hoop": mat("mpipe_hoop", 0x3b, 0.6, 0.22),
         "band": lit("mpipe_band", 0x48, 1.1, 0.2),
         "band_hot": lit("mpipe_band_hot", 0x4b, 1.3, 0.15),
-        "socket": mat("mpipe_socket", 0x31, 0.4, 0.5),
     }
     if core is not None:
         m["core"] = lit(f"mpipe_core_{core[0]:x}", core[0], core[1], 0.25)
@@ -108,31 +134,18 @@ def materials(core=None, heart=None):
 
 # --- The pipe -----------------------------------------------------------------------------------------------------
 
-def flange_radius(x, left=True, right=True):
-    """The pipe's radius at x with the half flanges at its edges."""
-    ax = abs(x)
-    if (x < 0 and not left) or (x > 0 and not right) or ax < FLANGE_FROM:
-        return R
-    t = min(1.0, (ax - FLANGE_FROM) / FLANGE_RISE)
-    return R + FLANGE_PROUD * (0.5 - 0.5 * math.cos(math.pi * t))
-
-
 def pipe_profile(kind):
-    """(x, radius) along the piece from x = -12 to 12: its flanges and, for the ends, the shoulders."""
-    xs = [-12.0, -11.75, -11.5, -11.25, -11.0, -10.85, -10.7, -9.0, -7.0, -5.0, -3.0, -1.0, 1.0, 3.0, 5.0, 7.0, 9.0,
-          10.7, 10.85, 11.0, 11.25, 11.5, 11.75, 12.0]
-    if kind == "plain" or kind == "cage":
-        return [(x, flange_radius(x)) for x in xs]
-    # The left end (the right end is its mirror image).
-    prof = [(x, r) for x, r in END]
-    for x in xs:
-        if x > END[-1][0] + 0.3:
-            prof.append((x, flange_radius(x, left=False)))
-    return prof
+    """(x, radius) along the piece from x = -12 to 12: its flanges and, for the ends, the steps."""
+    right = [(x, R + up) for x, up in FLANGE]
+    if kind in ("plain", "cage"):
+        return [(-x, r) for x, r in reversed(right)] + right
+    return list(END) + right          # the left end (the right end is its mirror image)
 
 
 def lathe_x(name, profile, mat, segments=SEGMENTS):
-    """A part turned about the pipe's axis (along x): profile (x, radius); its ends closed flat."""
+    """A part turned about the pipe's axis (along x): profile (x, radius); its ends open: a wall and a dark bore."""
+    (xa, ra), (xb, rb) = profile[0], profile[-1]
+    profile = [(xa + BORE, ra - WALL), (xa, ra - WALL)] + profile + [(xb, rb - WALL), (xb - BORE, rb - WALL)]
     rings = []
     for x, r in profile:
         rings.append([Vector((x, AXIS_Y + r * math.cos(2 * math.pi * j / segments),
@@ -146,24 +159,112 @@ def pipe(m, kind):
     if kind == "end_r":
         prof = [(-x, r) for x, r in reversed(prof)]
     obj = lathe_x("pipe", prof, m["pipe"])
-    k.smooth(obj, 50)
-
-    shine = math.cos(math.radians(SHINE))
+    k.smooth(obj, 38)
+    mirror = -1 if kind == "end_r" else 1
 
     def pick(c, n):
         ax = abs(c.x)
-        if abs(n.x) > 0.95 and ax > 11.9:
-            return m["cap"]  # the flat ends (inside the next piece, or the socket)
-        radial = Vector((0.0, c.y - AXIS_Y, c.z - AXIS_Z)).normalized()
-        if kind != "cage" and radial.z > shine and ax < FLANGE_FROM - 0.2:
-            return m["shine"]
-        if ax > FLANGE_FROM + 0.05 and ((c.x > 0 and kind != "end_r") or (c.x < 0 and kind != "end_l")):
-            return m["flange"]
-        if kind in ("end_l", "end_r") and ax > 11.95:
-            return m["socket"]
-        return None
+        out = math.hypot(c.y - AXIS_Y, c.z - AXIS_Z)
+        if out < 6.0 or (ax < 11.95 and out < 5.2 + (R - 7.3) * (kind in ("plain", "cage") or c.x * mirror > 0)):
+            return m["seam"]                    # the bore
+        if ax > 11.95 and abs(n.x) > 0.9:
+            return m["cap"]                     # the wall's end
+        if kind in ("end_l", "end_r") and c.x * mirror < 0:
+            u = c.x * mirror
+            if any(a < u < b for a, b in GROOVES):
+                return m["seam"]
+            if any(a < u < b for a, b in COLLARS):
+                return m["flange"]
+            return None
+        if ax > 11.86:
+            return m["seam"]                    # the groove where two flanges meet
+        return m["flange"] if ax > FLANGE[0][0] else None
     mk.paint(obj, pick)
-    return obj
+    made = [obj]
+    ends = [side for side in (-1, 1) if kind in ("plain", "cage") or side == mirror]
+    for side in ends:
+        made += bolts(m, side)
+    if kind != "cage":
+        for name, x0, a0, x1, a1 in SHINE:
+            for side in ends:
+                made.append(streak(m, name, side, x0, a0, x1, a1))
+        x_from = -9.9 if kind == "plain" else -3.3 * mirror
+        for i, angle in enumerate(FLANK_RAILS):
+            rail = mk.tube(f"flank{i}", [tuple(surface_point(x, angle)) for x in (x_from, 9.9 * mirror)], FLANK_RAIL_R,
+                           m["shine_dim" if i else "bolt"], 8)
+            made.append(k.smooth(rail, 50))
+    if kind == "plain":
+        made += plate(m)
+    return made
+
+
+def bolts(m, side):
+    """The bolts round a half flange, down to where the camera and a tilted look see them."""
+    made = []
+    angle = -BOLT_LAST
+    while angle <= BOLT_LAST + 0.1:
+        a = math.radians(angle)
+        out = Vector((0.0, math.sin(a), math.cos(a)))
+        round_ = Vector((0.0, math.cos(a), -math.sin(a)))
+        foot = surface_point(side * BOLT_X, angle, FLANGE[2][1] - 0.1)
+        rings = [[foot + out * h + (Vector((1, 0, 0)) * math.cos(math.pi * j / 3) + round_ * math.sin(math.pi * j / 3)) * r
+                  for j in range(6)] for h, r in ((0.0, BOLT_R), (BOLT_UP, BOLT_R), (BOLT_UP + 0.1, BOLT_R * 0.75))]
+        bolt = k.loft("bolt%d_%d" % (side, round(angle)), rings, m["bolt"], cap_start=False)
+        made.append(k.smooth(bolt, 30))
+        angle += BOLT_STEP
+    return made
+
+
+def streak(m, name, side, x0, a0, x1, a1):
+    """One of the crest's lights: a strip on the pipe's surface from |x| = x0 out to x1, widening from a0 to a1 degrees
+    either side of SHINE_AT."""
+    level = [key for key, *_ in SHINE].index(name)
+    verts, faces = [], []
+    steps, across = 8, 4
+    for i in range(steps + 1):
+        t = i / steps
+        half = a0 + (a1 - a0) * math.sin(math.pi / 2 * t) ** 1.3 + 0.01
+        for j in range(across + 1):
+            verts.append(surface_point(side * (x0 + (x1 - x0) * t), SHINE_AT + half * (2 * j / across - 1),
+                                       SHINE_UP * (level + 1)))
+    for i in range(steps):
+        for j in range(across):
+            a = i * (across + 1) + j
+            faces.append((a, a + 1, a + across + 2, a + across + 1))
+    obj = k.mesh_object(f"{name}{side}", verts, faces, m[name])
+    if sum(p.normal.z for p in obj.data.polygons) < 0:
+        obj.data.flip_normals()
+    return k.smooth(obj, 80)
+
+
+def plate(m):
+    """The inspection plate bent round the pipe's lower flank: bevelled, four screws at its corners."""
+    x0, x1, a0, a1, up = PLATE
+    rows, made = 5, []
+    rings = []
+    for lift, inset in ((-0.3, 0.0), (up - 0.15, 0.0), (up, 0.22)):
+        da = math.degrees(inset / R)
+        angles = [a0 + da + (a1 - a0 - 2 * da) * i / rows for i in range(rows + 1)]
+        ring = [surface_point(x0 + inset, a, lift) for a in angles]
+        ring += [surface_point(x1 - inset, a, lift) for a in reversed(angles)]
+        rings.append(ring)
+    n = rows + 1
+    verts = [p for ring in rings for p in ring]
+    faces = []
+    for r in range(2):
+        for j in range(2 * n):
+            a, b = r * 2 * n + j, r * 2 * n + (j + 1) % (2 * n)
+            faces.append((a, b, b + 2 * n, a + 2 * n))
+    top = 4 * n
+    faces += [(top + i, top + i + 1, top + 2 * n - 2 - i, top + 2 * n - 1 - i) for i in range(rows)]
+    obj = k.mesh_object("plate", verts, faces, m["flange"])
+    k.recalc_normals(obj)
+    made.append(k.smooth(obj, 30))
+    for i, (x, a) in enumerate(((x0 + 0.8, a0 + 5), (x0 + 0.8, a1 - 5), (x1 - 0.8, a0 + 5), (x1 - 0.8, a1 - 5))):
+        p = surface_point(x, a, up - 0.05)
+        screw = mk.ball(f"screw{i}", tuple(p), (0.36, 0.36, 0.36), m["bolt"], 8, 4)
+        made.append(screw)
+    return made
 
 
 # --- The cage ------------------------------------------------------------------------------------------------------
@@ -210,7 +311,7 @@ def rails_and_band(m):
 def hoop(m, name, x0, tilt):
     """A hoop round the pipe: a flat strap lying on its surface along the plane x = x0 + tilt * (height above the
     axis), its seam under the pipe."""
-    count = 48
+    count = 36
     path = []
     for j in range(count + 1):
         a = math.pi + 2 * math.pi * j / count
@@ -224,8 +325,8 @@ def hoop(m, name, x0, tilt):
         nrm = Vector((0.0, p.y - AXIS_Y, p.z - AXIS_Z)).normalized()
         b = t.cross(nrm).normalized()
         ring = []
-        for q in range(10):
-            u, v = mk.superellipse_point(2 * math.pi * q / 10, 3.2)
+        for q in range(8):
+            u, v = mk.superellipse_point(2 * math.pi * (q + 0.5) / 8, 3.2)
             ring.append(p + b * (u * HOOP_WIDTH / 2) + nrm * (v * HOOP_THICK / 2))
         rings.append(ring)
     obj = k.loft(name, rings, m["hoop"], cap_start=False, cap_end=False)

@@ -96,6 +96,29 @@ paragraph of its docstring and "crag|" in its usage; Matrix in its imports) and 
 comment line), which nothing else reads. wave3_j_rocks.py's stone face and sky rocks stay (wave3_ap_face.py loads it
 for stone_face_whole() and its art.FACE, wave3_ao_works.py imports it for stone_face_whole()).
 
+Broken on every side, 2026-12-22 (the model critic's rounds 2 and 3: crag_15, 34 and 88, a 1x1 sprite each, 3-5 of 10:
+"a smooth straight-walled block", "a few stones on it", 15 "near black"). Seen alone (the critic's board, the
+side-scrolling levels' edges) these pieces were mostly their flat cuts and the dark steep rim. Now:
+- the big boulder at the lower left (i) (and until the next round the slab down the right edge, tr2) is a weathered
+  mass that falls to the rim in broken ledges (LEDGED, ledge_rocks()): the footprint parted round points strewn over
+  it, each part a rock 2 to 5 pixels across, longer along the ledges, its top a plane leaning out at its ledge's height
+  (LEDGES), the rocks running into each other (cracks, no gaps) with their edges broken off; the greys near the
+  neighbours'. (Round 2's six separate rocks each stood on the dark floor and read as pebbles.)
+- where a neighbour lies beyond a cut, the 1x1 pieces (BROKEN) go on under it as a broken rock face that leans out to
+  its foot in three ledges, 2.7 pixels at most (broken_face(); crag_15 and 34 since the next round otherwise, below):
+  the same kind of rocks, cut out of the whole rock sunk by BREAK_UNDER, so that every bit of it lies inside the
+  neighbour's rock: nothing of it shows in the whole, and the pieces meet as before. The flat cut lies hidden behind it.
+Everything else of the crag is as it was.
+
+Solid, 2026-12-22 (the model critic's next round: crag_15 4 of 10, "from above a dark burst shell of splinters", crag_34
+5, "an open shell of thin slabs, a dark hollow in the peak"; crag_31 7 and 88 6 keep their rocks):
+- the slab tr2 is one solid rock (RIDGED, ridge_rock()): a crest that starts a little left of the cut at column 48, so
+  that both pieces hold it whole, one ridge from the tip to the foot, four broad faces falling from it to the right, a
+  low ledge along the rim, two hairlines; the crevice under it (tr2_g1) narrower and shallower.
+- the cut faces of crag_15 and 34 (BROAD, broad_face()) are a few broad planes instead of many rocks: faces
+  leaning out to a ledge 4 high and the foot under it, the foot's front left corner broken away; still cut out of the sunk
+  rock, so that they lie inside the neighbours. The less sun a face gets the lighter its grey (BROAD_SHADES).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the whole
 and of each piece against enemy_D.png), --preview <prefix> (each piece's top and 3/4 views), --whole <prefix> (the
 whole rock's), --only <model,...>.
@@ -118,6 +141,7 @@ import polish_machine_kit as mk  # noqa: E402
 import polish_asteroids as pa  # noqa: E402
 from polish_sky_rocks import RockBlock  # noqa: E402
 from polish_k_pod import triangulate  # noqa: E402
+from polish_rock_column import Rand, slice_off  # noqa: E402
 
 PREFIX = "crag"
 W, H = 72, 84
@@ -190,7 +214,7 @@ EDGES = {
     "hk_r": ("JC", [(40.6, 20.8)], "JG", W2), "ring_t": ("JE", [(32.0, 23.6)], "JF", W2),
     "rk_t": ("JF", [(38.6, 23.4)], "JG", W3), "tr1_rk": ("JG", [(42.8, 24.6)], "JH", W2),
     "tr1_g1": ("JH", [], "JT2", W2), "tr12": ("JT1", [(48.8, 12.0), (48.6, 19.0)], "JT2", W2),
-    "tr2_g1": ("JT2", [(52.5, 25.4)], "JR1", W2), "rk_g1": ("JH", [(44.9, 30.0)], "JK2", W1),
+    "tr2_g1": ("JT2", [(52.5, 25.4)], "JR1", (0.8, 1.6)), "rk_g1": ("JH", [(44.9, 30.0)], "JK2", W1),
     "rk_g2a": ("JK2", [(44.2, 38.6)], "JK3", W2), "ring_rk": ("JF", [(36.4, 27.0), (36.8, 33.0)], "JJ1", W2),
     "ul_ring": ("JE", [(26.0, 24.2)], "JU2", W2), "ul_l2": ("JU1", [(20.2, 24.8)], "JU2", W2),
     "ring_l2": ("JU2", [(23.2, 31.0)], "JL3", W1), "l12": ("JL1", [(13.6, 31.0)], "JL2", W2),
@@ -219,6 +243,32 @@ EDGES = {
 # inside the block), its grey, its dome or None, how many random chips, a seed. A dome is a cap of large facets over the
 # block's footprint (Boulder): (its top's height, its roundness: the cap's ellipsoid that many times as high as the
 # top, its points[, the share of the footprint a knob in a hollow takes]).
+# Blocks that fall to the rim in broken ledges (2026-12-22, ledge_rocks()): name: (a seed, how far apart the rocks'
+# middles are at the rim and inside, their greys from the rim to the crest, the way the ledges run (x, y)).
+LEDGED = {"i": (9, 2.7, 4.6, (0x08, 0x09, 0x09, 0x0a), (0.55, -0.83))}
+STRETCH = 1.7        # how much longer than wide the rocks are, along the ledges
+# The ledges: the rocks' height by their middle's distance from the rim, and how much they lean out to it.
+LEDGES = [(1.5, 3.4, 0.5), (3.3, 6.7, 0.42), (5.4, 9.2, 0.3), (99.0, 10.9, 0.12)]
+LEDGE_WALL = [(0.0, 0.0), (1.3, 4.6), (3.2, 9.4), (4.4, 11.6), (8.0, 14.6)]  # a ledged block's outer hull
+# The slab down the right edge (tr2), one solid rock (2026-12-22, ridge_rock()): its points (column, row, height), its
+# faces (their corners in order, their greys); a ridge from the tip at the top to the foot, by the edge to the lump at
+# its left; four broad faces fall from it to the right, each leaning its own way, to a low ledge down to the rim.
+RIDGED = {"tr2": (
+    {"r0": (49.0, 7.9, 6.6), "r1": (49.6, 12.0, 10.9), "r2": (50.6, 17.8, 11.8), "r3": (51.2, 22.0, 11.0),
+     "r4": (52.2, 26.2, 9.4),
+     "l0": (47.1, 7.2, 6.6), "l1": (47.1, 11.6, 11.7), "l2": (47.1, 16.8, 12.6), "l3": (47.1, 22.4, 11.7),
+     "l4": (47.1, 26.2, 10.0),
+     "e0": (49.9, 8.4, 4.4), "e1": (51.5, 12.6, 4.6), "e2": (53.3, 17.3, 4.4), "e3": (54.8, 21.4, 4.9),
+     "e4": (55.6, 26.2, 4.6),
+     "o0": (50.2, 8.2, 2.4), "o1": (52.3, 12.4, 2.4), "o2": (54.2, 16.9, 2.6), "o3": (55.8, 21.2, 2.6),
+     "o4": (56.8, 26.2, 2.4)},
+    [(("l0", "l1", "r1", "r0"), 0x0a), (("l1", "l2", "r2", "r1"), 0x09), (("l2", "l3", "r3", "r2"), 0x0a),
+     (("l3", "l4", "r4", "r3"), 0x09),
+     (("r0", "r1", "e1", "e0"), 0x0c), (("r1", "r2", "e2", "e1"), 0x0b), (("r2", "r3", "e3", "e2"), 0x0c),
+     (("r3", "r4", "e4", "e3"), 0x0b),
+     (("e0", "e1", "o1", "o0"), 0x0c), (("e1", "e2", "o2", "o1"), 0x0c), (("e2", "e3", "o3", "o2"), 0x0c),
+     (("e3", "e4", "o4", "o3"), 0x0c)])}
+OVERLAP, TAPER, BEVEL = 0.12, 0.1, 0.24   # how far neighbouring rocks run into each other, narrow upward; their edges
 OWN = 40.0  # the height of a domed block's first roof (only its point counts: the dome shapes the top)
 BLOCKS = [
     ("top", ("JB", "JA"), ["top_r", "top_b", "top_l"],
@@ -341,6 +391,7 @@ HAIRLINES = [
     ([(9.6, 39.4), (12.0, 41.6), (13.0, 44.4)], 0.45, 0.6), ([(15.0, 39.0), (17.4, 41.4)], 0.4, 0.5),
     ([(60.0, 65.0), (61.6, 67.4), (61.0, 70.4)], 0.45, 0.6), ([(63.0, 66.0), (64.4, 68.6)], 0.4, 0.5),
     ([(45.0, 8.6), (46.4, 12.0), (46.0, 16.0)], 0.45, 0.6), ([(52.0, 27.0), (53.6, 30.4)], 0.4, 0.5),
+    ([(48.9, 10.4), (50.0, 12.8), (49.7, 15.4)], 0.42, 0.55), ([(52.4, 18.8), (53.9, 20.9)], 0.36, 0.45),
     ([(38.0, 60.4), (43.4, 63.6)], 0.45, 0.6), ([(39.0, 70.6), (45.0, 72.0)], 0.4, 0.5),
 ]
 
@@ -643,15 +694,348 @@ def floor_planes(block, cracks):
     return planes + [(Vector((0.0, 0.0, 1.0)), FLOOR)]
 
 
+def chipped_rock(name, whole, planes, mat, bevel=BEVEL):
+    """The part of a convex solid inside the planes (point, outward normal), its sharper edges broken off: a convex rock
+    (None if nothing is left)."""
+    rock = whole.copy()
+    rock.data = whole.data.copy()
+    rock.name = rock.data.name = name
+    bpy.context.scene.collection.objects.link(rock)
+    slice_off(rock, planes)
+    if not rock.data.polygons:
+        bpy.data.objects.remove(rock)
+        return None
+    bm = bmesh.new()
+    bm.from_mesh(rock.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.1)
+    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(1.0), verts=bm.verts[:], edges=bm.edges[:])
+    edges = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(28) and
+             max(v.co.z for v in e.verts) > 0.4]
+    if edges and bevel:
+        bmesh.ops.bevel(bm, geom=edges, offset=bevel, offset_type="OFFSET", segments=1, profile=0.5, affect="EDGES",
+                        clamp_overlap=True)
+    points = [v.co.copy() for v in bm.verts]
+    bm.free()
+    bm = bmesh.new()  # (its convex hull: closed, whatever the bevel left)
+    for p in points:
+        bm.verts.new(p)
+    result = bmesh.ops.convex_hull(bm, input=bm.verts[:])
+    loose = {g for g in result["geom_interior"] + result["geom_unused"] if isinstance(g, bmesh.types.BMVert)}
+    if loose:
+        bmesh.ops.delete(bm, geom=list(loose), context="VERTS")
+    if len(bm.faces) < 4:
+        bm.free()
+        bpy.data.objects.remove(rock)
+        return None
+    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(0.5), verts=bm.verts[:], edges=bm.edges[:])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(rock.data)
+    bm.free()
+    rock.data.materials.clear()
+    rock.data.materials.append(mat)
+    return rock
+
+
+def ridge_rock(block, grey):
+    """A block as one solid rock of broad faces (RIDGED): its faces' corners as given, walls from their outline straight
+    down to the ground, its edges bevelled a little."""
+    points, faces = RIDGED[block.name]
+    bm = bmesh.new()
+    verts = {key: bm.verts.new(pa.px(*P(c, r)).to_3d() + Vector((0.0, 0.0, z))) for key, (c, r, z) in points.items()}
+    mesh = bpy.data.meshes.new(block.name)
+    obj = bpy.data.objects.new(block.name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    for corners, shade in faces:
+        f = bm.faces.new([verts[key] for key in corners])
+        f.normal_update()
+        if f.normal.z < 0:
+            f.normal_flip()
+        f.material_index = mk.slot_of(obj, grey(shade))
+    rim = [e for e in bm.edges if len(e.link_faces) == 1]
+    wall = bmesh.ops.extrude_edge_only(bm, edges=rim)["geom"]
+    for v in wall:
+        if isinstance(v, bmesh.types.BMVert):
+            v.co.z = 0.0
+    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if len(e.link_faces) == 1], sides=0)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    sharp = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(16) and
+             min(v.co.z for v in e.verts) > 0.5]
+    bmesh.ops.bevel(bm, geom=sharp, offset=0.3, offset_type="OFFSET", segments=1, profile=0.5, affect="EDGES",
+                    clamp_overlap=True)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    return obj
+
+
+def ledge_rocks(block, cracks, grey):
+    """A block as one weathered mass of rocks grown together (LEDGED): its footprint parted round points strewn over it,
+    each part's top a leaning plane at its ledge's height (LEDGES: down to the rim in broken steps), the parts running
+    into each other, the edges broken off: cracks half a pixel to a pixel deep between them, no gaps."""
+    seed, rim_gap, inner_gap, shades, strike = LEDGED[block.name]
+    strike = Vector(strike).normalized()
+    rand = Rand(seed)
+    poly = block.footprint(cracks)
+    flat = [Vector(p[:2]) for p in poly]
+    walls, rims = [], []
+    for i, a in enumerate(poly):
+        b = poly[(i + 1) % len(poly)]
+        crack = a[2] == "crack" and b[2] == "crack"
+        walls += pa.edge_planes(Vector(a[:2]), Vector(b[:2]), INNER if crack else LEDGE_WALL)
+        if not crack:
+            rims.append((Vector(a[:2]), Vector(b[:2])))
+    whole = hull_solid(block.name, walls + [(Vector((0.0, 0.0, 1.0)), 14.0)], grey(block.shade))
+
+    def rim_way(p):
+        """How far a point is from the rim, and which way."""
+        best = (99.0, Vector((0.0, 1.0)))
+        for a, b in rims:
+            ab = b - a
+            q = a + ab * max(0.0, min(1.0, (p - a).dot(ab) / max(ab.dot(ab), 1e-9)))
+            if (q - p).length < best[0]:
+                best = ((q - p).length, Vector((ab.y, -ab.x)).normalized())
+        return best
+
+    def apart(p, q):
+        """From p to q as the rocks measure it (shorter along the ledges), and the way of the plane between them."""
+        d = q - p
+        a = d.dot(strike)
+        m = d - strike * a * (1.0 - 1.0 / STRETCH ** 2)
+        return math.sqrt(max(d.dot(m), 1e-9)), m.normalized()
+    xs, ys = [p.x for p in flat], [p.y for p in flat]
+    seeds = []
+    for _ in range(4000):
+        p = Vector((rand.uniform(min(xs), max(xs)), rand.uniform(min(ys), max(ys))))
+        if not pa.inside(p, flat):
+            continue
+        gap = rim_gap if rim_way(p)[0] < 3.3 else inner_gap
+        if all(apart(p, q)[0] > gap / math.sqrt(STRETCH) for q in seeds):
+            seeds.append(p)
+    rocks = []
+    for i, p in enumerate(seeds):
+        away, out = rim_way(p)
+        ledge = next(i_ for i_, (reach, _, _) in enumerate(LEDGES) if away < reach)
+        _, z, lean = LEDGES[ledge]
+        z += rand.uniform(-0.45, 0.45)
+        n = Vector((out.x * lean + rand.uniform(-0.15, 0.15), out.y * lean + rand.uniform(-0.15, 0.15), 1.0)).normalized()
+        planes = [(Vector((p.x, p.y, z)), n)]
+        for j, q in enumerate(seeds):
+            if j != i and (q - p).length < 12.0:
+                m = apart(p, q)[1]
+                planes.append((((p + q) / 2 + m * OVERLAP).to_3d() + Vector((0.0, 0.0, z)),
+                               Vector((m.x, m.y, TAPER)).normalized()))
+        shade = shades[ledge] + (-1 if rand.random() < 0.3 else 0)
+        rock = chipped_rock("%s_%d" % (block.name, i), whole, planes, grey(shade))
+        if rock is not None:
+            rocks.append(rock)
+    bpy.data.objects.remove(whole)
+    print("%s: %d rocks" % (block.name, len(rocks)))
+    return rocks
+
+
+# The cut faces (2026-12-22, broken_face()): where a neighbour lies beyond a cut the piece's rock goes on under it as a
+# broken face, leaning out to its foot in ledges, wholly inside the neighbour's rock: unseen in the whole.
+BREAK_LEVELS = [(8.4, 0.7), (4.9, 1.7), (1.5, 2.7)]    # the ledges: their middles' heights, how far out they stand
+BREAK_GAP = 3.6              # how far apart their rocks' middles are along the cut (0.6-1.5 times)
+BREAK_STRETCH = 1.3          # how much longer than high they are
+BREAK_LEAN = {"x": 0.5, "y": 0.75}  # how much their faces look up: the sides', the fronts' (away from the light)
+BREAK_UNDER = 0.45           # how far they stay under the rock's surface
+BREAK_LEAST = 3.6            # no rock where the whole is lower
+BREAK_SHADES = {"x": (0x09, 0x0a, 0x0b), "y": (0x0b, 0x0c, 0x0d)}
+BROAD_SHADES = (0x09, 0x0a, 0x0b, 0x0d)     # the broad faces', from the ones in the sun to those away from it
+SUN = Vector((-0.6, 0.6, 1.0)).normalized()
+BROKEN = ("crag_15", "crag_31", "crag_34", "crag_88")
+# Of those, the ones whose cut faces are a few broad faces instead of many rocks (broad_face()): a solid wedge's.
+BROAD = ("crag_15", "crag_34")
+BROAD_FACE = 6.0             # how long a face is at most along a cut
+BROAD_REACH, BROAD_TOP = 2.5, 12.0   # how far out its foot stands and the height at which it meets the cut
+BROAD_LEDGE = (4.0, 0.9)     # the ledge at its foot: its height, how much further back the face over it stands
+
+
+def drop_chips(obj, least=3.0):
+    """Removes the loose chips of a mesh: its parts of less than `least` cubic pixels."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    seen, doomed = set(), []
+    for start in bm.faces:
+        if start in seen:
+            continue
+        part, queue = [], [start]
+        seen.add(start)
+        while queue:
+            f = queue.pop()
+            part.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g not in seen:
+                        seen.add(g)
+                        queue.append(g)
+        volume = sum(f.verts[0].co.dot(f.verts[i].co.cross(f.verts[i + 1].co)) / 6.0
+                     for f in part for i in range(1, len(f.verts) - 1))
+        if abs(volume) < least:
+            doomed += part
+    if doomed:
+        bmesh.ops.delete(bm, geom=doomed, context="FACES")
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
+def broad_face(name, sides, surface, grey):
+    """The rock beyond a piece's cuts (sides: broken_face()'s) as a solid foot of the rock itself: on each side a few broad
+    planes, each turned a little on its own, leaning out to a ledge BROAD_LEDGE high and from it to the foot: closed
+    solids, a side's cut where it meets the next side's."""
+    rand = Rand(sum(map(ord, name)) + 5)
+    up = Vector((0.0, 0.0, 1.0))
+    ledge, back = BROAD_LEDGE
+    held = []
+    for axis, a, b, out in sides:       # each cut only as far as there is rock along it
+        along, length = (b - a).normalized(), (b - a).length
+        there = [s for s in (0.25 * i for i in range(int(length * 4) + 1))
+                 if surface.hit(*(a + along * s + out * 0.05).to_2d())[0].z > 1.0]
+        if there and there[-1] - there[0] > 1.0:
+            held.append((axis, a + along * there[0], a + along * there[-1], out))
+    sides = held
+    high, low = [], []           # each side's planes, over the ledge and under it
+    for axis, a, b, out in sides:
+        along = (b - a).normalized()
+        length = (b - a).length
+        count = max(1 if axis == "x" else 2, math.ceil(length / BROAD_FACE))
+        uppers, lowers = [], []
+        for i in range(count):
+            at_ = a + along * length * (i + 0.5) / count
+            for planes, reach, top in ((uppers, BROAD_REACH - back, BROAD_TOP + 0.6),
+                                       (lowers, BROAD_REACH + (0.5 if axis == "y" else 0.0), 18.0)):
+                turn = (0.0 if count == 1 else 0.30 * (2.0 * i / (count - 1) - 1.0)) + rand.uniform(-0.12, 0.12)
+                if axis == "y" and i == 0:
+                    turn = -0.18 if planes is uppers else -0.6       # (the foot's left corner broken away)
+                way = (out + along * turn).normalized()
+                reach *= rand.uniform(0.85, 1.1)
+                n = (way + up * reach / top).normalized()
+                planes.append((n, n.dot(at_ + out * reach)))
+        high.append(uppers)
+        low.append(lowers)
+    solids = []
+    for i, (axis, a, b, out) in enumerate(sides):
+        behind = [(-out, -out.dot(a) + 0.02)]
+        ends = [(w, w.dot(e) + 0.6) for e, w in ((a, (a - b).normalized()), (b, (b - a).normalized()))
+                if not any(abs((e - a2).dot(o2)) < 0.4 for j, (_, a2, _, o2) in enumerate(sides) if j != i)]
+        lean = (up + out * 0.3).normalized()
+        for planes, top in ((high, [(up, 16.0)]), (low, [(lean, lean.dot(a + up * (ledge + 0.7)))])):
+            mat = grey(BROAD_SHADES[0])
+            whole = pa.solid("%s_foot%d" % (name, i), [p for side in planes for p in side] + behind + ends + top, mat)
+            if whole.data.polygons:
+                rock = chipped_rock(whole.name + "c", whole, [], mat, bevel=0.0)
+                if rock is not None:        # (the lighter the less of the sun a face gets)
+                    for face in rock.data.polygons:
+                        lit = face.normal.dot(SUN)
+                        index = BROAD_SHADES[0 if lit > 0.6 else 1 if lit > 0.3 else 2 if lit > 0.05 else 3]
+                        face.material_index = mk.slot_of(rock, grey(index))
+                if rock is not None:
+                    solids.append(rock)
+            bpy.data.objects.remove(whole)
+    return solids
+
+
+def broken_face(name, core, region, extent, grey):
+    """The broken faces beyond a piece's cuts (a list of objects in the whole's coordinates): for each cut a wall of
+    convex rocks grown together, parted round points strewn over it, cut out of the whole rock sunk a little."""
+    x0, x1, y0, y1 = piece_box(region)
+    ex0, ex1, ey0, ey1 = extent
+    c0, c1, r0, r1 = region
+    sides = []
+    if c0 is not None:
+        sides.append(("x", Vector((x0, max(y0, ey0), 0.0)), Vector((x0, min(y1, ey1), 0.0)), Vector((-1.0, 0.0, 0.0))))
+    if c1 is not None:
+        sides.append(("x", Vector((x1, max(y0, ey0), 0.0)), Vector((x1, min(y1, ey1), 0.0)), Vector((1.0, 0.0, 0.0))))
+    if r1 is not None:
+        sides.append(("y", Vector((max(x0, ex0), y0, 0.0)), Vector((min(x1, ex1), y0, 0.0)), Vector((0.0, -1.0, 0.0))))
+    if r0 is not None:
+        sides.append(("y", Vector((max(x0, ex0), y1, 0.0)), Vector((min(x1, ex1), y1, 0.0)), Vector((0.0, 1.0, 0.0))))
+    rand = Rand(sum(map(ord, name)))
+    surface = pa.Surface(core)
+    up = Vector((0.0, 0.0, 1.0))
+    rocks = []
+    if name in BROAD:
+        rocks = broad_face(name, sides, surface, grey)
+    for side, (axis, a, b, out) in enumerate(sides if name not in BROAD else ()):
+        along = (b - a).normalized()
+        length = (b - a).length
+        gap = BREAK_GAP * (0.8 if length < 8.0 else 1.0)
+        seeds = []
+        for level, (z, reach) in enumerate(BREAK_LEVELS):
+            s = -1.0 + gap * (0.5 if level % 2 else 0.0) + rand.uniform(-0.4, 0.4)
+            while s < length + 1.5:
+                seeds.append((s, z + rand.uniform(-1.0, 1.0), reach + rand.uniform(-0.45, 0.45)))
+                s += gap * rand.uniform(0.6, 1.5)
+        block = pa.solid("%s_break%d" % (name, side), [
+            (along, along.dot(b) + 2.4), (-along, -along.dot(a) + 2.4), (-out, -out.dot(a) + 0.02), (out, out.dot(a) + 5.0),
+            (up, 15.0)], grey(0x0a))
+        shades = BREAK_SHADES[axis]
+        for i, (s, z, reach) in enumerate(seeds):
+            feet = [a + along * s + out * d for d in (-0.6, 0.5, reach)]
+            if min(surface.hit(q.x, q.y)[0].z for q in feet) < BREAK_LEAST:
+                continue  # (at the rim, where the rock runs out: a splinter)
+            middle = a + along * s + out * reach + up * z
+            face = (out + up * (BREAK_LEAN[axis] + rand.uniform(-0.25, 0.25)) + along * rand.uniform(-0.3, 0.3)).normalized()
+            planes = [(middle, face)]
+            for j, (s2, z2, _) in enumerate(seeds):
+                if j != i and math.hypot(s2 - s, z2 - z) < 12.0:
+                    m = (along * (s2 - s) / BREAK_STRETCH ** 2 + up * (z2 - z)).normalized()
+                    planes.append((a + along * (s + s2) / 2 + up * (z + z2) / 2 + m * OVERLAP + out * reach,
+                                   (m + out * TAPER).normalized()))
+            rock_ = chipped_rock("%s_break%d_%d" % (name, side, i), block, planes, grey(shades[int(rand.random() * 2.999)]))
+            if rock_ is not None:
+                rocks.append(rock_)
+        bpy.data.objects.remove(block)
+    if not rocks:
+        return []
+    wall = rocks[0]
+    if len(rocks) > 1:
+        pa.boolean(wall, rocks[1:], "UNION")
+    sunk = core.copy()
+    sunk.data = core.data.copy()
+    bpy.context.scene.collection.objects.link(sunk)
+    sunk.data.transform(Matrix.Translation((0.0, 0.0, -BREAK_UNDER)))
+    sunk.data.materials.clear()
+    sunk.data.materials.append(grey(0x0a))
+    for poly in sunk.data.polygons:
+        poly.material_index = 0
+    pa.boolean(wall, sunk, "INTERSECT")
+    pa.tidy(wall, dissolve=4.0)
+    drop_chips(wall)
+    bm = bmesh.new()  # the backs against the cuts: never seen
+    bm.from_mesh(wall.data)
+    bm.normal_update()
+    backs = [f for f in bm.faces for _, a, _, out in sides
+             if f.normal.dot(out) < -0.999 and abs((f.calc_center_median() - a).dot(out)) < 0.05]
+    bmesh.ops.delete(bm, geom=backs, context="FACES")
+    bm.to_mesh(wall.data)
+    bm.free()
+    wall.name = name + "_break"
+    if name in BROAD:
+        roughen(wall, spacing=1.7, seed=len(rocks), amount=0.3)
+    k.smooth(wall, 34 if name in BROAD else 20)
+    print("%s: %d rocks beyond the cuts, %d triangles" % (name, len(rocks), mk.triangles([wall])))
+    return [wall]
+
+
 def build_rock():
-    """The whole rock (one object, triangulated) and its grey materials: polish_asteroids.build_rock (the blocks
+    """The whole rock (one object, triangulated), the rock before it was weathered, and its grey materials: polish_asteroids.build_rock (the blocks
     joined, the crevices and hairlines cut in, the bowls cut out, the welts joined on, weathered), with this script's
     roughen()."""
     pa.REACH = REACH
     s = spec()
     grey = pa.greys(PREFIX)
     blocks = [hull_solid(b.name, b.planes(s["cracks"], OUTER, INNER), grey(b.shade)) for b in s["blocks"]]
-    floors = [hull_solid(b.name + "_floor", floor_planes(b, s["cracks"]), grey(FLOOR_SHADE)) for b in s["blocks"]]
+    for b in s["blocks"]:
+        if b.name in LEDGED or b.name in RIDGED:
+            whole = next(o for o in blocks if o.name.split(".")[0] == b.name)
+            blocks.remove(whole)
+            bpy.data.objects.remove(whole)
+            blocks += ledge_rocks(b, s["cracks"], grey) if b.name in LEDGED else [ridge_rock(b, grey)]
+    floors = [hull_solid(b.name + "_floor", floor_planes(b, s["cracks"]), grey(FLOOR_SHADE)) for b in s["blocks"]
+              if b.name not in LEDGED and b.name not in RIDGED]
     rock = blocks[0]
     pa.boolean(rock, blocks[1:] + floors, "UNION")
     pa.tidy(rock)
@@ -671,6 +1055,9 @@ def build_rock():
               for i, (corners, half, height, shade) in enumerate(s["loops"])]
     pa.boolean(rock, welts, "UNION")
     pa.tidy(rock)
+    core = rock.copy()  # (as cut, closed: what the broken faces are cut out of)
+    core.data = rock.data.copy()
+    core.name = core.data.name = PREFIX + "_core"
     roughen(rock, spacing=SPACING, seed=len(PREFIX))
     k.smooth(rock, 34)  # the facets' edges sharp, the weathered faces and welts smooth
     for mat in rock.data.materials:
@@ -679,7 +1066,7 @@ def build_rock():
         bsdf.inputs["Metallic"].default_value = METALLIC
     triangulate([rock])
     bpy.context.view_layer.update()
-    return rock, grey
+    return rock, core, grey
 
 
 # --- Cutting ---------------------------------------------------------------------------------------------------------
@@ -780,7 +1167,7 @@ def build():
     options = k.args()
     only = options["only"].split(",") if "only" in options else None
     k.reset()
-    rock, grey = build_rock()
+    rock, core, grey = build_rock()
     print("%s whole: %d triangles, %d materials, open edges %d, edges of more than two faces %d" % (
         PREFIX, mk.triangles([rock]), len(rock.data.materials), *open_edge_count(rock)))
     sheets = options.get("check")
@@ -796,7 +1183,12 @@ def build():
         if only and name not in only:
             continue
         piece = cut(rock, piece_box(region), cap)
-        pieces = triangulate([piece])
+        pieces = [piece]
+        if name in BROKEN:
+            corners = [Vector(c) for c in rock.bound_box]
+            pieces += broken_face(name, core, region, (min(c.x for c in corners), max(c.x for c in corners),
+                                                       min(c.y for c in corners), max(c.y for c in corners)), grey)
+        triangulate(pieces)
         mk.transform(pieces, Matrix.Translation(-piece_centre(large, left, top)))
         w, h = (24, 28) if large else (12, 14)
         if sheet:

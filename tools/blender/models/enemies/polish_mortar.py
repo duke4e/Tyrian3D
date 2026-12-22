@@ -68,6 +68,17 @@ MORTAR and MORTAR_FIRE and wave3_ap_art.py's MORTAR_DMG (nothing else reads them
 The silhouette checks are top views: leaned, the barrel's top view lies lower than the sprite's (the whole's overlap
 0.81, unleaned 0.89; --lean 0 builds it unleaned).
 
+2026-12-22, the model critic's marks (mortar_breech 4.9 "a bare tube end", mortar_leaves 4.9 "a grey wedge"): the
+barrel was a plain rounded bar. It carries what the sprite draws on it now (fittings()): the darker panel along its
+lower right face (columns 25-40 of rows 16-31) with the light rim round it, the top lamp in its middle; and, so that
+the pieces cut from it read by themselves, a strap with bolts round its breech end (it lies in mortar_breech and
+mortar_leaves) and a hose in three clamps along its upper left edge from the strap to the seam. The damaged state
+tears and scorches them as it does the plating. Every state's models exported again, the wreck's too.
+Round 3 (mortar_leaves 5, "nearly black"): the panel and the barrel's side under it are lighter (PANEL_GREY,
+FLANK_GREY: 0x0a for 0x06), as the game's light darkens them, and bevelled plates with a bolt fill the panel's two
+lower corners (gussets), where the sprite's light edge is two pixels wide. Every state's models exported again.
+polish_field_gun.py uses fittings() (without the gussets), and the hand's neck(), palm(), hook() and fist() mirrored.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the whole
 and of each piece against the mortar's own pixels), --preview <prefix> (the whole's top and 3/4 views per state;
 --pieces 1 also each piece's), --only <name,...> (models to export), --states <cold,charge,fire,damaged>, --whole
@@ -177,6 +188,14 @@ FLAMES = {
 }
 FLAME_LICK = 0.32                   # how much its surface licks in and out (a share of its radius)
 FLAME_BANDS = [(-9.0, 0x74, 0.3), (0.35, 0x77, 0.38), (0.55, 0x7a, 0.45), (0.74, 0x7d, 0.52), (0.88, 0x7f, 0.6)]
+
+# What is fitted on the barrel (fittings()): the sunken panel along its lower right face, the lamp on its top in the
+# panel's middle (along the axis from, to; the section's angles from, to, degrees), a raised rim round it; the strap
+# with its bolts round the breech end and the hose along the flank from the strap to the seam (its angle).
+FITTINGS = dict(panel=(10.6, 22.4, 24.0, 116.0), strap=8.6, bolts=(150.0, 118.0, 88.0, 58.0), hose=176.0,
+                hose_to=23.6, gussets=(10.6, 22.4))
+PANEL_GREY = 0x0a                   # (the sprite's 0x05 0x06: the game's light reads it darker)
+FLANK_GREY, FLANK = 0x0a, (-48.0, 24.0)     # the barrel's side under the panel's rim (angles round its section)
 
 # --- The hand ------------------------------------------------------------------------------------------------------
 # The neck from under the breech down to the block (x, y, z of its top's middle line), its half-width and how far its
@@ -356,7 +375,9 @@ def barrel(m, state):
     if burn:
         tear(obj, burn)
     paint_greys(obj, m)
-    # The seam's groove dark, the muzzle's face dark.
+    # Its side under the panel light; the panel a darker grey; the seam's groove dark, the muzzle's face dark.
+    mk.paint(obj, lambda c, n: m.get(FLANK_GREY) if on_flank(c, (B, D, side, up)) else None)
+    mk.paint(obj, lambda c, n: m.get(PANEL_GREY) if in_panel(c, (B, D, side, up), FITTINGS) else None)
     mk.paint(obj, lambda c, n: m.get(0x02) if 23.75 < (c - B).dot(D) < 24.85 else
              (m.get(0x02) if (c - B).dot(D) > MUZZLE_S - 0.05 and n.dot(D) > 0.9 else None))
     if burn:
@@ -439,6 +460,113 @@ def scorch(obj, burn, m):
                 return m.get(index, metallic=0.25, roughness=0.7)
         return None
     mk.paint(obj, pick)
+
+
+def on_flank(c, frame):
+    """Is the point c of the barrel's side under the panel's rim (FLANK)?"""
+    B, D, side, up = frame
+    rel = c - B
+    return FLANK[0] < math.degrees(math.atan2(rel.dot(up), rel.dot(side))) < FLANK[1] and rel.dot(D) > FITTINGS["strap"]
+
+
+def in_panel(c, frame, spec):
+    """Whether a point of the barrel's surface lies in its sunken panel."""
+    B, D, side, up = frame
+    rel = c - B
+    s0, s1, a0, a1 = spec["panel"]
+    return s0 < rel.dot(D) < s1 and a0 < math.degrees(math.atan2(rel.dot(up), rel.dot(side))) < a1
+
+
+def fittings(frame, section_of, radius, m, spec, steel=(0x08, 0x0c, 0x02), cut_by=None):
+    """What is fitted on a barrel (polish_field_gun.py's too): the raised rim round its panel, the strap with its
+    bolts, the hose in its clamps. steel: the strap's grey, the lit parts', the hose's. cut_by(obj): the breech's
+    cut."""
+    B, D, side, up = frame
+
+    def at(s, degrees, out=0.0):
+        u, v, nu, nv = section_of(math.radians(degrees))
+        return B + D * s + side * (u * radius + nu * out) + up * (v * radius + nv * out)
+    parts = []
+    s0, s1, a0, a1 = spec["panel"]
+    # the rim: a rounded rectangle along the axis and round the section (its corners 1.6 long)
+    w, h, r = s1 - s0, math.radians(a1 - a0) * radius, 1.6
+    loop = []
+    for cx, cy, first in ((w - r, r, -90), (w - r, h - r, 0), (r, h - r, 90), (r, r, 180)):
+        for i in range(5):
+            a = math.radians(first + 90 * i / 4)
+            loop.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    points = [at(s0 + x, a0 + (a1 - a0) * y / h, 0.12) for x, y in densify(loop, 1.5)]
+    n, seg = len(points), 8
+    verts, faces = [], []
+    for i, p in enumerate(points):
+        t = (points[(i + 1) % n] - points[i - 1]).normalized()
+        out = (p - (B + D * (p - B).dot(D))).normalized()
+        across = t.cross(out).normalized()
+        out = across.cross(t).normalized()
+        verts += [p + (across * math.cos(2 * math.pi * j / seg) + out * math.sin(2 * math.pi * j / seg)) * 0.55
+                  for j in range(seg)]
+    for i in range(n):
+        for j in range(seg):
+            j1, i1 = (j + 1) % seg, (i + 1) % n
+            faces.append((i * seg + j, i * seg + j1, i1 * seg + j1, i1 * seg + j))
+    rim = k.mesh_object("barrel_rim", verts, faces, m.get(steel[1]))
+    k.recalc_normals(rim)
+    parts.append(k.smooth(rim, 60))
+    # the bevelled plates in the panel's lower corners, a bolt in each (the sprite's light edge is 2 pixels wide there)
+    for i, s in enumerate(spec.get("gussets", ())):
+        away = 1.0 if s == s0 else -1.0
+        deg = math.degrees(1.0 / radius)
+        corners = [(0.3, 0.3), (4.4, 0.3), (0.3, 4.4)]
+        points = []
+        for out_, inset in ((-0.3, 0.0), (0.45, 0.0), (0.85, 0.55)):
+            for x, y in corners:
+                x, y = x + inset * (0.8 if x < 1 else -1.6), y + inset * (0.8 if y < 1 else -1.6)
+                points.append(at(s + away * x, a0 + y * deg, out_))
+        bm = bmesh.new()
+        for p in points:
+            bm.verts.new(p)
+        bmesh.ops.convex_hull(bm, input=bm.verts[:])
+        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(4.0), verts=bm.verts, edges=bm.edges)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        mesh = bpy.data.meshes.new("barrel_gusset%d" % i)
+        bm.to_mesh(mesh)
+        bm.free()
+        mesh.materials.append(m.get(0x0c))
+        plate = bpy.data.objects.new("barrel_gusset%d" % i, mesh)
+        bpy.context.scene.collection.objects.link(plate)
+        parts.append(k.smooth(plate, 20))
+        p, q = at(s + away * 1.7, a0 + 1.7 * deg, 0.6), at(s + away * 1.7, a0 + 1.7 * deg, 1.4)
+        out_ = (q - p).normalized()
+        bolt = turned_axis("barrel_gusset_bolt%d" % i, [(0.0, 0.6), (0.45, 0.6), (0.62, 0.4), (0.66, 0.01)], p, out_, D,
+                           out_.cross(D).normalized(), m.get(steel[1]), 8)
+        parts.append(k.smooth(bolt, 40))
+    # the strap round the breech end
+    c = spec["strap"]
+    rings = [[at(c + s, 360.0 * j / 40, grow) for j in range(40)]
+             for s, grow in ((-0.95, -0.3), (-0.9, 0.32), (-0.65, 0.5), (0.65, 0.5), (0.9, 0.32), (0.95, -0.3))]
+    strap = k.loft("barrel_strap", rings, m.get(steel[0]), start_point=B + D * (c - 0.95), end_point=B + D * (c + 0.95))
+    k.recalc_normals(strap)
+    if cut_by is not None:
+        cut_by(strap)
+    parts.append(k.smooth(strap, 40))
+    for i, a in enumerate(spec["bolts"]):
+        p, q = at(c, a, 0.3), at(c, a, 1.0)
+        out = (q - p).normalized()
+        bolt = turned_axis("barrel_bolt%d" % i, [(0.0, 0.62), (0.45, 0.62), (0.62, 0.4), (0.66, 0.01)], p, out, D,
+                           out.cross(D).normalized(), m.get(steel[1]), 8)
+        parts.append(k.smooth(bolt, 40))
+    # the hose, in three clamps
+    a, end = spec["hose"], spec["hose_to"]
+    stops = [(c + 0.6, 0.5), (c + 1.6, 0.75), (c + 3.2, 0.55)]
+    stops += [(c + 3.2 + (end - 4.8 - c) * i / 3, 0.55) for i in (1, 2, 3)] + [(end - 0.6, 0.5), (end, -0.4)]
+    hose = mk.smooth_tube("barrel_hose", [tuple(at(s, a, out)) + (0.62,) for s, out in stops], m.get(steel[2]), 9, 1)
+    k.recalc_normals(hose)
+    parts.append(k.smooth(hose, 60))
+    for i in range(3):
+        s = c + 3.0 + (end - 4.8 - c) * i / 2
+        clamp = mk.tube("barrel_clamp%d" % i, [at(s - 0.45, a, 0.5), at(s + 0.45, a, 0.5)], 0.95, m.get(steel[1]), 10)
+        parts.append(k.smooth(clamp, 40))
+    return parts
 
 
 def surface_at(target, u_frac):
@@ -578,9 +706,9 @@ def flame(state, m):
 
 # --- The hand ------------------------------------------------------------------------------------------------------
 
-def neck(m):
+def neck(m, paint=paint_greys):
     obj = swept("neck", [Vector(p) for p in NECK], NECK_HALF, NECK_TOP, m.get(0x07), power=3.0, segments=16)
-    return k.smooth(paint_greys(obj, m), 50)
+    return k.smooth(paint(obj, m), 50)
 
 
 def thumb(m):
@@ -609,11 +737,11 @@ def thumb(m):
     return k.smooth(paint_greys(obj, m), 50)
 
 
-def hook(m):
+def hook(m, paint=paint_greys):
     obj = mk.smooth_tube("hook", HOOK, m.get(0x07), segments=12, iterations=2)
     clip_below(obj, -SKIRT)
     k.recalc_normals(obj)
-    return k.smooth(paint_greys(obj, m), 60)
+    return k.smooth(paint(obj, m), 60)
 
 
 def rounded_rect(x0, x1, y0, y1, r, steps=6):
@@ -667,19 +795,19 @@ def block(state, m):
     return [body, bar]
 
 
-def palm(m):
+def palm(m, paint=paint_greys):
     outline, top, bev = PALM
     body = mk.prism("palm", plan_outline(outline, 1), -SKIRT, top, m.get(0x07))
     mk.bevel(body, bev, 2, 35)
-    paint_greys(body, m)
+    paint(body, m)
     return k.smooth(body, 35)
 
 
-def fist(m):
+def fist(m, paint=paint_greys):
     outline, height, bev = FIST
     body = mk.prism("fist", plan_outline(outline), -SKIRT, height, m.get(0x07))
     mk.bevel(body, bev, 2, 35)
-    paint_greys(body, m)
+    paint(body, m)
     k.smooth(body, 35)
     parts = [body]
     for i, (a, b, r, z) in enumerate(KNUCKLES):
@@ -692,7 +820,7 @@ def fist(m):
         upv = Vector((0.0, 0.0, 1.0))
         side = upv.cross(d).normalized()
         obj = turned_axis(f"knuckle{i}", prof, start, d, side, upv, m.get(0x07), 18)
-        parts.append(k.smooth(paint_greys(obj, m), 60))
+        parts.append(k.smooth(paint(obj, m), 60))
     return parts
 
 
@@ -704,6 +832,15 @@ def build_whole(state):
     parts = [barrel(m, state)]
     for name, spec in LAMPS.items():
         parts += lamp(name, spec, state, m)
+    y, z, tilt = BREECH_CUT
+    fitted = fittings(barrel_frame(), section, R_BODY, m, FITTINGS, cut_by=lambda o: clip_plane(
+        o, (0.0, y, z), (0.0, -math.cos(math.radians(tilt)), -math.sin(math.radians(tilt)))))
+    if state == "damaged":
+        burn = damage_fields()
+        for obj in fitted:
+            tear(obj, burn)
+            scorch(obj, burn, m)
+    parts += fitted
     parts += muzzle_face(state, m)
     if state in FLAMES:
         parts.append(flame(state, m))

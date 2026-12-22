@@ -29,6 +29,10 @@ sheared along the camera's lines of sight as the live pieces (polish_rock_column
 Coordinates as polish_rock_column.py's: designed in the picture's plane (pic_xy(c, r)), then sheared to the camera; 1
 unit = 1 game pixel; the whole's origin is the corner where 201 and 203 meet; the pieces' centres (-12, -28), (12, -28).
 
+2026-12-22 (the model critic's round 2): the stump is built of the same blocks as the live column now
+(polish_rock_column.blocks_of(): the lower drum's and the plinth's, broken by the same cutters, weathered by weather());
+three big smooth stones were left before where a wall of blocks had stood.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --preview <prefix>.
 """
 import math
@@ -111,15 +115,18 @@ def painting(base):
 
 
 def stones(m):
-    """The lower drum, the plinth and the lower joint's core, as build_column() builds them."""
+    """The column's stones and the lower joint's core, as build_column() builds them (the upper two only so that
+    live.blocks_of() parts the lower ones into the very same blocks)."""
     rand = live.Rand(7)
     lower = live.drum("drum_low", live.PLINTH[-1][0] - 1.5, live.J1 - live.GAP, m["drum"], rand)
     foot = live.plinth(m["drum"], rand)
+    upper = live.drum("drum_up", live.J1 + live.GAP, live.J2 - live.GAP, m["drum"], rand)
+    top = live.head(m["head"], rand)
     core = live.joint("joint_1", live.J1, m["joint"])
-    for obj in (lower, foot, core):
+    for obj in (lower, foot, upper, top, core):
         live.slice_off(obj, [(Vector((0, 0, -live.SKIRT)), Vector((0, 0, -1)))])
     bpy.context.view_layer.update()
-    return lower, foot, core
+    return lower, foot, upper, top, core
 
 
 def shatter_cutter(own, hit, mat):
@@ -214,15 +221,35 @@ def break_stones(parts, cutters, m):
 def build_whole(m):
     pic = live.art(live.ART)
     look = painting(pic)
-    lower, foot, core = stones(m)
-    parts = [lower, foot, core]
-    hit = live.ray_down(parts)
+    lower, foot, upper, top, core = stones(m)
+    hit = live.ray_down([lower, foot, core])
     hollows = live.hollow_mask(pic, look)
     hollows[:ROW0] = False
     live.CRACKS = CRACKS
     cutters = (shatter_cutter(live.own_pixels(look), hit, m["hollow"]) + hollow_cutters(hollows, hit, m["hollow"]) +
                live.crack_cutters(hit, m["hollow"]))
+    kinds, seams = live.blocks_of(lower, foot, upper, top, m)
+    blocks = []
+    for group, _ in kinds:
+        for b in group:
+            if b.name.startswith(("drum_low", "plinth")):
+                blocks.append(b)
+            else:
+                bpy.data.objects.remove(b)
+    cores = [core]
+    for c in seams:
+        if c.name.startswith(("drum_low", "plinth")):
+            cores.append(c)
+        else:
+            bpy.data.objects.remove(c)
+    bpy.context.view_layer.update()
+    parts = blocks + cores
     break_stones(parts, cutters, m)
+    blocks = [b for b in blocks if b.data.polygons]
+    value = live.stone_shade(np.where(look[1] | look[2], np.nan, look[0]), keep=0.85, detail=0.35, dither=0.0)
+    for i, b in enumerate(blocks):
+        live.weather(b, "drum", value, m, i + 1, True, (m["drum_dark"].name, m["hollow"].name))
+    parts = blocks + cores
     live.RUBBLE = RUBBLE
     lumps = live.rubble(parts, m, live.Rand(73))
     for lump in lumps:     # (the broken lumps' tops lit, as the painting's)
@@ -231,7 +258,7 @@ def build_whole(m):
     flecks = (look[0], look[1].copy(), look[2].copy(), look[3])
     flecks[1][:ROW0] = False
     flecks[2][:ROW0] = False
-    extra = live.details(flecks, [lower, foot], m, live.Rand(11), hollows)
+    extra = live.details(flecks, blocks, m, live.Rand(11), hollows)
     return parts + lumps + extra, look
 
 

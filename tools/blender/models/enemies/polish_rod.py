@@ -35,6 +35,10 @@ the picture's pixel edge (the butt's sprite covers 0-24), y as in a sprite (row 
 Replaces wave3_p.py's rods (2026-10-19: wave3_p.py, which built only them by then, and wave3_p_art.py's ROD were
 removed; wave3_p_kit.py's mirror_all() stays: wave3_ap_miners.py uses it).
 
+2026-12-22, the model critic's mark (rod_tip 5.1: a plain grey cone): the tip has a dark collar at its base, two grooves
+round it, a step to a thinner needle, and its steel shaded as the sprite's: a light along the crest, dark flanks
+(TIP_LIGHT, TIP_SHADES). Its edge is still the segments' section. Only rod_tip and rod_tip_l were exported again.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's silhouette
 against enemy_2.png), --preview <prefix> (the wholes' and each piece's top and 3/4 views), --only <name,...>.
 """
@@ -75,6 +79,13 @@ TIP_OGIVE = Curve([(4.0, R_BEAD), (4.6, 5.63), (5.4, 5.48), (6.5, 5.17), (8.0, 4
                    (14.0, 3.05), (15.5, 2.6), (17.0, 2.1), (18.2, 1.66), (19.3, 1.17), (20.1, 0.7), (20.55, 0.32),
                    (20.8, 0.0)])
 TIP_END = 20.8
+# On it (2026-12-22): the dark collar at its base (x from, to, how proud), the grooves round it (x) and their depth, the
+# step where the needle begins; the light along its crest: (up to so many degrees from TIP_LIGHT, the shade), degrees
+# from the top towards the bottom of the screen negative.
+TIP_COLLAR = (1.5, 3.7, 0.6)
+TIP_GROOVES, TIP_GROOVE_DEEP = (9.0, 13.2), 0.55
+TIP_STEP = 16.2
+TIP_LIGHT, TIP_SHADES = -4.5, [(10.0, "tip_hot"), (28.0, "tip_light"), (64.0, "tip"), (999.0, "tip_dark")]
 
 
 def materials():
@@ -85,7 +96,12 @@ def materials():
         "collar": k.material("rod_collar", palette=0x49, metallic=0.3, roughness=0.28),
         "collar_dark": k.material("rod_collar_dark", palette=0x44, metallic=0.35, roughness=0.35),
         "core": k.material("rod_core", palette=0x02, metallic=0.4, roughness=0.5),
-        "tip": k.material("rod_tip", palette=0x0b, metallic=0.65, roughness=0.14),
+        "tip": k.material("rod_tip", palette=0x0a, metallic=0.4, roughness=0.25),
+        "tip_hot": k.material("rod_tip_hot", palette=0x0f, metallic=0.1, roughness=0.3),
+        "tip_light": k.material("rod_tip_light", palette=0x0d, metallic=0.25, roughness=0.25),
+        "tip_dark": k.material("rod_tip_dark", palette=0x07, metallic=0.4, roughness=0.3),
+        "tip_collar": k.material("rod_tip_collar", palette=0x06, metallic=0.5, roughness=0.32),
+        "tip_edge": k.material("rod_tip_edge", palette=0x0a, metallic=0.5, roughness=0.3),
         "end": k.material("rod_end", palette=0x03, metallic=0.5, roughness=0.4),
         "bolt": k.material("rod_bolt", palette=0x07, metallic=0.6, roughness=0.3),
         "seam": k.material("rod_seam", palette=0x03, metallic=0.4, roughness=0.5),
@@ -146,14 +162,24 @@ def band_profile(a, b, fillet=0.4):
 
 def tip_profile(a):
     """The tip from x = a - 1 (where the bead it replaces would begin, in the last segment's column 23): that bead's
-    rounded start (the same rings: cut at x = a, the tip's edge has the segments' section and shading), its full
-    radius, the ogive to the point."""
+    rounded start (the same rings: cut at x = a, the tip's edge has the segments' section and shading), a dark collar, a
+    groove, the ogive with two grooves round it, a step, the thin needle to the point."""
     out = bead_end(a - 1.0, 1)
-    for x in (a + 1.1, a + 1.9, a + 2.8, a + 3.5):
-        out.append((x, R_BEAD))
-    xs = [4.0 + (TIP_END - 4.0) * (i / 28) ** 0.85 for i in range(29)]
-    for x in xs:
-        out.append((a + x, max(0.0, TIP_OGIVE(x))))
+    c0, c1, up = TIP_COLLAR
+    for x, r in ((1.1, 0.0), (c0 - 0.05, 0.0), (c0, 0.25), (c0 + 0.25, up), (c1 - 0.25, up), (c1, 0.25), (c1 + 0.05, -0.5),
+                 (c1 + 0.55, -0.5)):
+        out.append((a + x, R_BEAD + r))
+    start = c1 + 0.65
+    xs = [start + (TIP_STEP - start) * i / 14 for i in range(15)]
+    for g in TIP_GROOVES:
+        xs = [x for x in xs if abs(x - g) > 0.8] + [g - 0.5, g - 0.4, g + 0.4, g + 0.5]
+    for x in sorted(xs):
+        dip = TIP_GROOVE_DEEP if any(abs(x - g) < 0.45 for g in TIP_GROOVES) else 0.0
+        out.append((a + x, TIP_OGIVE(x) - dip))
+    r = TIP_OGIVE(TIP_STEP) * 0.7
+    for x, f in ((0.05, 1.0), (1.5, 0.78), (3.0, 0.5), (3.9, 0.28), (4.4, 0.13)):
+        out.append((a + TIP_STEP + x, r * f))
+    out.append((a + TIP_END, 0.0))
     return out
 
 
@@ -265,9 +291,22 @@ def core(m, x0, x1):
 
 def tip(m):
     obj = lathe_x("tip", tip_profile(TIP_X), m["tip"], segments=SEGMENTS)
-    k.smooth(obj, 60)
-    # Its base's bead start joins the beads: painted as a bead's joint where it rounds.
-    mk.paint(obj, lambda c, n: m["joint"] if c.x < TIP_X + 0.3 and abs(n.x) > 0.62 else None)
+    k.smooth(obj, 35)
+    c0, c1, up = TIP_COLLAR
+
+    def pick(c, n):
+        x = c.x - TIP_X
+        if x < 0.3 and abs(n.x) > 0.62:
+            return m["joint"]       # its base's bead start joins the beads: painted as a bead's joint where it rounds
+        if c0 - 0.1 < x < c1 + 0.03:
+            return m["tip_collar"] if n.x > -0.3 and n.x < 0.3 else m["tip_edge"]
+        if c1 < x < c1 + 0.62 or any(abs(x - g) < 0.47 for g in TIP_GROOVES) or abs(x - TIP_STEP - 0.03) < 0.04:
+            return m["seam"]
+        away = abs(math.degrees(math.atan2(c.y - AXIS_Y, c.z - AXIS_Z)) - TIP_LIGHT)
+        if x > TIP_STEP:
+            away *= 0.6             # the needle lighter
+        return m[next(key for limit, key in TIP_SHADES if away < limit)]
+    mk.paint(obj, pick)
     return obj
 
 

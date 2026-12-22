@@ -3,8 +3,8 @@ and CAMANIS' two white sparks (K 124 and K 125, 1x1: enemies 1002 and 1001 of ep
 falling at 2 and 3 pixels a tick, armour 0), polished (2026-10-22, round 36; they replace wave3_o_machines.py's
 k_lampgun() and wave3_o.py's spark_dot() and spark_glint()). models.cfg: model k_lampgun enemies/k_lampgun.glb,
 sprite k 278 k_lampgun yaw=0 glow=12:0.22:125:0.5:-7.5 (the lamp); model spark_dot enemies/spark_dot.glb, model
-spark_glint enemies/spark_glint.glb, sprite k 124 spark_dot yaw=0 glow=10:0.35, sprite k 125 spark_glint yaw=0
-glow=10:0.35 (as before).
+spark_glint enemies/spark_glint.glb, sprite k 124 spark_dot yaw=0 glow=10:0.35, sprite k 125 spark_glint yaw=0 (no
+glow= since 2026-12-22, see below).
 
 THE LAMP GUN: the sprite is two others' pixels put together (as K 281, the turret, is): its rows 0-13 are the
 pincer machine's crossbar (the whole's rows 28-41 of K 153 above K 191, its lamp lit as in frame 193) upside down,
@@ -48,6 +48,12 @@ row 21, a paler step inside each, a darker channel outside). bracket(): no bar a
 its head (rows 16-17) and one below, on a near black field (the sprite's 0x70 round them), the spine between them
 thinner, lower and mid grey. 15 materials (kpin_rib, the ribs' and the blades' lit facets', is the fifteenth: none
 left, so the plinth is the lamp's darkest red, 0x72, not the sprite's 0x70).
+
+2026-12-22, the model critic's marks on spark_glint (5.1: a small grey ball; then 4: "a grey hard-edged halo disc behind a
+ragged star"): the disc was the halo of its models.cfg line (glow=10:0.35: a dot this faint shows its edge), so the line
+has none now; the star is a small round core (GLINT_R) and four clean thin rays, longer up and down (GLINT_RAYS). The
+core is brighter than white (spark_hot 2.0), so the game's bloom puts a soft light round it that fades to nothing; being
+white, it cannot burn out to another colour. k_lampgun and spark_dot are unchanged.
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes against
 enemy_K.png), --preview <prefix>, --only <model,...>.
@@ -289,7 +295,10 @@ def lampgun(m):
 
 # --- The sparks -----------------------------------------------------------------------------------------------------
 DOT = ((0.0, 0.0, 1.6), 1.75)                    # the bead: centre, radius
-GLINT = ((0.5, 0.5, 1.6), 1.15, 2.75, 1.0)        # the glint: centre, core radius, the points' length, half-width
+# The glint: its core's centre and radius; its rays (direction, how far they reach) and their section.
+GLINT, GLINT_R = (0.5, 0.5, 1.6), 1.4
+GLINT_RAYS = [((0, 1, 0), 3.7), ((0, -1, 0), 3.7), ((1, 0, 0), 2.8), ((-1, 0, 0), 2.8)]
+GLINT_SECTION = [(0.0, 0.4), (0.3, 0.24), (0.7, 0.12)]      # (share of the way from inside the core to the point, half width)
 
 
 def spark_materials():
@@ -300,7 +309,7 @@ def spark_materials():
         return k.material(name, palette=index, metallic=0.0, roughness=0.25, emission=glow[index],
                           emission_strength=strength, **extra)
     return {"white": lit("spark_white", 0x0f, 0.62), "pale": lit("spark_pale", 0x0b, 0.45),
-            "grey": lit("spark_grey", 0x08, 0.32), "ray": lit("spark_ray", 0x0d, 0.55), "rim": lit("spark_rim", 0x09, 0.4)}
+            "grey": lit("spark_grey", 0x08, 0.32), "hot": lit("spark_hot", 0x0f, 2.0), "beam": lit("spark_beam", 0x0f, 1.0)}
 
 
 def spark_dot(m):
@@ -315,28 +324,21 @@ def spark_dot(m):
 
 
 def spark_glint(m):
-    (cx, cy, cz), r, length, hw = GLINT
-    core = k.ellipsoid("glint_core", (cx, cy, cz + 0.35), (r, r, r), m["white"], 20, 10)
+    """A small round white-hot core and four clean thin rays, longer up and down. Its light is the game's own bloom round
+    a core brighter than white: soft, with no edge (no glow= on its line)."""
+    core = k.ellipsoid("glint_core", GLINT, (GLINT_R,) * 3, m["hot"], 16, 8)
     k.smooth(core, 80)
-    # the pale bead the sprite's dim rim draws round the star (its 5 x 5 octagon)
-    bead = k.ellipsoid("glint_bead", (cx, cy, cz - 0.25), (2.4, 2.4, 0.9), m["rim"], 24, 10)
-    k.smooth(bead, 80)
-    parts = [core, bead]
-    for i, (dx, dy) in enumerate(((1, 0), (0, 1), (-1, 0), (0, -1))):
-        # a thin diamond-sectioned point from inside the core out to its tip
-        rings = []
-        for t in (0.0, 0.35, 1.0):
-            w = hw * (1.0 - t) + 0.02
-            d = r * 0.3 + (length - r * 0.3) * t
-            px, py = cx + dx * d, cy + dy * d
-            ax, ay = -dy, dx
-            pz = cz + 0.45 * (1.0 - t)
-            rings.append([Vector((px + ax * w, py + ay * w, pz)), Vector((px, py, pz + w * 0.55)),
-                          Vector((px - ax * w, py - ay * w, pz)), Vector((px, py, pz - w * 0.55))])
-        point = k.loft(f"glint_point{i}", rings, m["ray"], end_point=(cx + dx * length * 1.05, cy + dy * length * 1.05,
-                                                                       cz))
-        k.smooth(point, 30)
-        parts.append(point)
+    parts = [core]
+    centre = Vector(GLINT)
+    for i, (d, reach) in enumerate(GLINT_RAYS):
+        d = Vector(d)
+        u, v = Vector((d.y, d.x, 0.0)), Vector((0.0, 0.0, 1.0))
+        foot = GLINT_R * 0.7
+        rings = [[centre + d * (foot + (reach - foot) * t) + (u * math.cos(math.pi * j / 3) + v * math.sin(math.pi * j / 3)) * w
+                  for j in range(6)] for t, w in GLINT_SECTION]
+        ray = k.loft(f"glint_ray{i}", rings, m["beam"], cap_start=False, end_point=centre + d * reach)
+        k.recalc_normals(ray)
+        parts.append(k.smooth(ray, 60))
     return parts
 
 

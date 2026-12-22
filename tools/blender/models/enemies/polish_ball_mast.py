@@ -52,6 +52,13 @@ bullet of its docstring, "; C 245 above 283" in its first lines and "|mast" in i
 MAST. wave3_ao_deli.py reads both (its mast_damaged_whole(), M_INT): they go together with it, which
 polish_ball_mast_dmg.py replaces. The tower stays.
 
+2026-12-22, the model critic's marks (ball_mast_gun 5.0: "its tilted picture is empty": the piece hangs 17 to 28 pixels
+over its origin; "a stepped tube with a dark bore, the hook as a round ring, the bracket bevelled with a raised edge"):
+the top barrel is stepped (BARREL_STEPS: a muzzle ring, the tube, a collar, the jacket), its bore twice as wide and
+deep; the yoke is a round ring open at its top with an eye at each end (YOKE), as the sprite's hoop; the fin has a
+raised edge round it (FIN_EDGE). The fin's mesh is coarser (its form no less smooth): 7164 triangles went down. Both
+pieces and the damaged ones (polish_ball_mast_dmg.py) exported again.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the whole's and each piece's
 silhouette against enemy_C.png, the floor left out), --preview <prefix>, --only <name,...>, --whole <file.glb>.
 """
@@ -117,21 +124,23 @@ RODS = [(-0.85, 0.8), (1.45, 0.7)]
 ROD_TOP_Y = 4.9
 WEB = (-0.2, 0.9, 0.35)
 # The yoke: its path (x, y on the picture, radius), in the middle plane.
-YOKE = [(-2.0, 13.0, 1.05), (-2.2, 11.4, 1.2), (-2.0, 9.4, 1.3), (-1.3, 7.3, 1.5), (0.55, 5.6, 1.75),
-        (2.35, 6.1, 1.55), (3.4, 7.5, 1.3), (3.75, 9.2, 1.05), (3.6, 10.1, 0.75)]
+YOKE = [(0.75 + 2.95 * math.cos(math.radians(a)), 9.1 + 3.75 * math.sin(math.radians(a)),
+         1.05 + 0.6 * (0.5 - 0.5 * math.sin(math.radians(a)))) for a in range(128, 413, 15)]
 PIN = (-1.6, 12.9, 1.05, 1.5)    # the pivot under the gun: x, y, radius, half-length (along d)
 # The gun: the top barrel (y of its axis, radius, from x to x), the strip on its face (from x to x, half-height,
 # how far out), the lower barrel and the stub (y, radius, from, to, depth about D0), the block joining them (x0, x1,
 # y0, y1), the grip and the receiver (x0, x1, y0, y1, d0, d1 about D0), the grooves round the top barrel.
 BARREL = (22.5, 2.15, -11.75, 2.7)
-BORE = (0.66, 0.55)              # the bore's radius and depth
+BORE = (0.98, 1.5)               # the bore's radius and depth
+# The top barrel's steps: (from x on, the share of its radius): the muzzle's ring, the tube, a collar, the jacket.
+BARREL_STEPS = [(-11.75, 0.82), (-10.35, 0.64), (-7.3, 0.86), (-6.5, 0.74), (-5.9, 1.0)]
 STRIP = (-5.2, 1.25, 0.6, 0.3)
 BARREL2 = (19.35, 1.65, -8.6, 0.6, 0.3)
 STUB = (14.6, 1.7, -6.4, -2.4, 0.1)
 STUB_BLOCK = (-5.5, -2.6, 15.6, 18.4)
 GRIP = (-3.1, 0.1, 12.7, 20.4, -2.7, 0.8)
 RECEIVER = (-0.3, 5.6, 12.7, 22.3, -1.6, 2.2)
-GROOVES = (-9.7, 0.9)
+GROOVES = (-4.3, -2.7, 0.9)
 # The fin: its sections from its blade's tip up to its rounded top (y on the picture, left x, right x, half-thickness),
 # interpolated smoothly; its depth about D0.
 FIN = [(0.4, 8.2, 10.0, 0.22), (2.5, 7.75, 10.55, 0.35), (5.0, 7.2, 10.65, 0.45), (7.5, 6.2, 10.7, 0.56),
@@ -140,6 +149,7 @@ FIN = [(0.4, 8.2, 10.0, 0.22), (2.5, 7.75, 10.55, 0.35), (5.0, 7.2, 10.65, 0.45)
        (20.75, 7.9, 9.0, 0.2)]
 FIN_LIT_Y = 12.6                 # above this the fin is lit pale
 FIN_D = -1.75
+FIN_EDGE = 0.42                  # the raised edge round it: a bar this thick
 
 
 def materials():
@@ -356,10 +366,25 @@ def rods(m):
 
 # --- The mast's head: the yoke and the gun ----------------------------------------------------------------------
 
+def lathe_y_ball(name, p, radius, mat):
+    return k.ellipsoid(name, tuple(p[:3]), (radius, radius, radius), mat, 12, 8)
+
+
 def yoke(m):
-    """The U-shaped yoke under the gun: a round bar, thick at its foot, open at its top; the pivot under the gun."""
+    """The yoke under the gun: a round ring, thick at its foot, open at its top, an eye at each end; the pivot."""
     pts = [(x, D0, h_at(y), r) for x, y, r in YOKE]
-    bar = mk.smooth_tube("yoke", pts, m["grey"], 16)
+    # (Lofted with one side axis, the depth: the path lies in one plane, so its rings never turn over.)
+    rings, across = [], Vector((0.0, 1.0, 0.0))
+    for i, p in enumerate(pts):
+        t = (Vector(pts[min(i + 1, len(pts) - 1)][:3]) - Vector(pts[max(i - 1, 0)][:3])).normalized()
+        out = t.cross(across).normalized()
+        rings.append([Vector(p[:3]) + (out * math.cos(2 * math.pi * j / 14) + across * math.sin(2 * math.pi * j / 14)) * p[3]
+                      for j in range(14)])
+    bar = k.loft("yoke", rings, m["grey"], cap_start=True, cap_end=True)
+    k.recalc_normals(bar)
+    for i, p in enumerate((pts[0], pts[-1])):               # its two eyes
+        eye = lathe_y_ball(f"yoke_eye{i}", p, 1.35, m["steel_lit"])
+        k.smooth(eye, 60)
     k.smooth(bar, 55)
     mk.paint(bar, lambda c, n: m["steel_lit"] if n.y < -0.6 and n.z > 0.2 else m["grey_dark"] if n.z < -0.55 else None)
     px, py_, pr, plen = PIN
@@ -376,22 +401,26 @@ def barrels(m):
     lower barrel and the stub."""
     y, r, x0, x1 = BARREL
     bore_r, bore_d = BORE
-    prof = [(x0 + bore_d, 0.01), (x0 + bore_d, bore_r), (x0, bore_r + 0.05), (x0 + 0.05, r * 0.62),
-            (x0 + 0.2, r * 0.83), (x0 + 0.5, r * 0.95), (x0 + 0.95, r)]
+    r0 = r * BARREL_STEPS[0][1]
+    prof = [(x0 + bore_d, 0.01), (x0 + bore_d, bore_r), (x0, bore_r + 0.05), (x0, r0 - 0.25), (x0 + 0.25, r0)]
+    for (_, was), (at, share) in zip(BARREL_STEPS, BARREL_STEPS[1:]):
+        lo, hi = r * was, r * share
+        prof += [(at - 0.14, lo), (at, max(min(lo, hi), hi - 0.16)), (at + 0.16, hi)] if hi > lo else \
+            [(at - 0.16, lo), (at, lo - 0.16), (at + 0.02, hi)]
     for g in GROOVES:
         prof += [(g - 0.3, r), (g - 0.12, r - 0.22), (g + 0.12, r - 0.22), (g + 0.3, r)]
     prof += [(x1 - 0.45, r), (x1 - 0.15, r * 0.9), (x1, r * 0.7)]
     h = h_at(y)
-    top = lathe_x("barrel", prof, D0, h, m["steel"], 28)
-    k.smooth(top, 40)
+    top = lathe_x("barrel", prof, D0, h, m["steel"], 24)
+    k.smooth(top, 35)
 
     def pick(c, n):
         if c.x < x0 + bore_d + 0.05 and math.hypot(c.y - D0, c.z - h) < bore_r + 0.08:
             return m["seam"]
         if any(abs(c.x - g) < 0.14 for g in GROOVES):
             return m["shadow"]
-        if c.x < x0 + 0.35:
-            return m["glint"]
+        if c.x < BARREL_STEPS[1][0] or BARREL_STEPS[2][0] - 0.1 < c.x < BARREL_STEPS[3][0]:   # the muzzle's ring, the collar
+            return m["glint"] if n.z > -0.2 else m["steel"]
         if n.z > 0.75 or (n.z > 0.35 and n.y < -0.3):
             return m["steel_lit"]
         if n.z < -0.45:
@@ -447,7 +476,7 @@ def receiver(m):
     return obj
 
 
-def fin_sections(step=0.45):
+def fin_sections(step=0.9):
     """The fin's sections, interpolated smoothly from its tip up to its top: (y, left x, right x, half-thickness)."""
     return k.profile(FIN, step)
 
@@ -460,7 +489,7 @@ def fin(m):
     d_mid = D0 + FIN_D
     sections = fin_sections()
     for y, xl, xr, t in sections:
-        rings.append(ring_xd(h_at(y, d_mid), (xl + xr) / 2, d_mid, (xr - xl) / 2, t, 28, power=2.6))
+        rings.append(ring_xd(h_at(y, d_mid), (xl + xr) / 2, d_mid, (xr - xl) / 2, t, 18, power=2.6))
     tip, top = sections[0], sections[-1]
     obj = k.loft("fin", rings, m["blue"], start_point=((tip[1] + tip[2]) / 2, d_mid, h_at(tip[0] - 0.3, d_mid)),
                  end_point=((top[1] + top[2]) / 2, d_mid, h_at(top[0] + 0.15, d_mid)))
@@ -488,6 +517,14 @@ def fin(m):
             return m["blue_lit"]
         return None
     mk.paint(obj, pick)
+    # The raised edge: a bar round its outline, on the side the camera sees.
+    outline = [(xl + 0.25, y) for y, xl, _, _ in sections[1:]] + [(xr - 0.25, y) for y, _, xr, _ in sections[1:][::-1]]
+    outline += [((tip[1] + tip[2]) / 2, tip[0])]
+    pts = mk.chaikin(outline, 1)[:-1]
+    bar = mk.tube("fin_edge", [Vector((x, d_mid - 0.35, h_at(y, d_mid))) for x, y in pts + pts[:1]], FIN_EDGE, m["blue_lit"], 6,
+                  cap=False)
+    k.smooth(bar, 60)
+    mk.paint(bar, lambda c, n: m["sky"] if c.z > h_lit and c.x < 9.0 else m["pale_lit"] if c.z > h_lit else None)
     return obj
 
 

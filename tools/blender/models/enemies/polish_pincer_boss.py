@@ -68,6 +68,11 @@ The pieces are cut in the picture's plane along the sprites' edges (237 | 238 at
 piece holds what lies in its own part of the overlap), each moved so that its sprite's middle is its origin, then
 sheared along the game camera's line of sight (polish_fleet_walker.export_pieces).
 
+2026-12-22, the ratings' finding (the coils' pieces, sprites 238 and 242: a loose coil hanging in the air, the red glass and
+the jaw the sprite shows beside it missing): these two pieces hold all their own sprite shows (the jaw's corner, the
+glass, the coil), and the coil leaves a steel socket (COIL_SOCKET, arm_socket) instead of the arm's bare side; the arms'
+cuts are capped in their own shaded colour instead of near black; the arms' relief twice as coarse (it is flat there).
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up. The whole's origin is the closed
 picture's middle (its pixel edge 36, 42): column c's left edge is x = c - 36, row r's top edge y = 42 - r; a piece
 whose sprite's top left pixel is (c0, r0) has its origin at (c0 - 24, 28 - r0). The machine's columns are the
@@ -295,6 +300,8 @@ COIL_COLLAR = (-11.6, -9.9, 3.7)
 COIL_RIBS = [-9.5, -7.5, -5.5, -3.5, -1.5]
 COIL_RIB = (0.45, 3.5)            # half-width, radius
 COIL_END = -0.9
+COIL_SOCKET = [(-14.6, 3.6), (-14.2, 4.1), (-12.6, 4.1), (-12.4, 4.6), (-11.3, 4.6), (-11.0, 4.3), (-11.0, 3.7), (-11.8, 3.65)]
+                                  # the steel socket on the jaw's tip that holds the coil (x, radius)
 
 
 def pic(points):
@@ -359,7 +366,7 @@ def beam(m, masks):
     def paint(x, y, d):
         return "recess" if light_d(x, y) < 0.0 else "top"
     mats = {"top": m["armgrey"], "side": m["groove"], "recess": m[("core", 0x71)]}
-    obj = relief("arm_beam", loops, height, mats, paint=paint, side="side", bottom=Z_BOTTOM, spacing=0.45,
+    obj = relief("arm_beam", loops, height, mats, paint=paint, side="side", bottom=Z_BOTTOM, spacing=0.9,
                  borders=borders, smooth_angle=30.0, band=3.0)
 
     def pick(c, n):
@@ -465,6 +472,12 @@ def coil(m):
                      m[("core", 0x74)], 24)
     k.smooth(collar, 50)
     parts.append(collar)
+    # the steel socket it is seated in: a stepped ring on the jaw's tip
+    socket = lathe_x("arm_socket", COIL_SOCKET, COIL_Y, COIL_Z, m["armlight"], 28)
+    mk.paint(socket, lambda c, n: m["armshade"] if math.hypot(c.y - COIL_Y, c.z - COIL_Z) < 3.75 else
+             m["armhi"] if c.x > -11.75 else None)
+    k.smooth(socket, 40)
+    parts.append(socket)
     hw, rr = COIL_RIB
     for i, cx in enumerate(COIL_RIBS):
         rib = lathe_x(f"arm_coil_rib{i}", [(cx - hw, COIL_CORE), (cx - hw * 0.6, rr), (cx + hw * 0.6, rr),
@@ -770,9 +783,9 @@ def piece(name, sprite, c0, r0, x0=None, x1=None):
 
 LEFT_PIECES = [piece("pincer_l_hook", 161, 0, 0), piece("pincer_l_tubes", 163, 24, 0),
                piece("pincer_l_side", 199, 0, 28), piece("pincer_l_jaw", 237, 0, 56, x1=-12.0),
-               piece("pincer_l_coil", 238, 12, 56, x0=-12.0)]
+               piece("pincer_l_coil", 238, 12, 56)]
 RIGHT_PIECES = [piece("pincer_r_tubes", 165, 24, 0), piece("pincer_r_hook", 167, 48, 0),
-                piece("pincer_r_side", 205, 48, 28), piece("pincer_r_coil", 242, 36, 56, x1=12.0),
+                piece("pincer_r_side", 205, 48, 28), piece("pincer_r_coil", 242, 36, 56),
                 piece("pincer_r_jaw", 243, 48, 56, x0=12.0)]
 MACHINE_TOP = [piece("pincer_core_top", 153, 24, 0)]
 MACHINE_LEGS = [piece("pincer_core_legs", 191, 24, 28)]
@@ -786,7 +799,7 @@ def cap_key(m):
     def cap_of(src):
         if src.name.startswith(("arm_light", "rarm_light", "arm_coil", "rarm_coil", "mcore", "mneck", "mbar_lamp")):
             return m[("core", 0x72)]
-        return m["dark"]
+        return m["armshade"] if src.name.startswith(("arm_", "rarm_")) else m["dark"]
     return cap_of
 
 

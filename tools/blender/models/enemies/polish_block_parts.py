@@ -63,6 +63,15 @@ GROOVE_DEPTH round the well, a pixel wide at the sides and the back, in the shad
 in its frame. The block's outline, the lid, its hinge and its frames are as they were; block_slot (P 53) has the same
 top and groove, block_wreck (P 87) the same greys (its crater instead of the groove).
 
+The model critic's finding (2026-12-22, marks 4.0: "a lone dark box", "blocky", the slot's lid floating): the block's
+sides are battered, its edge rounder; a round rim stands round the well, and the lid, a shade lighter, has a raised
+panel and a grip. The slot's well is a launch pit with rails, and arms hold its lid up. The lid's angles, the mine's
+frames and the lugs are as they were.
+
+The map's ground stays the map's (the user, 2026-12-22): a stone apron of three courses and loose stones before the
+block, put in that day, are out again. What the sprites draw round and below the block (rows 14-27) is pixel for pixel
+the map's tile 385, and a piece of it in a model never matches the tile beside it. The block ends at the ground itself.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each model's outline as the
 camera sees it against its sprite's own pixels: columns 4-18 of rows 0-13), --preview <prefix>, --only <model,...>.
 """
@@ -87,7 +96,8 @@ X0, X1 = -8.0, 7.0               # the block's sides (columns 4-18)
 Y0, Y1 = 0.0, 12.5               # its front and back (the camera sees its back edge at row 0's top)
 RADII = (2.6, 2.4, 1.4, 1.4)     # its corners' radii: front left, front right, back right, back left
 BLOCK_H = 4.0                    # its top
-EDGE = 0.75                      # its rounded top edge: width and drop
+EDGE = 1.0                       # its rounded top edge: width and drop
+BATTER = 1.2                     # how far its sides' foot stands out of them
 SKIRT = -4.0
 WELL = (-4.3, 4.3, 0.95, 9.75)   # the well's opening (x0, x1, y0, y1): the lid's place, columns 8-15 of rows 3-11
 WELL_R = 0.45                    # its corners' radius
@@ -104,16 +114,19 @@ LUGS = [(-7.55, -5.0), (4.75, 6.6)]  # the lugs: x0, x1 (rows 6-9)
 LUG_Y = (2.6, 6.3)
 SLOT_LID = (-4.0, 4.0, 8.3, 0.75)    # P 53's lid: x0, x1, its length, its thickness
 SLOT_HINGE = (12.3, BLOCK_H + 0.65, 30.0)    # its hinge on the block's back edge (y, z) and how far it is swung up
+FRAME_R = 0.85                   # the round rim standing round the well (a pipe, its radius)
+FRAME_X, FRAME_Y = (-5.6, 5.35), (0.9, 11.0)   # its middle line: its sides' columns, its front ends and its back
+SLOT_FLOOR = 0.3                 # P 53's launch pit (at -2.6 the ground stood in it: 2026-12-22)
 CRATER = (-6.2, 6.0, 0.55, 11.2)     # P 87's crater (x0, x1, y0, y1)
 
 
 def materials():
     def m(name, index, metallic=0.3, roughness=0.55, glow=0.0):
-        return ak.pal("block_" + name, index, metallic, roughness, glow)
+        return ak.pal("block_" + name, index, min(metallic, 0.2), max(roughness, 0.45), glow)
     # (2026-12-19: top and lid 0x09, the sprite's, were 0x0a)
-    return {"top": m("top", 0x09), "lit": m("lit", 0x0c), "shade": m("shade", 0x07), "wall": m("wall", 0x06),
-            "front": m("front", 0x07), "well": m("well", 0x02, 0.2, 0.7), "floor": m("floor", 0x01, 0.1, 0.8),
-            "lid": m("lid", 0x09, 0.35, 0.45), "lid_lit": m("lid_lit", 0x0d, 0.35, 0.4),
+    return {"top": m("top", 0x09), "lit": m("lit", 0x0c), "shade": m("shade", 0x07), "wall": m("wall", 0x07),
+            "front": m("front", 0x08), "well": m("well", 0x02, 0.2, 0.7), "floor": m("floor", 0x01, 0.1, 0.8),
+            "lid": m("lid", 0x0a, 0.2, 0.5), "lid_lit": m("lid_lit", 0x0d, 0.2, 0.45),
             "lid_dark": m("lid_dark", 0x06, 0.3, 0.55), "hinge": m("hinge", 0x05, 0.45, 0.4),
             "soot": m("soot", 0x03, 0.1, 0.8), "char": m("char", 0x01, 0.05, 0.9), "rubble": m("rubble", 0x05, 0.1, 0.8)}
 
@@ -126,7 +139,10 @@ def block(m, hole=WELL, floor=WELL_FLOOR, rim=None, name="block", hole_r=WELL_R,
     the top steps down GROOVE_DEPTH there, round the hole, and the hole's walls start from that ledge)."""
     steps = 6
     hx0, hx1, hy0, hy1 = hole
-    rings = [rrect(X0, X1, Y0, Y1, RADII, SKIRT, steps), rrect(X0, X1, Y0, Y1, RADII, BLOCK_H - EDGE, steps)]
+    foot = [r + BATTER * f for r, f in zip(RADII, (1.0, 1.0, 0.0, 0.0))]
+    rings = [rrect(X0 - BATTER, X1 + BATTER, Y0, Y1, foot, SKIRT, steps),
+             rrect(X0 - BATTER, X1 + BATTER, Y0, Y1, foot, 0.0, steps),
+             rrect(X0, X1, Y0, Y1, RADII, BLOCK_H - EDGE, steps)]
     for a in (30, 60, 90):
         t = math.radians(a)
         inset = EDGE * (1 - math.cos(t))
@@ -176,6 +192,25 @@ def block(m, hole=WELL, floor=WELL_FLOOR, rim=None, name="block", hole_r=WELL_R,
     return obj
 
 
+def rim_pipe(m):
+    """The round rim standing round the well's sides and back (the door's frame), its feet in two blocks at the front."""
+    (xa, xb), (ya, yb), r, turn = FRAME_X, FRAME_Y, FRAME_R, 1.9
+    z = BLOCK_H + 0.1
+    path = [(xa, ya, z), (xa, (ya + yb) / 2, z)]
+    path += [(xa + turn - turn * math.cos(t), yb - turn + turn * math.sin(t), z) for t in (math.radians(18 * i) for i in range(6))]
+    path += [(xb - turn + turn * math.sin(t), yb - turn + turn * math.cos(t), z) for t in (math.radians(18 * i) for i in range(6))]
+    path += [(xb, (ya + yb) / 2, z), (xb, ya, z)]
+    pipe = k.smooth(mk.tube("rim", path, r, m["top"], 10), 60)
+    mk.paint(pipe, lambda c, n: m["lit"] if n.z > 0.2 and (n.x < -0.35 or n.y > 0.35) else m["shade"] if n.z < 0.35 else None)
+    parts = [pipe]
+    for i, x in enumerate((xa, xb)):
+        shoe = mk.box("rim_shoe%d" % i, x - 1.05, x + 1.05, ya - 0.75, ya + 0.95, BLOCK_H - 0.7, BLOCK_H + 1.15, m["top"])
+        mk.bevel(shoe, 0.35, 2, 35)
+        mk.shade(shoe, 35)
+        parts.append(mk.paint(shoe, lambda c, n: m["lit"] if n.z > 0.95 else m["shade"] if n.z < 0.3 else None) or shoe)
+    return parts
+
+
 def lugs(m):
     out = []
     for i, (x0, x1) in enumerate(LUGS):
@@ -201,7 +236,10 @@ def plate(name, x0, x1, y0, y1, z0, z1, m):
 def lid(m, angle):
     """The lid in the well, hinged at its far edge and swung up angle degrees, its knuckles on the hinge."""
     x0, x1, y0, y1 = LID
-    parts = [plate("lid", x0, x1, y0, y1, BLOCK_H - LID_T + 0.2, BLOCK_H + 0.2, m)]
+    top = BLOCK_H + 0.2
+    parts = [plate("lid", x0, x1, y0, y1, BLOCK_H - LID_T + 0.2, top, m)]
+    swing = [parts[0], fitted_panel(m, x0 + 0.95, x1 - 0.95, y0 + 2.5, y1 - 1.0, top), grip(m, (x0 + x1) / 2, y0 + 1.35, top)]
+    parts += swing[1:]
     hy, hz = HINGE
     for i, x in enumerate((-2.7, 2.7)):
         knuckle = ak.beam("knuckle%d" % i, (x - 0.8, hy, hz), (x + 0.8, hy, hz), ak.disc_profile(0.42, 10),
@@ -210,8 +248,22 @@ def lid(m, angle):
         parts.append(knuckle)
     rot = (Matrix.Translation((0.0, hy, hz)) @ Matrix.Rotation(-math.radians(angle), 4, "X") @
            Matrix.Translation((0.0, -hy, -hz)))
-    parts[0].data.transform(rot)
+    for obj in swing:
+        obj.data.transform(rot)
     return parts
+
+
+def fitted_panel(m, x0, x1, y0, y1, z):
+    """The raised panel on a lid."""
+    panel = plate("lid_panel", x0, x1, y0, y1, z - 0.1, z + 0.45, m)
+    return panel
+
+
+def grip(m, x, y, z):
+    """A lid's handle: a round bar bent up out of it."""
+    bar = mk.tube("lid_grip", [(x - 1.7, y, z - 0.2), (x - 1.7, y, z + 0.45), (x - 1.35, y, z + 0.8), (x + 1.35, y, z + 0.8),
+                               (x + 1.7, y, z + 0.45), (x + 1.7, y, z - 0.2)], 0.32, m["hinge"], 8)
+    return k.smooth(bar, 60)
 
 
 def mine_in_well(sprite, m):
@@ -242,8 +294,24 @@ def slot_lid(m):
     lid_obj = plate("slot_lid", x0, x1, hy - length, hy, hz - t / 2, hz + t / 2, m)
     rot = (Matrix.Translation((0.0, hy, hz)) @ Matrix.Rotation(-math.radians(angle), 4, "X") @
            Matrix.Translation((0.0, -hy, -hz)))
-    lid_obj.data.transform(rot)
-    parts = [lid_obj]
+    top = hz + t / 2
+    parts = [lid_obj, fitted_panel(m, x0 + 0.95, x1 - 0.95, hy - length + 2.5, hy - 1.0, top), grip(m, (x0 + x1) / 2, hy - length + 1.35, top)]
+    for obj in parts:
+        obj.data.transform(rot)
+    # the dark arms that hold it up (the sprite draws them at its sides), from the rim's sides to under its near end
+    for i, x in enumerate((x0 + 0.2, x1 - 0.2)):
+        reach = length - 2.6
+        end = (x, hy - reach * math.cos(math.radians(angle)), hz + reach * math.sin(math.radians(angle)) - 0.35)
+        foot = (x + (-0.75 if i == 0 else 0.75), 4.2, BLOCK_H - 0.2)
+        parts.append(k.smooth(mk.tube("arm%d" % i, [foot, end], 0.45, m["hinge"], 8), 60))
+    # the launch pit: two rails down its walls, a cradle over its floor
+    for i, x in enumerate((-2.1, 2.1)):
+        rail = mk.box("pit_rail%d" % i, x - 0.45, x + 0.45, 1.6, 9.2, SLOT_FLOOR - 0.1, SLOT_FLOOR + 1.1, m["lid_dark"])
+        mk.bevel(rail, 0.25, 1, 35)
+        parts.append(mk.shade(rail, 35))
+    for i, y in enumerate((2.6, 5.2, 7.8)):
+        tie = mk.box("pit_tie%d" % i, -3.9, 3.9, y - 0.4, y + 0.4, SLOT_FLOOR - 0.1, SLOT_FLOOR + 0.55, m["hinge"])
+        parts.append(tie)
     for i, x in enumerate((x0 + 0.9, x1 - 0.9)):
         bracket = mk.box("bracket%d" % i, x - 0.5, x + 0.5, hy - 0.8, hy + 0.15, BLOCK_H - 0.4, hz + 0.25,
                          m["hinge"])
@@ -308,7 +376,7 @@ def models():
 def build_model(sprite, m):
     if sprite == 87:
         return wreck(m) + lugs(m)
-    parts = [block(m, groove=GROOVE)] + lugs(m)
+    parts = [block(m, floor=SLOT_FLOOR if sprite == 53 else WELL_FLOOR, groove=GROOVE)] + lugs(m) + rim_pipe(m)
     if sprite == 53:
         return parts + slot_lid(m)
     parts += lid(m, LIDS[sprite])

@@ -37,7 +37,7 @@ launchers.
   where the sprite's pellet is about 20"). They were 5.6 across, a hair apart: the size of the sprite's balls with
   their outline, which is a pixel of near-black (0x30) all round a lit middle only 4 pixels across, a third of each
   ball's width; a 3D ball lit all over its 5.6 pixels read a third wider than the sprite's lit one (twice its area).
-  Now 4.4 across (PELLET_R 2.2), their middles where they were, so that the gap between them is the sprite's two
+  Then 4.4 across (since 2026-12-22 4.9: see below), their middles where they were, so that the gap between them is the sprite's two
   columns of outline; the silhouette against the sprite's mask (which counts the outline) covers less for it.
 
 - white_dart, white_dart_190, white_dart_209 (sheet D sprites 171 190 209, 1x1; enemies 543 544 551 of episodes 1, 3
@@ -77,6 +77,22 @@ so it would bob; 3 higher it never does); model white_dart (and white_dart_190, 
 d 171 white_dart yaw=velocity glow=6:0.3:120:-0.5:3.5 (the band), frame d 190 white_dart_190, frame d 209
 white_dart_209; model ice_spike enemies/ice_spike.glb, sprite d 191 ice_spike yaw=0.
 
+2026-12-22, the model critic's marks (steel_needle 4.1, twin_pellets 5.0): the needle was a smooth flat spindle: it is a
+turned one now (turned(), STEEL_NEEDLE's stations: a bright collar between two dark grooves, faceted shafts, a step, the
+points), its steel banded from the lit crest to dark flanks. The pellets were two plain matte balls; round 2 gave each a
+white core in blue glass with a dark skin, and the critic (6): "the hard white cores read as eyes". Round 3: each pellet
+is one steel-blue ball shaded from a pale spot at its upper middle to dark blue at the rim: see-through spheres one in
+another, drawn from the largest to the smallest (PELLET_LAYERS), so that they lie over one another as a painter's
+circles, and shifted along the axis the pair rolls about, so that the shading is the same at every angle of the roll.
+The lit body is 4.6 across, a faint skirt round it 5.2; no white disc, no black outline, nothing between the two. No
+glow= either: the shot is the commonest of all, and every glow is a light. The needle has 598 triangles, the pellets
+800; white_dart and ice_spike are unchanged. Round 4: on the game's board the spheres showed as stepped rings with
+stippled edges round a square pale patch (the critic, 5: "noisy"; the game draws see-through surfaces dithered). Now
+each pellet is one smooth opaque ball, 4.9 across, of one material, and the game's light shades it: barely rough pale
+blue steel (PELLET_STEEL), so that the sun leaves one soft highlight at its upper left, over a navy glow (PELLET_NAVY)
+that keeps its far side dark blue: on the board its mean colour is the sprite's to within four levels. Being round, it
+looks the same at every roll. The pair has 720 triangles.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes against each
 frame, the model turned or rolled as the frame shows it), --preview <prefix>, --only <name,...>.
 """
@@ -85,7 +101,6 @@ import os
 import random
 import sys
 
-import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
@@ -96,7 +111,7 @@ import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
 from polish_orb_red import band_split  # noqa: E402
 from polish_k_pod import triangulate  # noqa: E402
-from polish_launched_flames import check_frames, lit, smoothstep, turn, vertex_normals  # noqa: E402
+from polish_launched_flames import check_frames, lit, smoothstep, turn, turned, vertex_normals, zone  # noqa: E402
 
 
 def plain(name, index, metallic=0.5, roughness=0.3):
@@ -122,37 +137,28 @@ def flat_shade(obj, angle=30.0):
 
 # --- S 171: the spinning steel needle ---------------------------------------------------------------------------------
 
-# The spindle: its half-length, its half-width at the middle and its profile (r = width * (1 - (|y| / length) ^ a) ^ b),
-# the cross-section's height (times the width), the rings along it.
-STEEL_NEEDLE = (6.15, 2.5, 1.6, 1.1)
-STEEL_DEPTH = 0.72
-STEEL_RINGS = 24
-# The paint by the facets' normals: the ridge and the two facets either side of it light, the lower facets darker.
-STEEL = {"ridge": 0x0d, "top": 0x0b, "side": 0x09, "under": 0x06}
+# The needle from its middle out (polish_launched_flames.turned: |y|, radius, round, part): the collar round its middle, a
+# groove, the shaft narrowing, a step and the hard bright point.
+STEEL_NEEDLE = [(0.0, 2.5, 0, "collar"), (0.75, 2.44, 0, "collar"), (1.0, 2.14, 0, "groove"), (1.08, 1.7, 0, "groove"),
+                (1.4, 1.7, 0, "groove"), (1.52, 2.08, 0, "shaft"), (2.6, 1.76, 0, "shaft"), (3.7, 1.32, 0, "shaft"),
+                (4.1, 1.1, 0, "groove"), (4.2, 0.88, 0, "point"), (5.1, 0.58, 0, "point"), (5.85, 0.24, 0, "point"),
+                (6.15, 0.0, 0, "")]
+# Each part's shades: the light line along its crest, its top, its sides, its underside.
+STEEL = {"collar": (0x0f, 0x0d, 0x08, 0x04), "groove": (0x05, 0x04, 0x02, 0x02), "shaft": (0x0e, 0x0b, 0x07, 0x04),
+         "point": (0x0f, 0x0d, 0x09, 0x05)}
 
 
 def steel_needle(name):
-    length, width, a, b = STEEL_NEEDLE
-    ys = [-length + 2 * length * i / STEEL_RINGS for i in range(1, STEEL_RINGS)]
-    ys = sorted(set(ys) | {-length + d for d in (0.1, 0.3)} | {length - d for d in (0.1, 0.3)})
-    rings = []
-    for y in ys:
-        r = width * max(0.0, 1 - (abs(y) / length) ** a) ** b
-        # (the side corners of a section with a corner on top lie at 30 degrees: widened so that they reach r)
-        rings.append(facet_ring(y, max(r, 0.02) / math.cos(math.radians(30)), max(r, 0.02) * STEEL_DEPTH))
-    obj = k.loft(name, rings, None, start_point=(0, -length, 0), end_point=(0, length, 0))
-    # (matt, 2026-12-19: at metallic 0.6 and roughness 0.26 a facet turned to the sun was a mirror, white, with the
-    # bloom's halo round the needle; see the docstring)
-    mats = {key: plain(f"steel_{key}", index, metallic=0.3, roughness=0.55 if key != "under" else 0.6)
-            for key, index in STEEL.items()}
-    # The ridge: a thin light band along the top corner; the upper facets light; the lower ones darker.
-    values = []
-    for v, n in zip(obj.data.vertices, vertex_normals(obj)):
-        values.append(n.z)
-    band_split(obj, values, [(-99.0, mats["under"]), (-0.25, mats["side"]), (0.3, mats["top"]),
-                             (0.93, mats["ridge"])])
-    flat_shade(obj, 25)
-    return [obj]
+    # (barely a metal: the sprite's light grey, not a mirror of a dark sky; 2026-12-19: rougher than a mirror too, or a
+    # facet turned to the sun burnt out white)
+    mats = {}
+
+    def pick(part, degrees):
+        index = STEEL[part][zone(degrees)]
+        if index not in mats:
+            mats[index] = plain(f"steel_{index:02x}", index, metallic=0.25, roughness=0.42)
+        return mats[index]
+    return [turned(name, STEEL_NEEDLE, pick)]
 
 
 def steel_frames():
@@ -161,26 +167,22 @@ def steel_frames():
 
 # --- D 228: the tumbling pair of pellets ------------------------------------------------------------------------------
 
-PELLET_X, PELLET_R = 2.95, 2.2      # (2.8 until 2026-12-19: see the docstring)
-SEAM_WIDTH = 0.32    # the dark seam round each ball (pixels either side of the pair's plane)
+PELLET_X = 2.95                     # the balls' middles either side of the pair's
+PELLET_R = 2.45
+PELLET_STEEL = (0x3d, 0.85, 0.54)   # its material: palette index, metallic, roughness (the highlight's size and strength)
+PELLET_NAVY = ((12, 74, 106), 0.7)  # what it glows: colour (0x37 with less red: the steel is greyish), strength
+PELLET_SEGMENTS, PELLET_RINGS = 20, 10
 # The pair at rest is rolled this much (degrees; the game rolls it 0-170 on top): the sprite's steps are uneven (it
 # lingers where the balls overlap), and starting 10 degrees back halves the largest miss of an even roll.
 PELLET_REST_ROLL = -10.0
-PELLET = {"body": (0x3b, 0.12, 0x3c), "seam": (0x33, 0.0, None)}
 
 
 def twin_pellets(name):
-    objects = []
-    body_index, body_glow, glow_index = PELLET["body"]
-    body = lit("pellet_body", body_index, body_glow, roughness=0.2, metallic=0.35, emission_index=glow_index)
-    seam = lit("pellet_seam", PELLET["seam"][0], 0.0, roughness=0.45, metallic=0.2)
-    for side in (-1, 1):
-        ball = mk.ball(f"{name}_{'lr'[side > 0]}", (side * PELLET_X, 0.0, 0.0), (PELLET_R,) * 3, None, segments=28,
-                       rings=16)
-        values = [abs(v.co.z) for v in ball.data.vertices]
-        band_split(ball, values, [(-99.0, seam), (SEAM_WIDTH, body)])
-        k.smooth(ball, 70)
-        objects.append(ball)
+    (index, metallic, roughness), (navy, glow) = PELLET_STEEL, PELLET_NAVY
+    mat = k.material("pellet", palette=index, metallic=metallic, roughness=roughness, emission=navy,
+                     emission_strength=glow)
+    objects = [mk.ball(f"{name}_{'lr'[side > 0]}", (side * PELLET_X, 0.0, 0.0), (PELLET_R,) * 3, mat,
+                       segments=PELLET_SEGMENTS, rings=PELLET_RINGS, angle=180.0) for side in (-1, 1)]
     mk.transform(objects, roll(PELLET_REST_ROLL))
     return objects
 

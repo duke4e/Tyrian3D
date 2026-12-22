@@ -5,7 +5,8 @@
     "  (TORM's, BONUS' and ROOST's waterfalls, FRUIT's glyph trees, the rock arches standing on painted rock,",
     "  JUNGLE's fire housings, whose maps paint the jungle's own claws and posts under them, no wreck),",
     "  and what the map paints as landscape (FRUIT's geodesic balls leave a hole into space; the gun silos of",
-    "  SAVARA, SAVARA IV, REEF and DIG SITE are pits in the fortress walls).",
+    "  SAVARA, SAVARA IV, REEF and DIG SITE are pits in the fortress walls; SOH JIN and TYRIAN paint only a few dark",
+    "  cracks in their cobbles under the red blocks, and 235 smooth brown cubes stood in for them).",
     "standin: a piece's look -> the look whose model stands in for the painting once the piece is gone",
     "  (sheet letter and first sprite, as models.cfg names them; x<hex> for a symbol). Dead looks (dgr with",
     "  dlevel -1, which the game itself leaves standing) are taken without a line here; damaged looks only",
@@ -14,10 +15,31 @@
     "keep_maps: as keep, for one map (hash): where a look's painting is landscape there only (BOTANY B's cliff",
     "  bunkers stand on rock in the water, MINERS' red spires and mounds are its rock, SAWBLADES' painted R bowls",
     "  are its floor: one red ball lies in one of them).",
+    "floor_maps: as keep_maps, but the looks get their stand-ins too: what the map paints under them is the floor they",
+    "  stand on (TYRIAN's purple pads and eye on background 3's outcrops: a purple floor with the pads cracked; erased,",
+    "  the pads stood on bare cobbles, the user wanted it back).",
     "skip_maps: maps (hashes) the tool leaves alone (their .era and .std stay as they are), and why.",
     "no_palms: maps (hashes) whose painted palms stay painted.",
-    "upper_maps: background 3's maps (hashes) cleaned too, where the top enemies riding them stand (the ground log's riding: lines; no copies of their tiles elsewhere), and their levels."
+    "upper_maps: background 3's maps (hashes) cleaned too, where the top enemies riding them stand (the ground log's riding: lines; no copies of their tiles elsewhere), and their levels.",
+    "own_tiles: tiles (by tileset) that are an object's own painting under its enemy though the maps also paint them",
+    "  as floor where none stands (the broken hatch, z 581: 93 times in DELICORE, under DELIANI's glass hatches;",
+    "  the cracks in the cobbles, z 111: 28 times in TYRIAN, under SOH JIN's red blocks);",
+    "  erased whole under the enemy, left as they are elsewhere.",
+    "object_tiles: as own_tiles, but nowhere floor: erased where no enemy stands too, with a stand-in (w: IXMUCANE's broken",
+    "  glass domes: side by side each looked like landscape going on, and some of their pieces find no free enemy slot)."
   ],
+  "own_tiles": {
+    "z": [
+      581,
+      111
+    ]
+  },
+  "object_tiles": {
+    "w": [
+      521, 522, 531, 532,
+      523, 524, 525, 533, 534, 535, 543, 544, 545
+    ]
+  },
   "keep": [
     "torm_fall",
     "fruit_glyph",
@@ -25,10 +47,11 @@
     "desert_rock_tip",
     "fruit_geoball",
     "gun_silo",
-    "fire_housing"
+    "fire_housing",
+    "block_red",
+    "block_rubble"
   ],
   "standin": {
-    "m1": "m3",
     "u79": "u77",
     "c283": "c267",
     "c245": "c229",
@@ -45,6 +68,12 @@
     ],
     "c99d83d90898734e": [
       "red_ball"
+    ]
+  },
+  "floor_maps": {
+    "ad33fadb8ad32f83": [
+      "purple_pad",
+      "eye_block"
     ]
   },
   "skip_maps": {

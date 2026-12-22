@@ -81,6 +81,14 @@ GLOBE_R, globe_whole(), the kit.PROTECT line and the kit.pieced("glass_globe", .
 paragraph of its docstring, and wave3_ag_art.py's SPHERE (only that section reads it); wave3_ag_tower.py, which
 imports wave3_ag_kit, is not touched.
 
+2026-12-22, the model critic's marks (glass_globe_tr 4.8, _bl and _br 5.8, "dark": a dull green blur in a black rim):
+the creature's cells bulge one against the other with dark creases between them now (CELLS_OUT, cells(): the sprite's
+lobes, its long oval and the mass on the upper right were hardly raised), the relief under them is sharper, the greens
+of the first three looks glow (0.12-0.52 in the first: the game read them near black), the glass's rim is two shades
+lighter, and an arc of light lies on its upper right (ARC_*). The four sprite lines have no glow= any more (each
+quarter's halo stood on the glass's edge as an olive disc; the lobes glow by themselves). All twenty models exported
+again.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the
 whole and of each piece against enemy_U.png), --preview <prefix> (the whole's and each model's top and 3/4 views),
 --only <model,...>, --whole <file.glb> (the uncut ball, first look, for looking at).
@@ -128,7 +136,15 @@ CORE_CUT = 0.45                  # the creature's underside cut away (and closed
 CORE_ROOM = 0.95                 # the creature (its relief too) stays inside this fraction of the glass
 CAP_STEP = 1.8                   # the grid the caps of its cuts are triangulated on (pixels)
 CAP_BLUR, CAP_MAX = 3.0, 7.0     # the caps' painting: the picture blurred this much, no lighter than this level
-RELIEF = (2.3, 0.42, -0.9, 1.9)  # displacement per unit of brightness over the level, its limits (pixels)
+RELIEF = (3.0, 0.42, -1.3, 2.0)  # displacement per unit of brightness over the level, its limits (pixels)
+# The creature's cells, bulging one against the other (where the camera sees them: the middle x, y, half-widths, how
+# far their middles stand out), a dark crease round each (how much darker, how wide): the big lobe up on the left,
+# the small one at the top, the long oval in the middle, the mass on the upper right, the two bands below on the left
+# and the one low on the right.
+CELLS_OUT = [(-7.0, 11.5, 6.8, 7.6, 1.3), (-1.6, 16.6, 3.6, 3.6, 1.1), (5.4, 5.2, 4.9, 8.0, 1.8),
+             (12.0, 12.6, 5.6, 8.6, 1.7), (-9.5, -4.6, 8.8, 4.2, 1.5), (-5.0, -11.6, 9.0, 3.4, 1.3),
+             (3.2, -8.6, 3.0, 4.6, 1.2)]
+CREASE = (2.8, 0.085)
 # The glowing lobe low on the right, on the creature's steep flank (where the relief fades): a lens on its surface
 # where the camera sees the sprite's lobe (x, y), its half-axes (along the screen, across, out), how far it stands
 # out, its peak level and its rim's (painted max(the picture, a dome falling from the peak to the rim's level));
@@ -192,12 +208,12 @@ ART_ROW0 = 4
 CORE_BANDS = [(-99.0, "k0"), (2.5, "k1"), (4.0, "k2"), (5.5, "k3"), (6.5, "k4"), (7.6, "k5"), (9.4, "k6"),
               (11.0, "k7"), (12.6, "k8")]
 CORE_LOOKS = [
-    {"k0": (0x22, 0.0), "k1": (0x24, 0.03), "k2": (0x26, 0.05), "k3": (0xc3, 0.1), "k4": (0xc4, 0.14),
-     "k5": (0xc6, 0.18), "k6": (0xc9, 0.25), "k7": (0xcb, 0.34), "k8": (0xce, 0.45)},
-    {"k0": (0x22, 0.0), "k1": (0x24, 0.0), "k2": (0x26, 0.02), "k3": (0x26, 0.03), "k4": (0x27, 0.04),
-     "k5": (0x29, 0.05), "k6": (0xc6, 0.12), "k7": (0xcb, 0.28), "k8": (0xcd, 0.38)},
-    {"k0": (0x62, 0.0), "k1": (0x64, 0.0), "k2": (0x04, 0.0), "k3": (0x26, 0.02), "k4": (0x27, 0.03),
-     "k5": (0x29, 0.04), "k6": (0x2a, 0.06), "k7": (0x2b, 0.08), "k8": (0x8b, 0.12)},
+    {"k0": (0x22, 0.12), "k1": (0x24, 0.24), "k2": (0x26, 0.36), "k3": (0xc3, 0.44), "k4": (0xc4, 0.46),
+     "k5": (0xc6, 0.46), "k6": (0xc9, 0.46), "k7": (0xcb, 0.48), "k8": (0xce, 0.52)},
+    {"k0": (0x22, 0.06), "k1": (0x24, 0.12), "k2": (0x26, 0.16), "k3": (0x26, 0.18), "k4": (0x27, 0.18),
+     "k5": (0x29, 0.18), "k6": (0xc6, 0.24), "k7": (0xcb, 0.34), "k8": (0xcd, 0.42)},
+    {"k0": (0x62, 0.0), "k1": (0x64, 0.03), "k2": (0x04, 0.03), "k3": (0x26, 0.08), "k4": (0x27, 0.08),
+     "k5": (0x29, 0.08), "k6": (0x2a, 0.09), "k7": (0x2b, 0.1), "k8": (0x8b, 0.12)},
     {"k0": (0x52, 0.0), "k1": (0x64, 0.0), "k2": (0x04, 0.0), "k3": (0x66, 0.02), "k4": (0x67, 0.03),
      "k5": (0x29, 0.03), "k6": (0x2a, 0.04), "k7": (0x6b, 0.05), "k8": (0x8c, 0.1)},
     {"k0": (0x52, 0.0), "k1": (0x53, 0.0), "k2": (0x55, 0.0), "k3": (0x56, 0.0), "k4": (0x57, 0.0),
@@ -211,8 +227,10 @@ RIM_S, RIM_SKEW, RIM_LIGHT, MID_W = 0.47, 0.14, 120.0, 0.2
 GLASS_BANDS = [(-9.0, "rim"), (0.0, "mid"), (MID_W, "clear")]     # by the view factor less the rim's width
 CRESCENT_S = (-0.17, -0.12, 0.02, 0.07)         # its band on the rim's inner part (in, full, full, out)
 CRESCENT_ANGLE = (-100.0, -86.0, -24.0, -10.0)  # its screen angles (degrees from the right, as the camera sees it)
+# The arc of light along the glass's upper right (its band, its angles, how bright: the soft band only).
+ARC_S, ARC_ANGLE, ARC_BRIGHT = (-0.02, 0.03, 0.08, 0.13), (14.0, 26.0, 62.0, 78.0), 0.55
 GLASS_LOOKS = [
-    {"rim": (0x21, 0.85, 0.0), "mid": (0x22, 0.34, 0.0), "clear": (0x24, 0.08, 0.0), "crescent": (0xc7, 0.55, 0.18),
+    {"rim": (0x23, 0.8, 0.06), "mid": (0x24, 0.3, 0.04), "clear": (0x26, 0.08, 0.0), "crescent": (0xc7, 0.55, 0.2),
      "crescent_hot": (0xcb, 0.8, 0.34)},
     {"rim": (0x21, 0.85, 0.0), "mid": (0x22, 0.34, 0.0), "clear": (0x24, 0.08, 0.0), "crescent": (0xc4, 0.55, 0.12),
      "crescent_hot": (0xc9, 0.8, 0.24)},
@@ -235,7 +253,7 @@ def look_materials(look):
     out = {}
     for role, (index, glow) in CORE_LOOKS[look].items():
         kw = dict(emission=pal[index], emission_strength=glow) if glow > 0 else {}
-        out[role] = k.material(f"globe{look}_{role}", palette=index, metallic=0.05, roughness=0.28, **kw)
+        out[role] = k.material(f"globe{look}_{role}", palette=index, metallic=0.05, roughness=0.68, **kw)
     for role, (index, alpha, glow) in GLASS_LOOKS[look].items():
         kw = dict(emission=pal[index], emission_strength=glow) if glow > 0 else {}
         if alpha < 1.0:
@@ -353,8 +371,21 @@ def painting():
     """The picture blurred for the relief (soft), for the bands (sharp) and for the caps of the cuts (broad)."""
     if not _PAINTING:
         grid = art()
-        _PAINTING.extend((blurred(grid, 1.6), blurred(grid, 0.82), blurred(grid, CAP_BLUR)))
+        _PAINTING.extend((blurred(grid, 1.2), blurred(grid, 0.82), blurred(grid, CAP_BLUR)))
     return _PAINTING
+
+
+def cells(x, y):
+    """The cells at a point the camera sees: (how far the surface bulges, how much a crease darkens it)."""
+    out, dark = 0.0, 0.0
+    for cx, cy, rx, ry, high in CELLS_OUT:
+        r = math.hypot((x - cx) / rx, (y - cy) / ry)
+        if r < 1.0:
+            out = max(out, high * math.sqrt(1.0 - r ** 2.6))
+        dark = max(dark, CREASE[0] * math.exp(-((r - 1.02) / CREASE[1]) ** 2))
+    for cx, cy, rx, ry, _ in CELLS_OUT:                   # (no crease of one cell across another's middle)
+        dark *= smoothstep(0.55, 0.95, math.hypot((x - cx) / rx, (y - cy) / ry))
+    return out, dark
 
 
 def creature(mats):
@@ -378,12 +409,15 @@ def creature(mats):
         n = two_sided_normal(v.co, CORE_C, CORE_R)
         x, y = seen_at(v.co)
         d = gain * (sample(soft, x, y) / 14.0 - level)
-        d = max(lo, min(hi, d)) * smoothstep(0.05, 0.4, n.dot(TOWARDS_VIEW)) * smoothstep(z_cut + 0.5, z_cut + 3.0,
+        d = (max(lo, min(hi, d)) + cells(x, y)[0]) * smoothstep(0.05, 0.4, n.dot(TOWARDS_VIEW)) * smoothstep(z_cut + 0.5, z_cut + 3.0,
                                                                                             v.co.z)
         v.co = inside_glass(v.co + n * d, CORE_ROOM)
     bm.normal_update()
     # The bands, cut along the picture's contours.
-    values = {v: sample(sharp, *seen_at(v.co)) for v in bm.verts}
+    values = {}
+    for v in bm.verts:
+        x, y = seen_at(v.co)
+        values[v] = sample(sharp, x, y) - cells(x, y)[1]
     for lowest, _ in CORE_BANDS[1:]:
         split_along(bm, values, lowest)
     roles = []
@@ -456,7 +490,10 @@ def crescent_value(n):
     angle = screen_angle(n)
     b0, b1, b2, b3 = CRESCENT_ANGLE
     along = smoothstep(b0, b1, angle) * (1.0 - smoothstep(b2, b3, angle))
-    return across * along
+    (c0, c1, c2, c3), (d0, d1, d2, d3) = ARC_S, ARC_ANGLE
+    arc = ARC_BRIGHT * smoothstep(c0, c1, f) * (1.0 - smoothstep(c2, c3, f))
+    arc *= smoothstep(d0, d1, angle) * (1.0 - smoothstep(d2, d3, angle))
+    return max(across * along, arc)
 
 
 def glass(mats):

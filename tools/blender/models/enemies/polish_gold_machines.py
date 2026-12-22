@@ -64,6 +64,14 @@ DOMES_HOUSING, PYRAMID_HOUSING, domes_whole(), pyramid_whole() and the two quart
 quarters("gold_pyramid" ...) lines (and their docstring entries); inside_outline(), quarters() and works_whole() stay
 (the red works use them; nothing else imports the file).
 
+2026-12-22, the pyramid machine again (the critic's marks: 5.8, 4.8, 3.8 and 2.8, "a bare grey sheet", "flat"): the capsule was
+a plate 5 high with three panels 0.6 proud, near black in the game's light. Now a rounded body (BODY_EDGE, BODY_RUN) in
+its own lighter steel (0x03-0x0b, "p_..."), on it three arch plates falling to the sides with a smaller one on each, on
+the legs a strip, a plate and a step on that with slanted lower ends as the sprite's (PLATES), bolts; the pyramid is
+built in COURSES courses, each a ledge in from the one under it, its ridge a bright bar, its top at 13.5; the horns
+leave the capsule through dark sockets with a light lip. The domes are as they were (not exported again); the wreck
+(polish_gold_pyramid_wreck.py) is built on these parts and was exported again.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of each whole
 and each piece against the machines' own pixels, OWN_DOMES and OWN_PYRAMID below), --preview <prefix> (the wholes'
 and each piece's top and 3/4 views), --only <model,...> (or gold_domes / gold_pyramid for a machine's four).
@@ -85,6 +93,7 @@ from polish_deli_boss import join  # noqa: E402
 from polish_k_pod import triangulate  # noqa: E402
 from polish_orb_red import band_split  # noqa: E402
 from polish_redjet import facet, resample  # noqa: E402
+from polish_ring_machine import relief  # noqa: E402
 from polish_savara_boss import cut  # noqa: E402  (polish_arch.cut keeping the faces' winding)
 from polish_squid_ship import rounded_rect  # noqa: E402
 
@@ -298,16 +307,28 @@ CAP_SIDES, CAP_TOP = (10.0, 31.0), 3.0
 LEG_SIDES, STEP_ROW = (9.2, 31.8), 27.5   # below the pyramid the capsule is a little wider (the legs)
 SLOT_TOP, SLOT_COLS = 35.0, (18.0, 23.0)
 LEG_CUT, LEG_END, LEG_TIP = 41.6, 47.0, 16.6
-CAP_BEVEL = 1.1
-# The three panels on its upper part (columns; the seams between them at 17 and 24), from its top down under the
-# pyramid (rows), standing PANEL_H proud, PANEL_INSET in from its rounded outline, their edges rounded PANEL_BEVEL.
-PANELS = [(10.7, 17.1), (17.7, 23.3), (23.9, 30.3)]
-PANEL_ROWS, PANEL_H, PANEL_INSET, PANEL_BEVEL = (3.0, 24.0), 0.6, 0.65, 0.4
+# Its body (2026-12-22): rounded, BODY_EDGE high at its outline and rising over BODY_RUN pixels to HC - BODY_LOW. Plates
+# standing on it (outline; their top's height; the width of their rounded edges; how much they fall per pixel out from
+# the axis; material): three arches on its upper part (the seams between them at columns 17 and 24), a smaller plate on
+# each; on the legs a strip either side of the seam, a raised plate and a step on that, their lower ends slanted as the
+# legs' own (the left leg's; the right leg's mirrored).
+BODY_EDGE, BODY_RUN, BODY_LOW = 1.5, 4.0, 0.6
+PLATES = [
+    ("arch", [(10.9, 26.0), (10.9, 11.6), (11.7, 8.0), (13.6, 5.3), (16.9, 4.0), (16.9, 26.0)], HC + 0.7, 0.7, 0.3, "p_top"),
+    ("inlay", [(12.7, 25.0), (12.7, 12.0), (13.5, 9.0), (15.4, 7.2), (15.4, 25.0)], HC + 1.3, 0.45, 0.3, "p_lit"),
+    ("strip", [(10.5, 28.0), (14.5, 28.0), (14.5, 34.2), (10.5, 34.2)], HC + 0.6, 0.6, 0.18, "p_top"),
+    ("plate", [(10.6, 35.2), (16.9, 35.2), (16.9, 45.4), (15.8, 45.4), (10.6, 42.0)], HC + 0.9, 0.7, 0.2, "p_top"),
+    ("step", [(12.2, 36.9), (15.5, 36.9), (15.5, 42.9), (12.2, 40.8)], HC + 1.7, 0.5, 0.2, "p_lit"),
+]
+MIDDLE_PLATES = [("arch", [(17.9, 26.0), (17.9, 4.6), (18.7, 3.9), (22.3, 3.9), (23.1, 4.6), (23.1, 26.0)], HC + 1.0, 0.7, "p_top"),
+                 ("inlay", [(19.3, 11.6), (19.3, 5.8), (21.7, 5.8), (21.7, 11.6)], HC + 1.6, 0.45, "p_lit")]
+BODY_BOLTS = [(12.5, 27.0), (28.5, 27.0), (16.1, 29.6), (24.9, 29.6), (16.1, 33.2), (24.9, 33.2)]
 # The pyramid: its point, base corners and front point (pixel edges) at the capsule's top, the ridge's top over the
 # front point (a little behind it), its height.
 PYR_POINT, PYR_LEFT, PYR_FRONT = (20.5, 12.3), (4.8, 28.3), (20.5, 29.8)
-PYR_TOP = (20.5, 28.6, HC + 7.0)
-PYR_BASE = HC - 0.35
+PYR_TOP = (20.5, 28.2, HC + 8.5)
+PYR_FOOT, PYR_BASE = HC - 0.6, HC + 0.95     # its lowest course's foot and top edge (over the capsule's plates)
+COURSES, LEDGE, JOINT = 6, 0.055, 0.22   # its courses of stone: how many, how far each steps in (a share), the joints' height
 # The rod down from the front point (pixel edges and height), its radius.
 ROD = [(20.5, 28.4, HC + 1.6), (20.5, 30.6, HC - 0.2), (20.5, 33.0, 3.6), (20.5, 35.2, 2.9)]
 ROD_R = 0.95
@@ -335,6 +356,13 @@ def materials():
         "steel_top": mat("goldm_steel_top", 0x04, 0.5, 0.4),
         "steel_lit": mat("goldm_steel_lit", 0x05, 0.5, 0.38),
         "steel_edge": mat("goldm_steel_edge", 0x06, 0.5, 0.34),
+        # the pyramid machine's own steel (2026-12-22): lighter, the game's light made 0x01-0x05 near black
+        "p_dark": mat("goldm_p_dark", 0x03, 0.45, 0.5),
+        "p_shade": mat("goldm_p_shade", 0x04, 0.45, 0.46),
+        "p": mat("goldm_p", 0x05, 0.45, 0.45),
+        "p_top": mat("goldm_p_top", 0x07, 0.45, 0.45),
+        "p_lit": mat("goldm_p_lit", 0x09, 0.45, 0.45),
+        "p_edge": mat("goldm_p_edge", 0x0b, 0.45, 0.4),
         "clamp": mat("goldm_clamp", 0x08, 0.55, 0.32),
         "clamp_lit": mat("goldm_clamp_lit", 0x6b, 0.55, 0.28),
     }
@@ -552,10 +580,41 @@ def domes_whole(m):
 
 # --- The pyramid ----------------------------------------------------------------------------------------------------
 
+def depth_in(polygon):
+    """How far (x, y) lies from a polygon's outline (whole coordinates)."""
+    edges = list(zip(polygon, polygon[1:] + polygon[:1]))
+
+    def depth(x, y):
+        best = 1e9
+        for (x0, y0), (x1, y1) in edges:
+            dx, dy = x1 - x0, y1 - y0
+            t = min(1.0, max(0.0, ((x - x0) * dx + (y - y0) * dy) / max(1e-9, dx * dx + dy * dy)))
+            best = min(best, math.hypot(x - x0 - t * dx, y - y0 - t * dy))
+        return best
+    return depth
+
+
+def round_edge(d, run):
+    t = min(1.0, max(0.0, d / run))
+    return math.sqrt(max(0.0, 1.0 - (1.0 - t) ** 2))
+
+
+def p_steel_pick(m, flat):
+    """The pyramid machine's steel by its faces' turn to the light: rounded edges lit or in shade, tops `flat`."""
+    def pick(c, n):
+        d = n.dot(LIGHT)
+        if n.z > 0.97:
+            return m[flat]
+        if n.z > 0.25:
+            return m["p_edge"] if d > 0.9 else m["p_lit"] if d > 0.78 else m[flat] if d > 0.6 else m["p"] if d > 0.42 else m["p_shade"]
+        return m["p"] if d > 0.35 else m["p_dark"]
+    return pick
+
+
 def capsule(m):
-    """The capsule: its top rounded, splitting into two legs (the ground between them), their outer corners cut off,
-    its edges rounded; on its upper part three panels (between the seams), each standing PANEL_H proud, its edges
-    rounded so that its left edge catches the light."""
+    """The capsule: a rounded body, its top a round arch, splitting into two legs (the ground between them) with slanted
+    lower ends; on it three raised arch panels, each with a smaller one on it; on each leg a strip, a plate and a step
+    on that; bolts between them."""
     c0, c1 = CAP_SIDES
     s0, s1 = SLOT_COLS
     top = []
@@ -567,26 +626,38 @@ def capsule(m):
     pts = top + [(c0, STEP_ROW), (l0, STEP_ROW), (l0, LEG_CUT), (LEG_TIP, LEG_END), (s0, LEG_END), (s0, SLOT_TOP),
                  (s1, SLOT_TOP), (s1, LEG_END), (2 * AXIS_P - LEG_TIP, LEG_END), (l1, LEG_CUT), (l1, STEP_ROW),
                  (c1, STEP_ROW)]
-    body = mk.prism("capsule", plan(pts), SKIRT, HC - PANEL_H, m["steel"])
-    finish(body, CAP_BEVEL, 3, 30)
-    mk.paint(body, steel_pick(m))
-    parts = [body]
-    # The panels: bands between the seams, cut to the capsule's rounded top (its plan shrunk by PANEL_INSET).
-    inner = [(c, r) for c, r in top]
-    for i, (a, b) in enumerate(PANELS):
-        panel = mk.box(f"panel{i}", X(a), X(b), Y(PANEL_ROWS[1]), Y(PANEL_ROWS[0]), HC - PANEL_H - 0.6, HC,
-                       m["steel_top"])
-        clip = mk.prism(f"panel_clip{i}", plan(inner + [(c0, STEP_ROW + 2.0), (c1, STEP_ROW + 2.0)]), -5.0, 20.0)
-        for v in clip.data.vertices:          # shrunk towards the capsule's middle by PANEL_INSET
-            d = Vector((v.co.x - X(AXIS_P), v.co.y - Y(15.0)))
-            if d.length > 1e-6:
-                v.co.x -= PANEL_INSET * d.x / d.length
-                v.co.y -= PANEL_INSET * d.y / d.length
-        clip.data.update()
-        mk.boolean(panel, clip, "INTERSECT")
-        finish(panel, PANEL_BEVEL, 2, 30)
-        mk.paint(panel, steel_pick(m))
-        parts.append(panel)
+    outline = plan(pts)
+    inside = depth_in(outline)
+
+    def body_z(x, y):
+        return BODY_EDGE + (HC - BODY_LOW - BODY_EDGE) * round_edge(inside(x, y), BODY_RUN)
+    body = relief("capsule", [outline], lambda x, y, d: body_z(x, y), {"top": m["p"], "rim": m["p_top"], "side": m["p_dark"]},
+                  lambda x, y, d: "rim" if d < 0.8 else "top", bottom=SKIRT, spacing=1.0, band=4.4, smooth_angle=45.0,
+                  borders=[(lambda x, y, d: d, 0.8)])
+    parts = [k.smooth(body, 55)]
+    axis = X(AXIS_P)
+
+    def plate(name, points, z1, edge, slope, flat):
+        obj = mk.prism(name, plan(points), 0.6, z1, m[flat])
+        finish(obj, edge, 3, 30)
+        mk.paint(obj, p_steel_pick(m, flat))
+        for v in obj.data.vertices:
+            if v.co.z > 1.0:
+                v.co.z -= slope * max(0.0, abs(v.co.x - axis) - 3.6)
+        obj.data.update()
+        parts.append(k.smooth(obj, 35))
+    for name, shape, z1, edge, flat in MIDDLE_PLATES:
+        plate(f"panel_mid_{name}", shape, z1, edge, 0.0, flat)
+    for side in (-1, 1):
+        for name, shape, z1, edge, slope, flat in PLATES:
+            plate(f"panel_{name}{side:+d}", shape if side < 0 else [(2 * AXIS_P - c, r) for c, r in shape], z1, edge, slope, flat)
+    bpy.context.view_layer.update()
+    top_at = mk.surface(parts)
+    for i, (c, r) in enumerate(BODY_BOLTS):
+        x, y = P(c, r)
+        hit = top_at(x, y)
+        bolt = mk.dome(f"panel_bolt{i}", (x, y), (0.62, 0.62, 0.55), hit[0].z - 0.15, m["p_edge"], segments=10, steps=3)
+        parts.append(k.smooth(bolt, 70))
     return parts
 
 
@@ -596,20 +667,24 @@ def pyramid(m):
     a, l_, f = (P(*PYR_POINT), P(*PYR_LEFT), P(*PYR_FRONT))
     r_ = P(2 * AXIS_P - PYR_LEFT[0], PYR_LEFT[1])
     t = Vector((*P(PYR_TOP[0], PYR_TOP[1]), PYR_TOP[2]))
-    bm = bmesh.new()
-    va, vl, vf, vr = (bm.verts.new((p[0], p[1], PYR_BASE)) for p in (a, l_, f, r_))
-    vt = bm.verts.new(t)
-    for face in ((va, vl, vt), (vl, vf, vt), (vf, vr, vt), (vr, va, vt), (va, vr, vf, vl)):
-        bm.faces.new(face)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    mesh = bpy.data.meshes.new("pyramid")
-    bm.to_mesh(mesh)
-    bm.free()
-    obj = bpy.data.objects.new("pyramid", mesh)
-    bpy.context.scene.collection.objects.link(obj)
-    obj.data.materials.append(m["gold"])
-    mk.bevel(obj, 0.28, 2, 20)
-    mk.shade(obj, 30)
+    corners = [Vector((p[0], p[1], PYR_BASE)) for p in (a, l_, f, r_)]
+    if sum(p.x * q.y - q.x * p.y for p, q in zip(corners, corners[1:] + corners[:1])) < 0:
+        corners.reverse()
+
+    def at(s):
+        return [p + (t - p) * s for p in corners]
+    rings = [[Vector((p.x, p.y, PYR_FOOT)) for p in corners], at(0.0)]
+    for i in range(1, COURSES):                           # each course's top edge, then the ledge the next stands on
+        s = i / COURSES
+        rings.append(at(s - LEDGE / 2))
+        inner = at(s + LEDGE / 2)
+        for p, q in zip(inner, rings[-1]):
+            p.z = q.z + 0.03
+        rings.append(inner)
+    obj = k.loft("pyramid", rings, m["gold"], cap_start=True, end_point=t)
+    k.recalc_normals(obj)
+    mk.bevel(obj, 0.1, 1, 25)
+    mk.shade(obj, 25)
 
     axis = X(AXIS_P)
 
@@ -617,16 +692,19 @@ def pyramid(m):
         if n.z < -0.5:
             return m["gold_dark"]
         left = c.x < axis
-        if n.y < -0.5 and n.z < 0.6:                      # the narrow faces along its lower edges
+        if n.z > 0.93:                                    # the ledges between its courses
+            return m["gold_hi"] if left else m["gold"]
+        if n.y < -0.5 and n.z < 0.75:                     # the narrow faces along its lower edges
             return m["gold_hi"] if left else m["gold_shade"]
-        if n.z > 0.8:                                     # its two big faces: lit at the left, dark at the right
-            return m["gold_lit"] if left else m["gold_dark"]
-        return gold_pick(m)(c, n)                         # the rounded edges
+        return m["gold_lit"] if left else m["gold_shade"]  # its two big faces: lit at the left, dark at the right
     mk.paint(obj, pick)
+    ridge = mk.tube("pyramid_ridge", [Vector((*a, PYR_BASE)) + (t - Vector((*a, PYR_BASE))) * s for s in (0.02, 0.5, 0.99)],
+                    0.42, m["gold_hi"], 8)
+    k.smooth(ridge, 60)
     rod = gold_bands(mk.smooth_tube("rod", [(X(c), Y(r), z, ROD_R) for c, r, z in ROD], m["gold"], 14), m)
     collar = ring_obj("rod_collar", P(AXIS_P, 28.9), (1.05, 0.55), HC + 1.0, 0.45, m["gold_shade"], 16)
     k.smooth(collar, 60)
-    return [obj, rod, collar]
+    return [obj, ridge, rod, collar]
 
 
 def horns(m):
@@ -637,6 +715,12 @@ def horns(m):
             pts = [(X(c if side < 0 else 2 * AXIS_P - c), Y(r + shift), z, rad) for c, r, z, rad in path]
             horn = mk.smooth_tube(f"horn{i}{side}", pts, m["gold"], 12)
             parts.append(gold_bands(horn, m))
+            # its socket in the capsule's side: a dark collar round its root, a golden ring at the collar's mouth
+            p, q = Vector(pts[0][:3]), Vector(pts[1][:3])
+            d = (q - p).normalized()
+            parts.append(k.smooth(mk.tube(f"horn_socket{i}{side}", [p - d * 0.6, p + d * 0.9], 2.0, m["p_dark"], 14), 40))
+            lip = mk.tube(f"horn_lip{i}{side}", [p + d * 0.75, p + d * 1.35], 1.72, m["p_edge"], 14)
+            parts.append(k.smooth(lip, 40))
     return parts
 
 

@@ -3,7 +3,7 @@
 (2026-10-30, round 4 of the energy shots' models; until then each was drawn as its sprite with volume and the
 automatic glow). Built with the earlier rounds' kits, imported and never changed: polish_shot_pulse.py's bolts,
 polish_shot_fireball.py's Dome, Loft, balls and drops, polish_shot_dflame.py's drop_spec, polish_shot_sonic.py's Wave,
-polish_shot_zflame.py's open cuts.
+polish_shot_zflame.py's open cuts (the twin fireballs' and the great arch's are closed: capped()).
 
 Who fires them: the second player in two-player games (TYR3D_MODE=two or twin: player 2 a ship of its own or the turret
 linked to player 1's ship). Besides its rear gun (or the linked turret) it has a charge cannon (mainint.c, "Super
@@ -49,7 +49,7 @@ white, 0x2f ramp 2's, 0x60 ramp 6's black):
 
 The models (the energy shots' method: half-bodies, round on top and flat underneath; palette materials glowing in
 their own colours by shade; the heat in bands whose borders are the mesh's own rings, so that no face is cut; raised
-hot cores; at most 10 materials a model):
+hot cores; at most 15 materials a model):
 - shot_charge_219, shot_charge_218: the pulse's narrow bolts (polish_shot_pulse.sheath and core) where the sprites draw
   them, the heat from their own pixels, on a low web of fire under their tails (alone they read as a claw of fingers,
   as polish_shot_nort.py found for 134).
@@ -63,6 +63,33 @@ hot cores; at most 10 materials a model):
 Pieces of a shot of several sprites: model lines "origin", shot lines height= half the whole's height down (the
 whole centred on the player's layer as the other shots are), one glow a shot on one piece (glow=1:0 on the others).
 
+2026-12-22 (the models' critic, one mark for each of the sprites' pieces, seen alone and tilted; two rounds):
+- first the twin fireballs ("smooth buttons with a painted spot") got four tongues of flame a ball, thrown off behind it
+  as the pair turns, streaks over its orange half and a bridge of fire from ball to ball; the great arch ("a white slab
+  with a green edge") a white crest falling to green down both slopes and longer drips with beads.
+- then ("flame tongues made of a few big facets with loose shards, the white band blank and flat, torn undersides and
+  jagged cut ends, drips that are six-sided cones") all of it was made round (turned()):
+  - the tongues are licks of flame, each one smooth body out of its ball to a fine point, a hot tongue running out along
+    its crest between darker sides (lick_flanks), yellow through orange to dark red; the bridge two of them, each from
+    its ball through the notch between the two to the other's rim; the streaks (they read as smiles) two arms of fire
+    winding out of the hot spot (BALL_ARMS).
+  - the arch is a round, closed tube (great_tube): a white core raised as a ridge, two pale greens at its edges, an inner
+    side sloping down as a bowl in fine steps; its height 4.4 (3.32 before: models.cfg's height= went with it).
+  - the drips are turned drops: a thin neck, a round drop, lighter green towards it, a white glint on it; the middle one
+    is two small ones, so that none lies on a sprite's edge.
+  - the cuts between the pieces are flat and closed (capped()); a lick or a drop is never cut (home()), a ball not where
+    only a sliver would lie over a sprite's edge (BALL_SLIVER): no loose shards in the pieces.
+- then, another day's critic on the drips ("blocky: six-sided necks, stepped bulbs with hard stripes, a flat triangular
+  web") and the arch ("ten hard green stripes"):
+  - the fifteen materials a model may have lie where the eye sees the steps: seven from dark to bright green, seven from
+    there to white (GREAT_SHADES); 287's and 288's drips have a finer ramp of their own (drip_materials).
+  - the web was the sliver of the arch under the sprites' lower edge: the arch isn't cut there any more between the legs
+    ("within": 268 and 269 hold it whole), and a round film of slime about two pixels thick runs along its inner edge from
+    neck to neck, rising a little between them (GREAT_FILMS). The drips have 16 sides and leave the film as wide as it
+    is, narrowing to their necks (a wider fan showed as a ledge, a film ending at a neck as a sausage's end).
+  - the licks that are pieces by themselves (185, 208, 227, 242) go from a pale yellow root to red in fifteen shades.
+  - capped() sets which way the faces look: polish_machine_kit.cut had turned some pieces inside out (they came out grey).
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; a 1x1 model's
 origin at its sprite's centre (pixel 6, 7: column c is x = c + 0.5 - 6, row r is y = 6.5 - r); a whole of several
 sprites built round its middle (its column c, row r: x = c + 0.5 - w / 2, y = h / 2 - 0.5 - r), each piece moved
@@ -72,7 +99,9 @@ models.cfg: see the block's comment; --cfg <file> appends the model and shot lin
 
 Checking in the game: player 2's rear port can only change by a pickup, so a test run arms it with the ship editor's
 extra ships: a newsh$.shp in the user directory (editship.c; graphics type 1-7 needs no shapes) whose ships carry the
-wanted rear ports, then CapsLock + the ship's digit in a two-player run (mainint.c JE_mainKeyboardInput); the debug
+wanted rear ports, then CapsLock + the ship's digit in a two-player run (mainint.c JE_mainKeyboardInput); with
+TYR3D_MODE=two TYR3D_AUTOPILOT=nofire TYR3D_AUTOFIRE=off TYR3D_TEST_KEYS=120:CapsLock*4000,800:1*400,1000:1*400,
+1000:1*400,5500:MouseLeft*200 at 1:9 charge 5 flew from frame 411 on (keys pressed at frame 60 came too early); the debug
 flight's pause and single steps give the same game states before and after (round 4's report, shots4b).
 
 Run: Blender -b --factory-startup -P tools/blender/models/shots/polish_shot_charge.py -- [--only <name,...>]
@@ -231,6 +260,122 @@ def materials(prefix, bands, roughness=kit.FIRE_ROUGHNESS):
     return out
 
 
+def resampled(points, count):
+    """count points evenly along a Catmull-Rom curve through the points."""
+    pts = [Vector(p) for p in points]
+    dense = []
+    for i in range(len(pts) - 1):
+        p0, p1, p2, p3 = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, len(pts) - 1)]
+        for j in range(16):
+            u = j / 16
+            dense.append(0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u ** 2 +
+                                (3 * p1 - p0 - 3 * p2 + p3) * u ** 3))
+    dense.append(pts[-1])
+    far = [0.0]
+    for a, b in zip(dense, dense[1:]):
+        far.append(far[-1] + (b - a).length)
+    out, i = [], 0
+    for n in range(count):
+        want = far[-1] * n / (count - 1)
+        while i < len(dense) - 2 and far[i + 1] < want:
+            i += 1
+        out.append(dense[i].lerp(dense[i + 1], min(max((want - far[i]) / max(far[i + 1] - far[i], 1e-9), 0.0), 1.0)))
+    return out
+
+
+def turned(name, points, radius, shades, mats, sides=10, depth=1.0, flanks=None, rings_at=None,
+           smooth=80):
+    """A smooth closed body along the points (x, y, z): radius(t) its half-width along it (0 .. 1), depth its
+    half-height over that, round (sides), a point at each end where the radius is 0; shades: its materials' numbers
+    from its start to its end, changing at its rings (evenly along it, or at rings_at). sides: how many, or their
+    angles in degrees (0 the left flank, 90 the crest). flanks(t): how far along it a ring lies on its flanks and its
+    underside that lies at t on its crest (as far along if not given): behind, the shades lie in each other as
+    a flame's, a hot tongue running out along the crest between darker sides."""
+    fine = resampled(points, 97)
+    rings = len(shades)
+    angles = [math.radians(a) for a in ([360 * n / sides for n in range(sides)] if isinstance(sides, int) else sides)]
+    sides = len(angles)
+    verts, faces, kinds, starts = [], [], [], []
+    for i in range(rings + 1):
+        t = i / rings if rings_at is None else rings_at[i]
+        ring = []
+        closed = radius(t) < 0.02
+        for r in angles[:1] if closed else angles:
+            at = t
+            if flanks is not None:
+                on = max(0.0, math.sin(r)) ** 2  # (1 on the crest, 0 on the flanks and underneath)
+                at = t * on + flanks(t) * (1.0 - on)
+            j = min(int(at * 96), 95)
+            p = fine[j].lerp(fine[j + 1], at * 96 - j)
+            way = fine[min(j + 2, 96)] - fine[max(j - 1, 0)]
+            side = Vector((-way.y, way.x, 0.0)).normalized()
+            up = way.cross(side).normalized()
+            up = up if up.z >= 0 else -up
+            w = radius(at)
+            ring.append(len(verts))
+            verts.append(p if closed else p + side * (w * math.cos(r)) + up * (w * depth * math.sin(r)))
+        starts.append(ring)
+    for i, (one, two) in enumerate(zip(starts, starts[1:])):
+        kind = shades[i]
+        for a in range(sides):
+            b = (a + 1) % sides
+            quad = [one[a % len(one)], one[b % len(one)], two[b % len(two)], two[a % len(two)]]
+            face = [v for n, v in enumerate(quad) if v not in quad[:n]]
+            if len(face) > 2:
+                faces.append(tuple(face))
+                kinds.append(kind)
+    for ring, kind, turn in ((starts[0], shades[0], -1), (starts[-1], shades[-1], 1)):
+        if len(ring) > 1:
+            faces.append(tuple(ring[::turn]))
+            kinds.append(kind)
+    obj = k.mesh_object(name, [tuple(v) for v in verts], faces, None)
+    for m in mats:
+        obj.data.materials.append(m)
+    for poly, kind in zip(obj.data.polygons, kinds):
+        poly.material_index = kind
+    k.recalc_normals(obj)
+    return k.smooth(obj, smooth)
+
+
+def lick_radius(half, fat=0.35):
+    """A lick's half-width along it: round out of a point to half at fat, then running out to a fine point."""
+    def radius(t):
+        if t <= fat:
+            return half * math.sin(0.5 * math.pi * t / fat) ** 0.6
+        u = (t - fat) / (1.0 - fat)
+        return half * max(0.0, 1.0 - u ** 1.35) ** 1.1
+    return radius
+
+
+def lick_flanks(t):
+    """A lick's shades run far ahead along its crest (turned)."""
+    return 0.5 * t + 0.5 * t ** 4
+
+
+def closed(obj, mat):
+    """Closes the holes of a body built without an underside (so that its cuts can be capped)."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
+    edges = [e for e in bm.edges if len(e.link_faces) == 1]
+    if edges:
+        slot = mk.slot_of(obj, mat)
+        for f in bmesh.ops.holes_fill(bm, edges=edges, sides=0)["faces"]:
+            f.material_index = slot
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        bm.to_mesh(obj.data)
+    bm.free()
+    return obj
+
+
+def home(obj, x, y):
+    """Marks a part that is never cut: it goes whole to the piece that holds this point (the pieces of a shot always
+    fly together)."""
+    obj["home"] = (x, y)
+    return obj
+
+
 # === 218, 219: the pulse's narrow bolts, packed =======================================================================
 
 CROWNS = {
@@ -379,9 +524,31 @@ def build_big_drop(name):
 BALL_RADIUS, BALL_DEPTH, BALL_HOT, BALL_FAR = 6.0, 0.84, (-1.0, 1.9), -62.0
 BALL_NEAR = ((0.0, 15.6), (0.35, 15.2), (0.6, 13.6), (0.8, 11.4), (0.92, 8.0), (1.0, 4.4))
 BALL_FAR_HEAT = ((0.0, 15.6), (0.22, 13.9), (0.45, 11.6), (0.65, 10.4), (0.84, 9.5), (0.93, 7.4), (1.0, 4.4))
-BALL_BANDS = [(-99.0, 0x72, 0.22), (4.6, 0x75, 0.31), (7.0, 0x77, 0.38), (8.6, 0x79, 0.46), (10.0, 0x7a, 0.5),
-              (11.2, 0x7b, 0.52), (12.4, 0x7c, 0.56), (13.4, 0x7d, 0.58)]
+BALL_BANDS = [(-99.0, 0x73, 0.27), (4.6, 0x75, 0.34), (6.2, 0x76, 0.36), (7.4, 0x77, 0.38), (8.4, 0x78, 0.42),
+              (9.3, 0x79, 0.46), (10.2, 0x7a, 0.5), (11.2, 0x7b, 0.52), (12.4, 0x7c, 0.56), (13.4, 0x7d, 0.58)]
 BALL_CORE = (2.5, 4.8, 0.45, ((0.0, 0x7f, 0.62), (0.5, 0x7e, 0.6)))
+# The licks of flame a ball throws off behind it as the pair turns (clockwise): (degrees round the ball from the way
+# back along its orbit, where it leaves the ball; how far out its tip ends; how far round it curls back; half-width).
+# Each one smooth round body out of the ball's flank, over its dark rim, to a fine point, yellow at the ball through
+# orange to dark red at its tip (LICK_SHADES: numbers in BALL_BANDS).
+BALL_TONGUES = ((-68.0, 1.5, 62.0, 1.45), (-14.0, 2.4, 70.0, 1.7), (42.0, 2.4, 68.0, 1.65))
+LICK_SHADES = (7, 7, 6, 5, 4, 3, 2, 2, 1, 0)
+LICK_AT = (0.0, 0.08, 0.19, 0.31, 0.44, 0.56, 0.67, 0.77, 0.86, 0.94, 1.0)
+LICK_SIDES = (0, 38, 66, 90, 114, 142, 180, 270)  # (more on the side that is seen)
+# (the same, finer: the licks that are a sprite's piece all by themselves, in the frames where no ball is cut: from hot
+# to cold in LONE_STEPS shades, all a model may have, each glowing in the colour between two of the palette's; LONE_HEAT:
+# the first's and the last's place in the fire's ramp and their glow)
+LONE_STEPS, LONE_RINGS = 15, 21
+LONE_HEAT = ((14.6, 0.62), (3.0, 0.27))
+LONE_SIDES = (0, 20, 40, 57, 74, 90, 106, 123, 140, 160, 180, 216, 252, 288, 324)
+# The arms of fire winding out of its hot spot over its orange half, trailing as the licks do: (degrees round the hot
+# spot, from, to; how far from it, as a fraction of the way to the outline there, from, to; half-width).
+BALL_ARMS = ((-165.0, -15.0, 0.4, 0.9, 0.95), (-75.0, 40.0, 0.38, 0.86, 0.75))
+ARM_SHADES = (8, 8, 8, 8, 7, 6, 5)
+ARM_SIDES = (0, 40, 90, 140, 180, 270)
+# A share of a ball no deeper than this over a sprite's edge stays with the ball: no slivers.
+BALL_SLIVER = 2.1
+BALL_CAP = (3, 6)  # (a cut's face: its rim's shade, its middle's)
 # The balls' places frame by frame (found on the sprites: two alike, turning half a turn in eight frames).
 TWIN_PLACES = [((0, 6), (0, -6)), ((2, 5), (-2, -5)), ((4, 4), (-4, -4)), ((5, 2), (-5, -2)), ((6, 0), (-6, 0)),
                ((5, -2), (-5, 2)), ((4, -4), (-4, 4)), ((2, -5), (-2, 5))]
@@ -393,6 +560,70 @@ TWIN_GLOW = (17, 0.35, 0x7c)
 
 def twin_pieces(f):
     return [(("shots2", first + f), box) for first, box in zip(TWIN_FIRST, TWIN_BOXES)]
+
+
+def lone_materials():
+    """The shades of the licks that are a piece by themselves, from their hot roots to their tips."""
+    pal, made = k.level_palette(), []
+    (hot, glow0), (cold, glow1) = LONE_HEAT
+    for i in range(LONE_STEPS):
+        t = i / (LONE_STEPS - 1)
+        heat = hot + (cold - hot) * t
+        low = int(heat)
+        colour = tuple(a + (b - a) * (heat - low) for a, b in zip(pal[0x70 + low], pal[0x70 + min(low + 1, 15)]))
+        made.append(k.material("charge_lick_%02d" % i, palette=0x70 + low, roughness=0.3, emission=colour,
+                               emission_strength=glow0 + (glow1 - glow0) * t))
+    return made
+
+
+def lick(name, centre, pts, half, at, mats):
+    """A lick of the ball at centre along pts, its home the point at (x, y)."""
+    alone = uncut(centre) and any(c * v < 0 for c, v in zip(centre, at))
+    shades, sides, rings = (LICK_SHADES, LICK_SIDES, LICK_AT)
+    if alone:
+        mats, sides, rings = lone_materials(), LONE_SIDES, None
+        shades = [int(i * LONE_STEPS / LONE_RINGS) for i in range(LONE_RINGS)]
+    return home(turned(name, pts, lick_radius(half), shades, mats, sides, 0.7, lick_flanks, rings), *at)
+
+
+def ball_tongues(name, centre, mats):
+    """The licks round a ball at centre, curling back against the pair's turning."""
+    cx, cy = centre
+    back = math.degrees(math.atan2(cy, cx)) + 90.0  # (they turn clockwise: behind is counter-clockwise)
+    parts = []
+    for i, (at, out, curl, w) in enumerate(BALL_TONGUES):
+        pts = []
+        for d, r, z in ((-0.55, BALL_RADIUS - 2.4, 2.5), (-0.1, BALL_RADIUS - 1.0, 2.2),
+                        (0.4, BALL_RADIUS + 0.15 * out, 1.8), (1.0, BALL_RADIUS + out, 1.3)):
+            a = math.radians(back + at + curl * d)
+            pts.append((cx + r * math.cos(a), cy + r * math.sin(a), z))
+        a = math.radians(back + at)
+        at = ball_side(centre, cx + (BALL_RADIUS - 0.5) * math.cos(a), cy + (BALL_RADIUS - 0.5) * math.sin(a))
+        parts.append(lick("%s_tongue%d" % (name, i), centre, pts, w, at, mats))
+    return parts
+
+
+def uncut(centre):
+    """Whether a ball lies whole in one sprite's piece."""
+    return all(abs(c) > BALL_RADIUS - BALL_SLIVER for c in centre)
+
+
+def ball_side(centre, x, y):
+    """The point (x, y) of a ball, moved to its middle's side of a sprites' edge that doesn't cut the ball, so that its
+    licks stay with it (but where no ball is cut, the other two pieces are the licks lying in them)."""
+    if uncut(centre):
+        return x, y
+    return tuple(c if abs(c) > BALL_RADIUS - BALL_SLIVER else v for c, v in zip(centre, (x, y)))
+
+
+def bridge(name, a, mats):
+    """The lick a ball at a throws over to the other one, through the notch between the two and on along its rim."""
+    ax, ay = a
+    r = math.hypot(ax, ay)
+    ux, uy = ax / r, ay / r  # (from the middle towards the ball)
+    pts = [(u * ux - v * uy, u * uy + v * ux, z) for u, v, z in
+           ((2.6, 1.6, 2.6), (1.2, 2.6, 2.5), (-0.3, 3.3, 2.2), (-1.9, 4.3, 1.9), (-3.3, 6.0, 1.5))]
+    return [lick(name, a, pts, 1.4, pts[2][:2] if uncut(a) else ball_side(a, *pts[1][:2]), mats)]
 
 
 def build_ball(name, centre, mats, cmats):
@@ -407,18 +638,33 @@ def build_ball(name, centre, mats, cmats):
         w = 0.5 + 0.5 * math.cos(phi - far)  # (1 towards the far side, 0 towards the near one)
         swirl = 0.25 * math.sin(2 * phi + 2.4 * u + 0.4) * math.sin(math.pi * u) ** 2
         return near_heat(u) * (1.0 - w) + far_heat(u) * w + swirl - 0.01 * u
-    dome = kit.Dome(hot, radius_from(*hot), top, heat, BALL_BANDS, segments=24, tongues=(6, 0.03, 1.3))
-    parts = [prune(dome.build(name + "_fire", mats))]
+    dome = kit.Dome(hot, radius_from(*hot), top, heat, BALL_BANDS, segments=26, tongues=(6, 0.03, 1.3), gap=0.3,
+                    middle_fractions=(0.5,), rim_fractions=(0.5, 0.82, 1.0))
+    parts = [closed(prune(dome.build(name + "_fire", mats)), mats[0])]
     w, length, lift, cbands = BALL_CORE
-    parts.append(prune(kit.dome_core(name + "_core", hot, w, length / 2, lift, top, cbands, cmats)))
-    return parts
+    parts.append(prune(kit.dome_core(name + "_core", hot, w, length / 2, lift, top, cbands, cmats, segments=14)))
+    reach = radius_from(*hot)
+    for i, (a0, a1, f0, f1, aw) in enumerate(BALL_ARMS):
+        pts = []
+        for j in range(9):
+            phi = math.radians(a0 + (a1 - a0) * j / 8)
+            r = reach(phi) * (f0 + (f1 - f0) * j / 8)
+            x, y = hot[0] + r * math.cos(phi), hot[1] + r * math.sin(phi)
+            pts.append((x, y, top(x, y) - 0.05))
+        parts.append(turned("%s_arm%d" % (name, i), pts, lick_radius(aw), ARM_SHADES, mats, ARM_SIDES,
+                            0.45, flanks=lick_flanks))
+    for i, obj in enumerate(parts):
+        obj["ball"] = (cx, cy)
+        obj["behind"] = 0.02 if i else 0.0  # (what lies on the ball is cut a hair short: its caps lie behind the ball's)
+    return parts + ball_tongues(name, centre, mats)
 
 
 def build_twins(f):
     mats = materials("charge_ball", BALL_BANDS)
     cmats = materials("charge_ball_core", BALL_CORE[3], kit.CORE_ROUGHNESS)
     a, b = TWIN_PLACES[f]
-    return build_ball("charge_twin%d_a" % f, a, mats, cmats) + build_ball("charge_twin%d_b" % f, b, mats, cmats)
+    return build_ball("charge_twin%d_a" % f, a, mats, cmats) + build_ball("charge_twin%d_b" % f, b, mats, cmats) + \
+        bridge("charge_twin%d_bridge_a" % f, a, mats) + bridge("charge_twin%d_bridge_b" % f, b, mats)
 
 
 # === 239 240 / 258 259: the bubble (port 14's charges 4-5) ============================================================
@@ -534,10 +780,11 @@ def build_bubble(name):
 
 # === B267-B270 / B286-B289: the great arch (port 11's charge 5) =======================================================
 
-# A Wave (polish_shot_sonic.py) between the arch's outer edge and its inner edge (right halves, apex first, both ending
-# at the leg's tip; the whole's coordinates: x = c + 0.5 - 24, y = 13.5 - r), white over most of it between a green rim
-# outside and a green inner edge (the heat: GREAT's along |u| and across), its crest high; dark green drips hanging from
-# its inner edge (thin lofts rooted in its back: x, root y, tip y, half-width).
+# A round, closed tube of light between the arch's outer edge and its inner edge (right halves, apex first, both ending
+# at the leg's tip; the whole's coordinates: x = c + 0.5 - 24, y = 13.5 - r): its section (GREAT_ROWS) a rounded rim
+# outside, a white core raised as a round ridge (its crest at GREAT_CREST), an inner side sloping down as a bowl, a
+# round underside; its shades from the crest out white, two pale greens, the greens down to its dark edges; towards the
+# legs' tips it thins (GREAT_THIN) and the white runs out in a point (GREAT_FADE). Drips hang from its inner edge.
 GREAT = dict(
     outer=[(0.0, 11.0), (4.0, 11.0), (6.0, 10.6), (8.0, 10.05), (10.0, 9.6), (12.0, 9.05), (14.0, 8.5), (15.5, 8.0),
            (17.0, 7.3), (18.5, 6.5), (20.0, 5.6), (21.0, 4.5), (21.6, 3.0), (22.3, 1.5), (22.8, 0.0), (23.0, -3.0),
@@ -545,42 +792,181 @@ GREAT = dict(
     inner=[(0.0, 0.4), (3.0, 0.5), (5.0, 0.3), (7.0, -0.2), (9.0, -0.6), (11.0, -1.4), (12.5, -2.2), (14.0, -3.0),
            (15.3, -4.0), (16.6, -5.2), (18.0, -6.2), (19.5, -7.0), (20.8, -8.0), (21.6, -9.3), (22.2, -10.8),
            (22.75, -12.0)],
-    samples=73, height=((0.0, 3.4), (0.5, 3.1), (0.75, 2.4), (0.88, 1.6), (0.95, 0.9), (1.0, 0.0)),
-    crest=0.42, back=0.9,
-    along=((0.0, 17.0), (0.6, 16.9), (0.78, 16.4), (0.86, 13.4), (0.93, 9.6), (1.0, 6.0)),
-    front=0.74, back_drop=0.74, peak=0.2, back_power=5.0)
-GREAT_BANDS = [(-99.0, 0xc1, 0.16), (2.4, 0xc3, 0.22), (4.6, 0xc5, 0.3), (7.0, 0xc8, 0.4), (9.6, 0xca, 0.48),
-               (11.8, 0xcc, 0.54), (14.0, 0xcf, 0.56), (15.6, 0x2f, 0.45)]
-GREAT_DRIPS = [(0.0, 1.8, -2.1, 1.25), (-7.2, 0.6, -5.0, 1.5), (7.2, 0.6, -5.0, 1.5), (-15.5, -3.6, -8.0, 1.1),
-               (15.5, -3.6, -8.0, 1.1), (-19.5, -6.4, -9.0, 0.8), (19.5, -6.4, -9.0, 0.8)]
-# (the drips taper as teeth, bright green where they leave the arch, dark at their tips: the sprite's toothed fringe)
-GREAT_DRIP_WIDTH = ((0.0, 0.0), (0.05, 0.85), (0.22, 1.0), (0.6, 0.55), (0.9, 0.18), (1.0, 0.0))
-GREAT_DRIP_ALONG = ((0.0, 12.6), (0.3, 10.2), (0.6, 6.6), (1.0, 2.0))
-GREAT_DRIP_ACROSS = ((0.0, 1.2), (1.0, 1.4))
+    samples=43)
+# Its shades: (palette index, glow, the glow's own colour if another): seven greens from dark to bright, seven between the
+# green and white (the brightest green lit paler and paler), white: fifteen, all a model may have.
+GREAT_MINTS = 7
+GREAT_SHADES = [(0xc3 + 2 * i, 0.2 + 0.046 * i, None) for i in range(7)] + \
+               [(0xcf, 0.48 + 0.42 * i / GREAT_MINTS,
+                 tuple(a + (b - a) * i / GREAT_MINTS for a, b in ((60, 240), (255, 255), (120, 242))))
+                for i in range(1, GREAT_MINTS + 1)] + [(0x2f, 0.3, None)]
+# The section: (across: 0 the outer edge, 1 the inner one; its height, of the whole's; the shade from there on).
+GREAT_HEIGHT, GREAT_CREST = 4.4, 0.36
+GREAT_ROWS = [(0.0, 0.31, 1), (0.014, 0.385, 3), (0.036, 0.465, 5), (0.066, 0.535, 7), (0.1, 0.59, 9), (0.138, 0.65, 11),
+              (0.18, 0.735, 13), (0.225, 0.85, 14), (0.29, 0.965, 14), (0.36, 1.0, 14),
+              (0.42, 0.965, 13), (0.465, 0.9, 12), (0.505, 0.83, 11), (0.545, 0.765, 10), (0.585, 0.705, 9), (0.625, 0.655, 8),
+              (0.665, 0.615, 7), (0.705, 0.58, 6), (0.75, 0.545, 5), (0.795, 0.51, 4), (0.84, 0.47, 3), (0.89, 0.41, 2),
+              (0.94, 0.33, 1), (1.0, 0.16, 0),
+              (0.965, 0.06, 0), (0.8, 0.0, 0), (0.5, 0.0, 0), (0.2, 0.03, 0), (0.06, 0.14, 0)]
+GREAT_THIN = ((0.0, 1.0), (0.5, 0.97), (0.72, 0.88), (0.86, 0.68), (0.95, 0.4), (1.0, 0.06))
+GREAT_FADE = ((0.0, 0.0), (0.66, 0.0), (0.8, 0.12), (0.9, 0.42), (1.0, 0.8))
+GREAT_CAP = (6, 9)  # (a cut's face: its rim's shade, its middle's)
+# The drips: (x and y of the root, of the drop's end, how far the neck bends to the side, the drop's half-width): each
+# turned in one piece, a thin neck out of the arch's inner edge swelling to a round drop, its green lighter towards the
+# drop, a white glint on that.
+GREAT_DRIPS = [side for x0, y0, x1, y1, bend, half in
+               ((1.45, 1.0, 1.5, -2.4, 0.0, 0.85), (6.5, -0.35, 7.4, -7.2, 0.4, 1.3), (11.3, -1.75, 11.0, -5.2, -0.25, 0.9),
+                (14.85, -3.6, 16.0, -10.0, 0.4, 1.15))
+               for side in ((-x0, y0, -x1, y1, -bend, half), (x0, y0, x1, y1, bend, half))]
+GREAT_DRIP_AT = (0.0, 0.06, 0.2, 0.32, 0.43, 0.53, 0.62, 0.71, 0.8, 0.9)  # (its rings down to the drop's middle)
+GREAT_DRIP_SHADES = (2, 2, 2, 3, 3, 4, 4, 5, 6, 7, 7, 8, 8, 8)
+# (the drips of the two pieces that hold nothing but drips and film, 287 and 288, go through the same greens in finer
+# steps: the pieces with a part of the arch have no material to spare for that)
+GREAT_FINE_AT = (0.0, 0.06, 0.2, 0.3, 0.39, 0.47, 0.55, 0.62, 0.69, 0.76, 0.83, 0.9)
+GREAT_FINE_SHADES = (0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 12)
+# The film of slime between the drips' necks along the arch's inner edge, about two pixels thick: from neck to neck (their
+# x and y), hanging down into each and rising between them by "rise", its ends lapping "lap" over the next one's, in one shade, the one the necks begin with.
+GREAT_FILMS = ((-1.45, 1.0, 1.45, 1.0), (1.45, 1.0, 6.5, -0.35), (6.5, -0.35, 11.3, -1.75), (11.3, -1.75, 14.85, -3.6))
+GREAT_FILM = dict(neck=0.95, middle=0.85, rise=0.5, lap=0.9, z=1.0, shade=2)
 GREAT_PIECES = [(("shots2", 267), (-24.0, -12.0, 0.0, 14.0)), (("shots2", 268), (-12.0, 0.0, 0.0, 14.0)),
                 (("shots2", 269), (0.0, 12.0, 0.0, 14.0)), (("shots2", 270), (12.0, 24.0, 0.0, 14.0)),
                 (("shots2", 286), (-24.0, -12.0, -14.0, 0.0)), (("shots2", 287), (-12.0, 0.0, -14.0, 0.0)),
                 (("shots2", 288), (0.0, 12.0, -14.0, 0.0)), (("shots2", 289), (12.0, 24.0, -14.0, 0.0))]
-GREAT_GLOW = (30, 0.38, 0xcc)  # (on 268 and 269, over the arch's shoulders: GREAT_GLOW_AT and its mirror)
-GREAT_GLOW_AT = (-11.0, 6.0)
+# Its glows, on 268 and 269 (GREAT_GLOW_AT and its mirror), over its front edge: the game draws a glow as a disc facing
+# the camera half a pixel over the shot's middle height, and over the arch's lower inner side it showed as a paler patch.
+GREAT_GLOW = (24, 0.40, 0xcc)
+GREAT_GLOW_AT = (-9.0, 10.0)
+
+
+def great_materials():
+    return [lit("charge_great_%d_%02x" % (i, index), index, glow) if colour is None else
+            k.material("charge_great_%d_%02x" % (i, index), palette=index, roughness=0.3, emission=colour,
+                       emission_strength=glow) for i, (index, glow, colour) in enumerate(GREAT_SHADES)]
+
+
+def evened(points, passes=8):
+    """A path without the corners the sprite's steps leave in it (its ends stay)."""
+    for _ in range(passes):
+        points = [points[0]] + [tuple(0.25 * a + 0.5 * b + 0.25 * c for a, b, c in zip(*three))
+                                for three in zip(points, points[1:], points[2:])] + [points[-1]]
+    return points
+
+
+def drip_width(length, half):
+    """A drip's half-width along it: a neck flaring out of a wide root, swelling to a round drop at its end."""
+    middle = 1.0 - 1.1 * half / length  # (where the drop's middle lies)
+
+    def width(t):
+        if t >= middle:
+            return half * math.sqrt(max(0.0, 1.0 - ((t - middle) / (1.0 - middle)) ** 2))
+        swell = max(0.0, 1.0 - (middle - t) * length / min(2.6 * half, 0.45 * length))
+        flare = min(1.0, max(0.0, 1.0 - (t * length - 0.35) / min(2.2, 0.45 * length))) ** 1.5
+        neck = max(0.4 * half, 0.45)
+        return (neck + (half - neck) * swell * swell * (3.0 - 2.0 * swell) + (GREAT_FILM["neck"] - neck) * flare) * \
+            min(1.0, 14.0 * t) ** 0.5
+    return width, middle
+
+
+def great_tube(name, mats):
+    """The arch's body: its section's rows carried along it."""
+    outer, us = sonic.arch_path(GREAT["outer"], GREAT["samples"], smooth=4)
+    inner, _ = sonic.arch_path(GREAT["inner"], GREAT["samples"], smooth=4)
+    outer, inner = evened(outer), evened(inner)
+    thin, fade = kit.curve(GREAT_THIN), kit.curve(GREAT_FADE)
+    tops = [r for r in GREAT_ROWS[:[r[0] for r in GREAT_ROWS].index(1.0) + 1]]
+    section = kit.curve([(s, z) for s, z, _ in tops])
+    middle = 0.3 * GREAT_HEIGHT  # (the height the legs' tips run out at)
+    count, verts, faces, kinds = len(GREAT_ROWS), [], [], []
+    for (ox, oy), (ix, iy), u in zip(outer, inner, us):
+        u = min(abs(u), 1.0)
+        q, slim = fade(u), thin(u)
+        for n, (s, z, _) in enumerate(GREAT_ROWS):
+            if n < len(tops):
+                # (the shades next to the crest run out towards the tips: the others move in to it)
+                edge = GREAT_CREST if s < GREAT_CREST else 1.0 - GREAT_CREST
+                away = max(0.0, abs(s - GREAT_CREST) / edge - q) / (1.0 - q)
+                s = GREAT_CREST + math.copysign(away * edge, s - GREAT_CREST)
+                z = section(s)
+            verts.append((ox + (ix - ox) * s, oy + (iy - oy) * s, middle + (z * GREAT_HEIGHT - middle) * slim))
+    for j in range(len(us) - 1):
+        for n, (_, _, shade) in enumerate(GREAT_ROWS):
+            m = (n + 1) % count
+            faces.append((j * count + n, j * count + m, (j + 1) * count + m, (j + 1) * count + n))
+            kinds.append(shade)
+    last = (len(us) - 1) * count
+    faces += [tuple(reversed(range(count))), tuple(range(last, last + count))]
+    kinds += [0, 0]
+    obj = k.mesh_object(name, verts, faces, None)
+    for m in mats:
+        obj.data.materials.append(m)
+    for poly, kind in zip(obj.data.polygons, kinds):
+        poly.material_index = kind
+    kit.clean(obj, 1e-3)
+    k.recalc_normals(obj)
+    return k.smooth(obj, 80)
+
+
+def great_film(name, x0, y0, x1, y1, mats):
+    """The film from the neck at (x0, y0) to the one at (x1, y1), round all along."""
+    spec = GREAT_FILM
+    rise = spec["rise"] * min(1.0, abs(x1 - x0) / 4.0)
+    over = spec["lap"] / abs(x1 - x0)
+    ts = [-over] + [i / 8 for i in range(9)] + [1.0 + over]
+    pts = [(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + rise * math.sin(math.pi * min(max(t, 0.0), 1.0)) ** 2, spec["z"])
+           for t in ts]
+
+    def half(t):
+        ends = (2.0 * t - 1.0) ** 2
+        return (spec["middle"] + (spec["neck"] - spec["middle"]) * ends) * min(1.0, 16.0 * min(t, 1.0 - t)) ** 0.5
+    rings = (0.0, 0.02, 0.06, 0.14, 0.26, 0.42, 0.58, 0.74, 0.86, 0.94, 0.98, 1.0)
+    return turned(name, pts, half, (spec["shade"],) * (len(rings) - 1), mats, sides=12, rings_at=rings)
+
+
+def drip_materials():
+    """The finer greens of the drips of 287 and 288: from GREAT_DRIP_SHADES' first to its last, in even steps."""
+    pal, made, count = k.level_palette(), [], max(GREAT_FINE_SHADES) + 1
+    ramp = [(index, glow, *(colour or pal[index]))
+            for index, glow, colour in GREAT_SHADES[GREAT_DRIP_SHADES[0]:GREAT_DRIP_SHADES[-1] + 1]]
+    for i in range(count):
+        at = i / (count - 1) * (len(ramp) - 1)
+        low = min(int(at), len(ramp) - 2)
+        index, glow, *colour = [a + (b - a) * (at - low) for a, b in zip(ramp[low], ramp[low + 1])]
+        made.append(k.material("charge_drip_%02d" % i, palette=round(index), roughness=0.3, emission=tuple(colour),
+                               emission_strength=glow))
+    return made
 
 
 def build_great(name):
-    mats = materials("charge_great", GREAT_BANDS)
-    spec = GREAT
-    outer, us = sonic.arch_path(spec["outer"], spec["samples"])
-    inner, _ = sonic.arch_path(spec["inner"], spec["samples"])
-    wave = sonic.Wave(outer, inner, us, sonic.height_curve(spec["height"]),
-                      sonic.heat_field(spec["along"], spec["front"], spec["back_drop"], spec["peak"],
-                                       spec["back_power"]), GREAT_BANDS, crest=spec["crest"], back=spec["back"],
-                      waves=(8.0, 0.012, 1.9), gap=0.22)
-    parts = [prune(wave.build(name + "_wave", mats))]
-    for i, (x, root, tip, half) in enumerate(GREAT_DRIPS):
-        width = kit.curve([(t, half * f) for t, f in GREAT_DRIP_WIDTH])
-        loft = kit.Loft(x, root, tip, width, kit.loft_heat(GREAT_DRIP_ALONG, GREAT_DRIP_ACROSS),
-                        GREAT_BANDS, depth=0.62, segments=5, tongues=(2.0, 0.02, 1.2), gap=0.25, width_gap=0.5,
-                        head_fractions=(0.2,), tail_fractions=(0.5,))
-        parts.append(prune(loft.build(name + "_drip%d" % i, mats)))
+    mats, fine = great_materials(), drip_materials()
+    tube = great_tube(name + "_tube", mats)
+    tube["within"] = 12.0  # (between the legs the arch isn't cut along the sprites' lower edge: a sliver would lie there)
+    parts = [tube]
+    for i, (x0, y0, x1, y1, bend, half) in enumerate(GREAT_DRIPS):
+        width, middle = drip_width(math.hypot(x1 - x0, y1 - y0), half)
+        root = GREAT_FILM["z"]
+        rise = max(root, half * 1.05)
+        pts = [(x0 + (x1 - x0) * t + bend * math.sin(1.5 * math.pi * t), y0 + (y1 - y0) * t,
+                root + (rise - root) * min(1.0, t / middle)) for t in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)]
+        drop = Vector(pts[4]).lerp(Vector(pts[5]), max(0.0, (middle - 0.8) / 0.2))
+        place = drop.x, drop.y if abs(x0) > 3 else 1.0
+        alone = place[1] < 0 and abs(place[0]) < 12.0  # (in 287 or 288)
+        at, shades, set_ = (GREAT_FINE_AT, GREAT_FINE_SHADES, fine) if alone else (GREAT_DRIP_AT, GREAT_DRIP_SHADES, mats)
+        rings = [middle * t for t in at] + \
+                [middle + (1.0 - middle) * math.sin(math.radians(a)) for a in ((0, 18, 36, 54, 72) if alone else (0, 25, 48, 70))] + [1.0]
+        # (as wide as the film where it leaves it: no ledge shows there)
+        parts.append(home(turned(name + "_drip%d" % i, pts, width, shades, set_, sides=16, rings_at=rings), *place))
+        glint = k.ellipsoid(name + "_glint%d" % i, (drop.x - 0.2 * half, drop.y + 0.2 * half, drop.z + 0.72 * half),
+                            (0.32 * half, 0.4 * half, 0.32 * half), mats[-2], 14, 4)
+        parts.append(home(k.smooth(glint, 80), *place))
+    for i, (x0, y0, x1, y1) in enumerate(GREAT_FILMS):
+        if i == 0:  # (the one in the middle is cut between the two middle pieces)
+            film = great_film(name + "_film0", x0, y0, x1, y1, mats)
+            film["within"] = 12.0
+            parts.append(film)
+            continue
+        for side in (-1, 1):
+            film = great_film("%s_film%d%s" % (name, i, "lr"[side > 0]), side * x0, y0, side * x1, y1, mats)
+            parts.append(home(film, side * (x0 + x1) / 2, 1.0 if i == 1 else -1.0))
     return parts
 
 
@@ -591,15 +977,40 @@ def piece_name(key):
     return "shot_charge_%s%d" % ("b" if sheet == "shots2" else "", sprite)
 
 
-def cut_pieces(whole, pieces):
-    """The whole cut into its sprites' pieces (open cuts: the pieces always fly together), each moved onto its sprite's
-    centre: {key: [objects]}."""
+def cut_pieces(whole, pieces, caps=None):
+    """The whole cut into its sprites' pieces, each moved onto its sprite's centre: {key: [objects]}. A part with a
+    home goes whole to the piece that holds it, a ball's part isn't cut where only a sliver would lie over the edge, one
+    with "within" isn't cut along the sprites' lower edge nearer the middle than that; the others' cuts are flat and closed: caps (the material round a cut's face, the one of its middle); without them
+    they stay open."""
+    # (the whole's own edges cut nothing: flames may lick a little past them)
+    edges = [f(b[i] for _, b in pieces) for i, f in enumerate((min, max, min, max))]
     out = {}
     for key, box in pieces:
         cx, cy = (box[0] + box[1]) / 2, (box[2] + box[3]) / 2
+        room = [v + (0.0 if v != edge else -9.0 if i % 2 == 0 else 9.0) for i, (v, edge) in enumerate(zip(box, edges))]
         parts = []
         for obj in whole:
-            piece = cut_open(obj, box)
+            space = list(room)
+            if "home" in obj:
+                x, y = obj["home"]
+                if not (room[0] <= x < room[1] and room[2] <= y < room[3]):
+                    continue
+                space = [-99.0, 99.0, -99.0, 99.0]
+            elif "within" in obj and abs(cx) < obj["within"]:
+                if cy < 0:
+                    continue
+                space[2] = -99.0
+            elif "ball" in obj:
+                sides = [c for c in obj["ball"]]
+                far = [abs(c) > BALL_RADIUS - BALL_SLIVER for c in sides]
+                if any(f and not space[2 * i] <= c < space[2 * i + 1] for i, (f, c) in enumerate(zip(far, sides))):
+                    continue
+                for i, f in enumerate(far):
+                    if f:
+                        space[2 * i:2 * i + 2] = [-99.0, 99.0]
+            short = obj.get("behind", 0.0)
+            space = [v + (0.0 if abs(v) > 90.0 else -short if i % 2 else short) for i, v in enumerate(space)]
+            piece = capped(obj, space, caps) if caps else cut_open(obj, space)
             if piece is None:
                 continue
             piece.data.transform(Matrix.Translation((-cx, -cy, 0.0)))
@@ -607,6 +1018,57 @@ def cut_pieces(whole, pieces):
             parts.append(piece)
         out[key] = parts
     return out
+
+
+def capped(source, box_xy, caps, rim=0.45):
+    """The part of an object inside box (x0, x1, y0, y1), its cuts closed (polish_machine_kit.cut), a cut's face with a
+    rim in the first of caps round a middle in the second. None if nothing is inside."""
+    import bmesh
+    obj = mk.cut(source, box_xy, caps[0])
+    if obj is None or not any(m == caps[0] for m in obj.data.materials):
+        return obj
+    planes = [(i // 2, v, 1.0 if i % 2 else -1.0) for i, v in enumerate(box_xy)]
+    normals = [n.vector.copy() for n in obj.data.corner_normals]
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    layer = bm.loops.layers.float_vector.new("shading")
+    for f in bm.faces:
+        for loop in f.loops:
+            loop[layer] = normals[loop.index]
+    slot = mk.slot_of(obj, caps[1])
+    # (the cut works out anew which way its faces look, and may turn a whole piece inside out: they look the way their
+    # normals, the uncut body's, do)
+    for f in bm.faces:
+        if f.normal.dot(sum((loop[layer] for loop in f.loops), Vector())) < 0:
+            f.normal_flip()
+    for axis, at, out in planes:
+        faces = [f for f in bm.faces if all(abs(v.co[axis] - at) < 1e-4 for v in f.verts)]
+        if not faces:
+            continue
+        way = Vector([0.0, 0.0, 0.0])
+        way[axis] = out
+        for f in faces:
+            if f.normal.dot(way) < 0:
+                f.normal_flip()
+        whole = bmesh.ops.dissolve_faces(bm, faces=faces, use_verts=False)["region"]
+        new = []
+        for f in whole:
+            wide = f.calc_area() / max(f.calc_perimeter(), 1e-6)
+            if wide > 0.5 * rim:
+                new += bmesh.ops.inset_individual(bm, faces=[f], thickness=min(rim, 0.8 * wide),
+                                                  use_even_offset=True)["faces"]
+                f.material_index = slot
+        for f in whole + new:
+            for loop in f.loops:
+                loop[layer] = way
+        bmesh.ops.triangulate(bm, faces=[f for f in whole if len(f.verts) > 4])
+    bm.to_mesh(obj.data)
+    mesh = obj.data
+    shading = mesh.attributes["shading"]
+    mesh.normals_split_custom_set([tuple(d.vector) for d in shading.data])
+    mesh.attributes.remove(mesh.attributes["shading"])
+    bm.free()
+    return prune(obj)
 
 
 def whole_mask(sheets, pieces, w, h):
@@ -663,20 +1125,22 @@ def glow_text(size, strength, index, dx, dy):
     return "glow=%d:%.2f:%d:%.2f:%.2f" % (size, strength, index, round(dx, 2) + 0.0, round(dy, 2) + 0.0)
 
 
-def export_whole(label, whole, pieces, options, size, glows):
+def export_whole(label, whole, pieces, options, size, glows, caps=None):
     """Exports a whole's pieces: {key: name}; glows: {key: (size, strength, index, x, y)} (the glow's point in the
     whole's coordinates), the other pieces glow=1:0. Returns (model lines, shot lines)."""
     outdir = options.get("outdir", OUTDIR)
     only = set(options["only"].split(",")) if "only" in options else None
     sheets = options.get("check")
     height = max(v.co.z for o in whole for v in o.data.vertices)
+    if "count" in options:
+        print({o.name: mk.triangles([o]) for o in whole})
     print("%s: whole %d triangles, height %.2f" % (label, mk.triangles(whole), height))
     if sheets:
         mk.compare(label, mk.coverage(whole, size[0], size[1]), whole_mask(sheets, pieces, *size))
     if "preview" in options:
         bpy.context.scene.view_settings.view_transform = "Standard"
         view(options["preview"] + label.replace(" ", "_"), whole, size=size)
-    cut = cut_pieces(whole, pieces)
+    cut = cut_pieces(whole, pieces, caps)
     for o in whole + [o for parts in cut.values() for o in parts]:
         o.hide_render = True
     models, shots = [], []
@@ -772,7 +1236,8 @@ def build():
         (ax, ay), (bx, by) = TWIN_PLACES[f]
         glows = {pieces[0][0]: (size, strength, index, ax + BALL_HOT[0] * 0.5, ay + BALL_HOT[1] * 0.5),
                  pieces[3][0]: (size, strength, index, bx + BALL_HOT[0] * 0.5, by + BALL_HOT[1] * 0.5)}
-        models, shots = export_whole("twin fireballs frame %d" % f, whole, pieces, options, (24, 28), glows)
+        models, shots = export_whole("twin fireballs frame %d" % f, whole, pieces, options, (24, 28), glows,
+                                     [materials("charge_ball", BALL_BANDS)[i] for i in BALL_CAP])
         if "cfg" in options:
             write_cfg(options["cfg"], models, shots)
     # The great arch: 267-270 above 286-289.
@@ -784,7 +1249,8 @@ def build():
         gx, gy = GREAT_GLOW_AT
         models, shots = export_whole("great arch", whole, GREAT_PIECES, options, (48, 28),
                                      {("shots2", 268): (size, strength, index, gx, gy),
-                                      ("shots2", 269): (size, strength, index, -gx, gy)})
+                                      ("shots2", 269): (size, strength, index, -gx, gy)},
+                                     [great_materials()[i] for i in GREAT_CAP])
         if "cfg" in options:
             write_cfg(options["cfg"], models, shots)
 

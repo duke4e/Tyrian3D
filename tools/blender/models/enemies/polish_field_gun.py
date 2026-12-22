@@ -87,6 +87,15 @@ The silhouette checks are top views: leaned, the barrel's top view lies lower th
 cold, unleaned 0.89; --lean 0 builds it unleaned); the game camera's view of the cold whole overlaps the sprites'
 pixels 0.74 (unleaned 0.61; 0.80 at the full tan 20).
 
+2026-12-22, the model critic's marks (field_gun_breech 4.7 "a round lump"): the base had been read as a neck curving
+down to the left into a plain rounded foot. The sprite is the mortar's (G 165 167 203 205) mirrored, so the base is the
+mortar's hand mirrored now (hand(): the neck runs down to the upright block, the fist of three knuckles stands beside
+it, the thin hook over it), with this gun's own block and forked arm, all in the barrel's lighter greys (GREYS_BASE);
+and the barrel carries what the sprite draws on it (polish_mortar.fittings): the sunken panel along its lower left
+face with the light rim, the lamp in it, the strap with its bolts round the breech end, the hose along its upper right
+edge. The seam strip along its top is gone (the sprite's dark line was the panel's edge). NECK, FOOT, neck(), foot()
+and seam() went. Every state's models and the wreck's exported again.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the whole
 and of each piece against the gun's own pixels), --preview <prefix> (the whole's top and 3/4 views per state; --pieces
 1 also each piece's), --only <name,...> (models to export), --states <cold,charge,fire,damaged>, --whole <prefix> (the
@@ -110,7 +119,8 @@ from polish_k_pod import triangulate  # noqa: E402
 from polish_deli_boss import join, drop_unused  # noqa: E402
 from polish_coral_manta import cut  # noqa: E402  (caps keep their material when a later plane cuts them)
 from polish_jaw_gun import swept, clip_below, SKIRT  # noqa: E402  (bars down into the ground, SKIRT 1.5)
-from polish_mortar import (LIGHT, GREYS, CAP, FLAME_LICK, FLAME_BANDS, EMBERS, SOOT, TORN,  # noqa: E402
+import polish_mortar as mortar  # noqa: E402  (its hand, mirrored; the barrels' fittings)
+from polish_mortar import (LIGHT, CAP, FLAME_LICK, FLAME_BANDS, EMBERS, SOOT, TORN,  # noqa: E402
                            clip_plane, turned_axis, oriented_ball, densify, rounded_rect)
 
 
@@ -170,7 +180,10 @@ BARREL = [(0.0, 2.8), (0.3, 4.4), (0.75, 5.35), (1.3, 5.85), (2.84, 5.85), (3.09
           (7.74, 5.5), (8.34, 5.5), (8.59, 5.85), (14.0, 5.85), (20.0, 5.85), (25.44, 5.85), (25.69, 5.3), (26.19, 5.0),
           (26.59, 5.0), (26.84, 5.25), (29.54, 5.25), (30.09, 4.95), (30.49, 4.45), (30.64, 4.0)]
 RING_GROOVE = (25.54, 26.84)        # the ring's groove before the nose (along the axis), painted dark
-SEAM = (17.74, 25.34, 0.32)         # the seam along the top: from, to (along the axis), half-width (a dark strip)
+# What is fitted on the barrel (polish_mortar.fittings, FITTINGS there): the panel along its lower left face.
+FITTINGS = dict(panel=(12.6, 24.2, 64.0, 156.0), strap=10.6, bolts=(30.0, 62.0, 92.0, 122.0), hose=4.0,
+                hose_to=25.6)
+PANEL_GREY = 0x06
 # The barrel and what is on it lean down the screen (towards the camera) with their height above LEAN_Z (the barrel's
 # underside where it is cut off): y moves by -LEAN * (z - LEAN_Z), after the pieces are cut (so each lamp stays in its
 # sprite's piece), so that the game's slanted camera sees the raised barrel about where the sprite draws it (tan 20
@@ -207,11 +220,9 @@ FLAMES = {
 }
 
 # --- The base ------------------------------------------------------------------------------------------------------
-# The neck from inside the breech down and back to the foot (x, y, z of its top's middle line), its half-width and how
-# far its top stands over that line.
-NECK = [(PX(46.4), PY(31.6), 6.6), (PX(46.6), PY(34.6), 7.0), (PX(45.8), PY(37.4), 6.7), (PX(44.4), PY(39.8), 5.8),
-        (PX(43.2), PY(41.4), 4.6)]
-NECK_HALF, NECK_TOP, NECK_POWER = 3.3, 1.6, 2.4
+# The neck, the palm, the hook and the fist are the mortar's (polish_mortar.py), mirrored: the two sprites are each
+# other's mirror images (the mortar's column c is this picture's 61 - c), so x here is MIRROR less x there.
+MIRROR = 2.0
 # The arm from the breech's right down to the ground (x, y, z, radius), forked at its foot: its two prongs.
 ARM = [(PX(51.6), PY(32.8), 6.6, 1.9), (PX(54.4), PY(35.6), 6.2, 1.8), (PX(56.1), PY(37.7), 5.5, 1.7),
        (PX(57.3), PY(39.6), 4.5, 1.5), (PX(57.5), PY(41.6), 3.3, 1.2), (PX(57.2), PY(43.7), 1.7, 1.0),
@@ -233,14 +244,13 @@ SLOT_HEAT = {
     "fire": (0.62, [(-9.0, 0x72), (0.2, 0x75), (0.4, 0x78), (0.6, 0x7a), (0.78, 0x7d), (0.92, 0x7f)]),
 }
 SLOT_HEAT["damaged"] = SLOT_HEAT["cold"]
-# The foot block's plan (columns and rows), its height at the back and the front, its bevel.
-FOOT = ([(40.2, 40.4), (42.2, 39.4), (45.4, 39.4), (47.8, 40.3), (49.8, 42.0), (50.0, 48.4), (48.8, 50.6),
-         (46.4, 51.6), (43.6, 51.6), (41.2, 50.0), (39.2, 47.4), (39.0, 43.0)], 5.0, 4.3, 0.65)
 # The greys: the barrel's painted for a light from above (a little from the upper left, as the sprite's lit ridge along
 # its upper left edge), a shade lighter than polish_mortar.GREYS and less metallic (palette greys read darker in the
-# game, on big smooth surfaces the more); the base's as the mortar's hand (polish_mortar.LIGHT and GREYS).
+# game, on big smooth surfaces the more); the base's: polish_mortar.LIGHT, the barrel's own greys
+# (a shade lighter than the mortar's hand).
 LIGHT_BARREL = Vector((-0.2, 0.1, 1.0)).normalized()
 GREYS_BARREL = [(-9.0, 0x06), (0.3, 0x08), (0.68, 0x0a), (0.88, 0x0c)]
+GREYS_BASE = [(-9.0, 0x06), (0.12, 0x08), (0.5, 0x0a), (0.86, 0x0c)]
 # The finishes (metallic, roughness): the greys', the dark parts' (sockets, bore, slot), the soot's.
 FINISHES = {"grey": (0.3, 0.38), "dark": (0.2, 0.6), "soot": (0.25, 0.7)}
 
@@ -382,28 +392,6 @@ def section(phi):
     return u, v, nu / n, nv / n
 
 
-def seam(m):
-    """The seam along the barrel's top: a dark strip laid on it, from just in front of the top lamp to the ring's
-    groove."""
-    B, D, side, up = barrel_frame()
-    s0, s1, half = SEAM
-    verts, faces = [], []
-    steps = 12
-    for i in range(steps + 1):
-        sv = s0 + (s1 - s0) * i / steps
-        c = B + D * sv + up * (R_BODY + 0.03)           # (the seam runs along the body, R_BODY round)
-        taper = min(1.0, (sv - s0) / 0.6, (s1 - sv) / 0.6)
-        w = half * (0.4 + 0.6 * max(0.0, taper))
-        verts += [c - side * w, c + side * w]
-    for i in range(steps):
-        faces.append((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2))
-    obj = k.mesh_object("seam", verts, faces, m.grey(0x02))
-    k.recalc_normals(obj)
-    if obj.data.polygons[0].normal.dot(up) < 0:
-        obj.data.flip_normals()
-    return k.smooth(obj, 30)
-
-
 def barrel(m, state):
     B, D, side, up = barrel_frame()
     rings = []
@@ -424,11 +412,13 @@ def barrel(m, state):
         tear(obj, burn)
     paint_bands(obj, m, LIGHT_BARREL, GREYS_BARREL)
 
-    # The seam and the ring's groove dark, the muzzle's face and the nose's rounded front edge dark.
+    # The panel a darker grey; the ring's groove dark, the muzzle's face and the nose's rounded front edge dark.
     def dark(c, n):
         along = (c - B).dot(D)
         if RING_GROOVE[0] < along < RING_GROOVE[1] or along > MUZZLE_S - 0.6:
             return m.grey(0x02)
+        if mortar.in_panel(c, (B, D, side, up), FITTINGS):
+            return m.grey(PANEL_GREY)
         return None
     mk.paint(obj, dark)
     if burn:
@@ -639,12 +629,24 @@ def flame(state, m):
 # --- The base ------------------------------------------------------------------------------------------------------
 
 def greys(obj, m):
-    return paint_bands(obj, m, LIGHT, GREYS)
+    return paint_bands(obj, m, LIGHT, GREYS_BASE)
 
 
-def neck(m):
-    obj = swept("neck", [Vector(p) for p in NECK], NECK_HALF, NECK_TOP, m.grey(0x07), power=NECK_POWER, segments=20)
-    return k.smooth(greys(obj, m), 50)
+def hand(m):
+    """The mortar's neck, palm, hook and fist of knuckles, mirrored and painted here."""
+    plain = dict(paint=lambda obj, _: obj)
+    parts = [(mortar.neck(m, **plain), 50), (mortar.palm(m, **plain), 35), (mortar.hook(m, **plain), 60)]
+    parts += [(obj, 35 if i == 0 else 60) for i, obj in enumerate(mortar.fist(m, **plain))]
+    for obj, angle in parts:
+        mk.apply(obj)
+        for v in obj.data.vertices:
+            v.co.x = MIRROR - v.co.x
+        obj.data.flip_normals()
+        obj.data.materials.clear()
+        obj.data.materials.append(m.grey(0x08))
+        k.recalc_normals(obj)
+        k.smooth(greys(obj, m), angle)
+    return [obj for obj, _ in parts]
 
 
 def arm(m):
@@ -688,26 +690,20 @@ def block(state, m):
     return [body, bar]
 
 
-def foot(m):
-    outline, back, front, bev = FOOT
-    plan = plan_outline(outline, 1)
-    x0, x1 = min(p[0] for p in plan), max(p[0] for p in plan)
-    y0, y1 = min(p[1] for p in plan), max(p[1] for p in plan)
-    top = mk.plane((x0, y1, back), (x1, y1, back), (x0, y0, front))
-    body = mk.wedge("foot", plan, -SKIRT, top, m.grey(0x07))
-    mk.bevel(body, bev, 3, 35)
-    greys(body, m)
-    return k.smooth(body, 35)
-
-
 # --- The whole -----------------------------------------------------------------------------------------------------
 
 def build_whole(state):
     k.reset()
     m = Mats()
     parts = [barrel(m, state)]
-    if state != "damaged":
-        parts.append(seam(m))
+    fitted = mortar.fittings(barrel_frame(), section, R_BODY, m, FITTINGS,
+                             cut_by=lambda o: clip_plane(o, *breech_plane()))
+    if state == "damaged":
+        burn = damage_fields()
+        for obj in fitted:
+            tear(obj, burn)
+            scorch(obj, burn, m)
+    parts += fitted
     for name, spec in LAMPS.items():
         parts += lamp(name, spec, state, m)
     parts += muzzle_face(state, m)
@@ -715,7 +711,7 @@ def build_whole(state):
         parts.append(flame(state, m))
     for obj in parts:
         obj["lean"] = True              # the barrel's parts (see LEAN)
-    parts += [neck(m), foot(m)] + arm(m) + block(state, m)
+    parts += hand(m) + arm(m) + block(state, m)
     for obj in parts:
         k.recalc_normals(obj)
     return parts, m

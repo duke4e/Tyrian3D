@@ -47,6 +47,11 @@ Coordinates as polish_miners_machines.py's: 1 unit = 1 game pixel; +X right, +Y 
 (z = 0); each whole's origin is its picture's middle: the pixel corner (c, r) is (c - 24, 14 - r); the camera sees a
 point (x, y, z) at picture y + z tan 20.
 
+2026-12-22: the live tank's plates bulge and carry rivets now, and more of them face away from the sun: its burnt
+blues are two steps lighter (0x39 0x36 0x33, the char 0x31), or the wreck was a dark blot. Its two pieces exported again.
+A pressed plate keeps a deep foot, plate 15 (all but a sliver of it lay in the gash) is blown off, and cut_out() cuts a
+part again when the boolean leaves the cutter's walls standing on it.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir>, --preview <prefix>, --whole
 <prefix> (the uncut wrecks as <prefix>miners_<roller|tank>_wreck.glb), --only <name,...>.
 """
@@ -133,7 +138,27 @@ def cut_out(parts, cutter):
         bpy.data.objects.remove(cutter)
         bpy.data.meshes.remove(data)
         return parts
-    return [o for o in parts if o not in hit] + break_with(hit, cutter)
+    # (the exact solver now and then fails on a thin dented plate and leaves the cutter's walls standing on it: such a
+    # part is cut again by the cutter moved by a hair)
+    tops = {o.name: (mk.bounds([o])[1].z, o.data.copy()) for o in hit}
+    walls = cutter.copy()
+    walls.data = cutter.data.copy()
+    bpy.context.collection.objects.link(walls)
+    kept = break_with(hit, cutter)
+    for obj in kept:
+        for nudge in range(1, 6):
+            if mk.bounds([obj])[1].z <= tops[obj.name][0] + 0.01:
+                break
+            obj.data = tops[obj.name][1].copy()
+            again = walls.copy()
+            again.data = walls.data.copy()
+            bpy.context.collection.objects.link(again)
+            again.data.transform(Matrix.Translation((0.037 * nudge, 0.023 * nudge, 0.0)))
+            break_with([obj], again)
+        else:
+            raise RuntimeError("cut_out: %s cannot be cut" % obj.name)
+    remove([walls])
+    return [o for o in parts if o not in hit] + kept
 
 
 def clear_normals(obj):
@@ -441,7 +466,7 @@ TANK_HOLES = [
 BOLSTER_CUT = [(3.0, 4.2), (5.4, 3.6), (7.6, 4.1), (9.8, 3.8), (12.2, 4.4), (12.2, -4.0), (3.0, -4.0)]
 TANK_EMBERS = [("front_hole", (18.8, 18.6), (0.9, 0.7, 0.4), 0x72, 0.24),
                ("end", (42.0, 20.8), (0.7, 0.6, 0.35), 0x71, 0.2)]
-GONE_PANELS = ("panel01", "panel13", "panel04")        # blown off (the rivets all melted away)
+GONE_PANELS = ("panel01", "panel13", "panel04", "panel15")        # blown off (the rivets all melted away)
 PANEL_PRESS = 0.25                                      # the others pressed down (their height over the top kept)
 RAIL_HALVES = [[(-11.2, 0.0, 0.0), (-6.0, 0.0, 0.0), (-3.9, 0.15, 0.25), (-3.0, 0.5, 0.9)],
                [(0.4, -0.3, -0.9), (1.4, 0.0, -0.2), (6.0, 0.0, 0.0), (18.4, 0.0, 0.0)]]
@@ -454,10 +479,10 @@ def tank_materials():
     m = live.tank_materials()
     mat = live.mat
     # (burnt paint is matte: the live blues' finish would mirror the sky grey over the dark shades)
-    m["matte_blue"] = mat("tank_burnt", 0x37, 0.15, 0.6)
-    m["matte_dark"] = mat("tank_burnt", 0x34, 0.12, 0.65)
-    m["burnt"] = mat("tank_burnt", 0x31, 0.1, 0.7)
-    m["char"] = mat("tank_char", 0x30, 0.05, 0.85)
+    m["matte_blue"] = mat("tank_burnt", 0x39, 0.15, 0.6)
+    m["matte_dark"] = mat("tank_burnt", 0x36, 0.12, 0.65)
+    m["burnt"] = mat("tank_burnt", 0x33, 0.1, 0.7)
+    m["char"] = mat("tank_char", 0x31, 0.05, 0.85)
     m["rail_burnt"] = mat("tank_rail_burnt", 0xa4, 0.4, 0.45)
     return m
 
@@ -468,6 +493,7 @@ def tank_burnt(m):
     return {m["blue"].name: (dark, burnt, char), m["blue_lit"].name: (blue, dark, burnt),
             m["blue_dark"].name: (burnt, burnt, char), m["cyan"].name: (blue, dark, burnt),
             m["rivet"].name: (dark, burnt, char),
+            m["chute"].name: (dark, burnt, char), m["chute_lit"].name: (blue, dark, burnt),
             m["black"].name: (m["seam"], m["seam"], char), m["black_lit"].name: (m["black"], m["seam"], char),
             m["seam"].name: (m["seam"], char, char), m["rail"].name: (m["rail_burnt"],) * 3,
             m["rail_lit"].name: (m["rail"], m["rail_burnt"], m["rail_burnt"])}
@@ -505,7 +531,8 @@ def tank_wreck(m):
             clear_normals(obj)
             top = live.BODY["h"]
             for v in obj.data.vertices:
-                v.co.z = top + (v.co.z - top) * PANEL_PRESS
+                # (its foot deep in the body: a thinner plate turns inside out when dented, and the cuts below fail)
+                v.co.z = top + (v.co.z - top) * PANEL_PRESS if v.co.z > top else top - 2.0 + (v.co.z - top) * 0.5
             batter(obj, 0.18, 2.0 + obj.name.count("1"), 0.7, top - 1.0)
             k.recalc_normals(obj)
             mk.shade(obj, 35)

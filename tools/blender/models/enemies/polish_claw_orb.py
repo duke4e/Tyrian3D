@@ -57,6 +57,14 @@ whole's origin is the corner where the four sprites meet (pixel 24, 28 of the pi
 Replaces wave3_u_orb.py (the claw orb is all it builds: delete it; nothing imports it, wave3_u_kit.py stays for
 wave3_u_carrier.py and wave3_u_hangar.py).
 
+2026-12-22, the model critic's marks (claw_orb_tr 4.0, _br 5.0, "dark": a crescent of black shell on a black ground):
+a thin rim of reflected grey runs round the orb's whole edge now (EDGE, beside RIM's broader one), its cut faces are
+0x03 (black, they read as a hole); the grey bricks the sprites show round its foot are the map's floor and not modelled
+(the user's rule: a model is the object alone); the claws are a warmer tan (0xa4 0xa7 0xaa for 0xa3
+0xa5 0xa7) with raised ridges across them (CLAW_RINGS). The orb has a quarter of the triangles it had (the bands are
+cut along contours, the edge as round). Its reflections (SPOTS, the rims) are broader and glow a little (0.12-0.28):
+the game's light left them as black as the glass. Every piece, the frames and the wreck exported again.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the whole's and each piece's
 silhouette against the orb's own pixels in enemy_S.png, the floor left out), --preview <prefix> (the whole's and each
 piece's views), --only <name,...>, --whole <file.glb> (the uncut whole, frame 1, as well), --stats 1.
@@ -116,21 +124,24 @@ GLINT = (pix(13.4, 13.2), 1.12, [(0.0, 15.0), (1.9, 15.0), (2.5, 12.6), (3.1, 9.
 # Spots and smudges of reflected light (where the sprites draw them, stretch, shade by distance).
 SPOTS = [
     (pix(24.6, 9.2), 1.0, [(0.0, 9.0), (0.6, 9.0), (1.1, 5.0), (1.5, 0.0)]),
-    (pix(27.0, 19.3), 1.0, [(0.0, 8.2), (0.5, 8.0), (1.0, 4.0), (1.4, 0.0)]),
-    (pix(27.0, 8.6), 1.2, [(0.0, 5.2), (1.2, 4.6), (2.1, 2.4), (2.6, 0.0)]),
+    (pix(27.4, 19.3), 1.3, [(0.0, 8.4), (0.8, 8.0), (1.4, 5.0), (2.0, 3.0), (2.5, 0.0)]),
+    (pix(28.4, 9.0), 1.7, [(0.0, 8.0), (1.0, 7.4), (1.8, 5.0), (2.6, 3.0), (3.2, 0.0)]),
+    (pix(31.0, 15.2), 1.0, [(0.0, 7.4), (0.9, 6.4), (1.6, 4.0), (2.4, 0.0)]),
     (pix(21.6, 20.6), 1.1, [(0.0, 4.6), (1.4, 4.2), (2.4, 2.0), (3.0, 0.0)]),
-    (pix(26.0, 13.0), 1.0, [(0.0, 3.6), (1.0, 3.2), (1.7, 0.0)]),
+    (pix(26.4, 13.6), 1.2, [(0.0, 5.8), (1.0, 5.2), (1.8, 3.0), (2.4, 0.0)]),
     (pix(13.8, 8.8), 2.2, [(0.0, 3.6), (1.0, 3.2), (1.6, 0.0)]),
 ]
 # The rims of reflected light: along the lower right edge (angles round the orb's middle as the camera sees it,
 # degrees from the right, counter-clockwise; how far out (a fraction of the radius) it starts, its shade) and along
 # the lower front over the band.
-RIM = (-78.0, -12.0, 0.8, 6.2)
+RIM = (-78.0, 6.0, 0.7, 9.4)
+# The thin cool rim along the rest of its edge: angles from, to, how far out it starts, its shade.
+EDGE = (-30.0, 196.0, 0.84, 7.0)
 FRONT = (pix(21.5, 31.5).y, 3.2, 4.4)    # its middle (y), half height, shade
 
 # The bands of shade (lowest value, palette index, emission strength): black glass, greys, the glint.
-ORB_BANDS = [(-9.0, 0x01, 0.0), (2.5, 0x03, 0.0), (3.9, 0x04, 0.0), (5.4, 0x06, 0.0), (7.2, 0x08, 0.1),
-             (9.6, 0x0b, 0.2), (12.0, 0x0d, 0.32), (14.4, 0x0f, 0.48)]
+ORB_BANDS = [(-9.0, 0x01, 0.0), (2.5, 0x03, 0.0), (3.9, 0x04, 0.12), (5.4, 0x06, 0.22), (7.2, 0x08, 0.26),
+             (9.6, 0x0b, 0.28), (12.0, 0x0d, 0.32), (14.4, 0x0f, 0.48)]
 
 # --- The cradle and the claws ------------------------------------------------------------------------------------
 # The camera sees these from above (it is 20 degrees off straight down): they are laid out over the sprites' pixels
@@ -160,6 +171,7 @@ CUP = (8.0, 6.9, 2.0)                  # its outer radii and height (round the b
 # corners of the picture; the grey floor shows either side of its lower part).
 PIT = [(8.0, 38.0), (34.6, 38.0), (35.0, 40.0), (33.0, 42.0), (31.2, 44.0), (30.6, 47.0), (29.2, 50.0), (26.6, 52.4),
        (23.0, 53.4), (19.6, 53.0), (17.2, 50.6), (15.6, 47.6), (15.0, 44.4), (12.6, 42.2), (9.0, 41.2), (8.0, 40.0)]
+CLAW_RINGS = [0.2, 0.36, 0.52, 0.68]   # the horn ridges across a claw (how far along it)
 MIRROR = 42.2                          # the right side's column c is the left side's MIRROR - c (the sprites draw it
 #                                        a little in from the mirror image about the orb's axis)
 
@@ -186,13 +198,13 @@ def materials(frame):
         "bronze_lit": mat("co_bronze_lit", 0x19, 0.6, 0.3),
         "bronze": mat("co_bronze", 0x16, 0.6, 0.34),
         "bronze_dark": mat("co_bronze_dark", 0x13, 0.55, 0.4),
-        "tan_lit": mat("co_tan_lit", 0xa7, 0.2, 0.5),
-        "tan": mat("co_tan", 0xa5, 0.2, 0.52),
-        "tan_dark": mat("co_tan_dark", 0xa3, 0.2, 0.55),
+        "tan_lit": mat("co_tan_lit", 0xaa, 0.15, 0.45),
+        "tan": mat("co_tan", 0xa7, 0.15, 0.5),
+        "tan_dark": mat("co_tan_dark", 0xa4, 0.15, 0.55),
     }
     m["orb"] = {}
     for low, index, glow in ORB_BANDS:
-        m["orb"][index] = mat("co_orb_%02x" % index, index, 0.35, 0.12, glow)
+        m["orb"][index] = mat("co_orb_%02x" % index, index, 0.35, 0.12 if index < 0x0b else 0.5, glow)
     # The cup, the pit and the cold ball are the orb's glass (its black, its greys, its glint's whites).
     m["black"] = m["pit"] = m["orb"][0x01]
     m["cup"], m["cup_lit"] = m["orb"][0x03], m["orb"][0x06]
@@ -300,6 +312,10 @@ def orb_value(p):
     a0, a1, start, shade = RIM
     weight = smoothstep(a0 - 22.0, a0, angle) * (1.0 - smoothstep(a1, a1 + 22.0, angle))
     value = max(value, shade * smoothstep(start, 0.97, rho) * weight)
+    a0, a1, start, shade = EDGE
+    turn = (angle + 180.0) % 360.0 - 180.0 if angle > -90.0 else angle + 360.0
+    weight = smoothstep(a0, a0 + 20.0, turn) * (1.0 - smoothstep(a1 - 20.0, a1, turn))
+    value = max(value, shade * smoothstep(start, 0.985, rho) * weight)
     fy, half, fshade = FRONT
     value = max(value, fshade * (1.0 - smoothstep(0.0, half, abs(v.y - fy))) *
                 (1.0 - smoothstep(9.0, 13.0, abs(v.x - AX))))
@@ -307,9 +323,16 @@ def orb_value(p):
 
 
 def orb(m):
-    obj = icosphere("orb", tuple(ORB_C), ORB_R, subdivisions=5)
+    obj = icosphere("orb", tuple(ORB_C), ORB_R, subdivisions=4)
     bm = bmesh.new()
     bm.from_mesh(obj.data)
+    for least in (3.4, 9.0):                         # finer where it is painted: the lights' edges come out round
+        fine = [e for e in bm.edges if all(orb_value(v.co) > least for v in e.verts)]
+        cut = bmesh.ops.subdivide_edges(bm, edges=fine, cuts=1, use_grid_fill=True)
+        for v in (g for g in cut["geom_inner"] if isinstance(g, bmesh.types.BMVert)):
+            rel = v.co - ORB_C
+            v.co = ORB_C + rel / math.sqrt(sum((rel[i] / ORB_R[i]) ** 2 for i in range(3)))
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if max(v.co.z for v in f.verts) < -1.2], context="FACES")
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
     bm.to_mesh(obj.data)
@@ -381,7 +404,16 @@ def claw_parts(m, side):
     body = sweep(f"claw{side}", centres, frames, m["tan"])
     light_split(body, [(-9.0, m["tan_dark"]), (0.12, m["tan"]), (0.62, m["tan_lit"])])
     k.smooth(body, 60)
-    return [body]
+    parts = [body]
+    for i, share in enumerate(CLAW_RINGS):               # its ridges: raised rings, lit
+        j = int(round(share * (len(path) - 1)))
+        (c0, r0, z0, rad), (c1, r1, z1, _) = path[j], path[j + 1]
+        p, q = at(c0, r0, z0), at(c1, r1, z1)
+        t = (q - p).normalized()
+        ridge = mk.tube(f"claw_ridge{side}{i}", [p + t * d for d in (-0.55, -0.2, 0.2, 0.55)], rad, m["tan_lit"], 14,
+                        radii=[rad * 0.96, rad * 1.17, rad * 1.17, rad * 0.96])
+        parts.append(k.smooth(ridge, 50))
+    return parts
 
 
 def ball_parts(m, frame):
@@ -439,7 +471,7 @@ def ball_parts(m, frame):
 
 # --- Build ----------------------------------------------------------------------------------------------------------
 
-CAPS = {"orb": "black", "ball": "black", "cup": "pit", "pit": "pit", "band": "bronze_dark", "rib": "bronze_dark",
+CAPS = {"orb": "cup", "ball": "black", "cup": "pit", "pit": "pit", "band": "bronze_dark", "rib": "bronze_dark",
         "shoulder": "bronze_dark", "claw": "tan_dark"}
 
 

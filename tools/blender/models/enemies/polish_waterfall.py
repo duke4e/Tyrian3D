@@ -18,7 +18,7 @@ PLACEMENT (the level events, tools/content/tyrevents.py; episode 6's roost.json)
   258 (its right piece beyond the map's edge). So every piece meets every other across its sides: the middle its own
   copy, the left piece the middle or the right piece, the right piece the middle or the left piece.
 - The map paints a waterfall of its own there (the river's tiles over the rock cliff that crosses it); the object
-  covers it and the cliff's rock on both sides. The terrain under it (assets/terrain: TORM's river class at -14, the
+  covers the water, and only the water (below). The terrain under it (assets/terrain: TORM's river class at -14, the
   ground levelled under standing enemies) is the river's level under the middle 48 pixels and rises to the banks
   towards its sides: up to 4-11 pixels over the lift at its outer columns (TORM, ROOST); BONUS's waterfalls stand on a
   lumpier ground (its cliff class at +14: the sides up to 15 pixels over the lift, the river in front 5-7 under it).
@@ -49,19 +49,16 @@ line of sight; from straight above the outline is the sprite's rectangle.
 - One height field over the picture, a grid of GRID_X across (the strands are thin) by GRID_Y down (they are long):
   the curtain a slope from its lip at the back (LIP high, rounding over) down to the pool (POOL, under the river's
   level SURFACE: the 3D view's procedural water covers the pool) at FOOT, its strands
-  raised (STRANDS per shade lighter than round them), a ridge of white water where it plunges (PLUNGE); the crevice
-  sunk under it (CREVICE); the rock a slope ROCK_BACK..ROCK_MID..ROCK_FRONT, lumpy by the sprite's shading (ROCK_LUMPS:
-  light raised, dark sunk: the boulder caps, the pillars and the clefts between them); the leaves' banks; the kinds
-  blended softly (SOFT); no rise towards the back steeper than SLOPE (no folds towards the camera). Skirts down to
-  SKIRT along the picture's outer edges (upright in the picture's plane: the camera sees along them; the back one in
-  the water's blue, the river behind running up to the lip).
-- Painted along smooth contours (Painter: polish_orb_red.band_split's way, every field carried to the cuts): where the
-  water meets the rock, the rock the crevice and the banks, then each kind's bands. The water in WATER bands of ramp 3
-  (lifted WATER_LIFT: the curtain faces away from the sun and the game reads palette colours darker; the light ones
-  glowing 0.02-0.34): the curtain's shades the sprite's blurred far down the fall and sharpened across (STREAK: long
-  thin strands, dark gaps between them low down), the pool's roundly (POOL_SHADE), white water under the foam
-  (FOAM_LIGHT); the rock in ROCK bands of ramp 0 (its shades spread by ROCK_CONTRAST, darker on its steep sides); the
-  crevice the darkest grey; the banks dark green. Water glossy (roughness 0.35, no metal), rock and leaves matt.
+  raised (STRANDS per shade lighter than round them), a ridge of white water where it plunges (PLUNGE); no rise towards
+  the back steeper than SLOPE (no folds towards the camera).
+- Only the water of it is built (Base.inside: the sprite's water, its edge along the smooth contour of the KINDS mask,
+  and down the screen no further than FRONT, just past the foam), the curtain rounding down at its sides (EDGE_ROLL),
+  walls down from its edges (the back one in the water's blue, the river behind running up to the lip).
+- Painted along smooth contours (Painter: polish_orb_red.band_split's way, every field carried to the cuts), in WATER
+  bands of ramp 3 (lifted WATER_LIFT: the curtain faces away from the sun and the game reads palette colours darker; the
+  light ones glowing 0.02-0.34): the curtain's shades the sprite's blurred far down the fall and sharpened across
+  (STREAK: long thin strands, dark gaps between them low down), the pool's roundly (POOL_SHADE), white water under the
+  foam (FOAM_LIGHT). Glossy (roughness 0.35, no metal).
 - The flow (the four frames: the same geometry but for the water): light pulses running down every strand (PERIOD,
   PULSE_LIGHT: each strand its own period and phase, periodic across, a quarter period further down each frame, so
   the frames loop), raised a little where they pass (PULSE_RELIEF, not within SEAM_CALM of the rows' seam); the pool's
@@ -69,22 +66,23 @@ line of sight; from straight above the outline is the sprite's rectangle.
   bubbles born at the curtain's foot, drifting FOAM_DRIFT down a frame, growing and then shrinking over four frames in
   four staggered sets, densest at the foot) and the white water churning along the foot (SPLASH: heaps swelling and
   bobbing).
-- Leaves at the pool's corners (LEAF_SPACING, LEAF_LENGTH: rosettes of five pointed creased blades curling up, on the
-  banks where the sprite draws leaves; ramp 12's green and ramp 2's dark green).
 
-THE ROCK'S OUTER EDGES (2026-12-19, the critic's finding on rules 832, 834 and 837: "the rock pillars are a box: the
-outer flank is one sheer flat dark slab ... and the top is a flat lid, dark over the rock"; only the front was
-sculpted). Where the picture's outer edge runs over rock or a bank (the pillars' outer flanks, their tops at the
-back, their feet at the front), the sheer skirt is replaced by an apron of rock (apron()): from each edge vertex a rib
-that goes APRON_OUT (up to 6 pixels) out of the picture while it drops to SKIRT, lumpy along the edge (smooth noise of
-the picture's x or y, so the rows' pieces agree at their seam), shaded smooth and painted in the rock's bands by the
-light it gets (a band darker than that: a flank facing the sun came out paler than the pillar's face); it shrinks to
-nothing within APRON_TAPER of where the edge turns to water or the crevice (the sheer skirts stay there: the water's
-blue one at the back is the river behind running up to the lip) and is carried round the picture's four corners. So
-from straight above the rock now reaches up to 6-7.6 pixels beyond the sprite's rectangle at the pillars; in TORM that
-lies on the map's cliff, which the pillars stand in (looked at in TORM at ticks 540, 590 and 700: the pillars' straight
-outer edges are now rock that runs into the cliff; export/critic/fixes/shape/before_torm_*.png, after_torm_*.png).
-The same apron in all four frames.
+CORDS, BODIES, MOUNDS (2026-12-22, the model critic's round 2: tm and bm 5 of 10: "a straight sheet", "a folded card
+with foam balls floating off it"). The curtain hangs in round cords now (CORDS, cords(): six in every 24 pixels, their
+crests on the sprite's brightest strands, 1.8 to 3.4 proud, wandering a little, dark gaps between them that deepen
+towards the foot; growing out of the smooth lip), it rounds over its lip and runs out into the pool in a curve (FALL,
+curtain_z()), and the light on it is broken into short streaks that run down with the frames (BROKEN, flowing_noise():
+periodic across, one streak's length a frame). The pool's bed rises to just under the river's surface below the foam
+(BED), and the foam stands on it as mounds of bubbles run together (FOAM_R, FOAM_FLAT, SPLASH_R; dome()'s foot goes
+down to the bed), where it hung over the deep pool. Every piece has a body: cut sides along the seams
+too, BODY deep. A coarser grid (GRID_X, GRID_Y) pays for it. All six pieces and their frames share the field, so all 24
+models were made again; the seams' check still gives 0.
+
+THE WATER ALONE (2026-12-22, the user: a model is the object, never a piece of the map's own ground, which it never
+matches). 3676 of the picture's 4032 pixels are the map's own (compared with TORM's map where the waterfall stands), all
+of its rock, its leaves and the river in front among them; the rest is the water that moves. So the rock pillars with
+their outer aprons (2026-12-19), the dark crevice, the banks, the leaves and the pool beyond the foam are gone: the map's
+cliff, its leaves and its river show there. (The curtain itself is painted on the map too; it stays, as it flows.)
 
 TILING: everything in the middle column (x -12..12) is periodic (its fields made from its 24 columns wrapped round, the
 pulses' and ripples' phases periodic across, its foam a periodic set whose froths reaching over a seam are cut there and
@@ -271,33 +269,44 @@ def model_name(piece, frame):
 
 
 # --- The shape -----------------------------------------------------------------------------------------------------
-GRID_X = 0.6                # the height field's spacing across (the strands are thin) and down (they are long);
-GRID_Y = 1.4                # the sprites' edges are grid lines
+GRID_X = 0.75               # the height field's spacing across (the strands are thin) and down (they are long);
+GRID_Y = 1.75               # the sprites' edges are grid lines
 SURFACE = 0.8               # the river's water over the ground (its level): where the foam and the white water float
 POOL = -3.0                 # the pool under it, so the 3D view's procedural water (terrain.cfg "below") covers it
                             # and flows on from the curtain's foot as the river's (2026-11-02; 0.8, the pool its own
                             # banded water, until then: a pale box at the curtain's foot on the procedural river)
+BED = (0.0, -17.6, -22.2)   # under the foam the pool's bed rises to just under the river's surface: this high, down to
+#                             these y (the foam stands on it: over the deep pool it hung in the air)
+FRONT = (-21.0, 0.45)       # the model ends here down the screen, just past the foam, wandering this much: the river
+#                             beyond is the map's
+EDGE_ROLL = 2.4             # the curtain rounds down at its sides, where it meets the map's cliff
 LIP = 15.0                  # the curtain's lip at the back
 FOOT = -9.0                 # where the curtain meets the pool (y: row 36.5)
-ROCK_BACK = 17.0            # the rock's slope: at the back, at the curtain's foot, at the front
-ROCK_MID = 9.0
-ROCK_FRONT = 7.5
-ROCK_LUMPS = 0.8            # the rock's relief per shade of the sprite (light raised, dark sunk)
-BANK = 0.8                  # the leaves' banks over the rock's slope
-CREVICE = 2.5               # how far the crevice sinks under the curtain
 STRANDS = 0.11              # the curtain's corrugation per shade the strands are lighter than round them
-STREAK = (0.3, 2.6, 1.6, -0.2, 2.0)   # the curtain's shades: blurred across, down; the wide blur; offset; how
+STREAK = (0.3, 2.6, 1.6, -0.6, 1.5)   # the curtain's shades: blurred across, down; the wide blur; offset; how
 #                                       much the strands stand out of the wide blur (sharpened across)
 POOL_SHADE = (5.6, 0.55)    # the pool's shades: round its mean, the sprite's contrast kept
+FALL = (0.62, 3.0, 2.4)     # the curtain: how steep it falls (dz / dy), how round it runs out into the pool, and how
+#                             round its lip is (pixels)
+# The curtain's cords (2026-12-22): round ropes of water between dark gaps, the same every 24 pixels across: their
+# crests (x in the middle column: the sprite's brightest strands), how far each stands out, how far they wander, the
+# gaps' half-width and how many shades darker the gaps are at the foot, how much lighter the crests.
+CORDS = [(-8.5, 2.0), (-4.4, 3.2), (0.4, 2.3), (4.5, 3.4), (8.1, 1.8), (11.6, 2.9)]
+CORD_WANDER = 0.45
+CORD_GAP = (0.9, 6.0)
+CORD_LIGHT = 0.9
+BROKEN = (1.2, 3.5, 2.6)    # the light on them broken into short streaks: this wide, this long, shades up and down
+BODY = (-8.0, 8.0)          # the pieces' cut sides reach down to here, and through the water at most this deep under its
+#                             surface (a thick body of water, no sheet)
 SLOPE = 2.0                 # the steepest rise towards the back (dz / dy; the camera's line of sight is 2.75)
 PLUNGE = (0.5, 1.3)         # the white water's ridge along the curtain's foot: height, half-width
 PLUNGE_LIGHT = 1.5          # and how many shades lighter it is
 FOAM_LIGHT = (3.0, 4.5)     # the pool lighter (churned white) under the foam: shades, and how far down it reaches
-SKIRT = -4.5                # the outer edges' skirts reach down to here (under the pool)
-SOFT = 0.8                  # how softly the kinds blend (pixels)
+SKIRT = -4.5                # the water's own edges (its sides, its front) reach down to here, under the pool
+SOFT = 0.8                  # how softly the water's mask is blurred for its edge (pixels)
 SEAM_SAME = 1.0             # the side columns are the middle's periodic field this close to the seams,
 SEAM_BLEND = 3.0            # and blend into their own over this far beyond
-SEAM_CALM = (1.6, 3.6)      # the moving relief is nil this close to the rows' seam (y 0; the grid rows next to it too)
+SEAM_CALM = (2.0, 4.0)      # the moving relief is nil this close to the rows' seam (y 0; the grid rows next to it too)
 
 # The flow: pulses of light down the strands. Period (pixels) PERIOD[0] + PERIOD[1] * tanh(noise), phase noise; their
 # light (shades) and relief (pixels) at the pulses' peaks; a quarter period further down each frame.
@@ -312,15 +321,9 @@ WATER = [(0x31, -99.0, 0.0), (0x33, 2.5, 0.0), (0x35, 4.0, 0.0), (0x38, 6.0, 0.0
          (0x3d, 10.2, 0.2), (0x3e, 11.8, 0.34)]
 WATER_LIFT = 1.8
 WATER_FINISH = dict(metallic=0.0, roughness=0.35)
-SKIRT_WATER = 0x38          # the water's skirts (the back's: the river behind running up to the lip)
-ROCK = [(0x02, -99.0), (0x04, 3.4), (0x06, 5.0), (0x08, 6.7), (0x0a, 8.4)]   # (palette index, lowest shade)
-ROCK_LIFT = 1.8
-ROCK_CONTRAST = 1.35         # the sprite's rock shades spread this much round shade 4 (dark clefts, light caps)
-ROCK_STEEP = 1.2            # steep rock this many shades darker
-ROCK_FINISH = dict(metallic=0.0, roughness=0.75)
-CREVICE_INDEX = 0x02        # the crevice: the darkest rock
-LEAF = [0x23, 0xc4]         # the dark leaves (and the banks under them), the leaves
-LEAF_FINISH = dict(metallic=0.0, roughness=0.55)
+CUT_WATER = 0x31            # the pieces' cut sides through the water
+SKIRT_WATER = 0x38          # the back's: the river behind running up to the lip
+SIDE_WATER = 0x33           # the curtain's sides
 
 
 def smoothstep(e0, e1, x):
@@ -401,14 +404,54 @@ def art():
 
 
 def curtain_z(y):
-    """The curtain's height: its lip at the back rounding over, steepest in its upper middle, easing into the pool."""
-    t = np.clip((y - FOOT) / (28.0 - FOOT), 0.0, 1.0)
-    s = t * t * (3 - 2 * t)
-    return POOL + (LIP - POOL) * (0.3 * t + 0.7 * s)
+    """The curtain's height: rounding over its lip at the back, falling FALL[0] steep and running out into the pool in
+    a curve."""
+    steep, out, lip = FALL
+    z = BED[0] + steep * out * np.log1p(np.exp((y - FOOT) / out)) - steep * out * math.log(2.0) * smoothstep(8.0, 0.0, y - FOOT)
+    top = LIP - 0.12 * (28.0 - y)
+    return top - lip * np.log1p(np.exp((top - z) / lip)) + lip * math.log(2.0) * smoothstep(20.0, 28.0, y)
 
 
-def rock_base(y):
-    return np.interp(y, [-28.0, FOOT, 28.0], [ROCK_FRONT, ROCK_MID, ROCK_BACK])
+def bed_z(y):
+    """The pool's bed: BED[0] high under the foam, falling to POOL down the screen."""
+    return POOL + (BED[0] - POOL) * smoothstep(BED[2], BED[1], y)
+
+
+def cords(x, y):
+    """The curtain's cords at each point: (how far out the water stands, 0-1 how near the middle of a gap it is)."""
+    n = len(CORDS)
+    out, gap = np.zeros_like(x), np.zeros_like(x)
+    grow = smoothstep(29.0, 16.0, y)
+
+    def border(i, shift):
+        """The gap left of cord i (its x wanders down the fall)."""
+        a, b = CORDS[(i - 1) % n][0] - (24.0 if i == 0 else 0.0), CORDS[i][0]
+        return (a + b) / 2 + shift + CORD_WANDER * np.sin(0.31 * y + 2.1 * (i % n)) * grow
+    for shift in (-48.0, -24.0, 0.0, 24.0, 48.0):
+        for i in range(n):
+            left = border(i, shift)
+            right = border(i + 1, shift) if i + 1 < n else border(0, shift + 24.0)
+            half = (right - left) / 2
+            u = np.clip(np.abs(x - left - half) / half, 0.0, 1.0)
+            own = (x >= left) & (x < right)
+            out = np.where(own, CORDS[i][1] * (1.0 - u ** 2.4) ** 0.6, out)
+            gap = np.where(own, np.clip(1.0 - (1.0 - u) * half / CORD_GAP[0], 0.0, 1.0), gap)
+    return out * (0.25 + 0.75 * grow), gap
+
+
+def flowing_noise(x, y, seed):
+    """Short streaks (-1 to 1), periodic across (24 pixels) and down (four of their lengths: a frame moves them one)."""
+    wide, long_, _ = BROKEN
+    nx, ny = int(round(24.0 / wide)), 4
+    grid = np.random.RandomState(seed).uniform(-1.0, 1.0, (ny, nx))
+    u = np.mod(x + 12.0, 24.0) / wide
+    shift = 0.5 * periodic_noise(x, seed + 1)
+    v = np.mod(y / long_ + shift, ny)
+    i, j = np.floor(u).astype(int), np.floor(v).astype(int)
+    fu, fv = u - i, v - j
+    fv = fv * fv * (3 - 2 * fv)
+    g = lambda jj, ii: grid[jj % ny, ii % nx]
+    return (g(j, i) * (1 - fu) + g(j, i + 1) * fu) * (1 - fv) + (g(j + 1, i) * (1 - fu) + g(j + 1, i + 1) * fu) * fv
 
 
 class Base:
@@ -420,14 +463,10 @@ class Base:
         self.ys = np.round(np.arange(-28.0, 28.0 + 1e-6, GRID_Y), 6)
         X, Y = np.meshgrid(self.xs, self.ys)
         self.X, self.Y = X, Y
-        masks = {}
-        for kind in "wrcgG":
-            masks[kind] = np.array([[1.0 if ch == kind else 0.0 for ch in row] for row in kinds])
-        masks["g"] = masks["g"] + masks["G"]
-        soft = {kind: np.clip(Field(masks[kind], SOFT, SOFT)(X, Y), 0.0, None) for kind in "wrcg"}
-        total = sum(soft.values()) + 1e-9
-        self.soft = {kind: soft[kind] / total for kind in soft}
-        self.bright = np.clip(Field(masks["G"], SOFT, SOFT)(X, Y), 0, 1)
+        mask = np.array([[1.0 if ch == "w" else 0.0 for ch in row] for row in kinds])
+        self.water = np.clip(Field(mask, SOFT, SOFT)(X, Y), 0.0, 1.0)     # (the map's cliff and leaves are left out)
+        front = FRONT[0] + FRONT[1] * periodic_noise(X, 29, terms=5)
+        self.inside = np.minimum(2.0 * self.water - 1.0, (Y - front) / 2.0)     # (0 at the water's own edge)
         # The water's shades: blurred along the fall on the curtain (streaks), roundly on the pool.
         water_px = np.array([[ch == "w" for ch in row] for row in kinds])
         filled = np.where(water_px, shades, 2.0)
@@ -442,18 +481,18 @@ class Base:
         curtain_shade = wide + STREAK[3] + STREAK[4] * (along - wide)
         pool_shade = POOL_SHADE[0] + POOL_SHADE[1] * (0.7 * round_ + 0.3 * broad - POOL_SHADE[0])
         self.water_shade = curtain_shade * on_curtain + pool_shade * (1 - on_curtain)
-        rock_px = Field(shades, 0.7, 0.9)(X, Y)
-        self.rock_shade = Field(shades, 0.5, 0.5)(X, Y)
-        # The heights of each kind, blended.
+        # The heights.
         plunge = np.exp(-((Y - FOOT) / PLUNGE[1]) ** 2)  # the white water where the curtain plunges
         churn = np.clip(1.0 - (FOOT - Y) / FOAM_LIGHT[1], 0.0, 1.0) * (Y < FOOT)  # white water under the foam
         self.water_shade = self.water_shade + PLUNGE_LIGHT * plunge + FOAM_LIGHT[0] * churn ** 1.5
-        zw = np.where(Y > FOOT, curtain_z(Y), POOL) + STRANDS * self.highpass + (SURFACE - POOL + PLUNGE[0]) * plunge
-        zr = rock_base(Y) + ROCK_LUMPS * (rock_px - 4.0)
-        zc = curtain_z(Y) - CREVICE
-        zg = rock_base(Y) + BANK
-        s = self.soft
-        z = s["w"] * zw + s["r"] * zr + s["c"] * zc + s["g"] * zg
+        cord, gap = cords(X, Y)
+        falls = on_curtain * smoothstep(FOOT, FOOT + 4.0, Y)
+        self.cord_shade = (CORD_LIGHT * np.clip(cord / 2.0, 0.0, 1.0) -
+                           CORD_GAP[1] * gap * (0.35 + 0.65 * smoothstep(24.0, 0.0, Y))) * falls
+        self.broken = BROKEN[2] * falls * (1.0 - 0.6 * gap)
+        zw = np.where(Y > FOOT, curtain_z(Y), bed_z(Y)) + cord * falls + STRANDS * self.highpass + (
+            SURFACE - BED[0] + PLUNGE[0]) * plunge
+        z = zw - EDGE_ROLL * (1.0 - smoothstep(0.0, 1.0, 2.0 * self.water - 1.0)) * on_curtain
         for j in range(1, z.shape[0]):  # no rise towards the back steeper than SLOPE (no folds towards the camera)
             z[j] = np.minimum(z[j], z[j - 1] + SLOPE * GRID_Y)
         self.z = z
@@ -472,9 +511,10 @@ class Base:
         the pool's ripples a quarter of their spacing."""
         u = (self.Y + f * self.period / 4.0) / self.period + self.phase
         bump = (0.5 - 0.5 * np.cos(2 * math.pi * u)) ** 3
-        z = self.z + PULSE_RELIEF * self.strand * self.pulse_relief * bump * self.soft["w"]
+        z = self.z + PULSE_RELIEF * self.strand * self.pulse_relief * bump * self.water
         shade = self.water_shade + PULSE_LIGHT * self.strand * self.pulse_light * (bump - 0.25)
         v = (self.Y + f * RIPPLES[1] / 4.0) / RIPPLES[1] + RIPPLES[2] * self.ripple_warp
+        shade = shade + self.cord_shade + self.broken * flowing_noise(self.X, self.Y + f * BROKEN[1], 21)
         shade = shade + RIPPLES[0] * self.ripple_weight * np.sin(2 * math.pi * v)
         return z, shade
 
@@ -490,14 +530,10 @@ def materials():
                                   **WATER_FINISH)
         else:
             m[index] = k.material("fall_water", palette=index, **WATER_FINISH)
-    for index, _ in ROCK:
-        m[index] = k.material("fall_rock", palette=index, **ROCK_FINISH)
-    for index in LEAF:
-        m[index] = k.material("fall_leaf", palette=index, **LEAF_FINISH)
     return m
 
 
-ORDER = [w[0] for w in WATER] + [r[0] for r in ROCK] + LEAF   # the materials' slots, in this order
+ORDER = [w[0] for w in WATER]     # the materials' slots, in this order
 
 
 
@@ -550,11 +586,11 @@ def build_mesh(name, verts, tris, mat_slots, loop_normals, mats):
 
 class Painter:
     """Cuts a piece's triangles along smooth contours of its fields (polish_orb_red.band_split's way, with every field
-    carried to the new vertices): first where the water meets the rest, then where the rock meets the crevice and
-    the leaves' banks, then each kind's bands of shade; every edge cut once, so neighbours (and neighbouring pieces,
+    carried to the new vertices): first along the water's own edge (what lies beyond is left out), then the water's bands
+    of shade; every edge cut once, so neighbours (and neighbouring pieces,
     whose seam vertices are the same) share the cuts."""
 
-    FIELDS = ("fw", "fr", "fc", "sw", "sr")
+    FIELDS = ("fw", "sw")
 
     def __init__(self, points, normals, fields):
         self.co = [tuple(p) for p in points.tolist()]
@@ -615,19 +651,9 @@ class Painter:
             self.mats.append(bands[0][0])
 
     def paint(self, tri):
-        water, other = self.split(list(tri), "fw", 0.0)
+        water, _ = self.split(list(tri), "fw", 0.0)
         if len(water) >= 3:
             self.bands(water, "sw", [(w[0], w[1]) for w in WATER])
-        if len(other) >= 3:
-            rock, other = self.split(other, "fr", 0.0)
-            if len(rock) >= 3:
-                self.bands(rock, "sr", ROCK)
-            if len(other) >= 3:
-                crevice, bank = self.split(other, "fc", 0.0)
-                for part, index in ((crevice, CREVICE_INDEX), (bank, LEAF[0])):
-                    if len(part) >= 3:
-                        self.polys.append(part)
-                        self.mats.append(index)
 
     def triangles(self):
         """The painted polygons as triangles (fans: the polygons are convex), with their materials."""
@@ -639,151 +665,17 @@ class Painter:
         return tris, mats
 
 
-# The rock's outer edges (2026-12-19): where the picture's outer edge runs over rock or a bank, the model does not end
-# in a sheer skirt but falls away as rock, APRON_OUT pixels out while it drops APRON_DROP of its height over SKIRT,
-# lumpy (APRON_LUMPS: out and down, pixels; smooth along the edge, so no saw teeth) and shaded smooth as the rock's
-# top is, in the rock's bands by the light it gets; nil within APRON_TAPER pixels of where the edge turns to water or
-# the crevice (there the sheer skirt goes on), and carried round the picture's corners (APRON_FAN steps).
-ROCKY = (1, 3)              # (kind_at's rock and bank)
-APRON_OUT = [0.0, 0.9, 2.1, 3.5, 4.9, 6.0]
-APRON_DROP = [0.0, 0.07, 0.2, 0.42, 0.7, 1.0]
-APRON_LUMPS = (0.55, 0.9)
-APRON_TAPER = 2.5
-APRON_FAN = 4
-APRON_SUN = (-0.5, 0.5, 0.7)
-APRON_BANDS = [(0.93, 3), (0.66, 2), (0.3, 1)]     # (lowest light, the ROCK band) from the lightest; below them ROCK[0]
-#                                                    (a band darker than the light alone would give: a flank that
-#                                                    faces the sun came out paler than the pillar's own face)
-SIDE_OUT = {"left": (-1.0, 0.0), "right": (1.0, 0.0), "front": (0.0, -1.0), "back": (0.0, 1.0)}
-
-
-def apron_noise(t, ring, salt):
-    """A smooth lump along an edge (t: the picture's x or y along it, so that pieces agree at their seams)."""
-    return (0.5 * math.sin(0.9 * t + 2.3 * ring + salt) + 0.3 * math.sin(0.37 * t + 1.1 * ring + 2.0 * salt) +
-            0.2 * math.sin(1.7 * t + 0.7 * ring + 3.0 * salt))
-
-
-def apron(co, kind_at, lines, verts, normals, tris, mats):
-    """The rock falling away along the outer edges (lines: side -> the edge's vertices in the skirt's order): a grid
-    of points from each edge vertex's rib, shaded smooth, appended to verts / normals / tris / mats."""
-    sun = np.array(APRON_SUN) / np.linalg.norm(APRON_SUN)
-    last = len(APRON_OUT) - 1
-
-    def rib(top, direction, scale, lump):
-        """A rib's points from the edge out and down: lump(ring) gives its (out, down) unevenness."""
-        x, y, z = top
-        points = []
-        for ring in range(last + 1):
-            wobble_out, wobble_down = lump(ring) if 0 < ring else (0.0, 0.0)
-            out = APRON_OUT[ring] * scale * (1.0 + 0.25 * wobble_out) + APRON_LUMPS[0] * scale * wobble_out * (ring > 0)
-            down = APRON_DROP[ring] * (z - SKIRT) - APRON_LUMPS[1] * scale * wobble_down * (0 < ring < last)
-            points.append((x + direction[0] * max(out, 0.0), y + direction[1] * max(out, 0.0), z - down))
-        return points
-
-    def side_ribs(side):
-        line = lines[side]
-        d = SIDE_OUT[side]
-        along = 1 if side in ("left", "right") else 0          # (the coordinate that runs along the edge)
-        rocky = [kind_at[v] in ROCKY for v in line]
-        salt = {"left": 0.3, "right": 1.7, "front": 2.9, "back": 4.1}[side]
-        ribs = []
-        for q, v in enumerate(line):
-            if not rocky[q]:
-                ribs.append(None)
-                continue
-            top = co[v]
-            near = min([abs(top[along] - co[line[j]][along]) for j in range(len(line)) if not rocky[j]] or [99.0])
-            scale = min(1.0, near / APRON_TAPER)
-            scale = scale * scale * (3.0 - 2.0 * scale)
-            t = float(top[along])
-            ribs.append((top, d, scale, lambda ring, t=t: (apron_noise(t, ring, salt), apron_noise(t, ring, salt + 5.0))))
-        return ribs
-
-    def sheet(grid, outward):
-        """The triangles of a grid of ribs' points (grid[rib][ring]), smooth, facing outward."""
-        g = np.array(grid, float)
-        nr = len(grid)
-        if nr < 2:
-            return
-        du = np.gradient(g, axis=0)
-        dv = np.gradient(g, axis=1)
-        n = np.cross(du, dv)
-        length = np.linalg.norm(n, axis=-1, keepdims=True)
-        n = np.where(length > 1e-9, n / np.maximum(length, 1e-9), np.array(outward) / np.linalg.norm(outward))
-        flip = (n * np.array(outward)).sum(-1).mean() < 0
-        if flip:
-            n = -n
-        n[(n * np.array(outward)).sum(-1) < 0] *= -1.0
-        first = len(verts)
-        for q in range(nr):
-            for ring in range(last + 1):
-                verts.append(tuple(g[q, ring]))
-                normals.append(tuple(n[q, ring]))
-        for q in range(nr - 1):
-            for ring in range(last):
-                a, b = first + q * (last + 1) + ring, first + (q + 1) * (last + 1) + ring
-                quad_n = (n[q, ring] + n[q + 1, ring] + n[q, ring + 1] + n[q + 1, ring + 1]) / 4.0
-                face = np.cross(g[q + 1, ring] - g[q, ring], g[q, ring + 1] - g[q, ring])
-                light = float(quad_n.dot(sun)) / max(float(np.linalg.norm(quad_n)), 1e-9)
-                band = next((b_ for lo, b_ in APRON_BANDS if light > lo), 0)
-                if face.dot(quad_n) >= 0:
-                    tris.extend([(a, b, b + 1), (a, b + 1, a + 1)])
-                else:
-                    tris.extend([(a, b + 1, b), (a, a + 1, b + 1)])
-                mats.extend([ROCK[band][0]] * 2)
-
-    made = {side: side_ribs(side) for side in lines}
-    for side, ribs in made.items():
-        d = SIDE_OUT[side]
-        outward = (d[0] * 0.6, d[1] * 0.6, 0.8)
-        run = []
-        for r in ribs + [None]:
-            if r is not None:
-                run.append(rib(*r))
-            else:
-                sheet(run, outward)
-                run = []
-    # Round the picture's corners: from one side's last rib to the other's, the direction turning.
-    for a, b in (("left", "back"), ("back", "right"), ("right", "front"), ("front", "left")):
-        if a not in made or b not in made:
-            continue
-        ends = [(ra, rb) for ra in (made[a][0], made[a][-1]) for rb in (made[b][0], made[b][-1])
-                if ra is not None and rb is not None and
-                abs(ra[0][0] - rb[0][0]) < 1e-6 and abs(ra[0][1] - rb[0][1]) < 1e-6]
-        if not ends:
-            continue
-        ra, rb = ends[0]
-        da, db = SIDE_OUT[a], SIDE_OUT[b]
-        fan = []
-        for j in range(APRON_FAN + 1):
-            f = j / APRON_FAN
-            angle = f * math.pi / 2
-            direction = (da[0] * math.cos(angle) + db[0] * math.sin(angle), da[1] * math.cos(angle) + db[1] * math.sin(angle))
-
-            def lump(ring, f=f):
-                la, lb = ra[3](ring), rb[3](ring)
-                return (la[0] + (lb[0] - la[0]) * f, la[1] + (lb[1] - la[1]) * f)
-            fan.append(rib(ra[0], direction, ra[2] + (rb[2] - ra[2]) * f, lump))
-        sheet(fan, ((da[0] + db[0]) * 0.45, (da[1] + db[1]) * 0.45, 0.8))
-
-
 def surface(base, z, shade, box, m, name, outer):
-    """A piece's part of the height field (its box's grid, in the picture's plane), painted along smooth contours,
-    with skirts down its outer edges (outer: which of left, right, front, back), sheared to the camera."""
+    """A piece's part of the height field (its box's grid, in the picture's plane), the water alone, painted along smooth
+    contours, with walls down its edges: along the picture's back (outer), the seams to its neighbours and the water's own
+    edge; sheared to the camera."""
     i0, i1 = (int(round((v + 36.0) / GRID_X)) for v in box[:2])
     j0, j1 = (int(round((v + 28.0) / GRID_Y)) for v in box[2:])
     sub = (slice(j0, j1 + 1), slice(i0, i1 + 1))
     X, Y, Z = base.X[sub], base.Y[sub], z[sub]
     N = picture_normals(z)[sub]
     ny, nx = Z.shape
-    s = {kind: base.soft[kind][sub] for kind in "wrcg"}
-    steep = np.clip((0.9 - N[..., 2]) / 0.45, 0.0, 1.0)
-    fields = {"fw": s["w"] - np.maximum(np.maximum(s["r"], s["c"]), s["g"]),
-              "fr": s["r"] - np.maximum(s["c"], s["g"]),
-              "fc": s["c"] - s["g"],
-              "sw": shade[sub] + WATER_LIFT,
-              "sr": 4.0 + ROCK_CONTRAST * (base.rock_shade[sub] - 4.0) + ROCK_LIFT - ROCK_STEEP * steep}
-    fields = {key: value.ravel() for key, value in fields.items()}
+    fields = {"fw": base.inside[sub].ravel(), "sw": (shade[sub] + WATER_LIFT).ravel()}
     painter = Painter(np.stack([X, Y, Z], -1).reshape(-1, 3), N.reshape(-1, 3), fields)
     index = np.arange(ny * nx).reshape(ny, nx)
     for j in range(ny - 1):
@@ -797,31 +689,44 @@ def surface(base, z, shade, box, m, name, outer):
                 painter.paint((b, c, d))
     tris, mats = painter.triangles()
     verts, normals = list(painter.co), list(painter.no)
-    # Skirts down the outer edges: their own vertices (flat, facing out), coloured by the kind along the edge.
-    kind_at = np.stack([s["w"], s["r"], s["c"], s["g"]]).reshape(4, -1).argmax(0)
-    edges = {"left": (index[:, 0], (-1.0, 0.0, 0.0), True), "right": (index[:, -1], (1.0, 0.0, 0.0), False),
-             "front": (index[0, :], (0.0, -1.0, 0.0), False), "back": (index[-1, :], (0.0, 1.0, 0.0), True)}
-    lines = {}
-    for side in outer:
-        line, out_n, reverse = edges[side]
-        line = [int(v) for v in (line[::-1] if reverse else line)]
-        lines[side] = line
-        first = len(verts)
-        for v in line:
+    # The walls: down from every edge that only one triangle has (a piece is a closed body but for its floor).
+    count = {}
+    for t in tris:
+        for a, b in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+            count[(a, b)] = count.get((a, b), 0) + 1
+    rims = {}
+    for (a, b) in count:
+        if (b, a) in count:
+            continue
+        pa, pb = painter.co[a], painter.co[b]
+        kind = "side"
+        for side, axis, value in (("left", 0, box[0]), ("right", 0, box[1]), ("front", 1, box[2]), ("back", 1, box[3])):
+            if abs(pa[axis] - value) < 1e-6 and abs(pb[axis] - value) < 1e-6:
+                kind = "back" if side == "back" and side in outer else "seam"
+        rims.setdefault(kind, []).append((a, b))
+    for kind, edges in rims.items():
+        facing = {}
+        for a, b in edges:
+            pa, pb = painter.co[a], painter.co[b]
+            out_n = np.array((pb[1] - pa[1], pa[0] - pb[0], 0.0))
+            for v in (a, b):
+                facing[v] = facing.get(v, 0.0) + out_n
+        first = {}
+        for v, n in facing.items():
             top = painter.co[v]
-            verts += [top, (top[0], top[1], SKIRT)]
-            normals += [out_n, out_n]
-        for q in range(len(line) - 1):
-            if kind_at[line[q]] in ROCKY and kind_at[line[q + 1]] in ROCKY:
-                continue        # (the rock's edges fall away as rock: the apron, below)
-            t0, b0, t1, b1 = first + 2 * q, first + 2 * q + 1, first + 2 * q + 2, first + 2 * q + 3
-            kind = int(np.bincount([kind_at[line[q]], kind_at[line[q + 1]]], minlength=4).argmax())
-            index_ = {0: SKIRT_WATER, 1: ROCK[0][0], 2: CREVICE_INDEX, 3: LEAF[0]}[kind]
-            tris += [(t0, b0, b1), (t0, b1, t1)]
-            mats += [index_, index_]
-    apron(painter.co, kind_at, lines, verts, normals, tris, mats)
-    verts, normals = shear_arrays(np.array(verts, float), np.array(normals, float))
-    tris = np.array(tris, int)
+            length = float(np.linalg.norm(n))
+            n = tuple(n / length) if length > 1e-9 else (0.0, -1.0, 0.0)
+            first[v] = len(verts)
+            verts += [top, (top[0], top[1], SKIRT if kind == "side" else max(BODY[0], top[2] - BODY[1]))]
+            normals += [n, n]
+        for a, b in edges:
+            t0, t1 = first[a], first[b]
+            tris += [(t0, t0 + 1, t1 + 1), (t0, t1 + 1, t1)]
+            mats += [{"side": SIDE_WATER, "back": SKIRT_WATER, "seam": CUT_WATER}[kind]] * 2
+    used_v = sorted({v for t in tris for v in t})
+    place = {v: n for n, v in enumerate(used_v)}
+    verts, normals = shear_arrays(np.array([verts[v] for v in used_v], float), np.array([normals[v] for v in used_v], float))
+    tris = np.array([[place[v] for v in t] for t in tris], int)
     used = [i for i in ORDER if i in set(mats)]
     slot = {i: n for n, i in enumerate(used)}
     return build_mesh(name, verts, tris, [slot[i] for i in mats], normals[tris.ravel()], [m[i] for i in used])
@@ -830,15 +735,15 @@ def surface(base, z, shade, box, m, name, outer):
 # --- Foam ----------------------------------------------------------------------------------------------------------
 # Where the foam is born (y) and how much of it across 24 pixels: densest at the curtain's foot, thinning out down the
 # pool; each set of it drifts FOAM_DRIFT down a frame (and a little sideways), growing and then shrinking.
-FOAM_ROWS = [(-9.7, 8), (-11.0, 8), (-12.4, 7), (-13.9, 6), (-15.6, 5), (-17.5, 4)]
+FOAM_ROWS = [(-10.8, 6), (-12.3, 6), (-13.8, 5), (-15.4, 4)]
 FOAM_DRIFT = 1.2
 FOAM_SIZE = [0.6, 1.0, 0.9, 0.55]                # by age (frames since it was born)
-FOAM_SHADE = [0x3d, 0x3d, 0x3b, 0x3b]
-FOAM_R = (0.4, 0.8)                              # a froth's bubbles: 1-3 of them, this big
-FOAM_FLAT = 0.45                                 # the bubbles' height over their radius
+FOAM_SHADE = [0x3d, 0x3e, 0x3d, 0x3b]
+FOAM_R = (0.55, 1.15)                            # a mound's bubbles: 2-4 of them, this big, run together
+FOAM_FLAT = 0.75                                 # the bubbles' height over their radius
 SPLASH_Y = -9.0                                  # the white water churning along the curtain's foot
-SPLASH_STEP = 1.25                               # a heap every this far across, bobbing and swelling
-SPLASH_R = (0.5, 1.15)
+SPLASH_STEP = 1.35                              # a heap every this far across, bobbing and swelling
+SPLASH_R = (0.75, 1.7)
 SPLASH_SIZE = [0.8, 1.0, 0.85, 0.7]
 SPLASH_BOB = [0.0, 0.22, 0.1, -0.05]
 SPLASH_SHADE = [0x3e, 0x3d, 0x3d, 0x3b]
@@ -848,9 +753,9 @@ def froth(rng, x, y, splash):
     """One froth (its bubbles: (dx, dy, radius)), its phase and sideways drift."""
     if splash:
         return [(0.0, 0.0, rng.uniform(*SPLASH_R))], int(rng.randint(4)), 0.0
-    count = int(rng.randint(1, 4))
-    bubbles = [(rng.uniform(-0.6, 0.6) if c else 0.0, rng.uniform(-0.45, 0.45) if c else 0.0, rng.uniform(*FOAM_R))
-               for c in range(count)]
+    count = int(rng.randint(2, 5))
+    bubbles = [(rng.uniform(-1.2, 1.2) if c else 0.0, rng.uniform(-0.6, 0.6) if c else 0.0,
+                rng.uniform(*FOAM_R) * (0.75 if c else 1.0)) for c in range(count)]
     return bubbles, int(rng.randint(4)), rng.uniform(-0.3, 0.3)
 
 
@@ -865,7 +770,7 @@ def foam_specs():
             x = -12.0 + (n + 0.5) * 24.0 / count + rng.uniform(-0.35, 0.35) * 24.0 / count + (0.5 if row % 2 else 0.0)
             x = (x + 12.0) % 24.0 - 12.0
             bubbles, phase, drift = froth(rng, x, y0, splash)
-            y = y0 + (rng.uniform(-0.6, 0.5) if splash else rng.uniform(-0.55, 0.55))
+            y = y0 + (rng.uniform(-1.1, 0.7) if splash else rng.uniform(-0.55, 0.55))
             for shift in (0.0, -24.0, 24.0):
                 out.append((x + shift, y, bubbles, phase, drift, splash))
     for lo, hi in ((-32.0, -14.8), (14.8, 26.0)):
@@ -874,18 +779,20 @@ def foam_specs():
             for n in range(n_side):
                 x = lo + (n + 0.5) * (hi - lo) / n_side + rng.uniform(-0.3, 0.3) * (hi - lo) / n_side
                 bubbles, phase, drift = froth(rng, x, y0, splash)
-                y = y0 + (rng.uniform(-0.6, 0.5) if splash else rng.uniform(-0.55, 0.55))
+                y = y0 + (rng.uniform(-1.1, 0.7) if splash else rng.uniform(-0.55, 0.55))
                 out.append((x, y, bubbles, phase, drift, splash))
     return out
 
 
 def dome(name, centre, radii, mat, segments=6):
-    """A bubble of foam: the upper half of an ellipsoid on explicit rings (the same every run), closed underneath, its
-    rim a little under the water."""
+    """A bubble of foam: the upper half of an ellipsoid on explicit rings (the same every run), standing on the pool's bed
+    (its foot flares down to it under the water), closed underneath."""
     cx, cy, cz = centre
     rx, ry, rz = radii
-    rings = []
-    for e in (-12.0, 42.0):
+    foot = float(bed_z(np.array(cy - ry))) - 0.3
+    rings = [[(cx + 1.1 * rx * math.cos(2 * math.pi * s / segments), cy + 1.1 * ry * math.sin(2 * math.pi * s / segments),
+               min(foot, cz - 0.3)) for s in range(segments)]]
+    for e in (4.0, 48.0):
         a = math.radians(e)
         rings.append([(cx + rx * math.cos(a) * math.cos(2 * math.pi * s / segments),
                        cy + ry * math.cos(a) * math.sin(2 * math.pi * s / segments), cz + rz * math.sin(a))
@@ -922,7 +829,7 @@ def foam(base, frame, m, box):
     for n, (x, y, bubbles, phase, drift, splash) in enumerate(foam_specs()):
         age = (frame + phase) % 4
         if splash:
-            size, mat, pz, flat = SPLASH_SIZE[age], m[SPLASH_SHADE[age]], SURFACE + 0.25 + SPLASH_BOB[age], 0.6
+            size, mat, pz, flat = SPLASH_SIZE[age], m[SPLASH_SHADE[age]], SURFACE + 0.25 + SPLASH_BOB[age], 0.95
             cx, cy = x, y
         else:
             size, mat, pz, flat = FOAM_SIZE[age], m[FOAM_SHADE[age]], SURFACE + 0.05, FOAM_FLAT
@@ -935,7 +842,7 @@ def foam(base, frame, m, box):
             if px + rr <= x0 or px - rr >= x1 or py + rr <= y0 or py - rr >= y1:
                 continue
             obj = dome("foam%d_%d" % (n, b), (px, py, pz), (rr, rr * 0.85, rr * flat), mat,
-                       7 if splash else 6 if rr > 0.6 else 5)
+                       6 if rr > 0.7 else 5)
             inside = x0 < px - rr and px + rr < x1 and y0 < py - rr and py + rr < y1
             if inside:
                 objs.append(obj)
@@ -947,78 +854,9 @@ def foam(base, frame, m, box):
     return objs
 
 
-# --- Leaves --------------------------------------------------------------------------------------------------------
-LEAF_SPACING = 2.7          # the rosettes' spacing on the banks
-LEAF_LENGTH = (2.2, 3.4)
-LEAF_WIDTH = (0.9, 1.4)
-LEAF_LIFT = (0.4, 0.9)      # how far the tips curl up
-
-
-def grid_sample(base, a, x, y):
-    """A grid array at a point (bilinear)."""
-    fx, fy = (x + 36.0) / GRID_X, (y + 28.0) / GRID_Y
-    i, j = min(int(fx), a.shape[1] - 2), min(int(fy), a.shape[0] - 2)
-    u, v = fx - i, fy - j
-    return float((1 - v) * ((1 - u) * a[j, i] + u * a[j, i + 1]) + v * ((1 - u) * a[j + 1, i] + u * a[j + 1, i + 1]))
-
-
-def blade(name, root, angle, length, width, lift, mat):
-    """A pointed leaf lying on the bank from its root, its tip curling up, a crease along its middle."""
-    d = Vector((math.cos(angle), math.sin(angle), 0.0))
-    side = Vector((-d.y, d.x, 0.0))
-    verts, faces = [], []
-    ts = (0.0, 0.25, 0.55, 0.82, 1.0)
-    for t in ts:
-        p = Vector(root) + d * (length * t) + Vector((0.0, 0.0, lift * t * t))
-        w = 0.5 * width * math.sin(math.pi * min(1.0, t * 1.05)) ** 0.8
-        verts += [tuple(p + side * w), tuple(p + Vector((0.0, 0.0, 0.16 * w))), tuple(p - side * w)]
-    for s in range(len(ts) - 1):
-        l0, m0, r0, l1, m1, r1 = 3 * s, 3 * s + 1, 3 * s + 2, 3 * s + 3, 3 * s + 4, 3 * s + 5
-        faces += [(m0, m1, l1, l0), (r0, r1, m1, m0)]
-    obj = k.mesh_object(name, verts, faces, mat)
-    k.smooth(obj, 70.0)
-    return obj
-
-
-def leaves(base, m, box):
-    """Rosettes of leaves on the banks at the pool's corners (where the sprite draws leaves), inside box."""
-    x0, x1, y0, y1 = box
-    rng = np.random.RandomState(5 if x0 < 0 else 6)
-    objs = []
-    n = 0
-    y = y0 + 0.9
-    while y < y1 - 0.9:
-        x = x0 + 0.9 + (0.5 * LEAF_SPACING if int((y - y0) / LEAF_SPACING) % 2 else 0.0)
-        while x < x1 - 0.9:
-            px, py = x + rng.uniform(-0.6, 0.6), y + rng.uniform(-0.6, 0.6)
-            px, py = min(max(px, x0 + 0.6), x1 - 0.6), min(max(py, y0 + 0.6), y1 - 0.6)
-            if grid_sample(base, base.soft["g"], px, py) > 0.55:
-                bright = grid_sample(base, base.bright, px, py)
-                a0 = rng.uniform(0, 2 * math.pi)
-                for b in range(5):
-                    angle = a0 + 2 * math.pi * b / 5 + rng.uniform(-0.3, 0.3)
-                    length = rng.uniform(*LEAF_LENGTH)
-                    tip = (px + length * math.cos(angle), py + length * math.sin(angle))
-                    if not (x0 + 0.3 < tip[0] < x1 - 0.3 and y0 + 0.3 < tip[1] < y1 - 0.3):
-                        length *= 0.55
-                        tip = (px + length * math.cos(angle), py + length * math.sin(angle))
-                        if not (x0 + 0.3 < tip[0] < x1 - 0.3 and y0 + 0.3 < tip[1] < y1 - 0.3):
-                            continue
-                    shade = rng.uniform(0, 1) + 0.6 * bright
-                    mat = m[LEAF[1]] if shade > 0.45 else m[LEAF[0]]
-                    z = grid_sample(base, base.z, px, py) + 0.15
-                    objs.append(blade("leaf%d" % n, (px, py, z), angle, length, rng.uniform(*LEAF_WIDTH),
-                                      rng.uniform(*LEAF_LIFT), mat))
-                    n += 1
-            x += LEAF_SPACING
-        y += LEAF_SPACING * 0.87
-    return objs
-
-
 # --- The pieces ----------------------------------------------------------------------------------------------------
 STATS = False
-OUTER = {"tl": ("left", "back"), "tm": ("back",), "tr": ("right", "back"), "bl": ("left", "front"),
-         "bm": ("front",), "br": ("right", "front")}
+OUTER = {"tl": ("back",), "tm": ("back",), "tr": ("back",), "bl": (), "bm": (), "br": ()}     # (the picture's back)
 
 
 def piece_parts(base, z, shade, frame, m, piece, name):
@@ -1027,8 +865,6 @@ def piece_parts(base, z, shade, frame, m, piece, name):
     parts = [surface(base, z, shade, box, m, name + "_surface", OUTER[pname])]
     if box[2] < 0:
         extra = foam(base, frame, m, box)
-        if pname != "bm":
-            extra += leaves(base, m, box)
         for obj in extra:
             shear_object(obj)
         parts += extra
@@ -1038,8 +874,7 @@ def piece_parts(base, z, shade, frame, m, piece, name):
     triangulate(parts)
     if STATS:
         foam_tris = sum(mk.triangles([o]) for o in parts if o.name.startswith("foam"))
-        leaf_tris = sum(mk.triangles([o]) for o in parts if o.name.startswith("leaf"))
-        print("   %s: surface %d, foam %d, leaves %d triangles" % (name, mk.triangles(parts[:1]), foam_tris, leaf_tris))
+        print("   %s: surface %d, foam %d triangles" % (name, mk.triangles(parts[:1]), foam_tris))
     obj = join(parts, name)
     obj.data.name = name
     return obj
@@ -1048,9 +883,8 @@ def piece_parts(base, z, shade, frame, m, piece, name):
 def whole_parts(base, z, shade, frame, m, name):
     """The whole picture of one frame (uncut, sheared), for checks and previews."""
     box = (-36.0, 36.0, -28.0, 28.0)
-    parts = [surface(base, z, shade, box, m, name + "_surface", ("left", "right", "front", "back"))]
-    extra = (foam(base, frame, m, box) + leaves(base, m, (-36.0, -12.0, -28.0, 0.0)) +
-             leaves(base, m, (12.0, 36.0, -28.0, 0.0)))
+    parts = [surface(base, z, shade, box, m, name + "_surface", ("back",))]
+    extra = foam(base, frame, m, box)
     for obj in extra:
         shear_object(obj)
     parts += extra

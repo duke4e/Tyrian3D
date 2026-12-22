@@ -31,19 +31,15 @@ gaps; four long spikes: A up the screen from (34.5, 21) to its point at (35.5, 0
 C from (23, 27) to (5.5, 7.5), D from (20, 34.5) to (0.5, 17.5), each a lit ridge down its middle. The right hand the
 same mirrored (no outline: a pixel thinner all round), painted a little lighter.
 
-Built for the game's camera with polish_sheet9_kit: one heightfield a hand in the picture's plane on the sprites' grid
-(the gauntlet a block, its top face level and its left side face falling to its lower left edge, the eye's socket
-sunk in it; the knuckles domes; the spikes round in section, as high as they are half wide, on a lift falling from
-their roots to their points; joined by smooth maxima, the dark lines creased, the fine shading a little relief). The
-outline is the pixels', but along each spike (short of its root) it is smoothed along the spike's midline (SPIKE_BLUR:
-the pixels' steps would show along the thin straight spikes, most of all on the right hand, which has no dark outline)
-and the spike's section is fitted to it; the midlines and half widths of SPIKES were fitted to the pixels across each
-spike. The eye a glossy blue lens (a solid ellipsoid, cut along the pieces' edges) glowing in its own blues
-(0.2-0.45); everything painted by its own pixels (polish_sheet9_kit.Painter) and sheared along the camera's line of
-sight. The right hand's shapes are the left one's mirrored about column 30 (u to 60 - u), its spikes a pixel narrower
-(SPIKE_THIN), moved two pixels right over 92's box (blended over three pixels at its lower and right edges, so the
-pieces meet without a step). Heights: z 0 to 8.0 (the eye's lens), the gauntlet 7.4, the spikes 1.0-5.9. Sky enemies
-(22 pixels up, plus the terrain's headroom): under the player's plane.
+Built for the game's camera with flesh_sculpt.py: each hand is one sculpted body (the gauntlet a block over its foot's
+outline under three faces, PALM and PALM_TOPS; boulders along its edge, MASSES; knuckles; the claws tapering tubes with
+rings standing out round them, CLAWS and RINGS_AT; the sprite's bright lines raised as crests, its dark ones cut as
+cracks), painted in the grey ramp's shades by the light its surface gets and by how the sprite shades it there. The eye
+is a ball of its own in a socket between a heavy upper lid and a thin lower one, glossy, glowing in its own blues
+(0.2-0.65). The right hand is the left one's shapes mirrored about column 30 (u to 60 - u), its claws thinner
+(CLAW_THIN), moved two pixels right over 92's box (blended over three pixels at its lower and right edges, so the pieces
+meet without a step). Sheared along the camera's line of sight and cut along the sprites' edges. Sky enemies (22 pixels
+up, plus the terrain's headroom): under the player's plane.
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera (z 0: the sky
 enemies' plane). Each hand's origin is its picture's middle (column 30, row 28): column c is x = c + 0.5 - 30, row r is
@@ -63,6 +59,11 @@ so that its thin tip is kept), which Plate's border follows (outline=): the spik
 the palm's long edges straight lines; the pieces meet along their cuts as before. The grey's finish matt (FINISH:
 metallic 0.1, roughness 0.62; it was 0.32, 0.34).
 
+2026-12-22 (the critic's finding: the hands read as flat reliefs of their sprites, the claws as plain slats, the eye as a
+disc): made again as sculpted bodies (above) in place of the heightfield that the note of 2026-12-19 speaks of; its
+OUTLINE, FINE and Plate are gone from this script. A second look (the critic's finding on spike_hand_r_tip: a long dark claw
+where the sprite has a short round stub): SPUR, the 1x1 pieces' stub, is as short as the three pixels their sprites draw.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's outline as the
 camera sees it against its sprite's pixels), --preview <prefix>, --only <name,...>.
 """
@@ -70,7 +71,6 @@ import math
 import os
 import sys
 
-import bpy
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -79,48 +79,68 @@ sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
 import polish_sheet9_kit as nk  # noqa: E402
-from polish_sheet9_kit import Pic, parse, blur, smoothstep, smax, Zone, Painter, round_rise  # noqa: E402
+import flesh_sculpt as fs  # noqa: E402
+from polish_gyges_wall import finish_piece, pal  # noqa: E402
+from polish_sheet9_kit import Pic, parse, blur, smoothstep  # noqa: E402
 
 MIRROR = 60.0                     # the right hand's shapes: the left one's at u' = MIRROR - u
 SHIFT = (2.0, (26.5, 29.5), (34.5, 38.0))  # over 92's box: this far right; blended over these rows and columns
-# The spikes of the left hand, from their roots to their points: (column, row, half width, lift off the plane), their
-# midlines and half widths fitted to the pixels across them (the dark outline included; the right hand's are a pixel
-# narrower, SPIKE_THIN).
-SPIKES = [
-    [(34.6, 22.0, 3.5, 2.6), (34.5, 18.1, 3.3, 2.3), (34.0, 15.4, 3.0, 2.0), (34.0, 12.2, 2.9, 1.7), (34.5, 8.9, 2.5, 1.3),
-     (35.0, 5.6, 2.1, 1.0), (35.0, 2.4, 1.9, 0.7), (35.5, 0.0, 0.7, 0.4)],
-    [(29.6, 24.2, 3.3, 2.6), (27.5, 20.1, 3.0, 2.3), (26.0, 17.5, 3.0, 2.1), (24.2, 14.1, 2.5, 1.7), (22.2, 11.0, 2.3, 1.4),
-     (21.0, 7.2, 2.2, 1.0), (19.5, 3.7, 1.6, 0.7), (18.4, 1.1, 0.7, 0.4)],
-    [(23.2, 27.4, 3.2, 2.6), (19.8, 24.0, 2.9, 2.2), (17.7, 21.5, 2.5, 1.9), (14.9, 18.7, 2.5, 1.6), (12.3, 15.6, 2.2, 1.3),
-     (9.6, 12.7, 1.9, 1.0), (7.0, 9.6, 1.4, 0.7), (5.3, 7.2, 0.7, 0.4)],
-    [(20.2, 34.6, 3.2, 2.6), (16.9, 31.2, 2.9, 2.2), (14.7, 29.0, 2.7, 1.9), (11.2, 27.0, 2.5, 1.6), (8.2, 24.5, 2.0, 1.3),
-     (5.0, 22.2, 1.7, 1.0), (2.0, 19.6, 1.4, 0.7), (0.2, 17.3, 0.7, 0.4)],
+SHADES = [0x04, 0x06, 0x07, 0x08, 0x0a, 0x0c]      # ramp 0: the folds to the worn edges
+STONE = (0.12, 0.55)              # its finish: metallic, roughness (matt: lower looked wet)
+BLUE = [0x32, 0x34, 0x36, 0x38, 0x3a, 0x3d]
+BLUE_GLOW = {0x32: 0.2, 0x34: 0.24, 0x36: 0.3, 0x38: 0.38, 0x3a: 0.48, 0x3d: 0.65}
+CUT = 0x04                        # inside, where a neighbour is missing
+TRIANGLES = 5000                  # a whole hand's before its shades' borders are cut into it
+# The claws of the left hand from their roots to their points: (column, row, height, radius) (pixel edges); the right
+# hand's are CLAW_THIN times as thick (its sprites draw no dark outline). KNUCKLE_RINGS: where along each (the control
+# point, so many points of the curve on) a ring stands out round it.
+CLAWS = [
+    [(35.0, 24.6, 4.6, 3.3), (34.6, 20.2, 5.8, 2.75), (34.1, 15.4, 6.6, 2.35), (34.3, 10.4, 6.6, 1.9), (34.9, 5.4, 5.6, 1.4),
+     (35.6, 0.3, 4.0, 0.3)],
+    [(29.8, 26.4, 4.6, 3.2), (27.6, 21.6, 5.8, 2.7), (25.3, 16.8, 6.6, 2.3), (22.9, 11.8, 6.6, 1.85), (20.5, 6.4, 5.6, 1.35),
+     (18.2, 1.3, 4.0, 0.3)],
+    [(23.8, 29.4, 4.4, 3.1), (19.6, 24.6, 5.6, 2.65), (15.9, 20.0, 6.4, 2.2), (12.3, 15.8, 6.4, 1.8), (8.9, 11.8, 5.4, 1.3),
+     (5.5, 7.6, 3.8, 0.3)],
+    [(20.6, 34.8, 4.0, 3.0), (16.2, 30.9, 5.0, 2.55), (12.2, 27.4, 5.8, 2.15), (8.2, 24.4, 5.8, 1.75), (4.4, 21.3, 5.0, 1.25),
+     (0.4, 17.6, 3.6, 0.3)],
 ]
-SPIKE_THIN = 0.9                  # the right hand's spikes this much narrower each side (no dark outline)
-SPIKE_ZONE = (0.8, 1.8)           # along a spike short of this share of it from its point (its root is the knuckles'),
-                                  # within this of its edge: its outline smoothed along it (SPIKE_BLUR, so that the
-                                  # pixels' steps don't show along it) and its section round to that outline
-SPIKE_BLUR = 1.5                  # how far along a spike its outline is smoothed (sigma, pixels)
-OUTLINE = 0.9                     # the rest of the outline (the gauntlet's): the pixels blurred this much
-#                                   (polish_gyges_wall.Contour: its stepped slopes straight, its corners round)
-FINE = 4                          # the outline's field: this many cells a pixel
-SPIKE_POWER = 0.5
-KNUCKLES = [((34.6, 24.0), (3.6, 3.0), 6.6), ((29.4, 27.0), (3.5, 3.0), 6.4), ((24.0, 30.4), (3.4, 3.0), 6.2),
-            ((20.6, 35.0), (3.2, 2.8), 5.6)]   # domes over the spikes' roots: middle, radii, height
-# The gauntlet: its outline (columns, rows) as a polygon, its top face's height, the ridge (two points) along which
-# its left side face starts to fall, how far it falls a pixel, its least height.
-PALM = [(18.6, 33.0), (24.0, 29.0), (31.0, 24.6), (38.0, 22.4), (44.0, 23.0), (49.0, 26.0), (54.0, 32.0), (58.5, 39.0),
-        (60.5, 44.0), (60.5, 52.0), (57.0, 55.6), (46.0, 56.4), (36.0, 56.4), (31.5, 50.0), (25.0, 42.0), (19.0, 36.0)]
-PALM_H = (7.4, ((36.0, 30.5), (53.5, 44.5)), 0.42, 2.2, 2.4)   # height, ridge, fall a pixel, least height, rounding
-EYE = ((39.8, 39.6), (5.3, 3.8, 2.2), 5.8, (6.4, 4.7), 1.7)    # middle, lens radii, lens middle's height, socket radii,
-                                                               # socket depth
-CREASE = 0.8
-DETAIL = (0.1, 0.25)
-GREY = list(range(0x01, 0x0e))
-BLUE = [0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e]
-BLUE_GLOW = {0x31: 0.2, 0x32: 0.21, 0x33: 0.22, 0x34: 0.24, 0x35: 0.25, 0x36: 0.27, 0x37: 0.29, 0x38: 0.31,
-             0x39: 0.33, 0x3a: 0.35, 0x3b: 0.38, 0x3c: 0.4, 0x3d: 0.43, 0x3e: 0.45}
-FINISH = {"grey": (0.1, 0.62), "blue": (0.1, 0.08), "dark": (0.2, 0.5)}   # (the grey matt: 0.32, 0.34 looked wet)
+CLAW_THIN = 0.84
+RINGS_AT = (0.24, 0.5, 0.73)      # knuckle rings: at these shares of a claw's length
+RING_OUT, RING_WIDE = 0.42, 0.5   # how far they stand out, how thick their bead is
+# The stub under the lowest claw (the 1x1 piece's: its sprite draws three pixels of it, short and round).
+SPUR = [(12.8, 27.6, 4.4, 1.7), (11.6, 28.4, 3.9, 1.4), (10.7, 29.0, 3.5, 1.05)]
+# The gauntlet: a block over the outline of its foot (column, row, clockwise on the screen), its sides leaning in, under
+# three faces: the back with the eye, its left side falling away from the ridge at the knuckles, its right side falling
+# to the wrist from the sprite's bright edge. PALM_TOPS: a point (column, row, height) and how fast each falls to the
+# right and down the screen (height a pixel).
+PALM = [(17.4, 34.0), (24.0, 28.6), (33.0, 24.6), (41.4, 23.6), (46.4, 26.4), (59.4, 42.6), (59.4, 50.6), (46.4, 56.6),
+        (36.0, 56.6), (17.0, 37.6)]
+PALM_TOPS = [((40.0, 38.0, 7.7), (0.0, 0.03)), ((38.0, 42.0, 7.7), (-0.2, 0.24)), ((50.4, 45.0, 7.6), (0.34, 0.2))]
+PALM_SLANT, PALM_SOFT = 32.0, 1.5
+# Boulders on it (middle column and row, height, radii, angle, blend): the lobes along its upper right edge, the lump at
+# the lowest claw's root.
+MASSES = [
+    ((42.8, 28.4), 4.6, (4.9, 4.4, 4.4), -30.0, 1.3), ((49.6, 34.4), 4.4, (4.8, 4.4, 4.3), -40.0, 1.3),
+    ((55.4, 42.2), 3.2, (4.2, 3.8, 3.9), -40.0, 1.3), ((21.4, 35.4), 3.8, (4.0, 3.5, 4.1), -30.0, 1.0),
+]
+KNUCKLES = [((35.4, 25.6), 6.2, 2.9), ((30.4, 27.6), 6.4, 2.6), ((25.4, 30.4), 6.2, 2.7), ((21.0, 34.6), 5.6, 2.5),
+            ((28.0, 31.6), 6.4, 1.8), ((32.6, 29.4), 7.0, 1.7)]
+# Crests raised on it along the sprite's bright lines (column, row, how far they stand out, radius): the chevron beside
+# the eye, the edge from the eye's right down to the wrist, the ragged one down the left of its back.
+CRESTS = [[(34.0, 28.4, 0.3, 1.0), (36.2, 30.8, 1.2, 1.5), (39.4, 34.6, 1.3, 1.5), (43.0, 34.0, 0.8, 1.2), (45.0, 31.6, 0.2, 0.8)],
+          [(45.6, 34.2, 0.3, 1.0), (48.0, 37.2, 1.1, 1.5), (50.8, 40.4, 1.2, 1.6), (52.8, 43.0, 1.2, 1.6),
+           (50.6, 46.6, 1.0, 1.4), (47.8, 50.0, 0.8, 1.2), (45.0, 53.6, 0.2, 0.8)],
+          [(32.0, 30.4, 0.2, 0.9), (30.0, 32.8, 1.0, 1.3), (32.6, 35.6, 1.0, 1.3), (29.4, 38.2, 1.0, 1.3),
+           (31.0, 41.0, 0.9, 1.2), (28.0, 44.0, 0.2, 0.8)]]
+# Cracks between its plates (column, row, depth, radius).
+CRACKS = [[(37.8, 25.0, 0.6, 0.6), (38.6, 28.0, 1.0, 0.7), (40.6, 31.4, 1.0, 0.7), (45.4, 31.0, 0.9, 0.7), (47.0, 27.8, 0.5, 0.5)],
+          [(24.6, 37.4, 0.7, 0.6), (26.4, 34.4, 1.1, 0.8), (29.0, 30.4, 0.9, 0.6)],
+          [(33.6, 46.2, 0.3, 0.5), (36.6, 48.0, 0.9, 0.7), (37.8, 51.0, 0.9, 0.7), (40.8, 53.6, 0.4, 0.5)],
+          [(25.6, 43.4, 0.3, 0.5), (29.4, 47.4, 0.8, 0.7), (32.4, 52.0, 0.4, 0.5)]]
+PITS = [(34.6, 42.8, 0.8), (42.4, 52.6, 0.7), (27.4, 41.0, 0.6), (49.4, 50.8, 0.6)]      # pocks (column, row, radius)
+# The eye: its middle, half-widths, how it lies (degrees), its height; the middle of its light (column, row).
+EYE = ((39.9, 39.8), (4.9, 3.4, 3.0), 30.0, 6.9)
+EYE_LIGHT = (41.2, 38.7)
 HANDS = {
     "l": ("LEFT_ART", False, [("spike_hand_tl", (0, 0), True), ("spike_hand_tr", (24, 0), True),
                               ("spike_hand_tip", (0, 28), False), ("spike_hand_bl", (12, 28), True),
@@ -252,138 +272,94 @@ RIGHT_ART = """
 """
 
 
-def spike_fields(u, v, thin):
-    """Over all spikes, for each point: the nearest spike's half width and lift there, the direction of its midline
-    (columns, rows), how much the point lies in that spike's zone (SPIKE_ZONE: 1 well inside it, falling to 0 over a
-    pixel at its edge) and its distance from the midline."""
-    best = np.full(u.shape, 1e9)
-    hw = np.zeros(u.shape)
-    lift = np.zeros(u.shape)
-    du_ = np.zeros(u.shape)
-    dv_ = np.zeros(u.shape)
-    zone = np.zeros(u.shape)
-    for spike in SPIKES:
-        length = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(spike, spike[1:]))
-        s = 0.0
-        for (pu, pv, pw, pl), (qu, qv, qw, ql) in zip(spike, spike[1:]):
-            du, dv = qu - pu, qv - pv
-            ln = math.hypot(du, dv)
-            t = np.clip(((u - pu) * du + (v - pv) * dv) / max(1e-9, ln * ln), 0.0, 1.0)
-            d = np.hypot(u - (pu + t * du), v - (pv + t * dv))
-            w = np.maximum(pw + t * (qw - pw) - thin, 0.6)
-            from_point = 1.0 - (s + t * ln) / length        # 0 at the root, 1 at the point
-            inz = smoothstep(w + SPIKE_ZONE[1], w + SPIKE_ZONE[1] - 1.0, d) * \
-                smoothstep(1.0 - SPIKE_ZONE[0] - 0.08, 1.0 - SPIKE_ZONE[0] + 0.08, from_point)
-            closer = d < best
-            best = np.where(closer, d, best)
-            hw = np.where(closer, w, hw)
-            lift = np.where(closer, pl + t * (ql - pl), lift)
-            du_ = np.where(closer, du / ln, du_)
-            dv_ = np.where(closer, dv / ln, dv_)
-            zone = np.maximum(zone, inz)
-            s += ln
-    return hw, lift, du_, dv_, zone, best
-
-
-def inside_polygon(u, v, poly):
-    inside = np.zeros(u.shape, bool)
-    n = len(poly)
-    for i in range(n):
-        (c0, r0), (c1, r1) = poly[i], poly[(i + 1) % n]
-        cond = (r0 > v) != (r1 > v)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            xi = c0 + (v - r0) * (c1 - c0) / np.where(r1 == r0, 1e-9, r1 - r0)
-        inside ^= cond & (u < xi)
-    return inside
-
-
 class Hand:
+    """A hand of flesh_sculpt's shapes (the right one the left one's mirrored, moved as SHIFT says)."""
+
     def __init__(self, text, right):
         self.pic = Pic(parse(text), -30.0, 28.0)
         self.right = right
-        a = self.pic.a
-        own = a >= 0
-        self.thin = SPIKE_THIN if right else 0.0
-        # The outline, a field FINE cells a pixel (polish_gyges_wall.Contour): the pixels blurred by OUTLINE, which
-        # draws the gauntlet's stepped edges straight; along the spikes the pixels smoothed along their midlines.
-        pic = self.pic
-        cols, rows = np.meshgrid((np.arange(pic.w * FINE) + 0.5) / FINE, (np.arange(pic.h * FINE) + 0.5) / FINE)
-        X, Y = cols - 30.0, 28.0 - rows
-        u, v = self.uv(X, Y)
-        _, _, du, dv, zone, _ = spike_fields(u, v, self.thin)
-        if right:
-            du = -du                    # the shapes are mirrored
-        narrow = nk.gw.Contour(pic, own, sigma=0.4, fine=FINE)
-        along = np.zeros(X.shape)
-        total = 0.0
-        for i in range(-8, 9):
-            w = math.exp(-0.5 * (i * 0.5 / SPIKE_BLUR) ** 2)
-            along += w * narrow.value(X + i * 0.5 * du, Y - i * 0.5 * dv)
-            total += w
-        wide = nk.gw.Contour(pic, own, sigma=OUTLINE, fine=FINE)
-        self.region = nk.gw.Contour(pic, None, fine=FINE, soft=wide.soft * (1.0 - zone) + (along / total) * zone)
-        shade = np.where(own, a & 15, 0).astype(float)
-        grey = own & (a >> 4 == 0)
-        h, w = a.shape
-        p = np.pad(own, 1)
-        surrounded = np.ones_like(own)
-        for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-            surrounded &= p[1 + dr:1 + dr + h, 1 + dc:1 + dc + w]
-        dark = grey & (shade <= (2 if right else 1))
-        self.crease = blur((dark & surrounded).astype(float), 0.45)
-        self.soft = blur(nk.fill(shade, own), 0.6)
-        self.broad = blur(nk.fill(shade, own), 2.0)
+        own = self.pic.a >= 0
+        grey = own & (self.pic.a >> 4 == 0)
+        self.soft = blur(nk.fill(np.where(own, self.pic.a & 15, 0).astype(float), grey), 1.3)
+        self.stone = self.sculpture()
+        self.eye = self.eyeball()
 
-    def uv(self, X, Y):
-        """The left hand's columns and rows at which the shapes of this point lie."""
-        u, v = np.asarray(X, float) + 30.0, 28.0 - np.asarray(Y, float)
+    def at(self, c, r):
+        """A point of the left hand's picture (pixel edges) as this hand's x, y."""
         if self.right:
+            c = MIRROR - c
             far, (r0, r1), (c0, c1) = SHIFT
-            u = u - far * smoothstep(r1, r0, v) * smoothstep(c1, c0, u)
-            u = MIRROR - u
-        return u, v
+            c = c + far * float(smoothstep(r1, r0, r)) * float(smoothstep(c1, c0, c))
+        return c - 30.0, 28.0 - r
 
-    def heights(self, X, Y):
-        X, Y = np.asarray(X, float), np.asarray(Y, float)
-        u, v = self.uv(X, Y)
-        d = self.region.depth(X, Y)
-        hw, lift, _, _, zone, axis = spike_fields(u, v, self.thin)
-        # A spike's section: round, as high as it is half wide, on its lift; in its zone round to its own outline,
-        # towards its root round to its midline.
-        sec = np.clip(1.0 - (axis / hw) ** 2, 0.0, None) ** SPIKE_POWER
-        fitted = np.where(d > 0, lift + hw * round_rise(d, hw), 0.0)
-        z = zone * fitted + (1.0 - zone) * np.where(sec > 0, lift + hw * sec, 0.0)
-        top, ((a0, b0), (a1, b1)), fall, least, rnd = PALM_H
-        palm = polygon_weight(u, v, PALM)
-        # signed distance to the ridge's line: positive on its lower left (the side face)
-        nx, ny = b1 - b0, -(a1 - a0)
-        ln = math.hypot(nx, ny)
-        side = ((u - a0) * nx + (v - b0) * ny) / ln
-        level = np.maximum(least, top - fall * np.maximum(side, 0.0))
-        pz = level * round_rise(d, rnd) * palm
-        z = smax(z, pz, 0.8)
-        for (kc, kr), (kx, ky), kh in KNUCKLES:
-            z = smax(z, nk.gw.dome(u, v, (kc, kr), (kx, ky), kh), 0.6)
-        (ec, er), _, _, (sx, sy), sd = EYE
-        q = ((u - ec) / sx) ** 2 + ((v - er) / sy) ** 2
-        z = z - sd * (1.0 - smoothstep(0.55, 1.0, q))
-        pic = self.pic
-        z = z - CREASE * pic.sample(self.crease, X, Y) * np.clip(z / 4.0, 0.0, 1.0)
-        fine = pic.sample(self.soft, X, Y) - pic.sample(self.broad, X, Y)
-        z = z + np.clip(DETAIL[0] * fine, -DETAIL[1], DETAIL[1]) * smoothstep(1.0, 3.0, z)
-        z = z * round_rise(d, 0.8)
-        return np.where(d > 0, np.maximum(z, 0.0), 0.0)
+    def turn(self, angle):
+        return 180.0 - angle if self.right else angle
 
+    def sculpture(self):
+        f = fs.Flesh()
 
-def polygon_weight(u, v, poly, soft=1.4):
-    """1 inside a polygon, 0 outside, rising over `soft` either side of its edges."""
-    d = np.full(u.shape, 1e9)
-    for (c0, r0), (c1, r1) in zip(poly, poly[1:] + poly[:1]):
-        dc, dr = c1 - c0, r1 - r0
-        t = np.clip(((u - c0) * dc + (v - r0) * dr) / max(1e-9, dc * dc + dr * dr), 0.0, 1.0)
-        d = np.minimum(d, np.hypot(u - (c0 + t * dc), v - (r0 + t * dr)))
-    signed = np.where(inside_polygon(u, v, poly), d, -d)
-    return smoothstep(-soft, soft, signed)
+        def T(points, thin=1.0):
+            return [(*self.at(c, r), z, w * thin) for c, r, z, w in points]
+        outline = [self.at(c, r) for c, r in PALM]
+        if not self.right:
+            outline = outline[::-1]
+        way = -1.0 if self.right else 1.0
+        tops = [((way * right, -down, 1.0), (*self.at(c, r), z)) for (c, r, z), (right, down) in PALM_TOPS]
+        f.add(fs.block(outline, tops, PALM_SLANT, PALM_SOFT))
+        for (c, r), z, radii, angle, blend in MASSES:
+            f.ball((*self.at(c, r), z), radii, self.turn(angle), blend=blend)
+        for (c, r), z, w in KNUCKLES:
+            f.ball((*self.at(c, r), z), (w, w, 0.9 * w), blend=0.7)
+        thin = CLAW_THIN if self.right else 1.0
+        for claw in CLAWS:
+            line = T(claw, thin)
+            f.limb(line, 0.8)
+            curve = fs.spline(line, 0.4)
+            for share in RINGS_AT:
+                i = int(share * (len(curve) - 1))
+                x, y, z, w = curve[i]
+                way = curve[min(i + 2, len(curve) - 1)][:3] - curve[i - 2][:3]
+                way = way / np.linalg.norm(way)
+                side = np.cross(way, (0.0, 0.0, 1.0))
+                side = side / np.linalg.norm(side)
+                up = np.cross(side, way)
+                ring = [(*(np.array((x, y, z)) + (w + RING_OUT - RING_WIDE) *
+                           (side * math.cos(a) + up * math.sin(a))), RING_WIDE)
+                        for a in (2 * math.pi * j / 10 for j in range(10))]
+                f.limb(ring, 0.45, closed=True)
+        f.limb(T(SPUR, thin), 0.8)
+        for crest in CRESTS:
+            f.ridge(T(crest), 1.0)
+        for crack in CRACKS:
+            f.crack(T(crack), 0.5)
+        for c, r, w in PITS:
+            x, y = self.at(c, r)
+            f.dent((x, y, f.height(x, y) + 0.35 * w), (w, w, w), blend=0.4)
+        (ec, er), (rx, ry, rz), angle, z = EYE
+        x, y = self.at(ec, er)
+        f.dent((x, y, z + 1.6), (rx + 0.35, ry + 0.35, rz), self.turn(angle), blend=0.5)
+        a = math.radians(self.turn(angle))
+        for half, w in ((1.0, 0.95), (-1.0, 0.7)):              # the lids: the upper heavy, the lower thin
+            lid = []
+            for i in range(9):
+                t = math.pi * i / 8
+                u, v = (rx + 0.75) * math.cos(t), half * (ry + 0.7) * math.sin(t)
+                lid.append((x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a),
+                            z + 1.0 + 0.9 * math.sin(t), w * (0.45 + 0.55 * math.sin(t))))
+            if (lid[4][1] - y) * half < 0:                       # (mirrored: the heavy one stays the upper)
+                lid = [(2 * x - p[0], 2 * y - p[1], p[2], p[3]) for p in lid]
+            f.limb(lid, 0.55)
+        return f
+
+    def eyeball(self):
+        (ec, er), radii, angle, z = EYE
+        return fs.Flesh().ball((*self.at(ec, er), z - 0.4), radii, self.turn(angle))
+
+    def eye_tone(self, ink, P, N, folds):
+        """Its light: brightest a little up from its middle, a dark ring round the iris, a paler rim."""
+        x, y = self.at(*EYE_LIGHT)
+        d = np.hypot(P[:, 0] - x, (P[:, 1] - y) * 1.25)
+        return 13.6 - 3.4 * d + 5.2 * smoothstep(2.6, 4.2, d) - 1.6 * smoothstep(4.0, 5.4, d) + 1.6 * smoothstep(2.0, 2.6, d)
 
 
 def build():
@@ -396,45 +372,28 @@ def build():
         k.reset()
         hand = Hand(globals()[var], right)
         pic = hand.pic
-        a = pic.a
-        own = a >= 0
-        lift = 1.6 if right else 1.2
-        painter = Painter(pic, [Zone("grey", own & (a >> 4 == 0), GREY, FINISH["grey"], lift=lift),
-                                Zone("blue", own & (a >> 4 == 3), BLUE, FINISH["blue"], glow=BLUE_GLOW, sigma=0.5,
-                                     lift=1.0, comp=0.8),
-                                Zone("dark", own, [0x01, 0x02], FINISH["dark"], lift=0.0, comp=0.0, pick=False)],
-                          "hand_" + side)
-        plate = nk.gw.Plate((-30.0, 30.0, -28.0, 28.0), hand.heights, cells=hand.region.inside,
-                            outline=hand.region.signed)
-        (ec, er), radii, ez, _, _ = EYE
-        eu = MIRROR - ec if right else ec
-        lens = nk.ellipsoid("spike_hand_eye_%s" % side, (eu - 30.0, 28.0 - er, ez), radii, count=10, around=28,
-                            cut_below=0.3)
-        nk.assign(lens, painter.keys(lens, zone="blue", offset=1.0), painter)
-        lens.hide_render = True
-
-        def keys(obj, kinds, wall_z):
-            centres, normals = nk.face_data(obj)
-            near = painter.zone_at(centres[:, 0], centres[:, 1])
-            out_ = painter.keys(obj, zones=["dark" if kinds[i] != 0 else near[i] for i in range(len(kinds))])
-            return [("dark", 0x01) if kinds[i] != 0 else key for i, key in enumerate(out_)]
+        tone = fs.drawn_tone(lambda x, y: pic.sample(hand.soft, x, y), 7.0, share=0.55, lift=0.9 if right else 1.3,
+                             floor=3.5)
+        stone = hand.stone.sculpt(TRIANGLES, tone, {"skin": SHADES}, (hand.eye,))
+        eye = hand.eye.sculpt(360, hand.eye_tone, {"skin": BLUE})
         for name, (c0, r0), large in pieces:
             if only is not None and name not in only:
                 continue
             w, h = (24, 28) if large else (12, 14)
-            box = nk.own_box(pic, c0, r0, keep=KEEP.get(name), w=w, h=h)
-            parts = nk.piece_parts(plate, keys, [lens], box, nk.box_owner(box), name, painter, ("dark", 0x01))
-            for p in parts:
-                p.hide_render = False
-            mask = None
-            if "check" in options:
-                mask = nk.sprite_mask(pic, c0, r0, w, h)
-                if name in KEEP:        # 92: the columns 94 draws over are 94's
-                    k0, k1, _, _ = KEEP[name]
-                    mask = [[mask[r][c] and k0 <= c0 + c < k1 for c in range(w)] for r in range(h)]
-            piece = nk.finish(name, parts, box, out, options, painter, mask=mask,
-                              origin=(pic.left + c0 + w / 2, pic.top - r0 - h / 2))
-            bpy.data.objects.remove(piece)
+            box = (c0 - 30.0, c0 + w - 30.0, 28.0 - r0 - h, 28.0 - r0)
+            c1 = c0 + w
+            if name in KEEP:                     # 92: the columns 94 draws over are 94's
+                c0, c1, _, _ = KEEP[name]
+            planes = fs.box_planes(c0 - 30.0 if c0 > 0 else None, c1 - 30.0 if c1 < 60 else None,
+                                   28.0 - r0 - h if r0 == 0 else None, 28.0 - r0 if r0 > 0 else None)
+            k.reset()
+            cut = pal("hand_cut", CUT, 0.1, 0.6)
+            mats = {("skin", s): pal("hand", s, *STONE) for s in SHADES}
+            blue = {("skin", s): pal("hand_eye", s, 0.0, 0.12, BLUE_GLOW[s]) for s in BLUE}
+            mats["cut"] = blue["cut"] = cut
+            parts = [hand.stone.finish(stone, "stone", mats, planes, "cut"),
+                     hand.eye.finish(eye, "eye", blue, planes, "cut")]
+            finish_piece(name, [p for p in parts if p is not None], box, out, options)
 
 
 if __name__ == "__main__":

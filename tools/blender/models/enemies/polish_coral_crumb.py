@@ -17,7 +17,13 @@ row 6, column 4 and 7 of row 9), darker in a crease from its lower left in towar
 7-9) and a nick at its top right (0x43 at column 7 of row 4); three stray dark pixels at its rim (0x10, 0xa4, 0xf4)
 are left out.
 
-Built as the flying stones are (polish_flying_stone.py: polish_pebbles' machinery, polish_asteroids.py): one convex
+2026-12-22 (the model critic's finding: the facets and the black slits "read as a cracked stone", the sprite is a lumpy
+coral): a cluster of round knobs grown together (flesh_sculpt.Flesh, KNOBS), a knob where the sprite lights one (columns
+5 of rows 4 and 6, 7-8 of row 6, 4 and 7 of row 9) and smaller ones round them, dark in the folds between them, with
+small pores (PORES) in their crowns; round underneath too, for it turns as it flies. What follows is how the stone was
+built until then.
+
+Built as the flying stones were (polish_flying_stone.py: polish_pebbles' machinery, polish_asteroids.py): one convex
 block of stone, its footprint's walls rising steeply from the ground, its top's broad facets leaning towards the light
 where the sprite is lit (roof planes), a rounded cap of large facets and a few chips off it; the crease cut in as a
 narrow V-shaped groove of darker stone, the nick a finer one, and two small pits (a coral rock's pores, bowls cut
@@ -45,52 +51,47 @@ sys.path.insert(0, os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
-import polish_asteroids as pa  # noqa: E402
-import polish_pebbles as pp  # noqa: E402  (its build() runs only as a script)
-from polish_pebbles import P, crack, block  # noqa: E402
+import flesh_sculpt as fs  # noqa: E402
 from polish_k_pod import triangulate  # noqa: E402
 
 NAME = "coral_crumb"
 SPRITE = 171
 GLOW = 0.07  # the faint glow of every material, in its own palette colour
+SHADES = [0x43, 0x46, 0x48, 0x4a]
+FINISH = (0.0, 0.55)              # metallic, roughness: wet coral, no mirror
+TRIANGLES = 680                   # before its shades' borders are cut into it (about 1 500 with them)
 
-# The walls (inset, height): steeper than the flying stones' (the crumb is smaller: their slope would leave it low).
-OUTER = [(0.0, 0.0), (0.2, 1.4), (0.5, 2.6), (0.95, 3.5), (1.5, 4.2)]
-INNER = [(0.0, 0.0), (0.1, 1.8), (0.3, 3.2), (0.6, 4.1), (1.0, 4.7)]
+# The knobs: middle (pixel column and row of the sprite, edges at whole numbers), height, radius.
+KNOBS = [(6.5, 7.1, 2.7, 2.5), (5.6, 4.9, 3.7, 1.75), (5.0, 6.9, 4.3, 1.55), (8.1, 6.3, 4.1, 1.85), (4.5, 9.4, 2.9, 1.5),
+         (7.3, 9.1, 3.5, 1.65), (7.3, 4.0, 2.7, 1.15), (9.1, 7.9, 2.3, 1.1), (3.7, 8.0, 2.1, 0.95), (6.5, 7.4, 5.0, 1.2),
+         (5.9, 9.9, 2.0, 1.15), (8.9, 4.9, 2.1, 0.95)]
+# The pores in their crowns: column, row, height, radius.
+PORES = [(8.5, 5.7, 5.85, 0.42), (5.2, 4.6, 5.35, 0.36), (4.6, 7.2, 5.75, 0.34), (7.7, 9.0, 5.05, 0.38), (4.2, 9.6, 4.3, 0.3),
+         (7.6, 7.1, 5.6, 0.3)]
 
-# The outline (row 3 columns 5-7, rows 5-7 out to column 9, rows 6, 8 and 9 in to column 3, row 10 column 4), its steps
-# cut through their middles (the block's footprint is their convex hull). One lump: the lit facet at the upper left,
-# the top right of the middle, facets falling to the right, the bottom and the lower left; the crease in from the lower
-# left edge (row 8.9) to the middle, the nick down from the top right; two pits.
-CRUMB = {
-    "prefix": NAME, "sprite": SPRITE, "outer": OUTER, "inner": INNER,
-    "crack_shade": 0x43, "hairline_shade": 0x44,
-    "blocks": [
-        block("lump", [(5.0, 3.0), (8.0, 3.0), (8.6, 3.6), (9.4, 4.5), (10.0, 5.4), (10.0, 7.6), (9.4, 8.6),
-                       (8.4, 9.6), (7.0, 10.2), (5.4, 10.6), (4.6, 11.0), (3.8, 10.6), (3.1, 9.8), (3.0, 8.6),
-                       (3.0, 6.4), (3.6, 5.4), (4.0, 4.4), (4.4, 3.5)],
-              [(6.8, 6.6, 4.3, 0.0, 0.0), (5.0, 4.6, 4.0, -0.4, 0.32), (9.0, 6.4, 3.6, 0.48, 0.05),
-               (6.4, 9.6, 3.5, 0.05, -0.45), (3.8, 8.6, 3.5, -0.42, -0.18)],
-              0x48, (6.5, 6.8, 4.6, 5.2, 7.8, -3.3, 22), chips=3, seed=21),
-    ],
-    "cracks": {"crease": crack([(3.0, 9.0), (4.7, 8.3), (6.3, 7.6)], 0.5, 0.55, ends=("out", "in"))},
-    "hairlines": [crack([(8.3, 3.6), (7.7, 4.8), (7.2, 5.5)], 0.36, 0.4, ends=("out", "in"))],
-    "bowls": [(*P(8.4, 7.3), 0.42, 0.3, 0x44), (*P(5.7, 9.4), 0.36, 0.26, 0x44)],
-}
+
+def crumb():
+    f = fs.Flesh()
+    for c, r, z, w in KNOBS:
+        f.ball((c - 6.0, 7.0 - r, z), (w, w, w), blend=0.45)
+    for c, r, z, w in PORES:
+        f.dent((c - 6.0, 7.0 - r, z), (w, w, 1.3 * w), blend=0.15)
+    return f
+
+
+def tone(ink, P, N, folds):
+    return 7.6 + 6.5 * (folds - 0.62) + 2.0 * (N[:, 2].clip(0.0, 1.0) - 0.6)
 
 
 def build():
     options = k.args()
     k.reset()
-    pa.REACH = pp.REACH
-    rock, _ = pa.build_rock(CRUMB)
-    pp.finish_materials(rock)
+    flesh = crumb()
+    surface = flesh.sculpt(TRIANGLES, tone, {"skin": SHADES}, h=0.28)
     pal = k.level_palette()
-    for mat in rock.data.materials:
-        bsdf = mat.node_tree.nodes["Principled BSDF"]
-        bsdf.inputs["Emission Color"].default_value = (*k.srgb(pal[int(mat.name.rsplit("@", 1)[1])]), 1.0)
-        bsdf.inputs["Emission Strength"].default_value = GLOW
-    parts = triangulate([rock])
+    mats = {("skin", s): k.material("%s_%x" % (NAME, s), palette=s, metallic=FINISH[0], roughness=FINISH[1],
+                                    emission=pal[s], emission_strength=GLOW) for s in SHADES}
+    parts = triangulate([flesh.finish(surface, NAME, mats)])
     bpy.context.view_layer.update()
     if "check" in options:
         sheet = os.path.join(options["check"], "enemy_T.png")

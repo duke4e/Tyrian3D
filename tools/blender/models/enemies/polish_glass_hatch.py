@@ -19,18 +19,18 @@ frame and floor, its glass broken, a red speck in it; the enemies stand on it). 
 2026-12-22 (the critic's finding: a road on a grey slab): the levels lay the hatches on raised ground, which the
 slanted camera shows some 10 pixels further up the screen than the enemy standing on it, so the model lay beside the
 map's frame, a bare plate. So it is a whole hatch: a raised frame (FRAME: its foot, its bevelled top, its inner wall
-down to the pit), a bolt at each corner and two hinge lugs on either side; the pit's floor in it (PIT), bricks of
-three heights with dark joints between them (BRICK_ROWS), in the dark navy the map's floor shows in play (ramp 3:
-ramp 6, the sprite's, showed grey under the game's light); the glass, and the machine.
+down to the pit), a bolt at each corner and two hinge lugs on either side; the pit's floor in it (PIT), the machine's
+own lift (pit_floor()), in the dark navy the map's floor shows in play (ramp 3: ramp 6, the sprite's, showed grey under
+the game's light); the glass, and the machine.
 
 The glass is one pane, bulging a little out of the frame, clear and nearly colourless (a tinted one laid a grey veil
 over the pit); the glint a streak across it, bright in its upper half as the sprite's, thinning out to its ends, a
-soft halo either side of it and a short thin streak beside it, as glass shines. (Until 2026-12-22 the pane was two leaves in every frame: their bevelled edges down the
-middle of the glint made it a road with a dashed line.) In 3 the pane is cracked along the glint: two leaves that
-part and tilt up at it, pushed open by the pods' crowns coming up between them; in 5 the leaves are gone (folded
-away) and the machine is up to RISE_5 of its height (sunk into the pit: what would be below the floor is cut away).
-One model per frame: glass_hatch (1), glass_hatch_3, _5, _7, _9, _11 and _13; the machine's colours and glow change
-with the frames.
+soft halo either side of it and a short thin streak beside it, as glass shines. (Until 2026-12-22 the pane was two
+leaves in every frame: their bevelled edges down the middle of the glint made it a road with a dashed line.) In 3 the
+pane is cracked along the glint: two leaves that part and tilt up at it, pushed open by the pods' crowns coming up
+between them; in 5 the leaves are gone (folded away) and the machine is up to RISE_5 of its height (sunk into the pit:
+what would be below the floor is cut away). One model per frame: glass_hatch (1), glass_hatch_3, _5, _7, _9, _11 and
+_13; the machine's colours and glow change with the frames.
 
 All the frames have the same bounds, z 0 to PIN_Z: each carries a speck at PIN_Z (a triangle a thousandth of a
 pixel across, invisible) above the machine's top, so the closed frames, whose glass lies low, reach as high as the
@@ -43,6 +43,19 @@ Origin at the sprite's centre (pixel 12, 14); +Y up the sprite, +Z up from the g
 
 Replaces wave3_x.py's glass_hatch() (and its @x.model entry; wave3_x_art.py's HATCH, HATCH_OPEN and HATCH_HOT go
 with it): remove it so that it doesn't overwrite these models.
+
+The model critic's finding (2026-12-22, mark 5.8: flat, "a pale cone of glare" at the left edge): the frame is 3.8
+high over the pit instead of 2.4 (its wall slanting in), so the pit is 3 deep under the pane; the pane is a dome 1.7
+high over its edge, rougher (the sun's glare lay on it as a pale cone) and faintly navy, its glint about twice as
+broad in the middle, as the sprite's; the pods come up further in 3 (their crowns between the leaves), and no slot
+glows over 1.5. In play (1:19 at t2430) the floor's relief stood through the pit over its bricks and cut the claws'
+tips: the pit, the machine, the frame's top and the pane lie RAISE (1.7) higher over the foot now, and PIN_Z with
+them. All seven frames have the same frame, pit and bounds, and the machine the same rise in 5 to 13 as before.
+
+The map's ground stays the map's (the user, 2026-12-22): the pit's floor was laid with bricks as the sprite draws them
+through the glass; they are the bricks of the map's floor going on under the frame (its tile 581 paints the same), and a
+piece of it in a model never matches the tile round it. The pit has a floor of its own now: a dark plate with two
+rails that the claws' feet stand on, a grating between them and the round head of the machine's lift.
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each frame's silhouette
 against the frame, columns 1-21 of rows 2-25), --preview <prefix>, --only <name,...>.
@@ -62,23 +75,24 @@ from polish_machine_kit import k  # noqa: E402
 
 AXIS_X = -0.5
 PIT = (-9.0, 8.0, -10.0, 10.0)        # the frame's opening: columns 3-19, rows 4-23
-FLOOR_TOP = 0.08
+RAISE = 1.7                           # how far the pit's floor lies over the model's foot: the ground's relief stands that high
+FLOOR_TOP = RAISE + 0.08
 # The frame round it: (half width, half depth, corner radius, z) from its foot outside over its top to the pit's floor.
-FRAME = [(10.6, 12.1, 1.6, 0.0), (10.3, 11.8, 1.5, 1.9), (9.95, 11.45, 1.3, 2.4), (8.95, 10.45, 0.7, 2.4),
-         (8.6, 10.1, 0.5, 2.05), (8.5, 10.0, 0.4, 0.0)]
-FRAME_TOP = 2.4
+FRAME = [(10.6, 12.1, 1.6, 0.0), (10.45, 11.95, 1.55, 2.4), (10.2, 11.7, 1.45, 4.5), (9.95, 11.45, 1.3, 5.05),
+         (9.75, 11.25, 1.2, 5.2), (8.95, 10.45, 0.7, 5.2), (8.6, 10.1, 0.5, 4.75), (8.5, 10.0, 0.4, 0.0)]
+FRAME_TOP = 5.2
 BOLT = (0.5, 0.35)                    # the corner bolts' radius and height
 LUGS = (4.6, 1.5, 0.65)               # the hinge lugs: their y either way, half length, height over the frame
-# The pit's bricks: the seams of its floor (as the sprite draws them through the glass: x of vertical seams per
-# band of rows, y of the horizontal ones).
-BRICK_ROWS = [(10.0, 5.5, (-1.5, 6.5)), (5.5, -0.5, (-6.0, 2.5)), (-0.5, -6.5, (-1.5, 6.5)), (-6.5, -10.0, (-6.0, 2.5))]
-SEAM_W = 0.36
-BRICK_TOPS = (0.35, 0.95, 0.65)       # the bricks' heights, by turns
+# The pit's floor, the machine's lift: two rails (their middle either side of the machine's axis, half-width, half-length,
+# top), the grating's slats between them (half-width, pitch, top) and the lift's round head (its middle's y, radius, top).
+RAILS = (5.7, 1.0, 9.2, RAISE + 0.6)
+SLATS = (0.42, 1.7, RAISE + 0.4)
+LIFT = (1.5, 3.3, RAISE + 0.62)
 # The glass: the height of its edge, how far it bulges, its thickness (the cracked leaves' edges), the glint's middle
 # through its points (x, y) (the leaves' seam in 3), its half-width along it and its halo's (times that, and more).
-GLASS_Z, GLASS_BULGE, GLASS_T = 1.75, 0.9, 0.3
+GLASS_Z, GLASS_BULGE, GLASS_T = 4.45, 1.7, 0.3
 SEAM = [(-9.6, 10.6), (-6.4, 8.4), (-3.4, 5.6), (-1.2, 2.6), (0.4, -0.8), (2.6, -3.6), (5.4, -6.4), (8.6, -10.6)]
-GLINT_W = [(0.0, 0.0), (0.08, 0.05), (0.26, 0.42), (0.4, 0.62), (0.52, 0.22), (0.66, 0.12), (0.84, 0.3), (1.0, 0.0)]
+GLINT_W = [(0.0, 0.0), (0.08, 0.1), (0.24, 0.6), (0.4, 1.1), (0.54, 0.6), (0.68, 0.25), (0.84, 0.45), (1.0, 0.0)]
 HALO = (1.6, 0.35)
 SECOND = (2.15, [(0.0, 0.0), (0.2, 0.0), (0.34, 0.26), (0.5, 0.26), (0.62, 0.0), (1.0, 0.0)])  # a thin one beside it
 LEAF_GAP_3 = 0.2                      # how far each leaf moves back from the seam in 3
@@ -97,9 +111,9 @@ CLAW_BLADE = [(-6.6, 1.9, 3.6, 0.85, 0.75), (-6.75, 0.6, 3.5, 1.35, 0.7), (-6.6,
               (-6.2, -3.2, 2.2, 1.35, 0.55), (-5.75, -4.8, 1.25, 0.95, 0.45), (-5.4, -6.0, 0.5, 0.5, 0.32),
               (-5.2, -6.6, 0.15, 0.15, 0.15)]
 RISE_5 = 0.62                         # how far up the machine is in 5
-RISE_3 = 0.3                          # and in 3 (the pods' crowns between the leaves)
-MACHINE_LIFT = 0.55                   # the machine stands this much higher than built: its claws on the bricks
-PIN_Z = 7.7
+RISE_3 = 0.48                         # and in 3 (the pods' crowns between the leaves)
+MACHINE_LIFT = RAISE + 0.55                   # the machine stands this much higher than built: its claws on the rails
+PIN_Z = 9.4
 
 # The frames: (model, sprite, glass state, machine rise, the pods' body (palette index, glow), the three slots
 # (left, middle, right): (palette index, glow)).
@@ -108,9 +122,9 @@ FRAMES = [
     ("glass_hatch_3", 3, "cracked", RISE_3, (0x43, 0.25), [(0x46, 0.3)] * 3),
     ("glass_hatch_5", 5, None, RISE_5, (0xa4, 0.0), [(0x46, 0.15), (0x47, 0.2), (0x46, 0.15)]),
     ("glass_hatch_7", 7, None, 1.0, (0x44, 0.0), [(0x7a, 0.9), (0x73, 0.5), (0x75, 0.6)]),
-    ("glass_hatch_9", 9, None, 1.0, (0x71, 0.35), [(0x7b, 1.6), (0x75, 1.0), (0x78, 1.3)]),
-    ("glass_hatch_11", 11, None, 1.0, (0x72, 0.45), [(0x7b, 1.7), (0x7c, 2.0), (0x78, 1.4)]),
-    ("glass_hatch_13", 13, None, 1.0, (0x73, 0.55), [(0x7b, 1.9), (0x7f, 3.0), (0x7b, 1.9)]),
+    ("glass_hatch_9", 9, None, 1.0, (0x71, 0.35), [(0x7b, 1.1), (0x75, 0.8), (0x78, 1.0)]),
+    ("glass_hatch_11", 11, None, 1.0, (0x72, 0.45), [(0x7b, 1.2), (0x7c, 1.4), (0x78, 1.1)]),
+    ("glass_hatch_13", 13, None, 1.0, (0x73, 0.55), [(0x7b, 1.4), (0x7f, 1.5), (0x7b, 1.4)]),
 ]
 
 
@@ -128,10 +142,10 @@ def frame(m):
             a, b = i * count + j, i * count + (j + 1) % count
             faces.append((a, b, b + count, a + count))
     obj = k.mesh_object("frame", vertices, faces, m["frame_dark"])
-    mk.paint(obj, lambda c, n: m["frame"] if c.z > 1.95 else None)
+    mk.paint(obj, lambda c, n: m["frame"] if c.z > FRAME_TOP - 0.6 and n.z > 0.1 else None)
     k.smooth(obj, 35)
     made = [obj]
-    x, y = (FRAME[2][0] + FRAME[3][0]) / 2 - 0.1, (FRAME[2][1] + FRAME[3][1]) / 2 - 0.1
+    x, y = (FRAME[4][0] + FRAME[5][0]) / 2, (FRAME[4][1] + FRAME[5][1]) / 2
     for sx in (-1, 1):
         for sy in (-1, 1):
             bolt = mk.lathe("bolt", [(BOLT[0], FRAME_TOP - 0.05), (BOLT[0], FRAME_TOP + BOLT[1] * 0.6),
@@ -147,17 +161,27 @@ def frame(m):
 
 
 def pit_floor(m):
-    """The pit's floor: a dark plate filling the opening, bricks of three heights on it with the plate's joints
-    between them."""
+    """The pit's floor: a dark plate filling the opening, on it the lift the machine rides on: two rails, a grating
+    between them and the lift's round head."""
     x0, x1, y0, y1 = PIT
     made = [mk.box("pit_floor", x0, x1, y0, y1, 0.0, FLOOR_TOP, m["seam"])]
-    for j, (ya, yb, xs) in enumerate(BRICK_ROWS):
-        edges = [x0 - SEAM_W / 2] + list(xs) + [x1 + SEAM_W / 2]
-        for i in range(len(edges) - 1):
-            top = BRICK_TOPS[(i + 2 * j) % 3]
-            brick = mk.box("brick", edges[i] + SEAM_W / 2, edges[i + 1] - SEAM_W / 2, yb + SEAM_W / 2, ya - SEAM_W / 2,
-                           0.0, top, m["floor" if (i + j) % 2 else "floor_dark"])
-            made.append(mk.bevel(brick, 0.16, 1, 30))
+    at, half, long, top = RAILS
+    for side in (-1, 1):
+        rail = mk.box("rail", AXIS_X + side * at - half, AXIS_X + side * at + half, -long, long, 0.0, top, m["floor"])
+        made.append(mk.bevel(rail, 0.25, 2, 30))
+    slat_half, pitch, slat_top = SLATS
+    count = int(2 * (long - 0.6) / pitch)
+    for i in range(count + 1):
+        y = (i - count / 2) * pitch
+        slat = mk.box("slat", AXIS_X - at + half + 0.1, AXIS_X + at - half - 0.1, y - slat_half, y + slat_half, 0.0, slat_top,
+                      m["floor_dark"])
+        made.append(mk.bevel(slat, 0.18, 1, 30))
+    y, r, z = LIFT
+    head = mk.lathe("lift", [(r + 0.25, 0.0), (r + 0.25, z - 0.3), (r, z), (r - 0.55, z), (r - 0.7, z - 0.25), (0.01, z - 0.25)],
+                    (AXIS_X, y), m["floor"], 32)
+    k.smooth(head, 35)
+    mk.paint(head, lambda c, n: m["floor_dark"] if n.z > 0.9 and c.z < z - 0.1 else None)
+    made.append(head)
     return made
 
 
@@ -389,9 +413,9 @@ def materials(body, slots):
         "floor": mat("hatch_floor", 0x34, metallic=0.05, roughness=0.6),
         "floor_dark": mat("hatch_floor_dark", 0x33, metallic=0.05, roughness=0.6),
         "seam": mat("hatch_floor_seam", 0x60, metallic=0.0, roughness=0.8),
-        "glass": k.material("hatch_glass", palette=0x64, metallic=0.0, roughness=0.2, alpha=0.12),
-        "glint": k.material("hatch_glint", palette=0x6d, metallic=0.0, roughness=0.2, alpha=0.7),
-        "halo": k.material("hatch_halo", palette=0x6a, metallic=0.0, roughness=0.2, alpha=0.22),
+        "glass": k.material("hatch_glass", palette=0x35, metallic=0.0, roughness=0.42, alpha=0.14),
+        "glint": k.material("hatch_glint", palette=0x6d, metallic=0.0, roughness=0.42, alpha=0.6),
+        "halo": k.material("hatch_halo", palette=0x6a, metallic=0.0, roughness=0.42, alpha=0.2),
         "glass_edge": k.material("hatch_glass_edge", palette=0x6b, metallic=0.0, roughness=0.2, alpha=0.7),
         "claw": mat("hatch_claw", 0x08, metallic=0.55, roughness=0.3),
         "claw_dark": mat("hatch_claw_dark", 0x03, metallic=0.5, roughness=0.4),

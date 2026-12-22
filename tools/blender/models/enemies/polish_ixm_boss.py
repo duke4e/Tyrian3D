@@ -36,33 +36,31 @@ As the sprites and their 4x upscales draw them (the pictures' columns and rows; 
   pixels round the three lamps (rows 0-8, 11-17, 20-27), each lamp lit in turn;
 - the cover: a heap of the same boulders, about 22 of them, 6-25 pixels across (columns 2-64 of rows 0-102).
 
-Built for the game's camera, as GYGES' maw and CORAL's citadel are: each heap is one heightfield in the picture's
-plane (x, y as the sprites draw it, z up from the ground), on a grid STEP apart whose lines are the sprites' edges (so
-each piece is the cells of its sprite's box: no mesh cutting; walls where cut, dark, inside the whole), its outline
-the sprite's (smoothed a little), sheared along the camera's line of sight (y - z tan 20, polish_gyges_wall's
-Plate and shear_to_camera), so the camera sees every point where the sprites draw it. Its heights:
-- the boulders: the sprite's boulders found by a watershed of its shading (from the light peaks down to the dark
-  crevices; a basin whose peak stands less than SEG_PROMINENCE shades over the saddle merges into its neighbour, grey
-  stones apart, regions under MIN_REGION pixels joined to their neighbour): each a convex cap of large planar facets
-  over the simplified hull of its region (5-9 edges): from each edge, tangent planes of a rounded profile at
-  TIERS of the way in, each a little turned, steeper or flatter at random (seeded), the lowest plane at a point
-  making the cap; its top cut flat under its apex, leaning towards the light; 1.6 + 0.3 sqrt(area) pixels high
-  over the mound; the crevices where neighbouring caps meet are V-grooves;
-- under them a dark mound rising from the heap's outline over 9-10 pixels to 4.5 (machine heap) or 6.5 (cover),
-  only under the rock, so the boulders by the machine lean on it as the sprite heaps them over its side;
-- the machine (heights over the ground): its housing 2.2 (rising from its outline over 0.9), the sprite's shading
-  laid on as a little relief (EMBOSS), the vent's fins standing 1.5 (the lower ribs 0.6), the ring a rounded band
-  rising to 4.7 round the dull red eye (a dome to 4.4), the rod 4.1, the spine 0.9 over the housing with its three
-  sockets (rings 1.15 high) round the three dull red lamps (domes).
-Painted by the sprite under each face: each boulder one colour, the mean shade of the sprite's pixels of its
-commonest ramp under it, BOULDER_LIFT lighter, its faces the heightfield's own normals, so the game's light
-shades its facets (2026-10-31: a colour and a plane's normal a facet, given cell by cell, drew the facets' borders
-as pixel staircases in flat posterised patches); the seams where the caps meet dark 0xa2, the mound between the caps
-the sprite's smoothed shade in ramp 1's dark shades (2026-12-19, below); the machine's faces its own greys MACHINE_LIFT lighter (its sprite is mostly near-black), the ring, rod and
-sockets silver, the dull eye and lamps red glass with a faint glow of their own; at most 15 materials a piece (the
-rarest merged into their neighbours of the same ramp). Heights: the machine heap 0-13.8 pixels, the cover 0-14.3
-(the cover stands higher than the machine wherever it lies over it, so it hides the machine, the eye and the lamps
-as the sprites do; background 2 is far above here: IXMUCANE's rock walls are at the screen's sides).
+Built for the game's camera, as GYGES' maw and CORAL's citadel are, in the picture's plane (x, y as the sprites draw
+it, z up from the ground) and sheared along the camera's line of sight (y - z tan 20, polish_gyges_wall's
+shear_to_camera), so the camera sees every point where the sprites draw it; then cut along the sprites' boxes (bm_cut:
+the cuts capped dark):
+- the boulders (since 2026-12-22): 44 in the machine heap, 33 on the cover, laid by hand from the sprites (BOSS_STONES,
+  COVER_STONES: each its outline, the points of its top with their heights, the height of its girth): each a solid of
+  its own (Stone: the convex hull of them with rounded shoulders, its large faces broken into planes, its edges chipped;
+  the big ones with ledges and here and there a crack; two on the cover split by clefts laid by hand), leaning on its
+  neighbours;
+- under them dark rubble (rubble()): a low-poly bed inside the heap's outline, with small stones in its bare places
+  (pebbles());
+- the machine: the housing, the vent's bed and the spine one plate of the picture's heights (Machine: 2.2, rising from
+  its outline over 0.9); what is round on it is round: the ring and the lamps' sockets turned rings, the dull red eye
+  and lamps domes, the rod, the rails and conduits pipes with clamps and open mouths, four fins standing in the vent
+  (machine_round, conduit).
+Painted by the sprite: each boulder in its commonest ramp (golden from a GOLDEN share of ramp 1's pixels on), the mean
+shade of its pixels, BOULDER_LIFT lighter; its faces up to FACE_OWN of the way to their own pixels' shade, lighter
+towards the game's sun (SUNLIT) and darker where a neighbour or a cleft's other side stands over them (CLEFT_DARK,
+covered()); the rubble the sprite's smoothed shade held in ramp 1's dark shades (MOUND); the machine its own greys,
+the ring, rod and sockets silver, the dull eye and lamps red glass with a faint glow of their own. A heap's rock takes
+ROCK_KEYS colours in all, the same in every piece (a boulder cut by a piece's edge keeps its colour); at most 15
+materials a piece. Heights: 0-14 pixels; the cover stands higher than the machine wherever it lies over it
+(COVER_HIGH, its second ellipse over the lowest lamp: in play its socket stood through the rubble), so it hides the
+machine, the eye and the lamps as the sprites do; background 2 is far above here: IXMUCANE's rock walls are at the
+screen's sides.
 
 The eye and the lamps (their own models, at their sprites' centres, sheared the same way): the eye a glowing lens
 dome over the machine's eye (its rim at 3.4 in the ring, its top 6.2: it bulges out of the ring), the lamps three
@@ -82,6 +80,28 @@ origin at its sprite's centre (models.cfg origin); the eye's origin is the pictu
 models.cfg: the model lines of ixm_boss_*, ixm_cover_* stay; new model lines ixm_boss_eye_205/_243/_281,
 ixm_boss_lamps_207/_245/_283 (origin) and their frame lines; the sprite lines of all of them get height=-4, the eye's
 glow dx -0.5 dy 2.3.
+
+2026-12-22, the ratings' finding (the pieces marked 3.8-5.9: "flat", a relief of the sprite with its shading painted
+on): the watershed's caps of one heightfield replaced by the solid boulders above, the machine's round parts by round
+solids. A brown-grey boulder takes the warm ramp 1 only under WARM 4.3 (it was 5.5: the cover read olive where the
+sprite is chestnut and pinkish brown with a few golden stones). The boulders are the object, not the map's ground:
+IXMUCANE's ground is plain earth and its walls tan scales, no such stone stands anywhere on its maps, and both heaps
+slide over the ground (event 20). (The notes of 2026-12-19 below on seams, caps, facets and the heat of the heap's own
+eye are about the heightfield it replaced.)
+
+2026-12-22, round 3, the critic's finding on those boulders (4-6: "large plain facets, ridge lines that look drawn on,
+the browns dull or dark"): the light crest lines are gone; the stones are broken as described above (chop, wear,
+split: planes, chips of 1-2 pixels, ledges, cracks), so their ridges are shape. The first try, a straight crack or two
+through every big stone, read as scratches again: under half of them have one now, a crooked one from the rim. A third
+of a boulder's shade is the light on its faces, so its top is the lightest, as the sprite's highlights are. R 153's
+lump is three stones along the sprite's diagonal and R 271's two (COVER_CLEFTS); a small stone each at the feet of R
+165's and R 279's. The pipes are 2.4-3.5 thick with pairs of flanges, end caps with a dark bore and a bright line
+along their tops. The brown boulders of middle shade are lifted less (BROWN: R 153's read as pinkish tan). Of the
+brown boulders' middle shades the faces away from the sun are ramp 1's (COOL_SIDE; drawn face by face at random they
+were speckles on the chips). The cover's rubble keeps over what of the machine lies under it (over_machine; ray cast
+from above and along the camera's sight: nothing of it shows through the closed heap). ROCK_KEYS is 9 on the machine
+heap: with more, two pieces went over fifteen materials and the merging changed the glass's and the ring's colour at
+the cut.
 
 2026-12-19, the critic's finding (rules 985-1000 and 1003-1014: outlines stepping pixel by pixel, the seams wide black
 blotches with stepped borders, the eye and the lamps tiled with hard-edged squares, the rock in shade grey-brown where
@@ -114,21 +134,25 @@ Options after "--": --outdir <dir> (default assets/models/enemies), --check <she
 against enemy_R.png as the camera sees it, and from straight above), --only <model or group,...> (groups ixm_boss,
 lit (the eye and the lamps), ixm_cover), --preview <prefix> (each model's top and 3/4 views).
 """
-import heapq
 import math
 import os
 import random
 import sys
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.geometry import delaunay_2d_cdt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
+import polish_deli_boss as db  # noqa: E402  (join)
+import polish_dread_kit as dk  # noqa: E402  (region_outlines)
 import polish_gyges_wall as gw  # noqa: E402  (the picture-plane heightfield, its grid solids, the camera's shear)
 from polish_gyges_wall import Pic, parse, blur, Plate, shear_to_camera, dilate, smoothstep  # noqa: E402
 from polish_k_pod import triangulate  # noqa: E402
@@ -715,96 +739,170 @@ def chamfer(mask, step):
     return d
 
 
-# --- The boulders: a watershed of the sprite's shading ---------------------------------------------------------
+# --- The boulders: a solid each, laid out by hand over the sprites' ---------------------------------------------------
+# (outline: (column, row) pixel edges round the boulder as the sprite draws it; tops: (column, row, height over its
+# girdle) the points its faces meet at: its crest's ends, its apex, its flat top's corners; the height of its girdle,
+# where it is widest, over the ground).
 
-SEG_SIGMA, SEG_PROMINENCE = 0.6, 1.6   # the shade's blur and how far a boulder's peak must stand over its saddle
-MIN_REGION = 14                         # smaller regions join the neighbour they share the longest border with
+BOSS_STONES = [
+    # the row over the machine's top
+    ([(1.2, 9.4), (6.0, 8.4), (9.4, 10.2), (8.6, 13.6), (4.0, 13.8), (1.0, 12.4)], [(3.6, 11.0, 2.6), (6.8, 11.2, 2.4)], 2.0),
+    ([(5.2, 13.0), (9.0, 12.2), (10.2, 15.0), (9.4, 19.2), (6.0, 19.6), (4.8, 16.0)], [(7.0, 14.2, 2.6), (7.6, 17.6, 2.2)],
+     2.2),
+    ([(10.2, 8.2), (13.2, 6.8), (17.0, 7.0), (19.6, 9.2), (20.4, 12.4), (19.6, 17.2), (17.0, 19.8), (12.6, 19.4),
+      (10.2, 16.2), (9.8, 12.0)], [(11.6, 10.6, 3.8), (17.0, 13.4, 4.8), (17.6, 9.6, 4.0), (13.0, 8.6, 3.4)], 2.2),
+    ([(21.0, 12.2), (25.0, 10.4), (28.6, 8.0), (32.2, 7.8), (32.6, 10.6), (30.0, 13.2), (26.0, 15.0), (22.0, 15.0)],
+     [(23.4, 12.8, 3.2), (31.0, 10.4, 3.8), (29.4, 9.2, 3.0)], 2.4),
+    ([(20.8, 15.6), (25.0, 14.8), (27.2, 17.6), (25.6, 20.6), (22.0, 20.8), (20.6, 18.0)], [(23.8, 17.2, 2.8)], 2.2),
+    ([(33.0, 7.0), (38.0, 5.4), (44.0, 5.6), (45.2, 8.6), (42.0, 12.2), (41.0, 15.0), (37.6, 15.0), (34.0, 12.8),
+      (32.4, 10.0)], [(35.8, 8.6, 4.0), (40.0, 13.4, 4.8), (43.0, 7.2, 4.0)], 3.0),
+    ([(44.6, 6.2), (48.0, 4.6), (52.0, 5.0), (53.4, 9.0), (50.4, 10.6), (45.2, 9.2)], [(47.6, 7.0, 3.2), (50.8, 7.2, 2.8)],
+     2.0),
+    ([(42.6, 12.8), (46.0, 9.8), (50.2, 9.8), (53.0, 12.8), (54.6, 17.0), (51.4, 20.4), (46.4, 20.6), (42.8, 17.4)],
+     [(46.6, 13.0, 5.4), (50.0, 13.4, 5.6), (50.4, 17.2, 4.4), (46.4, 17.2, 4.6)], 2.6),
+    ([(53.6, 12.4), (56.4, 14.0), (59.2, 16.8), (58.6, 19.0), (55.0, 18.6), (53.0, 15.6)], [(56.8, 16.8, 2.8)], 1.6),
+    # the machine's right shoulder
+    ([(28.4, 15.4), (31.2, 12.8), (35.0, 13.6), (37.2, 17.0), (36.2, 21.0), (33.0, 25.2), (30.2, 29.6), (28.0, 27.6),
+      (27.6, 19.0)], [(31.4, 17.0, 4.2), (33.6, 19.6, 4.0), (30.0, 25.6, 3.2)], 2.6),
+    ([(38.8, 17.8), (43.0, 17.4), (45.2, 21.0), (45.2, 27.2), (41.6, 30.2), (36.0, 33.8), (31.2, 34.4), (29.8, 31.2),
+      (34.0, 25.0)], [(41.6, 20.4, 5.2), (41.8, 27.6, 5.6), (33.0, 31.0, 3.6), (37.0, 24.8, 4.6)], 3.2),
+    ([(45.0, 21.0), (49.0, 19.2), (55.0, 19.6), (57.4, 21.6), (55.0, 25.2), (49.0, 25.4), (45.2, 24.4)],
+     [(48.6, 21.4, 3.2), (54.4, 21.4, 3.4)], 3.2),
+    ([(33.4, 36.4), (38.0, 32.2), (43.0, 30.6), (45.8, 33.0), (46.2, 37.2), (44.2, 39.8), (38.0, 39.8), (34.6, 38.4)],
+     [(37.4, 35.6, 3.6), (44.0, 35.2, 4.4), (42.4, 32.6, 3.6)], 3.0),
+    ([(39.0, 40.8), (46.0, 39.8), (47.8, 42.2), (45.2, 45.4), (41.6, 48.0), (38.8, 48.2), (36.8, 43.2)],
+     [(40.0, 45.4, 3.6), (45.0, 42.4, 3.8), (40.6, 42.4, 3.0)], 2.8),
+    # the big ones
+    ([(46.0, 26.0), (50.0, 23.8), (55.2, 23.8), (58.4, 27.8), (61.4, 32.0), (65.2, 38.0), (65.0, 40.4), (48.0, 41.0),
+      (45.6, 34.0)], [(49.6, 27.4, 7.0), (59.6, 36.2, 7.8), (50.8, 38.2, 5.4), (60.8, 38.8, 5.6), (54.4, 26.0, 5.6)], 4.6),
+    ([(54.8, 24.2), (58.0, 20.4), (62.8, 17.6), (69.4, 17.2), (73.2, 20.8), (74.2, 25.0), (72.6, 29.2), (68.0, 30.8),
+      (62.4, 31.2), (58.6, 28.2)], [(62.6, 20.6, 6.4), (62.0, 28.6, 7.4), (69.6, 21.4, 4.8), (70.0, 26.8, 4.6)], 3.4),
+    ([(63.6, 31.4), (69.2, 30.8), (71.0, 33.4), (69.4, 36.6), (65.4, 37.0), (63.0, 34.4)], [(66.6, 33.4, 3.0)], 3.2),
+    ([(74.2, 26.0), (76.2, 23.6), (80.2, 23.8), (82.8, 28.0), (82.4, 33.2), (79.4, 36.4), (74.0, 37.2), (70.8, 35.0),
+      (72.8, 30.8)], [(78.4, 26.0, 4.8), (78.4, 31.4, 5.8), (74.0, 34.2, 4.0)], 2.2),
+    ([(66.6, 41.2), (71.8, 39.6), (78.0, 36.4), (83.2, 40.2), (86.4, 45.0), (88.4, 49.0), (85.2, 51.6), (75.2, 51.8),
+      (70.0, 55.0), (65.2, 54.4), (64.8, 49.6), (66.2, 46.0)],
+     [(68.2, 43.8, 5.6), (74.4, 48.8, 7.8), (77.6, 41.2, 7.0), (83.0, 46.8, 4.6)], 2.6),
+    ([(75.8, 54.0), (79.0, 51.8), (82.2, 52.8), (83.8, 56.2), (82.2, 59.8), (78.0, 60.2), (75.8, 58.0)],
+     [(78.6, 54.8, 3.4), (80.4, 56.6, 3.4)], 2.0),
+    ([(83.8, 53.0), (88.2, 52.4), (89.2, 55.2), (86.2, 57.0), (83.8, 56.2)], [(86.0, 54.2, 2.4)], 1.4),
+    ([(46.8, 41.4), (56.0, 40.8), (66.2, 40.8), (66.2, 46.2), (58.0, 47.2), (47.0, 46.4)],
+     [(50.0, 43.4, 2.6), (62.0, 43.2, 2.8)], 3.2),
+    ([(45.0, 47.4), (50.0, 44.6), (57.0, 44.8), (63.2, 48.0), (65.4, 52.0), (64.8, 57.0), (62.2, 63.4), (58.0, 68.6),
+      (53.0, 71.4), (47.0, 69.4), (42.2, 63.6), (41.0, 57.0), (42.4, 52.0)],
+     [(52.6, 60.0, 10.6), (46.8, 49.8, 6.4), (62.4, 54.4, 6.2), (52.6, 69.0, 5.0), (43.4, 58.6, 4.4)], 3.8),
+    ([(39.8, 52.2), (43.8, 48.8), (46.2, 51.4), (43.4, 56.0), (42.0, 60.4), (38.0, 60.4), (36.8, 55.4)],
+     [(42.4, 52.6, 3.8), (40.4, 57.4, 3.6)], 2.4),
+    ([(36.4, 61.6), (40.0, 60.8), (43.2, 66.0), (42.2, 70.2), (36.6, 70.0), (35.4, 66.0)], [(38.4, 63.0, 3.2),
+                                                                                         (39.4, 67.4, 3.6)], 2.4),
+    ([(44.8, 69.0), (48.2, 70.0), (50.4, 74.0), (45.0, 75.2), (41.0, 72.4), (41.0, 70.0)], [(45.4, 71.8, 3.4)], 2.2),
+    ([(30.8, 74.4), (34.0, 71.2), (42.0, 72.6), (48.0, 74.8), (50.4, 78.0), (52.6, 81.0), (51.2, 84.4), (46.0, 87.0),
+      (36.0, 86.4), (30.8, 85.4), (29.6, 79.0)],
+     [(33.6, 75.0, 5.2), (43.4, 75.4, 5.4), (49.2, 79.6, 5.6), (46.4, 82.0, 5.8), (33.8, 83.4, 5.2)], 2.8),
+    ([(50.6, 74.2), (54.0, 71.8), (59.4, 71.8), (60.6, 76.0), (58.4, 80.2), (54.0, 81.4), (50.6, 79.2)],
+     [(55.4, 74.6, 4.4), (55.0, 79.4, 4.4)], 2.4),
+    ([(57.8, 67.0), (60.2, 65.6), (63.0, 67.0), (63.4, 70.2), (60.2, 71.4)], [(60.6, 68.0, 3.2)], 2.8),
+    # the right side and the lower end
+    ([(63.8, 61.0), (70.0, 59.8), (75.4, 61.2), (79.4, 64.0), (82.0, 67.0), (82.4, 72.4), (80.2, 76.0), (74.0, 76.0),
+      (69.0, 73.4), (64.8, 68.2)],
+     [(66.8, 63.0, 5.4), (77.2, 64.8, 5.8), (77.4, 69.2, 6.0), (70.4, 70.4, 5.8), (72.0, 61.6, 4.8)], 2.6),
+    ([(64.4, 57.4), (70.0, 56.4), (74.4, 57.4), (75.4, 60.2), (70.0, 60.6), (65.0, 60.4)], [(69.2, 58.4, 2.8)], 2.6),
+    ([(78.8, 60.8), (82.2, 60.8), (82.4, 66.0), (80.2, 66.4)], [(80.6, 63.2, 2.8)], 1.8),
+    ([(62.8, 75.0), (67.0, 73.2), (72.2, 75.8), (78.2, 77.6), (79.0, 84.2), (75.2, 88.0), (70.0, 87.4), (65.6, 83.2),
+      (63.0, 79.2)], [(65.0, 77.0, 5.0), (69.8, 84.2, 6.2), (73.0, 79.0, 4.8), (76.4, 83.6, 4.4)], 2.0),
+    ([(58.8, 84.0), (63.0, 82.0), (65.8, 84.8), (65.2, 88.8), (61.0, 90.0), (58.6, 87.6)], [(61.6, 87.0, 3.2),
+                                                                                         (63.6, 84.6, 3.0)], 2.0),
+    ([(65.8, 87.8), (69.2, 86.6), (70.0, 90.2), (66.0, 91.0)], [(68.0, 88.6, 2.4)], 1.4),
+    ([(33.6, 93.0), (35.8, 88.0), (39.0, 86.2), (42.2, 90.0), (44.4, 94.2), (43.4, 99.4), (39.2, 103.4), (34.0, 103.8)],
+     [(37.6, 89.0, 5.0), (37.0, 100.8, 5.2), (40.4, 94.6, 4.2)], 1.6),
+    ([(45.8, 96.2), (47.8, 91.0), (52.0, 88.2), (55.4, 91.8), (58.2, 95.0), (61.4, 98.0), (61.6, 102.4), (58.2, 105.0),
+      (51.0, 105.8), (46.8, 101.2)], [(55.4, 94.0, 5.4), (59.4, 98.8, 5.4), (50.4, 100.2, 5.0), (50.4, 92.6, 3.6)], 1.6),
+    ([(29.4, 87.2), (33.0, 86.6), (34.6, 90.0), (33.4, 94.0), (29.6, 92.6)], [(31.6, 88.6, 2.8), (32.0, 91.6, 2.6)], 1.6),
+    ([(30.2, 94.0), (33.2, 93.8), (33.4, 98.4), (31.0, 98.0)], [(31.8, 95.4, 2.0)], 1.2),
+    ([(41.6, 87.0), (50.4, 86.2), (52.4, 88.0), (47.0, 91.0), (42.0, 90.2)], [(46.4, 88.4, 2.8)], 2.0),
+    ([(58.6, 90.4), (64.0, 90.4), (69.0, 91.4), (66.0, 94.4), (61.8, 97.2), (57.8, 93.4)], [(62.6, 92.6, 2.4)], 1.4),
+    # small ones at the feet of the boulders the sprites' boxes cut (R 165's right side, R 279's)
+    ([(80.0, 24.8), (81.9, 25.0), (83.3, 27.2), (82.5, 29.4), (80.6, 28.8)], [(81.3, 26.6, 1.7), (81.9, 27.4, 1.4)], 1.3),
+    ([(73.0, 21.6), (75.0, 22.2), (75.8, 24.4), (74.0, 25.4), (72.6, 24.0)], [(74.2, 23.4, 2.0)], 1.5),
+    ([(76.6, 84.8), (78.6, 84.4), (79.5, 86.2), (78.0, 88.2), (76.4, 87.4)], [(77.6, 86.0, 1.9), (78.2, 86.8, 1.5)], 1.2),
+]
+COVER_STONES = [
+    # the top
+    ([(40.8, 1.2), (45.0, 0.0), (50.0, 0.0), (53.4, 2.6), (54.0, 9.0), (52.8, 14.6), (50.6, 17.4), (43.0, 17.6),
+      (40.4, 10.0)], [(42.0, 6.0, 8.0), (46.6, 2.6, 7.6), (52.0, 6.0, 8.6), (51.4, 13.4, 8.8), (43.6, 15.4, 7.8)], 4.6),
+    ([(53.8, 3.6), (57.0, 5.0), (57.4, 11.2), (54.0, 14.0), (52.8, 10.0)], [(55.4, 6.0, 3.6), (54.9, 10.6, 3.8)], 2.4),
+    ([(42.4, 17.8), (51.0, 17.4), (51.8, 24.0), (50.4, 31.0), (46.6, 31.0), (44.2, 24.0)],
+     [(44.8, 19.6, 6.6), (49.6, 19.4, 6.8), (49.0, 28.8, 6.0), (47.0, 28.4, 5.8)], 4.8),
+    ([(46.0, 31.2), (52.0, 30.8), (52.4, 36.2), (49.6, 37.0), (47.2, 33.6)], [(49.8, 32.8, 3.6), (50.4, 34.8, 3.4)], 4.0),
+    ([(24.0, 8.4), (28.0, 6.0), (37.0, 5.8), (35.2, 9.0), (30.0, 12.6), (26.8, 15.6), (22.4, 15.4)],
+     [(27.6, 8.8, 4.6), (26.6, 13.4, 4.4), (33.6, 7.8, 4.0)], 2.6),
+    ([(37.0, 7.0), (40.4, 4.8), (41.0, 10.0), (37.6, 10.6)], [(39.2, 7.6, 3.0)], 2.6),
+    ([(28.0, 15.0), (31.0, 11.4), (36.0, 8.8), (39.8, 10.0), (41.8, 16.0), (42.4, 23.0), (38.0, 25.6), (34.4, 23.8),
+      (30.0, 19.2)], [(35.4, 14.4, 6.4), (39.4, 19.4, 6.8), (38.0, 23.0, 5.4), (31.8, 16.6, 4.8), (33.0, 12.8, 4.8)], 4.2),
+    # the big ones at the left
+    ([(8.6, 20.2), (13.4, 18.0), (18.0, 16.0), (26.0, 16.6), (31.0, 20.8), (34.8, 25.0), (33.8, 32.0), (32.2, 37.6),
+      (28.0, 38.6), (21.0, 36.6), (14.6, 31.2), (11.0, 28.2), (8.4, 25.4)],
+     [(14.6, 24.8, 7.0), (22.6, 29.2, 9.0), (31.2, 34.6, 8.4), (32.6, 25.4, 7.8), (28.0, 20.2, 7.0), (19.4, 20.0, 6.4)],
+     4.2),
+    ([(17.0, 32.4), (21.6, 36.4), (28.0, 38.6), (28.6, 41.4), (24.0, 42.0), (18.8, 40.0)], [(21.4, 37.6, 3.8),
+                                                                                         (26.0, 40.0, 3.4)], 3.4),
+    ([(0.6, 38.0), (6.0, 32.6), (10.0, 30.2), (14.2, 31.8), (16.4, 36.0), (17.0, 39.2), (10.0, 41.0), (9.0, 43.4),
+      (5.0, 43.4), (2.2, 41.2)], [(5.0, 35.4, 4.6), (12.0, 33.8, 4.8), (11.6, 38.4, 4.8), (4.0, 38.8, 4.0)], 2.0),
+    ([(4.8, 47.0), (8.0, 43.6), (13.0, 40.8), (20.0, 40.4), (27.0, 43.8), (31.2, 47.0), (33.4, 51.0), (31.2, 55.4),
+      (26.0, 58.4), (17.0, 58.8), (9.0, 56.0), (5.0, 52.2)],
+     [(8.0, 47.6, 6.2), (20.0, 51.6, 9.0), (28.0, 47.6, 7.8), (20.4, 43.0, 6.6), (13.0, 43.6, 6.0)], 3.8),
+    ([(6.0, 56.8), (10.0, 57.8), (15.2, 60.2), (15.8, 63.6), (12.0, 66.0), (7.8, 65.2), (5.6, 62.0)],
+     [(7.4, 59.6, 3.8), (10.4, 63.6, 4.2), (13.8, 62.0, 3.8)], 2.0),
+    ([(2.0, 71.0), (5.8, 67.4), (11.0, 65.6), (16.4, 66.8), (17.4, 72.0), (16.8, 79.2), (12.0, 82.6), (7.0, 81.0),
+      (3.6, 76.2)], [(5.6, 69.8, 5.6), (8.0, 72.4, 6.4), (15.4, 71.8, 6.4), (11.0, 67.8, 5.0)], 2.0),
+    # the middle
+    ([(28.8, 38.4), (34.0, 37.8), (41.8, 38.4), (41.4, 43.0), (39.6, 48.0), (37.0, 51.8), (33.8, 51.2), (29.6, 46.0)],
+     [(31.0, 40.4, 6.6), (35.0, 47.6, 8.0), (40.0, 41.0, 6.8)], 4.6),
+    ([(33.8, 27.0), (39.0, 25.8), (41.4, 29.0), (40.4, 34.0), (40.6, 37.4), (33.0, 37.8), (33.2, 31.0)],
+     [(36.6, 28.8, 4.4), (37.2, 34.6, 4.0)], 4.6),
+    ([(40.0, 26.6), (45.0, 26.6), (48.2, 31.0), (50.4, 36.0), (47.8, 40.0), (41.0, 38.8), (39.0, 33.0)],
+     [(41.6, 29.2, 5.8), (48.0, 34.0, 6.4), (47.0, 38.0, 5.2), (41.4, 36.0, 4.6)], 5.0),
+    ([(44.8, 41.0), (49.0, 41.2), (50.8, 45.0), (49.8, 49.6), (46.0, 50.4), (44.2, 46.0)], [(47.0, 43.6, 3.8),
+                                                                                         (48.0, 46.6, 4.2)], 4.6),
+    ([(40.4, 39.8), (44.6, 40.2), (44.8, 46.0), (43.0, 50.2), (39.8, 50.4)], [(42.4, 43.0, 3.6), (42.0, 47.0, 3.2)], 4.4),
+    ([(49.8, 37.0), (56.0, 35.6), (60.2, 37.8), (63.4, 42.0), (64.8, 47.2), (60.0, 51.6), (55.0, 52.4), (52.0, 47.2),
+      (49.8, 42.0)], [(52.0, 39.0, 6.4), (56.2, 50.0, 7.4), (63.2, 47.4, 5.8), (58.4, 39.4, 6.0)], 3.8),
+    ([(57.8, 51.4), (64.8, 47.8), (65.0, 52.0), (61.2, 56.6), (57.4, 55.4)], [(61.8, 51.8, 3.8), (59.8, 54.0, 3.4)], 2.2),
+    ([(37.4, 57.4), (41.6, 53.0), (49.0, 50.8), (55.0, 52.8), (59.0, 56.8), (60.4, 62.0), (58.2, 68.0), (51.0, 71.4),
+      (43.0, 71.2), (39.2, 67.0), (36.2, 62.0)],
+     [(39.8, 60.4, 7.8), (46.0, 54.6, 8.0), (54.2, 56.4, 8.4), (54.8, 64.4, 9.6), (50.0, 67.4, 9.0), (43.0, 66.6, 8.8)],
+     5.2),
+    ([(32.8, 52.2), (36.8, 52.2), (37.8, 55.6), (35.0, 58.0), (32.2, 56.2)], [(35.0, 54.4, 3.8)], 4.6),
+    ([(37.8, 51.8), (42.0, 49.8), (46.0, 51.2), (41.2, 54.0), (38.4, 56.6)], [(41.0, 52.0, 3.2)], 4.8),
+    ([(25.8, 57.8), (33.0, 57.6), (38.2, 60.0), (40.4, 66.0), (41.6, 70.4), (39.0, 74.6), (31.0, 74.4), (27.2, 68.0),
+      (25.6, 63.0)], [(28.2, 59.8, 6.4), (28.4, 65.0, 7.0), (32.6, 69.8, 7.6), (38.8, 68.6, 7.4), (36.0, 60.6, 6.6)], 4.4),
+    ([(16.0, 60.2), (21.0, 59.2), (24.8, 62.0), (25.8, 68.0), (23.0, 71.0), (19.2, 69.4), (16.8, 63.0)],
+     [(19.2, 62.2, 5.0), (21.2, 69.0, 5.4), (24.0, 67.0, 4.8)], 3.2),
+    ([(20.0, 70.6), (27.0, 71.0), (30.6, 73.2), (22.0, 74.0), (18.6, 73.0)], [(25.0, 72.0, 2.6)], 3.4),
+    # the lower end
+    ([(16.6, 82.0), (18.8, 77.0), (22.8, 73.8), (30.0, 73.2), (33.0, 77.0), (31.4, 82.0), (25.0, 86.0), (18.8, 86.6)],
+     [(19.8, 83.4, 5.2), (24.8, 82.0, 6.4), (30.6, 76.4, 6.0), (23.0, 75.6, 5.2)], 2.6),
+    ([(14.6, 84.4), (17.0, 83.4), (20.0, 86.6), (22.4, 90.4), (17.0, 91.0), (14.6, 88.2)], [(16.6, 86.4, 3.2),
+                                                                                         (19.0, 88.6, 2.8)], 1.6),
+    ([(23.0, 91.0), (24.6, 87.2), (28.0, 84.0), (33.0, 79.4), (36.0, 77.4), (41.0, 79.4), (44.2, 84.0), (45.4, 90.0),
+      (43.0, 95.2), (38.0, 100.4), (34.0, 104.4), (29.0, 101.2), (23.4, 97.0)],
+     [(33.4, 88.4, 10.4), (35.4, 79.8, 6.6), (25.6, 90.6, 5.8), (34.6, 101.0, 4.6), (42.8, 89.6, 4.8)], 2.4),
+    ([(37.4, 76.0), (41.0, 71.6), (44.2, 71.2), (45.4, 75.0), (45.8, 80.0), (42.0, 80.0), (37.8, 77.6)],
+     [(42.6, 73.8, 4.6), (43.4, 78.0, 4.2), (40.0, 76.0, 3.8)], 4.2),
+    ([(45.4, 71.6), (54.0, 71.6), (54.2, 80.4), (49.0, 80.8), (45.8, 76.0)], [(47.6, 73.2, 5.4), (52.4, 73.6, 5.4),
+                                                                          (51.4, 78.6, 5.0)], 4.0),
+    ([(43.6, 80.2), (48.0, 80.8), (50.2, 82.8), (46.4, 86.0), (43.8, 83.4)], [(46.6, 82.6, 3.4), (47.8, 83.0, 3.0)], 4.4),
+    ([(46.2, 87.0), (50.0, 82.8), (53.8, 83.6), (54.0, 92.2), (51.4, 98.4), (49.0, 101.0), (45.6, 97.2)],
+     [(48.0, 87.6, 5.0), (49.0, 96.4, 4.8), (51.6, 85.4, 4.6)], 1.8),
+]
 
-
-def segment(pic, rock):
-    """The boulders the sprite draws: a watershed of its blurred shade (from the light peaks down to the dark
-    crevices), a basin merging into its neighbour where its peak stands less than SEG_PROMINENCE over their saddle;
-    grey stones (ramp 0) apart from the brown ones. Returns a label per pixel (-1 none), labels 0..n-1."""
-    a = pic.a
-    h, w = a.shape
-    shade = np.where(a >= 0, a & 15, 0).astype(float)
-    grey = (a >= 0) & ((a >> 4) == 0) & (shade >= 3)
-    cls = np.where(grey, 1, 0)
-    num, den = blur(shade * rock, SEG_SIGMA), blur(rock.astype(float), SEG_SIGMA)
-    sm = np.where(rock, num / np.maximum(den, 1e-6), -1.0)
-    order = sorted((-round(float(sm[r, c]), 6), r, c) for r in range(h) for c in range(w) if rock[r, c])
-    lab = -np.ones((h, w), int)
-    parent, peak = [], []
-
-    def find(x):
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
-    for negv, r, c in order:
-        v = -negv
-        nb = set()
-        for r2, c2 in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1), (r + 1, c + 1), (r - 1, c - 1),
-                       (r + 1, c - 1), (r - 1, c + 1)):
-            if 0 <= r2 < h and 0 <= c2 < w and lab[r2, c2] >= 0 and cls[r2, c2] == cls[r, c]:
-                nb.add(find(lab[r2, c2]))
-        if not nb and shade[r, c] <= 2:
-            for r2, c2 in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
-                if 0 <= r2 < h and 0 <= c2 < w and lab[r2, c2] >= 0:
-                    nb.add(find(lab[r2, c2]))
-        if not nb:
-            parent.append(len(parent))
-            peak.append(v)
-            lab[r, c] = len(parent) - 1
-            continue
-        nb = sorted(nb, key=lambda i: (-peak[i], i))
-        top = nb[0]
-        for o in nb[1:]:
-            if peak[o] - v < SEG_PROMINENCE:
-                parent[o] = top
-        lab[r, c] = top
-    for r in range(h):
-        for c in range(w):
-            if lab[r, c] >= 0:
-                lab[r, c] = find(lab[r, c])
-    # Small regions join their neighbour with the longest shared border.
-    while True:
-        ids = sorted(set(lab[lab >= 0].tolist()))
-        sizes = {i: int((lab == i).sum()) for i in ids}
-        small = [i for i in ids if sizes[i] < MIN_REGION]
-        if not small:
-            break
-        i = min(small, key=lambda j: (sizes[j], j))
-        border = {}
-        for r, c in zip(*np.nonzero(lab == i)):
-            for r2, c2 in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
-                if 0 <= r2 < h and 0 <= c2 < w and lab[r2, c2] >= 0 and lab[r2, c2] != i:
-                    border[lab[r2, c2]] = border.get(lab[r2, c2], 0) + 1
-        if not border:
-            lab[lab == i] = -1
-            continue
-        j = max(border, key=lambda q: (border[q], -q))
-        lab[lab == i] = j
-    ids = sorted(set(lab[lab >= 0].tolist()))
-    remap = {old: new for new, old in enumerate(ids)}
-    return np.vectorize(lambda v: remap.get(v, -1))(lab)
-
-
-def convex_hull(points):
-    pts = sorted(set(points))
-
-    def cross(o, a, b):
-        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
-    lower, upper = [], []
-    for p in pts:
-        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 1e-9:
-            lower.pop()
-        lower.append(p)
-    for p in reversed(pts):
-        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 1e-9:
-            upper.pop()
-        upper.append(p)
-    return lower[:-1] + upper[:-1]
+# Clefts laid by hand in a boulder (its place in the list): a line over the picture, how deep, half its width, how much
+# lower the side to its right is (walking along it).
+BOSS_CLEFTS = {}
+COVER_CLEFTS = {
+    7: [([(13.0, 17.4), (18.6, 22.4), (25.5, 28.4)], 2.0, 0.85, 1.0), ([(18.0, 21.8), (13.4, 25.0), (11.6, 30.5)], 1.9, 0.8, 1.3)],
+    32: [([(44.6, 94.6), (49.6, 93.0), (55.0, 90.2)], 2.0, 0.85, 1.7)],
+}
 
 
 def simplify(poly, count):
@@ -820,173 +918,449 @@ def simplify(poly, count):
     return pts
 
 
-TIERS = (0.06, 0.32, 0.66)         # the fractions of the way in where each edge's facets touch the boulder's profile
+GIRDLE = (0.86, 0.5, 0.55)        # a boulder's foot is this share of its outline; its girdle's points up and down; the
+#                                   outline this much wider than drawn (the chips take as much away)
+SHOULDER = (0.84, 0.05, 0.66, 0.1)  # the points between its girdle and its top: how far out (a share, and at random),
+#                                   how high (a share of the nearest top point, and at random)
+FLAT = 4.0                        # faces within this many degrees are one
+CHIP = (0.7, 1.9)                 # its edges are broken off, chip by chip, this wide (pixels, by its size)
+CHIP_LONG = 3.6                   # a chip to each this many pixels of an edge
+FACET = (7.0, (7.0, 17.0), (0.35, 0.95))  # a face larger than this many square pixels is broken into planes this many
+#                                   degrees apart, the cuts this deep at its rim
+BIG = 55.0                        # a boulder from this many square pixels on has ledges and cracks
+LEDGE = (0.6, 1.2)                # how deep a ledge is broken off (it rises again to the face over LEDGE_RUN pixels)
+LEDGE_RUN = (4.0, 7.5)
+CRACKED = 0.45                    # this share of the big ones has a crack
+CRACK = (0.7, 1.15, 0.45)         # how deep a crack is, half its width
+MOUND_SPACING, MOUND_ROUGH = 3.0, 0.9   # the rubble under the boulders: its points apart, up and down at random
+MOUND_BLUR = 0.9                  # its colour: the rock's shade blurred this much
+PEBBLE = (1.2, 2.5, 0.9)          # the stones in the bare rubble: their radius, how far they may reach under a boulder
 
 
-class Boulder:
-    """A boulder over a region of the sprite: a convex cap of planar facets, one rising from each edge of its
-    footprint (its core pixels' simplified hull, the edge at the mound's height there) to its apex, cut by a flat
-    top a little under the apex, leaning towards the light; its colours its pixels' ramp."""
+def chop(bm, co, no):
+    """What a convex solid has beyond a plane taken away, the cut closed (not where that is most of it)."""
+    if sum((v.co - co).dot(no) > 0.0 for v in bm.verts) > 0.4 * len(bm.verts):
+        return
+    got = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-4, plane_co=co, plane_no=no,
+                                 clear_outer=True)
+    sides = [e for e in got["geom_cut"] if isinstance(e, bmesh.types.BMEdge) and e.is_valid and len(e.link_faces) == 1]
+    if len(sides) > 2:
+        bmesh.ops.holes_fill(bm, edges=sides, sides=0)
 
-    def __init__(self, index, pic, cells, mound_at, seed, heights):
+
+class Stone:
+    """A boulder: the convex hull of its foot, its girdle (the outline the sprite draws), a ring of shoulder points and
+    the tops its faces meet at. Then worn: its edges and corners broken off chip by chip, its large faces into planes
+    (cuts of the solid: chop); a big one has ledges broken from its faces and cracks in them (split)."""
+
+    def __init__(self, index, pic, spec, seed, clefts=()):
+        outline, tops, z0 = spec
+        rng = random.Random(seed * 1009 + index)
         self.index = index
-        base, per, cut, top_lean = heights
-        rng = random.Random(seed)
-        a = pic.a
-        cs = [(r, c) for r, c in cells]
-        core = [(r, c) for r, c in cs if (a[r, c] & 15) >= 3] or cs
-        ramps = {}
-        for r, c in core:
-            ramps[a[r, c] >> 4] = ramps.get(a[r, c] >> 4, 0) + 1
-        self.ramp = max(sorted(ramps), key=lambda q: ramps[q])
-        corners = []
-        for r, c in core:
-            for du, dv in ((0, 0), (1, 0), (0, 1), (1, 1)):
-                corners.append((pic.left + c + du, pic.top - r - dv))
-        hull = convex_hull(corners)
-        n = max(5, min(9, int(round(4 + math.sqrt(len(core)) / 4))))
-        self.hull = simplify(hull, n) if len(hull) > n else hull
-        xs = np.array([pic.left + c + 0.5 for r, c in cs])
-        ys = np.array([pic.top - r - 0.5 for r, c in cs])
-        # The apex: between the region's middle and its widest point (farthest from its outline).
-        mid = (float(xs.mean()), float(ys.mean()))
-        hx = np.array([p[0] for p in self.hull])
-        hy = np.array([p[1] for p in self.hull])
-        hmid = (float(hx.mean()), float(hy.mean()))
-        jitter = (rng.uniform(-0.6, 0.6), rng.uniform(-0.6, 0.6))
-        self.apex = (0.5 * mid[0] + 0.5 * hmid[0] + jitter[0], 0.5 * mid[1] + 0.5 * hmid[1] + jitter[1])
-        size = math.sqrt(len(cs))
-        h = (base + per * size) * rng.uniform(0.9, 1.1)
-        self.size = size
-        planes = []
-        edge_z = []
-        m = len(self.hull)
-        for i in range(m):
-            p0, p1 = self.hull[i], self.hull[(i + 1) % m]
-            ex, ey = p1[0] - p0[0], p1[1] - p0[1]
-            length = math.hypot(ex, ey)
-            if length < 1e-6:
+        girdle = [(pic.left + c, pic.top - r) for c, r in outline]
+        peaks = [(pic.left + c, pic.top - r, z0 + h) for c, r, h in tops]
+        gx = sum(p[0] for p in girdle) / len(girdle)
+        gy = sum(p[1] for p in girdle) / len(girdle)
+        wide = [1.0 + GIRDLE[2] / max(1.0, math.hypot(x - gx, y - gy)) for x, y in girdle]
+        girdle = [(gx + q * (x - gx), gy + q * (y - gy)) for q, (x, y) in zip(wide, girdle)]
+        pts = []
+        for x, y in girdle:
+            pts.append((gx + GIRDLE[0] * (x - gx), gy + GIRDLE[0] * (y - gy), 0.0))
+            pts.append((x, y, z0 + rng.uniform(-GIRDLE[1], GIRDLE[1])))
+            near = min(peaks, key=lambda p: (p[0] - x) ** 2 + (p[1] - y) ** 2)
+            s = SHOULDER[0] + rng.uniform(-SHOULDER[1], SHOULDER[1])
+            up = SHOULDER[2] + rng.uniform(-SHOULDER[3], SHOULDER[3])
+            pts.append((gx + s * (x - gx), gy + s * (y - gy), z0 + up * (near[2] - z0)))
+        pts += peaks
+        self.top = max(p[2] for p in peaks)
+        self.area = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(girdle, girdle[1:] + girdle[:1]))) / 2
+        self.girdle = girdle
+        self.middle = Vector((gx, gy, 0.4 * self.top))
+        bm = bmesh.new()
+        for p in pts:
+            bm.verts.new(p)
+        hull = bmesh.ops.convex_hull(bm, input=bm.verts[:])
+        dead = {g for g in hull["geom_interior"] + hull["geom_unused"] if isinstance(g, bmesh.types.BMVert) and g.is_valid}
+        bmesh.ops.delete(bm, geom=sorted(dead, key=lambda v: v.index), context="VERTS")
+        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(FLAT), verts=bm.verts[:], edges=bm.edges[:])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        self.bm = bm
+        self.wear(rng)
+        lines = [([(pic.left + c, pic.top - r) for c, r in line], depth, half, drop) for line, depth, half, drop in clefts]
+        self.split(rng, lines)
+
+    def wear(self, rng):
+        """The large faces broken into planes a few degrees apart, then the edges and corners broken off."""
+        bm = self.bm
+        bm.normal_update()
+        size = min(1.0, max(0.45, math.sqrt(self.area) / 15.0))
+        cuts = []
+        for f in bm.faces:
+            area, n = f.calc_area(), f.normal.copy()
+            if area < FACET[0] or n.z < -0.2:
                 continue
-            nx, ny = -ey / length, ex / length            # inward for a counter-clockwise hull
-            mx, my = (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2
-            ze = mound_at(mx, my) + 0.35
-            edge_z.append(ze)
-            planes.append((nx, ny, p0, ze))
-        apex_z = max(mound_at(*self.apex) + h, max(edge_z) + 1.2)
-        self.top_z = apex_z
-        self.planes = []
-        # Each edge's facets: tangent planes of a rounded profile (a quarter ellipse from the edge up to the top)
-        # at fractions TIERS of the way in, each a little turned and steeper or flatter at random: the min of all
-        # the planes is a boulder of large flat facets, its top cut flat a little under its apex.
-        for nx, ny, p0, ze in planes:
-            d_apex = max(nx * (self.apex[0] - p0[0]) + ny * (self.apex[1] - p0[1]), 0.8)
-            rise = apex_z - ze
-            for t in TIERS:
-                q = 1.0 - t
-                height = ze + rise * math.sqrt(max(0.0, 1.0 - q * q))
-                slope = rise * q / max(math.sqrt(max(1e-6, 1.0 - q * q)), 1e-3) / d_apex
-                slope *= rng.uniform(0.85, 1.15)
-                turn = rng.uniform(-0.18, 0.18)
-                tx, ty = nx * math.cos(turn) - ny * math.sin(turn), nx * math.sin(turn) + ny * math.cos(turn)
-                # z = height + slope * (n' . (p - p0) - t d_apex)
-                self.planes.append((slope * tx, slope * ty,
-                                    height - slope * (tx * p0[0] + ty * p0[1] + t * d_apex)))
-        # The flat top, a little under the apex, leaning towards the light (up and to the left).
-        tz = apex_z - cut * h
-        lx, ly = -top_lean * rng.uniform(0.6, 1.4), top_lean * rng.uniform(0.6, 1.4)
-        self.planes.append((-lx, -ly, tz + lx * self.apex[0] + ly * self.apex[1]))
-        xs_h = [p[0] for p in self.hull]
-        ys_h = [p[1] for p in self.hull]
-        self.box = (min(xs_h) - 1.0, max(xs_h) + 1.0, min(ys_h) - 1.0, max(ys_h) + 1.0)
+            c = f.calc_center_median()
+            side = max(f.edges, key=lambda e: e.calc_length())
+            u = (side.verts[1].co - side.verts[0].co).normalized()
+            turn = rng.uniform(0, 2 * math.pi)
+            for i in range(2 if area < 16.0 else 3 if area < 32.0 else 5 if area < 70.0 else 7):
+                a = turn + i * 2.4 + rng.uniform(-0.5, 0.5)
+                t = u * math.cos(a) + n.cross(u) * math.sin(a)
+                tilt = math.radians(rng.uniform(*FACET[1]))
+                no = (n + t * math.tan(tilt)).normalized()
+                reach = max((v.co - c).dot(no) for v in f.verts)
+                cuts.append((c + no * (reach - rng.uniform(*FACET[2])), no))
+        for co, no in cuts:
+            chop(bm, co, no)
+        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(FLAT), verts=bm.verts[:], edges=bm.edges[:])
+        bm.normal_update()
+        cuts = []
+        for e in bm.edges:
+            if len(e.link_faces) != 2 or max(v.co.z for v in e.verts) < 0.3 or max(f.normal.z for f in e.link_faces) < 0.05:
+                continue
+            bend = e.calc_face_angle(0.0)
+            if bend < math.radians(16.0):
+                continue
+            a, b = e.verts[0].co.copy(), e.verts[1].co.copy()
+            n1, n2 = (f.normal.copy() for f in e.link_faces)
+            length = (b - a).length
+            many = max(1, int(round(length / CHIP_LONG)))
+            for i in range(many):
+                if rng.random() < 0.18:
+                    continue
+                wide = size * rng.uniform(*CHIP) * min(1.0, 0.45 + bend)
+                deep = min(0.7, wide * math.tan(bend / 2) / 2)
+                t = (i + 0.5 + rng.uniform(-0.25, 0.25)) / many
+                along = (b - a).normalized() * rng.uniform(-1.0, 1.0) * min(0.4, 2.0 * deep * many / max(length, 0.5))
+                no = ((n1 + n2).normalized() + along + (n1 - n2) * rng.uniform(-0.2, 0.2)).normalized()
+                cuts.append((a.lerp(b, t) - no * deep, no))
+        for v in bm.verts:
+            if v.co.z > 0.8 and v.normal.z > -0.2 and rng.random() < 0.7:
+                no = (v.normal + Vector([rng.uniform(-0.25, 0.25) for _ in range(3)])).normalized()
+                cuts.append((v.co - no * size * rng.uniform(0.25, 0.7), no))
+        for co, no in cuts:
+            chop(bm, co, no)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.12)
+        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(FLAT), verts=bm.verts[:], edges=bm.edges[:])
+        bm.normal_update()
 
-    def field(self, X, Y):
-        """The cap's height at points and the facet that makes it (the lowest plane)."""
-        z = np.full(np.shape(X), np.inf)
-        which = np.zeros(np.shape(X), int)
-        for i, (A, B, C) in enumerate(self.planes):
-            zi = A * X + B * Y + C
-            better = zi < z
-            z = np.where(better, zi, z)
-            which = np.where(better, i, which)
-        return z, which
+    def split(self, rng, lines):
+        """A big boulder's ledges (a plane's far side broken off to a depth, rising again to the face) and cracks, and the
+        clefts laid by hand (CLEFTS: a line over the picture, how deep, half its width, how much lower its right side)."""
+        bm = self.bm
+        moves = []
+        if self.area >= BIG and not lines:
+            a = rng.uniform(0, 2 * math.pi)
+            for i in range(1 if self.area < 110 else 2 if self.area < 260 else 3):
+                a += 2.2 + rng.uniform(-0.5, 0.5)
+                no = Vector((math.cos(a), math.sin(a), rng.uniform(-0.5, 0.35))).normalized()
+                r = 0.5 * math.sqrt(self.area) * rng.uniform(0.25, 0.8)
+                co = Vector((self.middle.x, self.middle.y, self.top * 0.75)) + no * r
+                side = Vector((-no.y, no.x, 0.0)).normalized()
+                moves.append(("ledge", co, no, side, rng.uniform(*LEDGE), rng.uniform(*LEDGE_RUN),
+                              0.5 * math.sqrt(self.area) * rng.uniform(0.35, 0.7), rng.uniform(-0.3, 0.3)))
+            # some a crooked crack, in from the rim and past the middle on one side of it
+            if rng.random() < CRACKED:
+                a, size = rng.uniform(0, 2 * math.pi), math.sqrt(self.area)
+                x, y = self.middle.x + 0.5 * size * math.cos(a), self.middle.y + 0.5 * size * math.sin(a)
+                a += math.pi + rng.choice((-1, 1)) * rng.uniform(0.35, 0.8)
+                line, turn = [(x, y)], rng.choice((-1, 1))
+                for j in range(rng.randint(3, 4)):
+                    b, turn = a + turn * rng.uniform(0.25, 0.75), -turn
+                    step = size * rng.uniform(0.13, 0.27)
+                    x, y = x + step * math.cos(b), y + step * math.sin(b)
+                    line.append((x, y))
+                deep = rng.uniform(*CRACK[:2])
+                lines = [(line[j:j + 2], deep * q, CRACK[2], 0.0) for j, q in zip(range(len(line) - 1), (1.0, 0.9, 0.7, 0.5))]
+        for line, depth, half, drop in lines:
+            for p, q in zip(line, line[1:]):
+                p, q = Vector((*p, 0.0)), Vector((*q, 0.0))
+                d = (q - p).normalized()
+                moves.append(("cleft", (p + q) / 2, Vector((d.y, -d.x, 0.0)), d, depth, half, (q - p).length / 2, drop))
+        if not moves:
+            return
+        for kind, co, no, side, deep, wide, half, more in moves:
+            back, ahead = (0.0, wide) if kind == "ledge" else (-wide, wide + (9.0 if more and kind == "cleft" else 0.0))
+            far = half + (wide if kind == "cleft" else 0.0)
+
+            def geom():
+                """The faces the change reaches (with their edges and vertices): the others stay as they are."""
+                near = [f for f in bm.faces if f.normal.z > -0.35
+                        and min((v.co - co).dot(no) for v in f.verts) < ahead and max((v.co - co).dot(no) for v in f.verts) > back
+                        and min((v.co - co).dot(side) for v in f.verts) < far
+                        and max((v.co - co).dot(side) for v in f.verts) > -far]
+                return near + list({e for f in near for e in f.edges}) + list({v for f in near for v in f.verts})
+            at = (0.0, 0.3, 0.55 * wide, wide) if kind == "ledge" else (-wide, 0.0, wide)
+            for t in at:
+                bmesh.ops.bisect_plane(bm, geom=geom(), dist=1e-3, plane_co=co + no * t, plane_no=no)
+            for t in (-half, -0.55 * half, 0.55 * half, half) if kind != "cleft" else ():
+                bmesh.ops.bisect_plane(bm, geom=geom(), dist=1e-3, plane_co=co + side * t, plane_no=side)
+            if kind == "cleft":
+                for t in (-half, half):
+                    bmesh.ops.bisect_plane(bm, geom=geom(), dist=1e-3, plane_co=co + side * t, plane_no=side)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.1)
+            bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], quad_method="BEAUTY",
+                                  ngon_method="BEAUTY")
+            bm.normal_update()
+            for v in bm.verts:
+                if v.co.z < 0.05:
+                    continue
+                p = v.co - co
+                s, t = p.dot(side), p.dot(no)
+                fade = min(1.0, max(0.0, (1.0 - abs(s) / half) / 0.45))
+                if kind == "ledge":
+                    if t < 0.15:
+                        continue
+                    much = deep * max(0.0, 1.0 - max(0.0, t - 0.3) / (wide - 0.3)) * fade
+                else:
+                    over = max(0.0, abs(s) - half)
+                    much = deep * max(0.0, 1.0 - math.hypot(t, over) / wide)
+                    if more and t > 0.0 and abs(s) <= half + 0.01:
+                        much = max(much, more * min(1.0, t / wide) * max(0.0, 1.0 - max(0.0, t - wide) / 9.0))
+                if much <= 0.0:
+                    continue
+                out = v.co - self.middle
+                v.co -= out.normalized() * min(much, 0.5 * out.length)
+                v.co.z = max(v.co.z, 0.0)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.1)
+        bmesh.ops.triangulate(bm, faces=bm.faces[:], quad_method="BEAUTY", ngon_method="BEAUTY")
+        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(FLAT), verts=bm.verts[:], edges=bm.edges[:])
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4], quad_method="BEAUTY", ngon_method="BEAUTY")
+        bm.normal_update()
+
+    def paint(self, pic, around):
+        """The faces' colours (their keys, by material index): the sprite's pixels under each, lighter towards the sun,
+        darker where its neighbours stand over it (around: a BVH tree of the heap)."""
+        bm = self.bm
+        bm.normal_update()
+        counts, faces = {}, {}
+        for i, f in enumerate(bm.faces):
+            got = {}
+            if f.normal.z > 0.05:
+                for x, y in face_points(f):
+                    v = pixel_at(pic, x, y)
+                    if not dark(v) and (v >> 4) in RAMP_SHADES and (v >> 4) not in (7, 4):
+                        got.setdefault(v >> 4, []).append(v & 15)
+            faces[i] = got
+            for ramp, s in got.items():
+                counts.setdefault(ramp, []).extend(s)
+        if counts:
+            ramp0 = max(sorted(counts), key=lambda q: len(counts[q]))
+            if len(counts.get(0x1, ())) > GOLDEN * sum(map(len, counts.values())):
+                ramp0 = 0x1
+            mean0 = float(np.mean(counts[ramp0]))
+        else:
+            ramp0, mean0 = 0x1, 2.0
+        self.ramp = ramp0
+        base = max(mean0, DARKEST) + BOULDER_LIFT.get(self.ramp, 0.0)
+        if self.ramp == 0xa and BROWN[0] < mean0 < BROWN[1]:
+            base = mean0 + BROWN[2]
+        share = CHESTNUT[3 if mean0 < WARM else 2]
+        rng = random.Random(self.index * 77 + 5)
+        # The warm faces are those that look away from the sun (each boulder a little otherwise), so chips side by side agree.
+        cool = Vector([q + rng.uniform(-0.3, 0.3) for q in COOL_SIDE]).normalized()
+        self.keys = []
+        for i, f in enumerate(bm.faces):
+            own = [s for q in sorted(faces[i]) for s in faces[i][q]]
+            shade = base + FACE_OWN * (min(2.5, max(-2.0, float(np.mean(own)) - mean0)) if own else -0.6)
+            shade += SUNLIT * (float(lit([tuple(f.normal)])[0]) - LIT_MEAN) + rng.uniform(-0.25, 0.25)
+            shade -= CLEFT_DARK * max(0.0, covered(around, f) - CLEFT_FREE)
+            f.material_index = len(self.keys)
+            self.keys.append((rock_index(self.ramp, shade, share - 0.5 - 0.5 * f.normal.dot(cool)), ROCK, 0.0))
+        self.cap = len(self.keys)
+        self.keys.append((rock_index(self.ramp, base - 1.0), ROCK, 0.0))
+        return self
 
 
-# --- The heap ------------------------------------------------------------------------------------------------------
-
-class Heap:
-    """A heap of boulders (and, for the machine heap, the machine) as one heightfield in the picture's plane on the
-    grid STEP apart: Z (heights of the grid points), the owner of each cell (-1 the mound, boulder index, or a
-    machine part: MACHINE + part) and of each boulder cell its facet."""
-
-    def __init__(self, pic, rock, mound, edge, heights, seed, machine=None):
-        self.pic = pic
-        h, w = pic.a.shape
-        self.box = (pic.left, pic.left + w, pic.top - h, pic.top)
-        obj = pic.a >= 0
-        self.obj_mask = obj
-        # The outline: the pixels' mask, a little smoothed (its 0.5 contour).
-        self.soft = blur(obj.astype(float), 0.55)
-        nx, ny = int(round(w / STEP)), int(round(h / STEP))
-        xs = pic.left + STEP * np.arange(nx + 1)
-        ys = pic.top - h + STEP * np.arange(ny + 1)
-        self.X, self.Y = np.meshgrid(xs, ys)
-        cx, cy = self.X[:-1, :-1] + STEP / 2, self.Y[:-1, :-1] + STEP / 2
-        self.cell_in = pic.sample(self.soft, cx, cy) > 0.5
-        # The mound: rising from the outline (of the whole object) over `edge` pixels to `mound`.
-        fine_in = pic.sample(self.soft, self.X, self.Y) > 0.5
-        d = chamfer(fine_in, STEP)
-        t = np.clip(d / edge, 0.0, 1.0)
-        self.M = 0.25 + (mound - 0.25) * np.sqrt(t * (2.0 - t))
-
-        def mound_at(x, y):
-            i = int(round((x - pic.left) / STEP))
-            j = int(round((y - (pic.top - h)) / STEP))
-            i, j = max(0, min(nx, i)), max(0, min(ny, j))
-            return float(self.M[j, i])
-        labels = segment(pic, rock)
-        self.labels = labels
-        self.boulders = []
-        for i in range(labels.max() + 1):
-            cells = list(zip(*np.nonzero(labels == i)))
-            self.boulders.append(Boulder(i, pic, cells, mound_at, seed * 101 + i, heights))
-        Z = self.M.copy()
-        owner = -np.ones(Z.shape, int)
-        facet = np.zeros(Z.shape, int)
-        for b in self.boulders:
-            x0, x1, y0, y1 = b.box
-            sel = (self.X >= x0) & (self.X <= x1) & (self.Y >= y0) & (self.Y <= y1)
-            zb, which = b.field(self.X[sel], self.Y[sel])
-            cur = Z[sel]
-            up = zb > cur
-            Z[sel] = np.where(up, zb, cur)
-            o = owner[sel]
-            o[up] = b.index
-            owner[sel] = o
-            f = facet[sel]
-            f[up] = which[up]
-            facet[sel] = f
-        if machine is not None:
-            Zm, part = machine(self.X, self.Y)
-            up = Zm > Z
-            Z = np.where(up, Zm, Z)
-            owner = np.where(up, MACHINE + part, owner)
-        self.Z, self.owner_pt, self.facet_pt = Z, owner, facet
-
-    def top(self, X, Y):
-        """Plate's top: the heights at its grid points (the plate's grid is this one's)."""
-        i = np.round((X - self.box[0]) / STEP).astype(int)
-        j = np.round((Y - self.box[2]) / STEP).astype(int)
-        return self.Z[j, i]
-
-    def cells(self, X, Y):
-        i = np.floor((X - self.box[0]) / STEP).astype(int)
-        j = np.floor((Y - self.box[2]) / STEP).astype(int)
-        i = np.clip(i, 0, self.cell_in.shape[1] - 1)
-        j = np.clip(j, 0, self.cell_in.shape[0] - 1)
-        return self.cell_in[j, i]
+def rock_index(ramp, shade, warm=0.0):
+    """A boulder's palette colour. The brown-grey ramp 0xa is chestnut only in its dark shades, and the game's light
+    takes those to grey: a brown boulder's faces in shade are ramp 1's chestnut (0x13, 0x14), and of its middle shades
+    some (warm over 0: the side away from the sun) are ramp 1's, which beside the greyer ones read as the sprite's
+    brown."""
+    if ramp == 0xa and (shade < CHESTNUT[0] or (shade < CHESTNUT[1] and warm > 0.0)):
+        ramp = 0x1
+    return quantize(ramp, max(shade, 1.6))
 
 
-MACHINE = 1000                    # owner codes of the machine's parts start here
+RAYS = [(math.sqrt((i + 0.5) / 18), i * 2.39996) for i in range(18)]     # over a face: cosine-weighted, in a spiral
+
+
+def covered(tree, f, reach=6.0):
+    """How much of what a face looks out on other stones cover near by (0-1)."""
+    n = f.normal
+    u = n.orthogonal().normalized()
+    w = n.cross(u)
+    p = f.calc_center_median() + n * 0.08
+    hits = 0.0
+    for r, a in RAYS:
+        d = u * (r * math.cos(a)) + w * (r * math.sin(a)) + n * math.sqrt(max(0.0, 1.0 - r * r))
+        far = tree.ray_cast(p, d, reach)[3]
+        if far is not None:
+            hits += 1.0 - 0.5 * far / reach
+    return hits / len(RAYS)
+
+
+def pebbles(pic, outline, stones, seed):
+    """Small stones in the heap's bare rubble: their specs, as the boulders' (outline, tops, girdle's height)."""
+    rng = random.Random(seed * 31 + 3)
+    lines = [[(x - pic.left, pic.top - y) for x, y in s.girdle] for s in stones]
+    specs, placed = [], []
+    spots = [(c + rng.uniform(-0.4, 0.4), r + rng.uniform(-0.4, 0.4)) for r in range(int(pic.h)) for c in range(int(pic.w))]
+    rng.shuffle(spots)
+
+    def away(c, r):
+        """How far a point is from the nearest boulder's outline (negative inside one)."""
+        best = 99.0
+        for line in lines:
+            inside, near = False, 99.0
+            for (ax, ay), (bx, by) in zip(line, line[1:] + line[:1]):
+                if (ay > r) != (by > r) and c < (bx - ax) * (r - ay) / (by - ay) + ax:
+                    inside = not inside
+                t = max(0.0, min(1.0, ((c - ax) * (bx - ax) + (r - ay) * (by - ay)) / max(1e-9, (bx - ax) ** 2 + (by - ay) ** 2)))
+                near = min(near, math.hypot(c - ax - t * (bx - ax), r - ay - t * (by - ay)))
+            best = min(best, -near if inside else near)
+        return best
+    for want in (PEBBLE[1], 0.5 * (PEBBLE[0] + PEBBLE[1]), PEBBLE[0]):
+        for c, r in spots:
+            x, y = pic.left + c, pic.top - r
+            if not outline.inside(x, y):
+                continue
+            rim = float(outline.depth(np.array([x]), np.array([y]))[0])
+            if rim < want * 0.9 or any(math.hypot(c - a, r - b) < 0.85 * (want + q) for a, b, q in placed):
+                continue
+            if away(c, r) < want - PEBBLE[2]:
+                continue
+            placed.append((c, r, want))
+            many, turn, slim = rng.randint(6, 8), rng.uniform(0, 6.3), rng.uniform(0.75, 1.0)
+            line = []
+            for i in range(many):
+                a = 2 * math.pi * i / many + rng.uniform(-0.25, 0.25)
+                q = want * rng.uniform(0.85, 1.1)
+                u, v = q * math.cos(a), q * slim * math.sin(a)
+                line.append((c + u * math.cos(turn) - v * math.sin(turn), r + u * math.sin(turn) + v * math.cos(turn)))
+            tops = [(c + rng.uniform(-0.35, 0.35) * want, r + rng.uniform(-0.35, 0.35) * want, want * rng.uniform(0.75, 1.1))
+                    for _ in range(3)]
+            specs.append((line, tops, (c, r)))
+    return specs
+
+
+def face_points(f, step=0.7):
+    """Points over a face in the picture's plane (its fan of triangles, about `step` apart)."""
+    vs = [v.co for v in f.verts]
+    for a, b, c in zip([vs[0]] * (len(vs) - 2), vs[1:-1], vs[2:]):
+        area = abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / 2
+        n = max(1, min(14, int(math.sqrt(area) / step) + 1))
+        for i in range(n):
+            for j in range(n - i):
+                s, t = (i + 1 / 3) / n, (j + 1 / 3) / n
+                yield a.x + s * (b.x - a.x) + t * (c.x - a.x), a.y + s * (b.y - a.y) + t * (c.y - a.y)
+
+
+def rubble(pic, mask, outline, height, edge, seed, high=None, over=None):
+    """The dark rubble the boulders lie in: its outline the sprite's, rising from it over `edge` pixels to `height`, a
+    net of large facets, up and down at random, but no lower than what it hides (over). Returns a bmesh and its faces'
+    keys."""
+    rng = random.Random(seed)
+    loops = dk.region_outlines(mask, [None], pic.left, pic.top, sigma=0.8)[0]
+    verts, edges = [], []
+    for loop in loops:
+        pts = simplify(loop, max(12, int(len(loop) * 0.22)))
+        first = len(verts)
+        verts += [Vector(p) for p in pts]
+        edges += [(first + i, first + (i + 1) % len(pts)) for i in range(len(pts))]
+    rim = len(verts)
+    ny, nx = int(pic.h / MOUND_SPACING) + 1, int(pic.w / MOUND_SPACING) + 1
+    for j in range(ny):
+        for i in range(nx):
+            x = pic.left + (i + 0.5 * (j % 2) + rng.uniform(-0.3, 0.3)) * MOUND_SPACING
+            y = pic.top - (j + rng.uniform(-0.3, 0.3)) * MOUND_SPACING
+            if outline.inside(x, y) and float(outline.depth(np.array([x]), np.array([y]))[0]) > 0.9:
+                verts.append(Vector((x, y)))
+    co, _, tris, vo, _, _ = delaunay_2d_cdt(verts, edges, [], 0, 1e-4)
+    on_rim = {i for i, src in enumerate(vo) if any(s < rim for s in src)}
+    X, Y = np.array([p.x for p in co]), np.array([p.y for p in co])
+    depth = outline.depth(X, Y)
+    t = np.clip(depth / edge, 0.0, 1.0)
+    # (The picture's own edge, where the sprite is cut straight, is no outline: the rubble goes on to it.)
+    Z = 0.8 + (height - 0.8) * np.sqrt(t * (2.0 - t))
+    for (hc, hr), (hu, hv), more, steep in high or ():
+        Z += more * smoothstep(0.0, 0.45, 1.0 - np.hypot((X - pic.left - hc) / hu, (pic.top - Y - hr) / hv)) * \
+            np.minimum(1.0, steep * t)
+    bm = bmesh.new()
+    top = []
+    for i, p in enumerate(co):
+        z = float(Z[i])
+        if i not in on_rim:
+            z = max(0.6, z + rng.uniform(-1, 1) * MOUND_ROUGH, over(p.x - pic.left, pic.top - p.y) if over else 0.0)
+        top.append(bm.verts.new((p.x, p.y, z)))
+    low = {}
+    keep = []
+    for tri in tris:
+        cx, cy = sum(co[i].x for i in tri) / 3, sum(co[i].y for i in tri) / 3
+        if outline.inside(cx, cy):
+            keep.append(tuple(tri))
+    count = {}
+    for tri in keep:
+        for a, b in zip(tri, tri[1:] + tri[:1]):
+            count[(a, b)] = count.get((a, b), 0) + 1
+    faces = [bm.faces.new([top[i] for i in tri]) for tri in keep]
+    for (a, b) in sorted(count):
+        if (b, a) not in count:                         # an outer side: a wall down to the ground, leaning in a little
+            for i in (a, b):
+                if i not in low:
+                    low[i] = bm.verts.new((co[i].x, co[i].y, 0.0))
+            faces.append(bm.faces.new([top[b], top[a], low[a], low[b]]))
+    bm.normal_update()
+    soft = blur(gw.fill(np.where(pic.a >= 0, pic.a & 15, 0).astype(float), mask, default=1.0), MOUND_BLUR)
+    keys = []
+    for f in faces:
+        c = f.calc_center_median()
+        s = float(pic.sample(soft, c.x, c.y)) + MOUND[0] + rng.uniform(-0.5, 0.5)
+        f.material_index = len(keys)
+        keys.append((quantize(0x1, min(max(s, MOUND[1]), MOUND[2])), ROCK, 0.0))
+    return bm, keys
+
+
+def bm_object(name, bm, keys, palette, smooth=False):
+    """A bmesh whose faces' material indices count `keys` as an object with the palette's materials, faces flat (or
+    smooth but for its edges over 35 degrees)."""
+    mesh = bpy.data.meshes.new(name)
+    order = sorted(set(keys))
+    for f in bm.faces:
+        f.material_index = order.index(keys[f.material_index])
+        f.smooth = smooth
+    for e in bm.edges:
+        e.smooth = smooth and len(e.link_faces) == 2 and e.calc_face_angle(0.0) < math.radians(35.0)
+    bm.to_mesh(mesh)
+    for key in order:
+        mesh.materials.append(palette.get(key))
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+def bm_cut(source, box):
+    """A closed bmesh's part inside a box of the plane, its cuts closed (their faces' index -1 -> the last key); None
+    if nothing of it is inside."""
+    x0, x1, y0, y1 = box
+    xs, ys = [v.co.x for v in source.verts], [v.co.y for v in source.verts]
+    if max(xs) <= x0 + 1e-4 or min(xs) >= x1 - 1e-4 or max(ys) <= y0 + 1e-4 or min(ys) >= y1 - 1e-4:
+        return None
+    bm = source.copy()
+    for co, no in (((x0, 0, 0), (-1, 0, 0)), ((x1, 0, 0), (1, 0, 0)), ((0, y0, 0), (0, -1, 0)), ((0, y1, 0), (0, 1, 0))):
+        got = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=co,
+                                     plane_no=no, clear_outer=True)
+        sides = [e for e in got["geom_cut"] if isinstance(e, bmesh.types.BMEdge) and e.is_valid and len(e.link_faces) == 1]
+        if sides:
+            for f in bmesh.ops.holes_fill(bm, edges=sides, sides=0)["faces"]:
+                f.material_index = CAP_INDEX
+        if not bm.faces:
+            bm.free()
+            return None
+    return bm
+
+
+CAP_INDEX = 900                   # the faces that close a cut (bm_cut), until they get their key
 
 
 # --- The machine ---------------------------------------------------------------------------------------------------
@@ -995,10 +1369,7 @@ MACHINE = 1000                    # owner codes of the machine's parts start her
 MACHINE_POLY = [(0.0, 13.5), (25.5, 13.5), (27.5, 29.0), (30.5, 33.0), (30.5, 35.5), (38.0, 35.5), (38.0, 57.0),
                 (31.5, 58.5), (31.5, 87.0), (0.0, 87.0)]
 HOUSING, HOUSING_FALL = 2.2, 0.9          # the housing's top and how far in from its outline it rises to it
-EMBOSS = (0.16, -0.45, 0.8)               # the sprite's shading as relief: per shade over 4.5, its limits
-VENT = (18.0, 36.0)                       # the vent's fins run down these rows
-FINS = [(5.5, 1.5), (9.5, 1.5), (13.5, 1.5), (17.5, 1.5), (7.5, 0.6), (11.5, 0.6), (15.5, 0.6)]
-FIN_HALF = 0.62
+EMBOSS = (0.1, -0.3, 0.5)               # the sprite's shading as relief: per shade over 4.5, its limits
 EYE_C, EYE_R = (21.5, 47.3), (10.2, 8.4)  # the eye (its pixels: columns 11-31 of rows 39-55)
 RING_R, RING_HALF, RING_H = (11.2, 9.4), 1.35, 2.5
 EYE_BASE, EYE_H = 0.5, 1.7                # the dull eye: over the housing, its dome
@@ -1008,8 +1379,8 @@ SPINE_H = 0.9
 LAMPS = [((22.0, 63.5), (6.0, 3.5)), ((22.0, 73.5), (4.0, 2.5)), ((22.0, 81.5), (3.0, 1.6))]
 SOCKET_GROW, SOCKET_HALF, SOCKET_H = 0.95, 0.75, 1.15
 LAMP_BASE, LAMP_H = 0.35, 0.95            # the dull lamps: over the spine, their domes
-# Part codes (owner MACHINE + code).
-P_HOUSING, P_FIN, P_RING, P_EYE, P_ROD, P_SPINE, P_SOCKET, P_LAMP = range(8)
+# Part codes.
+P_HOUSING, P_ROD, P_SPINE = range(3)
 
 
 def machine_mask(pic):
@@ -1023,23 +1394,12 @@ def ellipse_rho(u, v, centre, radii):
     return np.sqrt(((u - centre[0]) / radii[0]) ** 2 + ((v - centre[1]) / radii[1]) ** 2)
 
 
-def bead(rho, radii, half):
-    """A rounded band along an ellipse (rho 1), half wide either side: 0-1."""
-    reach = (rho - 1.0) * 0.5 * (radii[0] + radii[1])
-    return np.sqrt(np.clip(1.0 - (reach / half) ** 2, 0.0, None))
-
-
-def dome01(rho):
-    return np.sqrt(np.clip(1.0 - rho ** 2, 0.0, None))
-
-
 def machine_heights(pic, mask):
     """The machine as a function of the picture's points: (Z, part); -inf outside it."""
     soft = blur(mask.astype(float), 0.5)
     shade = np.where(pic.a >= 0, pic.a & 15, 0).astype(float)
     num, den = blur(shade * mask, 0.55), blur(mask.astype(float), 0.55)
     sm = np.where(den > 1e-3, num / np.maximum(den, 1e-6), 0.0)
-    spine = None
 
     def heights(X, Y):
         u, v = X - pic.left, pic.top - Y
@@ -1050,28 +1410,10 @@ def machine_heights(pic, mask):
         part = np.full(z.shape, P_HOUSING)
         k_, lo, hi = EMBOSS
         z = z + np.clip((pic.sample(sm, X, Y) - 4.5) * k_, lo, hi) * t
-        # The vent's fins.
-        vr = smoothstep(VENT[0], VENT[0] + 1.5, v) * (1.0 - smoothstep(VENT[1] - 1.8, VENT[1], v))
-        for uf, hf in FINS:
-            f = np.sqrt(np.clip(1.0 - ((u - uf) / FIN_HALF) ** 2, 0.0, None)) * vr * (u < 27.0)
-            up = f * hf
-            part = np.where((up > 0.3) & (hf > 1.0), P_FIN, part)
-            z = z + up
         # The spine: a raised plate under the lamps.
         sp = inside_poly([(a_, b_) for a_, b_ in SPINE_POLY], u, v)
         z = np.where(sp, z + SPINE_H, z)
         part = np.where(sp, P_SPINE, part)
-        # The ring and the dull eye in it.
-        rho = ellipse_rho(u, v, EYE_C, RING_R)
-        ring = bead(rho, RING_R, RING_HALF)
-        rz = HOUSING + RING_H * ring
-        part = np.where((ring > 0.05) & (rz > z), P_RING, part)
-        z = np.maximum(z, np.where(ring > 0.0, rz, -np.inf))
-        er = ellipse_rho(u, v, EYE_C, EYE_R)
-        ez = HOUSING + EYE_BASE + EYE_H * dome01(er)
-        inside_eye = er < 1.0
-        part = np.where(inside_eye & (ez >= z - 1e-6), P_EYE, part)
-        z = np.where(inside_eye, np.maximum(z, ez), z)
         # The rod right of the ring.
         rc, rw, r0, r1, rh = ROD
         rod = np.sqrt(np.clip(1.0 - ((u - rc) / rw) ** 2, 0.0, None)) * smoothstep(r0, r0 + 1.2, v) * \
@@ -1079,20 +1421,6 @@ def machine_heights(pic, mask):
         rz = HOUSING + rh * rod
         part = np.where((rod > 0.05) & (rz > z), P_ROD, part)
         z = np.maximum(z, np.where(rod > 0.0, rz, -np.inf))
-        # The lamps' sockets and the dull lamps.
-        top = HOUSING + SPINE_H
-        for (c, rad) in LAMPS:
-            grown = (rad[0] + SOCKET_GROW, rad[1] + SOCKET_GROW)
-            rho = ellipse_rho(u, v, c, grown)
-            s = bead(rho, grown, SOCKET_HALF)
-            sz = top + SOCKET_H * s
-            part = np.where((s > 0.05) & (sz > z), P_SOCKET, part)
-            z = np.maximum(z, np.where(s > 0.0, sz, -np.inf))
-            lr = ellipse_rho(u, v, c, rad)
-            lz = top + LAMP_BASE + LAMP_H * dome01(lr)
-            inside_l = lr < 1.0
-            part = np.where(inside_l & (lz >= z - 1e-6), P_LAMP, part)
-            z = np.where(inside_l, np.maximum(z, lz), z)
         z = np.where(inside, z, -np.inf)
         return z, part
     return heights
@@ -1103,21 +1431,32 @@ def machine_heights(pic, mask):
 LIFT = 0.8                        # painted this many shades lighter than drawn (the game reads darker)
 MACHINE_LIFT = 1.7                # the machine's dark steel more (its sprite is mostly near-black)
 COMP, LIT_MEAN = 0.8, 0.72        # and lighter where the game's sun lights a face less (gyges_wall's way)
-BOULDER_LIFT = {0xa: 1.4, 0x0: 1.4, 0x1: 0.5}   # a boulder's one colour: this much lighter than its pixels' mean, by
-#                                   its ramp (the game reads the brown-grey and the grey darker, the tan of ramp 1
-#                                   less: it was LIFT + 0.6 for all while wide dark patches lay over the boulders,
-#                                   and with thin seams the tan read too light)
-CREVICE = 0xa2                    # the dark between the boulders (the sprite's near-black lines and outline)
+BOULDER_LIFT = {0xa: 0.9, 0x0: 1.6, 0x1: 1.2}   # a boulder's faces: this much lighter than its pixels' mean, by
+#                                   its ramp (the game reads the brown-grey and the grey darker, the tan of ramp 1 less)
+BROWN = (4.6, 6.3, 0.2)           # a boulder of ramp 0xa between these means is lifted by the third only: lighter, its
+#                                   shades 7 and 8 are pinkish grey where the sprite is brown
+FACE_OWN = 0.6                    # a face's shade: this share its own pixels', the rest its boulder's
+DARKEST = 4.2                     # the boulders the sprite leaves in shade are painted no darker than this
+SUNLIT = 2.4                      # a face the sun lights fully is this much lighter than one it misses
+GOLDEN = 0.35                     # a boulder with this share of golden pixels (ramp 1) is a golden one
+CLEFT_DARK, CLEFT_FREE = 3.6, 0.24  # a face its neighbours stand over: darker by its covered share over CLEFT_FREE
+CHESTNUT = (4.4, 6.3, 0.52, 0.75)   # rock_index: under the first shade all of a brown boulder's faces are ramp 1's, under
+#                                   the second this share of them, of one the sprite draws in shade (WARM) that share
+COOL_SIDE = (-0.68, 0.68, 0.2)     # towards the game's sun, lower
+ROCK_KEYS = (9, 14)              # a heap's boulders and rubble take this many colours all together (the machine heap,
+#                                   the cover), the same in every piece (a piece has fifteen materials: merged piece by
+#                                   piece, a boulder changed its colour at the cut)
+STEEL_SHADES = (2, 4, 6, 9)       # the machine's plate
+DULL_SHADES = (3, 5, 8, 11, 14)   # its dull eye and lamps
+PLATE_FLAT = 4.0                  # the machine's plate: neighbouring faces within this many degrees are one
+CREVICE = 0xa2                    # the machine's floor where it runs on under the boulders
+UNDER = 3                         # (this many pixels)
 OUTLINE = 0.9                     # the heaps' outline: the pixels blurred this much (polish_gyges_wall.Contour)
-SEAM_BLUR = 0.5                   # the seams between the boulders (Whole.seam) blurred this much (pixels): CREVICE
-LINE = (0.15, 0.6)                # where that is over LINE[1], and from LINE[0] on a boulder's colour runs down
-SEAM_RIM = 3.0                    # SEAM_RIM shades towards it (no row of dark steps on a light boulder)
-WARM = 4.5                        # a brown-grey boulder (ramp 10) darker than this shade takes ramp 1's shade of the
+WARM = 4.3                        # a brown-grey boulder (ramp 10) darker than this shade takes ramp 1's shade of the
 #                                   same number: ramp 10's dark shades are chestnut, as the sprite's boulders in shade
 #                                   are, but the game's light reads them grey-brown
-MOUND_BLUR = 0.9                  # the mound between the caps: the rock's shade blurred this much, MOUND[0] lighter,
-MOUND = (0.5, 2.0, 5.0)           # held between these shades of ramp 1
-FACET_FLAT = math.cos(math.radians(3.0))   # a cell's two triangles are one facet: their normals this near
+MOUND = (-0.3, 1.6, 3.4)           # the rubble: this much lighter than the sprite's shade there, held between these
+#                                   shades of ramp 1
 GLASS_BLUR = 0.9                  # the machine's dull eye and lamps: their pixels' heat blurred this much
 ROCK = (0.05, 0.78)               # finishes (metallic, roughness)
 STEEL = (0.45, 0.36)
@@ -1170,92 +1509,39 @@ def grid(left, top, w, h, offset=0.0):
     return np.meshgrid(xs, ys)
 
 
-class Whole:
-    """A heap as one heightfield: Z on the grid's points; on its cells' middles the owner (-1 the mound, a boulder's
-    index, or MACHINE + a machine part) and the boulder facet."""
+class Machine:
+    """The machine as one heightfield: Z on the grid's points; on its cells' middles the part (-1: the dark floor that
+    runs UNDER pixels on under the boulders beside it)."""
 
-    def __init__(self, pic, rock, mound, edge, heights, seed, machine=None):
+    def __init__(self, pic, mask):
         self.pic = pic
-        h, w = pic.a.shape
-        self.w, self.h = w, h
-        self.rock_soft = blur(rock.astype(float), 0.55)
-        # The rock's shade, smoothed between the pixels: what the mound between the boulders' caps is painted by.
-        self.shade_soft = blur(gw.fill(np.where(pic.a >= 0, pic.a & 15, 0).astype(float), rock, default=1.0),
-                               MOUND_BLUR)
+        w, h = pic.w, pic.h
         self.box = (pic.left, pic.left + w, pic.top - h, pic.top)
+        obj = pic.a >= 0
         # The outline without the pixels' steps (polish_gyges_wall.Contour), which the plate's border follows.
-        self.outline = gw.Contour(pic, pic.a >= 0, sigma=OUTLINE)
+        self.outline = gw.Contour(pic, dilate(mask, UNDER) & obj, sigma=OUTLINE)
         self.X, self.Y = grid(pic.left, pic.top, w, h)
         self.CX, self.CY = grid(pic.left, pic.top, w, h, STEP / 2)
         self.cell_in = self.outline.inside(self.CX, self.CY)
-        self.labels = segment(pic, rock)
-        nx, ny = self.X.shape[1] - 1, self.X.shape[0] - 1
-        Mg = self.mound(self.X, self.Y, mound, edge)
-
-        def mound_at(x, y):
-            i = max(0, min(nx, int(round((x - pic.left) / STEP))))
-            j = max(0, min(ny, int(round((y - (pic.top - h)) / STEP))))
-            return float(Mg[j, i])
-        self.boulders = [Boulder(i, pic, list(zip(*np.nonzero(self.labels == i))), mound_at, seed * 101 + i, heights)
-                         for i in range(self.labels.max() + 1)]
-        self.machine = machine
-        # The machine's dull eye and lamps: their pixels' heat (ramp 7 its shade, the deep reds of ramp 4 darker, as
-        # frame_sampler's), smoothed between the pixels.
-        glass = (pic.a >= 0) & np.isin(pic.a >> 4, (7, 4))
+        # (No plate under the eye and the lamps: their rings and domes close the holes.)
+        u, v = self.CX - pic.left, pic.top - self.CY
+        for centre, radii in [(EYE_C, EYE_R)] + LAMPS:
+            self.cell_in &= ellipse_rho(u, v, centre, radii) > 0.94
+        # The dull eye's and lamps' heat (ramp 7 its shade, the deep reds of ramp 4 darker, as frame_sampler's),
+        # smoothed between the pixels.
+        glass = obj & np.isin(pic.a >> 4, (7, 4))
         heat = np.where(pic.a >> 4 == 7, pic.a & 15, 0.6 * (pic.a & 15))
         self.heat = blur(gw.fill(heat, glass, default=2.0), GLASS_BLUR)
-        self.Z, _, _ = self.fields(self.X, self.Y, Mg)
-        Mc = self.mound(self.CX, self.CY, mound, edge)
-        _, self.owner, self.facet = self.fields(self.CX, self.CY, Mc)
-        # The seams: the cells along the borders between the boulders (and between a boulder and the mound or the
-        # machine), where their caps meet in a groove: straight lines, as the caps' planes cut one another.
-        own = self.owner
-        seam = np.zeros(own.shape, bool)
-        seam[:, 1:] |= own[:, 1:] != own[:, :-1]
-        seam[:, :-1] |= own[:, :-1] != own[:, 1:]
-        seam[1:, :] |= own[1:, :] != own[:-1, :]
-        seam[:-1, :] |= own[:-1, :] != own[1:, :]
-        self.seam = blur(seam.astype(float), SEAM_BLUR / STEP)
-
-    def mound(self, X, Y, mound, edge):
-        """The dark mound under the boulders: rising from the object's outline over `edge` to `mound`; only under
-        the rock (not over the machine, which the boulders lean on). (How far in: from the smooth outline itself, or
-        the picture's edge; counted in the grid's steps from the cells inside the pixels' outline, as it was, every
-        step of that outline went on into the mound as a ridge: the fan at the right of sprite 203.)"""
-        x0, x1, y0, y1 = self.box
-        inner = np.minimum(np.minimum(X - x0, x1 - X), np.minimum(Y - y0, y1 - Y))
-        t = np.clip(np.minimum(self.outline.depth(X, Y), inner) / edge, 0.0, 1.0)
-        m = 0.25 + (mound - 0.25) * np.sqrt(t * (2.0 - t))
-        return np.where(self.pic.sample(self.rock_soft, X, Y) > 0.35, m, 0.0)
-
-    def fields(self, X, Y, M):
-        Z = M.copy()
-        owner = -np.ones(Z.shape, int)
-        facet = np.zeros(Z.shape, int)
-        for b in self.boulders:
-            x0, x1, y0, y1 = b.box
-            sel = (X >= x0) & (X <= x1) & (Y >= y0) & (Y <= y1)
-            zb, which = b.field(X[sel], Y[sel])
-            cur = Z[sel]
-            up = zb > cur
-            Z[sel] = np.where(up, zb, cur)
-            o = owner[sel]
-            o[up] = b.index
-            owner[sel] = o
-            f = facet[sel]
-            f[up] = which[up]
-            facet[sel] = f
-        if self.machine is not None:
-            Zm, part = self.machine(X, Y)
-            up = Zm > Z
-            Z = np.where(up, Zm, Z)
-            owner = np.where(up, MACHINE + part, owner)
-        return Z, owner, facet
+        heights = machine_heights(pic, mask)
+        Z, _ = heights(self.X, self.Y)
+        self.Z = np.where(Z > 0.6, Z, 0.6)
+        Zc, part = heights(self.CX, self.CY)
+        self.part = np.where(Zc > 0.0, part, -1)
 
     def cell_of(self, x, y):
         i = int(math.floor((x - self.box[0]) / STEP))
         j = int(math.floor((y - self.box[2]) / STEP))
-        return max(0, min(self.owner.shape[0] - 1, j)), max(0, min(self.owner.shape[1] - 1, i))
+        return max(0, min(self.part.shape[0] - 1, j)), max(0, min(self.part.shape[1] - 1, i))
 
     def plate(self):
         ny, nx = self.Z.shape[0] - 1, self.Z.shape[1] - 1
@@ -1278,6 +1564,172 @@ class Whole:
         return Plate(self.box, top, cells=cells, outline=self.outline.signed)
 
 
+# The machine's conduits and its vent's fins, solids over its plate: ((column, row) of one end, of the other), height of
+# their axis, radius, the clamps' places (a share of the way), which of their ends hang free, open: conduit).
+PIPES = [
+    ((5.5, 17.0), (5.5, 36.0), 2.5, 1.15, (0.93,), 0),          # the vent's fins, their lower ends lit
+    ((9.5, 17.0), (9.5, 36.0), 2.5, 1.15, (0.93,), 0),
+    ((13.5, 17.0), (13.5, 36.0), 2.5, 1.15, (0.93,), 0),
+    ((17.5, 17.0), (17.5, 36.0), 2.5, 1.15, (0.93,), 0),
+    ((4.6, 67.4), (14.0, 67.4), 2.6, 1.35, (0.3, 0.8), 2),
+    ((0.0, 71.2), (13.0, 71.2), 2.5, 1.55, (0.25, 0.7), 0),
+    ((0.0, 74.6), (10.6, 74.6), 2.4, 1.3, (0.45,), 0),
+    ((11.4, 75.4), (11.4, 88.0), 2.7, 1.3, (0.3, 0.68), 1),
+    ((14.4, 75.4), (14.4, 87.8), 2.6, 1.2, (0.3, 0.68), 1),
+    ((0.0, 85.1), (7.6, 85.1), 2.1, 1.75, (0.22, 0.66), 1),
+    ((16.4, 85.1), (30.6, 85.1), 2.1, 1.75, (0.2, 0.48, 0.76), 2),   # (none past its 28th column: the cover ends there)
+]
+FLANGE = (0.32, 0.75, 0.42)       # a clamp: two flange rings, half as long as this, this proud of the pipe, this far apart
+CAP = (1.1, 0.4)                  # a free end's cap: its length, how proud
+
+
+def conduit(pic, spec, index):
+    """A conduit of the machine (a bmesh and its faces' keys): a round pipe with a pair of flange rings at each clamp
+    (the finding of 2026-12-22 on R 273: grey stubs), a proud cap with a dark bore at the ends that hang free (mouth: 1
+    its far end, 2 its near one, 3 both) and the light along its top."""
+    (c0, r0), (c1, r1), z, rad, clamps, mouth = spec
+    p0, p1 = Vector((pic.left + c0, pic.top - r0, z)), Vector((pic.left + c1, pic.top - r1, z))
+    length = (p1 - p0).length
+    (half, proud, gap), (cap, over) = FLANGE, CAP
+    proud = min(proud, 0.45 * rad)
+    prof = [(1.4, rad * 0.5), (0.0, rad * 0.62), (0.0, rad + over - 0.15), (0.15, rad + over), (cap, rad + over), (cap + 0.1, rad)] \
+        if mouth & 2 else [(0.0, rad)]
+    for t in clamps:
+        m = t * length
+        for q in (m - half - gap / 2, m + half + gap / 2):
+            prof += [(q - half - 0.05, rad), (q - half, rad + proud), (q + half, rad + proud), (q + half + 0.05, rad)]
+    prof += [(length - cap - 0.1, rad), (length - cap, rad + over), (length - 0.15, rad + over), (length, rad + over - 0.15),
+             (length, rad * 0.62), (length - 1.4, rad * 0.5)] if mouth & 1 else [(length - 0.2, rad), (length, rad - 0.2)]
+    obj = dk.turned("pipe%d" % index, prof, tuple(p0), tuple((p1 - p0).normalized()), None, segments=12)
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bpy.data.objects.remove(obj)
+    bm.normal_update()
+    axis = (p1 - p0).normalized()
+    keys = [(0x06, STEEL, 0.0), (0x0a, SILVER, 0.0), (0x02, STEEL, 0.0), (0x0d, SILVER, 0.0)]
+    for f in bm.faces:
+        q = f.calc_center_median() - p0
+        t = q.dot(axis)
+        far = (q - axis * t).length
+        end = (mouth & 1 and t > length - 1.5) or (mouth & 2 and t < 1.5)
+        # (A pipe that runs in under the rocks is dark behind its last clamp: its light shone beside the closed cover.)
+        under = mouth == 2 and t > clamps[-1] * length + 1.2
+        f.material_index = 2 if under or (end and far < rad * 0.7) else 1 if far > rad + 0.05 else 3 if f.normal.z > 0.9 else 0
+    return bm, keys
+
+
+def mesh_solid(name, verts, rings, segments, close, key_of):
+    """A solid of `rings` rings of `segments` points (its last ring closed to verts' last point where `close`, else
+    joined to its first), smooth, its faces' keys key_of(middle) in dummy materials ("key<n>"): (object, keys)."""
+    faces = []
+    for i in range(rings - (1 if close else 0)):
+        for j in range(segments):
+            a, b = i * segments + j, i * segments + (j + 1) % segments
+            c, d = ((i + 1) % rings) * segments + (j + 1) % segments, ((i + 1) % rings) * segments + j
+            faces.append((a, b, c, d))
+    if close:
+        last = (rings - 1) * segments
+        faces += [(last + j, last + (j + 1) % segments, len(verts) - 1) for j in range(segments)]
+        faces.append(tuple(reversed(range(segments))))
+    obj = k.mesh_object(name, verts, faces, None)
+    keys = [key_of(p.center) for p in obj.data.polygons]
+    order = sorted(set(keys))
+    for i, _ in enumerate(order):
+        name_ = "key%d" % i
+        obj.data.materials.append(bpy.data.materials.get(name_) or bpy.data.materials.new(name_))
+    for p, key in zip(obj.data.polygons, keys):
+        p.material_index = order.index(key)
+    k.recalc_normals(obj)
+    return k.smooth(obj, 60), order
+
+
+def machine_round(pic, heat):
+    """The machine's round parts, solids over its plate: the silver ring round the eye and the lamps' sockets (turned
+    rings), the dull eye and the dull lamps (domes of red glass, their pixels' heat in them)."""
+    out = []
+
+    def ring(name, centre, radii, half, z0, height, segments):
+        cx, cy = pic.left + centre[0], pic.top - centre[1]
+        verts = []
+        section = [(math.cos(math.pi * i / 5), math.sin(math.pi * i / 5)) for i in range(6)] + [(0.0, -0.5)]
+        for sx, sz in section:
+            for j in range(segments):
+                a = 2 * math.pi * j / segments
+                verts.append((cx + (radii[0] + half * sx) * math.cos(a), cy + (radii[1] + half * sx) * math.sin(a),
+                              z0 + height * sz))
+        out.append(mesh_solid(name, verts, len(section), segments, False, lambda c: (0x0a, SILVER, 0.0)))
+
+    def dome(name, centre, radii, z0, height, rings, segments):
+        cx, cy = pic.left + centre[0], pic.top - centre[1]
+        verts = [(cx + radii[0] * math.cos(a), cy + radii[1] * math.sin(a), 0.4)
+                 for a in (2 * math.pi * j / segments for j in range(segments))]
+        for i in range(rings):
+            rho = 1.0 - (i / rings) ** 1.5
+            for j in range(segments):
+                a = 2 * math.pi * j / segments
+                verts.append((cx + radii[0] * rho * math.cos(a), cy + radii[1] * rho * math.sin(a),
+                              z0 + height * math.sqrt(1.0 - rho * rho)))
+        verts.append((cx, cy, z0 + height))
+        out.append(mesh_solid(name, verts, rings + 1, segments, True, lambda c: (
+            0x70 + min(DULL_SHADES, key=lambda q: abs(q - float(pic.sample(heat, c.x, c.y)) - 0.5)), GLASS, 0.15)))
+    ring("ring", EYE_C, RING_R, RING_HALF, HOUSING, RING_H, 44)
+    dome("eye", EYE_C, (RING_R[0] - 0.2, RING_R[1] - 0.2), HOUSING + EYE_BASE, EYE_H, 9, 40)
+    top = HOUSING + SPINE_H
+    for i, (centre, rad) in enumerate(LAMPS):
+        grown = (rad[0] + SOCKET_GROW, rad[1] + SOCKET_GROW)
+        ring("socket%d" % i, centre, grown, SOCKET_HALF, top, SOCKET_H, 26)
+        dome("lamp%d" % i, centre, (grown[0] - 0.2, grown[1] - 0.2), top + LAMP_BASE, LAMP_H, 5, 22)
+    return out
+
+
+class Heap:
+    """A heap: its boulders (solids), the rubble they lie in and, for the machine heap, the machine."""
+
+    def __init__(self, pic, rock, specs, height, edge, seed, clefts, machine=None, high=None, over=None):
+        self.pic = pic
+        self.box = (pic.left, pic.left + pic.w, pic.top - pic.h, pic.top)
+        outline = gw.Contour(pic, rock, sigma=OUTLINE)
+        self.rubble, self.rubble_keys = rubble(pic, rock, outline, height, edge, seed, high, over)
+        self.stones = [Stone(i, pic, spec, seed, clefts.get(i, ())) for i, spec in enumerate(specs)]
+        self.boulders = len(self.stones)
+        bed = BVHTree.FromBMesh(self.rubble)
+        for i, (line, tops, (c, r)) in enumerate(pebbles(pic, outline, self.stones, seed)):
+            z = bed.ray_cast(Vector((pic.left + c, pic.top - r, 60.0)), Vector((0.0, 0.0, -1.0)))[0]
+            self.stones.append(Stone(500 + i, pic, (line, tops, z.z + 0.1 if z else 1.0), seed))
+        verts, polys = [], []
+        for bm in [b.bm for b in self.stones] + [self.rubble]:
+            bm.verts.index_update()
+            polys += [[v.index + len(verts) for v in f.verts] for f in bm.faces]
+            verts += [v.co.copy() for v in bm.verts]
+        around = BVHTree.FromPolygons(verts, polys)
+        for b in self.stones:
+            b.paint(pic, around)
+        for f in self.rubble.faces:
+            key = self.rubble_keys[f.material_index]
+            shade = (key[0] & 15) - 0.4 * CLEFT_DARK * max(0.0, covered(around, f) - CLEFT_FREE)
+            self.rubble_keys[f.material_index] = (quantize(0x1, max(shade, MOUND[1])), ROCK, 0.0)
+        self.machine = machine
+        # The rock's colours merged over the whole heap, the ones on the smallest area first.
+        used = {}
+        for keys, bm in [(b, b.bm) for b in self.stones] + [(None, self.rubble)]:
+            for f in bm.faces:
+                key = (keys.keys if keys else self.rubble_keys)[f.material_index]
+                used[key] = used.get(key, 0.0) + f.calc_area()
+        turn = {key: key for key in used}
+        while len(used) > ROCK_KEYS[0 if machine else 1]:
+            rare = min(used, key=lambda q: (used[q], q))
+            near = min([q for q in used if q != rare and q[0] >> 4 == rare[0] >> 4] or [q for q in used if q != rare],
+                       key=lambda q: (abs((q[0] & 15) - (rare[0] & 15)), q))
+            used[near] += used.pop(rare)
+            turn = {key: near if to == rare else to for key, to in turn.items()}
+        print("keys", " ".join("%x" % q[0] for q in sorted(used)))
+        for b in self.stones:
+            b.keys = [turn.get(key, min(used, key=lambda q: (q[0] >> 4 != key[0] >> 4, abs(q[0] - key[0])))) for key in b.keys]
+        self.rubble_keys = [turn[key] for key in self.rubble_keys]
+        self.round = machine_round(pic, machine.heat) if machine else []
+        self.pipes = [conduit(pic, spec, i) for i, spec in enumerate(PIPES)] if machine else []
+
+
 def pixel_at(pic, x, y):
     c = int(math.floor(x - pic.left))
     r = int(math.floor(pic.top - y))
@@ -1290,39 +1742,6 @@ def dark(index):
     return index < 0 or index in (0x01, 0x00) or ((index >> 4) in (0xa, 0x1, 0xb, 0x0) and (index & 15) <= 2)
 
 
-def facet_colours(whole):
-    """Each boulder's colour, (ramp, shade): the mean shade of the sprite's pixels under its cells in their commonest
-    ramp (the dark ones left out), lifted by its ramp (BOULDER_LIFT); a dark brown-grey one in ramp 1 (WARM)."""
-    pic = whole.pic
-    a = pic.a
-    sums = {}
-    for j in range(whole.owner.shape[0]):
-        for i in range(whole.owner.shape[1]):
-            o = whole.owner[j, i]
-            if o < 0 or o >= MACHINE or not whole.cell_in[j, i]:
-                continue
-            v = pixel_at(pic, whole.CX[j, i], whole.CY[j, i])
-            if dark(v) or (v >> 4) not in RAMP_SHADES or (v >> 4) in (7, 4):
-                continue
-            sums.setdefault(int(o), {}).setdefault(v >> 4, []).append(v & 15)
-    # One colour a boulder (2026-10-31): a colour a facet, given cell by cell on the grid, drew its facets' borders as
-    # pixel staircases in flat posterised patches (the QA pass); the game's light shades its facets instead.
-    out = {}
-    for b in whole.boulders:
-        default = float(np.median([a[r, c] & 15 for r, c in zip(*np.nonzero(whole.labels == b.index))
-                                   if not dark(int(a[r, c]))] or [5]))
-        by_ramp = sums.get(b.index, {})
-        if sum(len(v) for v in by_ramp.values()) >= 3:
-            ramp = max(sorted(by_ramp), key=lambda q: len(by_ramp[q]))
-            mean = float(np.mean(by_ramp[ramp]))
-        else:
-            ramp, mean = b.ramp, default
-        if ramp == 0xa and mean < WARM:
-            ramp = 0x1
-        out[b.index] = (ramp, mean + BOULDER_LIFT.get(ramp, 0.0))
-    return out
-
-
 def machine_colour(whole, part, x, y, normal):
     """A machine face's (index, finish, glow) from the sprite's pixel under it."""
     pic = whole.pic
@@ -1330,17 +1749,13 @@ def machine_colour(whole, part, x, y, normal):
     light = float(lit([normal])[0])
     comp = COMP * (LIT_MEAN - light)
     ramp, shade = (v >> 4, v & 15) if v >= 0 else (0, 2)
-    if part in (P_EYE, P_LAMP):
-        # (Its heat smoothed between the pixels, as the lit lenses': painted pixel by pixel, the dull eye and lamps
-        # were tiles of red, orange and yellow.)
-        return (quantize(7, float(pic.sample(whole.heat, x, y)) + 0.5), GLASS, 0.15)
-    if part in (P_RING, P_SOCKET, P_ROD):
-        s = max(shade if ramp == 0 else 0, 7) + LIFT + comp
-        return (quantize(0, s), SILVER, 0.0)
+    if part == P_ROD:
+        return (0x0a, SILVER, 0.0)
     if ramp == 0:
-        return (quantize(0, max(shade, 2) + MACHINE_LIFT + comp), STEEL, 0.0)
+        s = max(shade, 2) + MACHINE_LIFT + comp
+        return (min(STEEL_SHADES, key=lambda q: (abs(q - s), q)), STEEL, 0.0)
     if ramp in (7, 4):
-        return (quantize(ramp, shade), GLASS, 0.12)
+        return (0x73, GLASS, 0.15)
     return (quantize(ramp if ramp in RAMP_SHADES else 0xa, shade + LIFT + comp), ROCK, 0.0)
 
 
@@ -1351,124 +1766,127 @@ def limit_materials(keys, counts, limit=15):
         used = {}
         for face, key in keys.items():
             used[key] = used.get(key, 0) + 1
-        rare = min(used, key=lambda q: (used[q], q))
+        rare = min([q for q in used if q[1] not in (GLASS, ROCK)] or used, key=lambda q: (used[q], q))
+        # (the glass keeps its heat, the rock the heap's colours: the machine's greys give way)
         others = [q for q in used if q != rare]
         same = [q for q in others if q[1] == rare[1] and q[0] >> 4 == rare[0] >> 4] or \
-            [q for q in others if q[1] == rare[1]] or others
+            [q for q in others if q[0] >> 4 == rare[0] >> 4] or [q for q in others if q[1] == rare[1]] or others
         near = min(same, key=lambda q: (abs((q[0] & 15) - (rare[0] & 15)), q))
         keys = {face: (near if key == rare else key) for face, key in keys.items()}
     return keys
 
 
-def paint_piece(whole, obj, kinds, facet_key, palette, dark_key):
-    """Every face's material, and the boulders' facets their planes' normals (flat, crisp)."""
+def machine_keys(machine, obj, kinds):
+    """Every face's key of the machine's part of a piece."""
     mesh = obj.data
-    keys = {}
-    normals = [Vector(n.vector) for n in mesh.corner_normals]
-    current = None
-    facets = {}                       # a boulder's cell -> its top's triangles
+    normals = [tuple(n.vector) for n in mesh.corner_normals]
+    keys = []
+    current = -1
     for poly, kind in zip(mesh.polygons, kinds):
         if kind == 0:
             c = poly.center
-            j, i = whole.cell_of(c.x, c.y)
-            current = (j, i)
-            o = int(whole.owner[j, i])
-            if 0 <= o < MACHINE:
-                # The seams dark, a cell's two triangles the same; the boulder's colour runs down to its dark shades
-                # beside them. (The sprite's dark pixels under each triangle's middle, as it was, made wide blotches
-                # with stepped borders: they are not where the caps meet.)
-                line = float(whole.seam[j, i])
-                if line > LINE[1]:
-                    keys[poly.index] = dark_key
-                else:
-                    ramp, shade = facet_key[o]
-                    keys[poly.index] = (quantize(ramp, shade - SEAM_RIM * float(smoothstep(LINE[0], LINE[1], line))),
-                                        ROCK, 0.0)
-                facets.setdefault((j, i), []).append(poly)
-            elif o >= MACHINE:
-                n = Vector(normals[poly.loop_indices[0]])
-                keys[poly.index] = machine_colour(whole, o - MACHINE, c.x, c.y, tuple(n))
-            else:
-                # The mound between the caps (the sprite's boulders and faces in shade): its smoothed shade, in the
-                # warm dark shades of ramp 1 (it was the crevices' dark all over: wide black patches).
-                keys[poly.index] = (quantize(0x1, min(max(float(whole.pic.sample(whole.shade_soft, c.x, c.y)) +
-                                                          MOUND[0], MOUND[1]), MOUND[2])), ROCK, 0.0)
-        else:
-            o = int(whole.owner[current]) if current is not None else -1
-            keys[poly.index] = (0x02, STEEL, 0.0) if o >= MACHINE else dark_key
-    # The boulders' normals: a cell whose two triangles lie in one plane takes that plane's normal (the facets flat
-    # and crisp: the heightfield's own triangles, not the planes' cell by cell); a cell across a crease between two
-    # facets or down a cap's side keeps the heightfield's smooth normals (flat, its two triangles differed: a cap's
-    # steep side, a cell or two wide and many pixels high, was a hatched patch, every other triangle dark).
-    for polys in facets.values():
-        if len(polys) == 2 and Vector(polys[0].normal).dot(Vector(polys[1].normal)) > FACET_FLAT:
-            for poly in polys:
-                n = Vector(poly.normal)
-                for li in poly.loop_indices:
-                    normals[li] = n
-    keys = limit_materials(keys, None)
-    order = sorted(set(keys.values()))
-    for key in order:
-        mesh.materials.append(palette.get(key))
-    for poly in mesh.polygons:
-        poly.material_index = order.index(keys[poly.index])
-    mesh.normals_split_custom_set([tuple(n) for n in normals])
-    mesh.update()
+            current = int(machine.part[machine.cell_of(c.x, c.y)])
+            if current >= 0:
+                keys.append(machine_colour(machine, current, c.x, c.y, normals[poly.loop_indices[0]]))
+                continue
+        keys.append((0x02, STEEL, 0.0) if current >= 0 else (CREVICE, ROCK, 0.0))
+    return keys
 
 
-def heap_pieces(whole, sprites, name, palette, options):
-    """The whole cut into its pieces on the grid (each the cells of its sprite's box), painted, sheared for the
-    camera, moved to its sprite's centre and exported."""
-    plate = whole.plate()
-    facet_key = facet_colours(whole)
+def heap_pieces(heap, sprites, name, palette, options):
+    """The heap cut into its pieces (each what stands in its sprite's box; the machine's plate the cells of it),
+    painted, sheared for the camera, moved to its sprite's centre and exported, one mesh each."""
+    plate = heap.machine.plate() if heap.machine else None
     out = mk.outdir(options)
     only = options["only"].split(",") if "only" in options else None
     sheet = os.path.join(options["check"], "enemy_R.png") if "check" in options else None
-    results = []
-    for sprite, box, centre in piece_boxes(sprites, whole.box[0], whole.box[3]):
+    for sprite, box, centre in piece_boxes(sprites, heap.box[0], heap.box[3]):
         model = "%s_%d" % (name, sprite)
         if only and model not in only and name not in only:
             continue
         x0, x1, y0, y1 = box
         e = 1e-6
-        obj, kinds, _ = plate.mesh(model, lambda X, Y: (X > x0 + e) & (X < x1 - e) & (Y > y0 + e) & (Y < y1 - e))
-        if obj is None:
+        solids = []                      # (bmesh, its faces' keys, the key of its cuts)
+        for stone in heap.stones:
+            bm = bm_cut(stone.bm, box)
+            if bm is not None:
+                solids.append((bm, stone.keys, stone.keys[stone.cap]))
+        rock = len(solids)
+        for pipe, keys in heap.pipes:
+            bm = bm_cut(pipe, box)
+            if bm is not None:
+                solids.append((bm, keys, keys[2]))
+        round_ = range(rock, len(solids))
+        bm = bm_cut(heap.rubble, box)
+        if bm is not None:
+            solids.append((bm, heap.rubble_keys, (0x12, ROCK, 0.0)))
+        used, turned = {}, []
+        for i, (src, order) in enumerate(heap.round):
+            got = mk.cut(src, box, bpy.data.materials.get("key0"))
+            if got is not None:
+                turned.append(got)
+                slots = [order[int(m.name[3:])] for m in got.data.materials]
+                for p in got.data.polygons:
+                    used[(-2 - len(turned), p.index)] = slots[p.material_index]
+        for i, (bm, keys, cap) in enumerate(solids):
+            for j, f in enumerate(bm.faces):
+                used[(i, j)] = cap if f.material_index == CAP_INDEX else keys[f.material_index]
+        obj = None
+        if plate is not None:
+            obj, kinds, _ = plate.mesh(model, lambda X, Y: (X > x0 + e) & (X < x1 - e) & (Y > y0 + e) & (Y < y1 - e))
+            if obj is not None:
+                used.update({(-1, j): key for j, key in enumerate(machine_keys(heap.machine, obj, kinds))})
+        used = limit_materials(used, None)
+        parts = []
+        if obj is not None:
+            keys = [used[(-1, j)] for j in range(len(obj.data.polygons))]
+            order = sorted(set(keys))
+            for key in order:
+                obj.data.materials.append(palette.get(key))
+            for poly, key in zip(obj.data.polygons, keys):
+                poly.material_index = order.index(key)
+            # The plate's flat cells of one colour merged (it is a grid of half pixels).
+            bm = bmesh.new()
+            bm.from_mesh(obj.data)
+            bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(PLATE_FLAT), verts=bm.verts[:], edges=bm.edges[:],
+                                     delimit={"MATERIAL"})
+            bm.to_mesh(obj.data)
+            bm.free()
+            parts.append(k.smooth(obj, 40))
+        for i, got in enumerate(turned):
+            keys = [used[(-3 - i, p.index)] for p in got.data.polygons]
+            order = sorted(set(keys))
+            got.data.materials.clear()
+            for key in order:
+                got.data.materials.append(palette.get(key))
+            for p, key in zip(got.data.polygons, keys):
+                p.material_index = order.index(key)
+            parts.append(got)
+        for i, (bm, _keys, _cap) in enumerate(solids):
+            keys = []
+            for j, f in enumerate(bm.faces):
+                keys.append(used[(i, j)])
+                f.material_index = j
+            parts.append(bm_object("%s_%d" % (model, i), bm, keys, palette, i in round_))
+            bm.free()
+        if not parts:
             print("== %s: empty" % model)
             continue
-        paint_piece(whole, obj, kinds, facet_key, palette, (CREVICE, ROCK, 0.0))
-        shear_to_camera([obj])
-        obj.data.transform(Matrix.Translation((-centre[0], -centre[1], 0.0)))
-        parts = triangulate([obj])
         bpy.context.view_layer.update()
         if sheet:
-            mask = k.sprite_mask(sheet, sprite)
-            mk.compare("%s (R %d, as the camera sees it)" % (model, sprite), piece_coverage(whole, box), mask)
-            mk.compare("%s (R %d, from straight above)" % (model, sprite), mk.coverage(parts, 24, 28), mask)
+            mk.compare("%s (R %d, as the camera sees it)" % (model, sprite), mk.coverage(parts, 24, 28, centre=centre),
+                       k.sprite_mask(sheet, sprite))
+        shear_to_camera(parts)
+        for o in parts:
+            o.data.transform(Matrix.Translation((-centre[0], -centre[1], 0.0)))
+        parts = [db.join(triangulate(parts), model)]
+        parts[0].data.name = model
+        bpy.context.view_layer.update()
         mk.report(model, parts, os.path.join(out, model + ".glb"))
         if "preview" in options:
             mk.preview(options["preview"] + model, parts)
-        results.append(parts)
         for o in parts:
             bpy.data.objects.remove(o)
-    return results
-
-
-def piece_coverage(whole, box):
-    """Which pixels of a piece's box the heightfield's cells cover (in the picture's plane: as the camera sees
-    it), half of a pixel's cells or more."""
-    x0, x1, y0, y1 = box
-    rows = []
-    for r in range(28):
-        row = []
-        for c in range(24):
-            n = 0
-            for dj in (0.25, 0.75):
-                for di in (0.25, 0.75):
-                    j, i = whole.cell_of(x0 + c + di, y1 - r - dj)
-                    n += bool(whole.cell_in[j, i])
-            row.append(n >= 2)
-        rows.append(row)
-    return rows
 
 
 # --- The eye and the lamps, lit (enemies of their own over the machine's) -------------------------------------------
@@ -1596,9 +2014,29 @@ def lit_models(pic, options):
 
 # --- Build ---------------------------------------------------------------------------------------------------------
 
-BOSS_MOUND, BOSS_EDGE = 4.5, 9.0
-COVER_MOUND, COVER_EDGE = 6.5, 10.0
-HEIGHTS = (1.6, 0.30, 0.16, 0.08)     # a boulder's height: base + per * sqrt(area); its top cut; its top's lean
+BOSS_MOUND, BOSS_EDGE = 3.2, 7.0      # the rubble's height and how far in from its outline it rises to it
+COVER_MOUND, COVER_EDGE = 3.6, 7.0
+# The cover's rubble over the machine's eye and lamps: ellipses of the picture, their radii, how much higher (it hides
+# them, up to z 6.2), how fast from the outline in (the lowest lamp lies 4-10 pixels from the cover's right edge).
+COVER_HIGH = [((45.5, 52.0), (14.0, 24.0), 2.8, 1.0), ((45.5, 82.0), (8.0, 9.0), 2.4, 2.5)]
+# What of the machine lies under the cover in play (closed, 24 columns right of the machine's own; the same line of
+# sight): boxes of the cover's picture (columns, rows) and their tops: the fins, the ring, the lamps' sockets, the rails
+# and pipes. The rubble stays MARGIN over them, and over the eye's dome.
+COVER_UNDER = [((28.0, 44.0), (17.0, 38.0), 3.8), ((33.0, 58.0), (37.0, 58.0), 4.2), ((36.0, 56.0), (57.0, 87.0), 4.6),
+               ((24.0, 37.0), (64.0, 88.0), 4.6)]
+UNDER_EYE = ((45.5, 47.8), (10.5, 8.5), 3.4, 2.9)       # its middle, its radii, its rim's height, its rise
+MARGIN, MARGIN_WIDE = 0.4, 2.0
+
+
+def over_machine(c, r):
+    """The least height of the cover's rubble at a point of its picture."""
+    z = max([t for (c0, c1), (r0, r1), t in COVER_UNDER
+             if c0 - MARGIN_WIDE <= c <= c1 + MARGIN_WIDE and r0 - MARGIN_WIDE <= r <= r1 + MARGIN_WIDE] or [0.0])
+    (ec, er), (eu, ev), rim, rise = UNDER_EYE
+    q = ((c - ec) / (eu + MARGIN_WIDE)) ** 2 + ((r - er) / (ev + MARGIN_WIDE)) ** 2
+    if q < 1.0:
+        z = max(z, rim + 0.2 + rise * math.sqrt(1.0 - q))
+    return z + MARGIN if z else 0.0
 
 
 def build():
@@ -1613,16 +2051,16 @@ def build():
         mask = machine_mask(boss)
         rock = (boss.a >= 0) & ~mask
         if want("ixm_boss"):
-            whole = Whole(boss, rock, BOSS_MOUND, BOSS_EDGE, HEIGHTS, 7, machine_heights(boss, mask))
-            print("machine heap: %d boulders, z %.2f..%.2f" % (len(whole.boulders), whole.Z.min(), whole.Z.max()))
-            heap_pieces(whole, BOSS_SPRITES, "ixm_boss", Palette("ixmb"), options)
+            heap = Heap(boss, rock, BOSS_STONES, BOSS_MOUND, BOSS_EDGE, 7, BOSS_CLEFTS, Machine(boss, mask))
+            print("machine heap: %d boulders, %d stones, up to z %.2f" % (heap.boulders, len(heap.stones) - heap.boulders, max(b.top for b in heap.stones)))
+            heap_pieces(heap, BOSS_SPRITES, "ixm_boss", Palette("ixmb"), options)
         if want("lit"):
             lit_models(boss, options)
     if want("ixm_cover"):
         cover = picture(COVER_ART, COVER_W, COVER_LEFT, COVER_TOP)
-        whole = Whole(cover, cover.a >= 0, COVER_MOUND, COVER_EDGE, HEIGHTS, 5)
-        print("cover: %d boulders, z %.2f..%.2f" % (len(whole.boulders), whole.Z.min(), whole.Z.max()))
-        heap_pieces(whole, COVER_SPRITES, "ixm_cover", Palette("ixmc"), options)
+        heap = Heap(cover, cover.a >= 0, COVER_STONES, COVER_MOUND, COVER_EDGE, 5, COVER_CLEFTS, high=COVER_HIGH, over=over_machine)
+        print("cover: %d boulders, %d stones, up to z %.2f" % (heap.boulders, len(heap.stones) - heap.boulders, max(b.top for b in heap.stones)))
+        heap_pieces(heap, COVER_SPRITES, "ixm_cover", Palette("ixmc"), options)
 
 
 if __name__ == "__main__":

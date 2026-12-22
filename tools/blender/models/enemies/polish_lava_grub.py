@@ -60,7 +60,7 @@ it, however high it stands, while from straight above the outline stays the spri
   that the camera sees them round), the four collar knobs, the five horns (fat curved teeth out of the shields' backs,
   lying back over the next seam), the tail's bulb and hook (ramp 4, by the light they get: 0x44-0x4c, glowing a
   little), the two sickle claws (lens-shaped tubes on the ground, lit along their upper edges as hot as the sprite
-  draws them), dark pads under their joints with their pale knobs and the front one's glowing tip.
+  draws them), jointed legs under them (LEGS, FEET) with their pale knobs and the front one's glowing tip.
 Cut into the pieces in the picture's plane along the sprites' edges (x -24, 0, 24; y 0), before the shear: each piece
 holds what its sprite draws, and its cut faces lie along the camera's line of sight, so that they stay unseen when a
 neighbour is gone (the top row's lower faces would face the camera only higher up the screen than the middle, and the
@@ -82,6 +82,14 @@ and models.cfg's batch AA comment only name it) and wave3_aa_art.py's GRUB and G
 wave3_aa_grub.py reads them). wave3_aa_kit.py stays as it is (wave3_aa.py, wave3_aa_rocks.py, wave3_ad_kit.py,
 wave3_ae_kit.py, wave3_af_kit.py, wave3_ag_kit.py, wave3_ah_kit.py and wave3_ai_gryphon.py import it; the grub only
 added "grub_body" to its PROTECT list at run time).
+
+2026-12-22 (the model critic's findings on the two middle belly pieces, 4.9: "the belly is black with two flat red
+patches", "a floating dark lozenge with a yellow chip", "a floating rod and knob"): the flanks' plates are ribs now
+(FLANK_CROWN 0.7 -> 2.7, highest towards their rear edges: FLANK_LEAN), the seams between them glow as the sprite's red
+lines do (they were dark: FLANK_LIFT hotter than its pixels, thin beside its shields' lava), the plates' darkest tone is
+a deep red (TONE_A) and the claws hang on jointed legs from under the ribs (LEGS, flesh_sculpt's ringed limbs with lava
+in the creases of their joints and the pale knobs on them) instead of dark pads on the ground. The other pieces are the
+same body, so they are exported with them.
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each whole's silhouette as
 the camera sees it and from straight above, and each piece's, against enemy_E.png), --preview <prefix> (each whole's
@@ -107,6 +115,7 @@ from polish_deli_boss import join, drop_unused  # noqa: E402
 from polish_coral_manta import cut, split_contour  # noqa: E402
 from polish_torm_beetle import Solid, curve, densify, smax, sstep  # noqa: E402
 from polish_orb_red import band_split  # noqa: E402
+import flesh_sculpt as fs  # noqa: E402  (its legs)
 
 VIEW_TILT = 20.0                  # the game's camera: this far off straight down, from the bottom of the screen
 TAN_T = math.tan(math.radians(VIEW_TILT))
@@ -430,10 +439,13 @@ BAR_PATHS = [Path(b) for b in REAR_BARS]
 RIM_PATHS = [Path(r) for r in RIMS]
 FLANK_PATHS = [Path(colrow(s)) for s in FLANK_SEAMS]
 HEAD_PATHS = [Path(h) for h in HEAD_SEAMS]
-GLOW_PATHS = FRONT_PATHS + WAIST_PATHS + BAR_PATHS + RIM_PATHS + HEAD_PATHS
-GLOW_PEAKS = [sprite_peaks(p, sigma=2.4 if p in HEAD_PATHS else 1.3) for p in GLOW_PATHS]
+GLOW_PATHS = FRONT_PATHS + WAIST_PATHS + BAR_PATHS + RIM_PATHS + HEAD_PATHS + FLANK_PATHS
+FLANK_LIFT = 3.0                  # the flanks' seams glow this much hotter than the sprite's pixels along them
+GLOW_PEAKS = [sprite_peaks(p, sigma=2.4 if p in HEAD_PATHS + FLANK_PATHS else 1.3) + (FLANK_LIFT if p in FLANK_PATHS else 0.0)
+              for p in GLOW_PATHS]
 # How wide each seam glows (a share of GLOW_EDGE): the head's broad bands of fire, the shields' seams.
-GLOW_WIDTH = [1.0] * len(FRONT_PATHS + WAIST_PATHS + BAR_PATHS) + [1.1] * len(RIM_PATHS) + [1.4] * len(HEAD_PATHS)
+GLOW_WIDTH = [1.0] * len(FRONT_PATHS + WAIST_PATHS + BAR_PATHS) + [1.1] * len(RIM_PATHS) + [1.4] * len(HEAD_PATHS) + \
+    [0.85] * len(FLANK_PATHS)
 
 # The grooves: (paths, depth, half-width).
 GROOVES = [(FRONT_PATHS, 0.7, 1.55), (WAIST_PATHS, 0.65, 1.45), (BAR_PATHS, 0.4, 1.2), (FLANK_PATHS, 0.5, 1.4),
@@ -466,7 +478,9 @@ def body_top(x, y):
     return zs * prof * neck, prof
 
 
-SHIELD_CROWN, FLANK_CROWN = 0.55, 0.7    # how much the shields and the flanks' plates bulge between their seams
+SHIELD_CROWN, FLANK_CROWN = 0.55, 2.7    # how much the shields and the flanks' plates bulge between their seams (the
+#                                   flanks' are ribs, highest towards their rear edge: FLANK_LEAN)
+FLANK_LEAN = 1.35
 TAIL_END = 93.5                   # the column past the last shield
 BLEND = 0.9                       # (pixels) how far a shield's bulge blends into the next one's or the flank's
 
@@ -494,7 +508,7 @@ def crowns(c, r):
     for j in range(len(lc) - 1):
         a, b = lc[j], lc[j + 1]
         v = np.clip((c - a) / np.maximum(b - a, 1.0), 0.0, 1.0)
-        z_flank = np.where((c >= a) & (c < b), FLANK_CROWN * np.sin(np.pi * v) ** 0.7, z_flank)
+        z_flank = np.where((c >= a) & (c < b), FLANK_CROWN * np.sin(np.pi * v ** FLANK_LEAN) ** 0.8, z_flank)
     z_flank *= sstep_v(kc[0] - 5.0, kc[0] - 1.0, c)
     return z_shield * (1.0 - below) + z_flank * below
 
@@ -549,8 +563,8 @@ def main_top(x, y, d=None):
 # bulges and lips and darker in their grooves (the relief), dark in the flanks' seams and in the gap behind each
 # shield's raised rear edge (where the sprite draws its darkest reds and 0x40).
 BIG = Grid(normalized_blur(S7, ~np.isnan(S7), 1.7))
-TONE_A, TONE_B, TONE_RELIEF, TONE_MAX = 0.0, 0.78, 1.6, 5.6
-DARK_SEAM, DARK_GAP = 2.6, 2.4
+TONE_A, TONE_B, TONE_RELIEF, TONE_MAX = 0.8, 0.78, 0.7, 5.6
+DARK_GAP = 2.4
 # A glowing seam: its peak heat out to GLOW_CORE from its line, nothing past GLOW_EDGE (the shields' front seams
 # glow on the shield behind them only: in front of them, GLOW_FRONT); its light on the plates round it (SPILL: a
 # share of its heat, the falloff's radius).
@@ -568,9 +582,6 @@ def heat_at(x, y):
     r = 28.0 - y
     _, prof = body_top(x, y)
     tone = TONE_A + TONE_B * BIG(x, y) + TONE_RELIEF * relief(x, y, prof)
-    for p in FLANK_PATHS:
-        d, _ = p.query(c, r)
-        tone -= DARK_SEAM * (1.0 - sstep(0.15, 0.95, d))
     for i, p in enumerate(FRONT_PATHS[1:]):
         d, _ = p.query(c, r)
         before = c < curve(SHIELD_FRONT[i + 1], r)
@@ -774,7 +785,7 @@ def body_mesh():
     for p in GLOW_PATHS:
         for line in offset_lines(p, STRIP_OFFSETS, STRIP_STEP):
             add_inside(line)
-    for p in FLANK_PATHS + [Path(NECK_LINE)]:
+    for p in [Path(NECK_LINE)]:
         for line in offset_lines(p, FLANK_OFFSETS, 0.7):
             add_inside(line)
     for sc, sr, rad, _ in SPOTS:
@@ -924,8 +935,8 @@ def horn_tube(name, stations, mat, segments=10):
 # height).
 COLLAR = [(30.4, 10.4, 1.7, 1.4, 1.3), (32.8, 13.3, 2.7, 1.95, 1.8), (33.3, 18.6, 3.0, 2.5, 2.1),
           (31.0, 24.0, 3.0, 2.0, 1.9)]
-FEET = [(29.4, 49.2, 1.9, 1.5, 1.4), (38.6, 47.4, 2.6, 1.3, 1.3), (60.4, 43.6, 1.7, 1.6, 1.3),
-        (56.8, 41.6, 1.0, 0.9, 0.8)]
+# (the claws' joints stand on the legs: the last number is their middles' height, 2026-12-22)
+FEET = [(29.6, 48.6, 1.9, 1.4, 1.3, 2.4), (39.4, 45.8, 2.5, 1.6, 1.4, 4.6), (61.0, 42.8, 2.0, 1.6, 1.3, 4.2)]
 # The horns lying back along the shields' backs (picture column, row of their base and their tip; half-width and
 # half-height at the base).
 HORNS = [((41.4, 13.8), (49.6, 12.3), 1.55, 1.3), ((51.4, 14.0), (58.2, 12.9), 1.5, 1.25),
@@ -945,14 +956,19 @@ CLAW_FRONT = [(8.6, 39.4, 0.5, 0.25, 0.15), (10.0, 41.0, 0.6, 0.6, 0.35), (11.5,
               (20.6, 48.1, 1.1, 1.55, 0.9), (23.8, 48.8, 1.2, 1.65, 1.0), (26.6, 49.2, 1.3, 1.6, 1.0)]
 CLAW_MID = [(45.4, 48.4, 0.45, 0.25, 0.15), (47.6, 48.5, 0.55, 0.6, 0.35), (50.4, 48.3, 0.7, 0.9, 0.5),
             (53.2, 47.9, 0.85, 1.15, 0.65), (56.0, 47.4, 1.0, 1.3, 0.75), (58.6, 46.6, 1.1, 1.3, 0.8)]
-# The claws' joints under the body: low dark pads on the ground (column, row, radii) under the knobs, the lava in
-# them glowing where the sprite draws it (SPOTS).
-PADS = [(34.5, 47.6, 7.6, 2.5, 0.9), (60.6, 44.2, 3.9, 2.7, 0.9)]
-PAD_TONE = 1.4
+# The legs the claws end (2026-12-22; they were low dark pads on the ground): from under the ribs over the knee down to
+# the claw's joint (column, row, height, radius), ringed; lava glows in the creases of their joints (LEG_JOINTS: which
+# points; LEG_HEAT: how hot, how far it is seen).
+LEGS = [[(47.0, 39.6, 2.6, 2.3), (43.4, 43.0, 3.6, 2.3), (40.2, 46.2, 3.2, 2.0), (37.0, 48.0, 2.2, 1.5), (33.4, 48.6, 1.8, 1.7),
+         (30.4, 49.2, 1.5, 1.35), (26.8, 49.2, 1.3, 1.1)],
+        [(68.4, 39.4, 2.4, 2.1), (65.4, 41.8, 3.2, 2.0), (62.0, 43.6, 3.0, 1.8), (59.8, 45.4, 2.0, 1.35), (57.4, 46.9, 1.4, 1.2)]]
+LEG_JOINTS = [(3, 5), (3,)]
+LEG_HEAT = (9.0, 1.6)
+LEG_SHADES = [0x70, 0x72, 0x73, 0x74, 0x75, 0x77]
 # The front claw's hot tip between its knobs, pointing up the screen (column, row, height, half-width, half-height;
 # its heat at each station).
-EMBER = [(34.8, 50.2, 0.5, 0.95, 0.7, 10.5), (34.6, 49.0, 0.9, 0.85, 0.65, 12.5), (34.3, 47.8, 1.25, 0.6, 0.5, 12.5),
-         (34.0, 46.6, 1.5, 0.15, 0.15, 9.0)]
+EMBER = [(34.8, 49.8, 2.0, 0.95, 0.8, 9.5), (34.6, 48.6, 3.0, 0.9, 0.8, 11.5), (34.3, 47.4, 3.5, 0.65, 0.6, 12.5),
+         (34.0, 45.8, 3.7, 0.12, 0.12, 9.0)]
 
 
 def knobs(m):
@@ -962,8 +978,8 @@ def knobs(m):
     for i, (c, r, rx, ry, rz) in enumerate(COLLAR):
         z0 = surf(c, r)
         parts.append(ellipsoid(f"collar{i}", (X(c), Y(r), z0 - 0.25 * rz), (rx, ry, rz), m[0x49]))
-    for i, (c, r, rx, ry, rz) in enumerate(FEET):
-        parts.append(ellipsoid(f"foot{i}", (X(c), Y(r), 0.45 * rz), (rx, ry, rz), m[0x49]))
+    for i, (c, r, rx, ry, rz, z) in enumerate(FEET):
+        parts.append(ellipsoid(f"foot{i}", (X(c), Y(r), z), (rx, ry, rz), m[0x49]))
     c, r, rx, ry, rz = BULB
     parts.append(ellipsoid("bulb", (X(c), Y(r), max(surf(c, r), 2.0) - 0.4 * rz), (rx, ry, rz), m[0x49], 20, 10))
     for i, ((c0, r0), (c1, r1), hw, hh) in enumerate(HORNS):
@@ -1010,19 +1026,23 @@ def claws(m):
 
 
 def pads(m):
-    """The dark pads under the claws' joints, and the front claw's glowing tip."""
+    """The legs from under the ribs to the claws, and the front claw's glowing tip."""
     parts = []
-    for i, (c, r, rx, ry, rz) in enumerate(PADS):
-        obj = ellipsoid(f"pad{i}", (X(c), Y(r), 0.0), (rx, ry, rz), m[0x70], 20, 8)
-        tone = light_values(obj, PAD_TONE)
-        values = []
-        for v, t0 in zip(obj.data.vertices, tone):
-            pc, pr = v.co.x + 48.0, 28.0 - v.co.y
-            hot = max([peak * (1.0 - smoothstep(0.15 * rad, rad, math.hypot(pc - sc, pr - sr)))
-                       for sc, sr, rad, peak in SPOTS])
-            values.append(max(t0, hot))
-        paint_bands(obj, m, values, [(lo, idx) for lo, idx, _ in BANDS])
-        parts.append(obj)
+    for i, (points, joints) in enumerate(zip(LEGS, LEG_JOINTS)):
+        flesh = fs.Flesh().limb([(X(c), Y(r), z, w) for c, r, z, w in points], rings=(2.4, 0.35, 0.05, 0.95))
+        hot = [np.array((X(points[j][0]), Y(points[j][1]))) for j in joints]
+        for j in joints:                       # a knuckle either side of the glowing crease
+            (c0, r0, z0, w0), (c1, r1, z1, _) = points[j - 1], points[j]
+            flesh.ball(((X(c0) + X(c1)) / 2, (Y(r0) + Y(r1)) / 2, (z0 + z1) / 2 + 0.3), (w0 * 1.05, w0 * 1.05, w0), blend=0.5)
+
+        def tone(ink, P, N, folds):
+            t = 2.2 + 4.0 * (folds - 0.6) + 2.2 * (np.clip(N[:, 2] * 0.8 + N[:, 1] * 0.4, 0, 1) - 0.5)
+            for j in hot:
+                near = np.hypot(P[:, 0] - j[0], P[:, 1] - j[1])
+                t = np.maximum(t, LEG_HEAT[0] * (1.0 - sstep_v(0.2 * LEG_HEAT[1], LEG_HEAT[1], near)))
+            return t
+        data = flesh.sculpt(420, tone, {"skin": LEG_SHADES}, h=0.4)
+        parts.append(flesh.finish(data, f"leg{i}", {("skin", s): m[s] for s in LEG_SHADES}))
     stations = [(X(c), Y(r), z, hw, hh, 2.0) for c, r, z, hw, hh, _ in EMBER]
     ember = horn_tube("ember", stations, m[0x7d], segments=8)
     heats = [e[5] for e in EMBER]

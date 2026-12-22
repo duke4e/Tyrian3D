@@ -808,6 +808,9 @@ The levels of Tyrian 2000 for the Game Boy Color (World Tree Games, 2000; never 
 * JUNGLE II's map had seven stand-ins of the red-visored robot (`f1b2fff7a34d63e0.std`, placeholders: robots that
   stood still where the ground was logged), so each left a corpse when shot (the user: "ostavljaju leš"); the
   robot's sheet isn't the map's tiles', none is painted there: taken out.
+* JUNGLE's field guns (2026-12-22): three stood with a second barrel floating beside them, which did their firing, and
+  one was only a breech and a barrel side by side: the GBC gun's two halves laid each as a TORM part. In the committed
+  level (`08_L04.json`) each is TORM's gun of four parts as one object, firing at the GBC gun's pace (event 203's 66).
 * Easy's empty stretches (2026-12-21, the user: "postoje dijelovi gdje uopce nema protivnika po 20-30 sekundi, nije
   izazovna"). Measured with `tools/pacing.py`: LAVA I stood empty for 50 s, CAMANIS 64, DELIANI 26, episode 6's
   CRUSTGATE 89 (the originals' median is 3 s, their worst tenth 10). Three causes. The levels were thin:
@@ -1178,7 +1181,7 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_ERASE=0` | The maps' clean ground is left out: the objects, wrecks and palms painted into the map stay in the ground under their models, and no stand-ins are drawn |
 | `TYR3D_RAIL_FROM=<tick>` | A level flown on the rail starts at that tick of its flight (70 a second), the waves before it skipped (the boss at 7980, the checkpoint at 3920) |
 | `TYR3D_RAIL_DUMP=<dir>` | A level flown on the rail (`rail.c`): each chunk of its ground's texture as it is made, `chunk_<k>.bmp` |
-| `TYR3D_LOG_OBJECTS=1` | With frame dumps, print every 3D object of each dumped frame: its model, its look (sheet and sprite), where on the screen, its layer, the events that made it (time and link) and whether it is a stand-in |
+| `TYR3D_LOG_OBJECTS=1` | With frame dumps, print every 3D object of each dumped frame: its model, its look (sheet and sprite), where on the screen, its layer, the events that made it (time and link) and whether it is a stand-in. With a number over 1 also every so many of the ticks a level runs unseen (`TYR3D_SHOTS`, with `TYR3D_TURBO=32`: a level in under a minute), to find when it shows a model |
 | `TYR3D_LOG_STANDINS=1` | Every 30th frame, print the stand-ins shown on the screen (their look, placeholder or own model, where on the screen and on the map, as the `.std` has it, and the nearest enemy) and how many are covered by their enemies (with frame dumps, `dump:` lines say which 3D frame a dump is) |
 | `TYR3D_DARK_LIGHTING=0` | Spotlight levels show the game's lit cone as an overlay, instead of being dark and lit by the ship's lamp |
 | `TYR3D_RC=off\|low\|high` | The radiance cascades: light of what glows spreads over the playfield (default low, with Effects) |
@@ -1522,12 +1525,19 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
   filled with the map's own ground round them (`assets/terrain/<map>.era`: pixels taken from the map at an
   offset, so the palette effects and the HD tiles fill them too; `erase_painted_enemies` applies them as
   the terrain's rows are made). Only where something 3D takes the place: landscape the game animates
-  (waterfalls), the rock arches and paintings without a model stay. Where the original shows the painting
+  (waterfalls), the rock arches and paintings without a model stay. A tile the maps also use as floor counts as an
+  object's painting only under its enemy, where `cleanground.json`'s `own_tiles` names it (DELIANI's broken hatches
+  under the glass hatches: two hatches showed until 2026-12-22); `object_tiles` names tiles that are an object's wherever
+  they lie (IXMUCANE's broken glass domes side by side, which looked like landscape going on; some of the domes' pieces
+  never appear, the enemy slots being full, and their painting goes too). Where the painting is the floor an object stands on,
+  it stays whole and the object's wreck stands on it (`floor_maps`: TYRIAN's purple pads and eye on background 3, whose
+  purple floor with its cracked pads was cobbles in the 3D view until 2026-12-22). What is only a few cracks in the floor
+  stays painted without a stand-in (`keep`: under SOH JIN's and TYRIAN's red blocks; until 2026-12-22 smooth brown
+  cubes stood on those 235 places). Where the original shows the painting
   (before the enemy comes, once it is destroyed, where none ever stands), the 3D view shows its model, a
   stand-in (`assets/terrain/<map>.std`): the look the game leaves when the enemy is destroyed, the object's
   own model where the map paints the object as it is (or, where the map paints it in other colours, models.cfg's
-  `standin <sheet> <sprite> <model>`: TYRIAN's and SOH JIN's rubble in rock browns, `tools/glb_palette_remap.py`
-  makes such colour variants), its wreck model (models.cfg `wreck <sheet> <sprite>
+  `standin <sheet> <sprite> <model>`; `tools/glb_palette_remap.py` makes such colour variants), its wreck model (models.cfg `wreck <sheet> <sprite>
   <model>`: the painting as a model, drawn with the enemy type's options; `none`: nothing), or until it has one the enemy's
   model slumped and darkened (`render_gpu.c` `STANDIN_SLUMP`, `STANDIN_SHADE`). A stand-in is drawn while no ground
   enemy of its looks (the enemy itself, its damaged and dead looks, what it turns into) stands on its place;
@@ -1588,11 +1598,13 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
     (`tools/blender/models/ships/plating_kit.py`, which refuses more than 15 materials; `talon.py` holds what
     `dragonwing.py`, `phoenix.py` and `stalker.py` share); the store's icons (`assets/models/icons`) are rendered from
     them again, with the sidekicks'.
-  - *Relief pieces* (the wall creatures of GYGES, the spike hands, the brick bulbs, the rock machine, NOSE DRIP's
-    face, the brain, IXMUCANE's boss and its cover, the dreadnought's cannons, the craters and domes, the station's
+  - *Relief pieces* (the brick bulbs, the rock machine, NOSE DRIP's face, the brain, IXMUCANE's boss and its cover, the dreadnought's cannons, the craters and domes, the station's
     capsule, CAMANIS's boss): their outlines are the sprite's contour, smooth (`polish_gyges_wall.py` `Contour`,
-    `Plate(outline=...)`, opt-in), not the pixels' stairs; GYGES's creatures no longer bring a square of ground with
-    them (`GROUND = False`) and its pincers are reliefs of their own frames.
+    `Plate(outline=...)`, opt-in), not the pixels' stairs. GYGES' wall creatures and pincers and the spike
+    hands were reliefs too; since 2026-12-22 they are sculpted bodies (`flesh_sculpt.py`).
+  - *The object alone.* A model never holds a piece of the map's ground (grass, bricks, paving, rock round it), also
+    where its sprite shows it: it never matches the game's tile (the user, 2026-12-22). Test: the map paints the same
+    where no enemy stands, or it goes on past the sprite's edge.
   - *Colour and finish.* A dark saturated colour on a glossy dielectric shows brown or grey under the game's light:
     such bands are metal that glows in its own colour (the lava bubble, the molten crystal, the cities, the capsule's
     channels). Painted highlights beside the sun's own glint are gone from the balls and GYGES's orbs

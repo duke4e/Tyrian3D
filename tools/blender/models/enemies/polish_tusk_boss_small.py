@@ -54,7 +54,7 @@ GLOSS = Vector((-0.35, 0.45, 0.82)).normalized()
 MERGE = {"gold_light": "gold_lit", "steel_light": "steel_lit", "red_dark": "red", "black_glare": "black_mid",
          "lamp_hot": "lamp"}
 # ... and fewer faces: the larger parts decimated (faces over the first number: the ratio kept).
-DECIMATE = [(1200, 0.35), (500, 0.45), (220, 0.65)]
+DECIMATE = [(1200, 0.2), (500, 0.28), (220, 0.45), (100, 0.7)]
 
 
 def family_pick(name, n):
@@ -154,7 +154,7 @@ def build():
     for name, sprite, box, centre in PIECES:
         if only and name not in only:
             continue
-        parts = [p for p in (db.cut(src, box, m["core"]) for src in whole) if p is not None]
+        parts = [p for p in (db.cut(src, box, m["steel_dark"]) for src in whole) if p is not None]
         db.drop_unused(parts)
         mk.transform(parts, Matrix.Translation((-centre[0], -centre[1], 0)))
         bpy.context.view_layer.update()

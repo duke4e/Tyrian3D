@@ -78,6 +78,13 @@ charcoal where the sprites are steel blue): as polish_glass_city.py's, the roofs
 their own colour (TINT_GLOW). polish_purple_dome_wreck.py takes materials() from here: its towers get the same when
 it is next exported.
 
+2026-12-22, the model critic's marks (purple_dome_br 4.9, "cropped": a corner of the rim, a plain dark lip on the
+brown ground): the collar is a foot ring of two steps now, 3.85 pixels high (it was 1.5), a lighter violet (0x59 for
+0x56: the glass comes out of its top), with a rib across it every five pixels and ten footing blocks round it
+(collar_fittings(): they reach 1.9 pixels past the outline, one in purple_dome_br). All nine pieces exported again,
+and the wreck's. The collar's violet is a shade lighter, less metallic, and glows a little (it was near black in the
+game's light).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the
 whole and of each piece against the dome's pixels in enemy_R.png), --preview <prefix> (the whole's and each piece's
 top and 3/4 views), --only <piece,...>, --whole <file.glb> (the uncut dome, for looking at).
@@ -129,8 +136,14 @@ EGG_C = (-4.088, 5.364)
 EGG = (31.264, -0.194, -0.44, -1.569, -0.338, -0.187, -1.885, -0.203, 0.141)
 SKIRT = -4.0                          # how far the collar reaches below the ground (z = 0)
 # The collar's cross-section from its outer foot in: (inset from the outline, z).
-COLLAR = [(0.0, SKIRT), (0.0, 0.0), (0.0, 0.6), (0.28, 1.18), (0.75, 1.5), (1.4, 1.52), (1.95, 1.2), (2.15, 0.7),
-          (2.15, SKIRT)]
+COLLAR = [(-0.35, SKIRT), (-0.35, 0.0), (-0.35, 0.9), (-0.1, 1.35), (0.3, 1.45), (0.4, 1.7), (0.4, 3.1), (0.6, 3.6),
+          (1.1, 3.85), (1.7, 3.75), (2.05, 3.3), (2.15, 2.6), (2.15, SKIRT)]
+# Its ribs: one every so many pixels along it, half as wide as this, over it from its foot (inset, z); its footings:
+# how many, the first one's angle (degrees), half their width, their profile (inset, z).
+RIB_STEP, RIB_HALF = 5.0, 0.55
+RIB = [(-0.75, SKIRT), (-0.75, 1.3), (-0.2, 1.9), (-0.05, 3.3), (0.4, 4.05), (1.0, 4.35), (1.7, 4.2), (1.7, SKIRT)]
+FOOTINGS, FOOTING_FROM, FOOTING_HALF = 10, -36.0, 1.9
+FOOTING = [(-1.9, SKIRT), (-1.9, 0.9), (-1.5, 1.5), (-0.4, 2.9), (0.3, 3.2), (0.9, 3.2), (0.9, SKIRT)]
 FLOOR_IN, FLOOR_Z = 2.05, 0.32        # the streets inside it
 # The glass: its foot's inset from the outline and its height (on the collar's top), its height above the foot, its
 # profile's power (a superellipse, fuller than a half ellipsoid).
@@ -210,7 +223,7 @@ def materials():
                               emission_strength=strength, alpha=alpha)
         return k.material(name, palette=index, metallic=metallic, roughness=roughness, alpha=alpha)
     return {
-        "collar": mat("dome_collar", 0x56, 0.5, 0.32),
+        "collar": mat("dome_collar", 0x5a, 0.2, 0.45, strength=0.16),
         "street": mat("dome_street", 0x61, 0.1, 0.85, strength=TINT_GLOW),
         "wall": mat("dome_wall", 0x62, 0.1, 0.85, strength=TINT_GLOW),
         "light": mat("dome_roof_light", 0x67, 0.1, 0.85, strength=TINT_GLOW),
@@ -330,6 +343,37 @@ def collar(m):
     bm.free()
     k.smooth(obj, 50)
     return obj
+
+
+def collar_fittings(m):
+    """The ribs across the collar and the footing blocks it stands on, each a slab of its profile (inset, z) square to
+    the outline."""
+    along = [0.0]
+    n = 720
+    pts = [egg_point(2 * math.pi * i / n, 0.0, 0.0) for i in range(n + 1)]
+    for p, q in zip(pts, pts[1:]):
+        along.append(along[-1] + (q - p).length)
+    count = int(round(along[-1] / RIB_STEP))
+    footings = [math.radians(FOOTING_FROM + 360.0 * i / FOOTINGS) % (2 * math.pi) for i in range(FOOTINGS)]
+    spots = []
+    for i in range(count):
+        s = along[-1] * (i + 0.5) / count
+        j = next(j for j in range(n) if along[j + 1] >= s)
+        a = 2 * math.pi * j / n
+        if min(abs((a - f + math.pi) % (2 * math.pi) - math.pi) for f in footings) * EGG[0] > FOOTING_HALF + 0.9:
+            spots.append(("rib%d" % i, a, RIB_HALF, RIB))
+    spots += [("footing%d" % i, a, FOOTING_HALF, FOOTING) for i, a in enumerate(footings)]
+    parts = []
+    for name, a, half, profile in spots:
+        p = egg_point(a, 0.0, 0.0)
+        t = (egg_point(a + 0.01, 0.0, 0.0) - egg_point(a - 0.01, 0.0, 0.0)).normalized()
+        inward = Vector((-t.y, t.x, 0.0))
+        rings = [[p + t * side + inward * inset + Vector((0.0, 0.0, z)) for inset, z in profile] for side in (-half, half)]
+        obj = k.loft(name, rings, m["collar"], cap_start=True, cap_end=True)
+        k.recalc_normals(obj)
+        mk.bevel(obj, 0.22 if half < 1 else 0.4, 1 if half < 1 else 2, 40)
+        parts.append(k.smooth(obj, 40))
+    return parts
 
 
 def floor(m):
@@ -727,6 +771,7 @@ def piece(solids, shells, shadings, name, box, m):
 def build_whole(m):
     rng = random.Random(SEED)
     collar(m)
+    collar_fittings(m)
     floor(m)
     seen = []
     for i, spec in enumerate(TOWERS):

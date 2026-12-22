@@ -92,6 +92,25 @@ On the critic's board (the model, then its sprite): the skin of 942 (73, 51, 29)
 them: the whole 0.988 (was 0.984), 274 0.971 (0.945), 281 0.869 (0.845), 283 0.864 (0.705). The skin's pieces have
 6000-11000 triangles now (were 3000-5400); no piece has more than 15 materials (199, 237 and 276 have 15).
 
+The machine as a body, 2026-12-22 (the critic's marks, every model rated: the wing's fourteen pieces 3.9-4.9, "a bare
+tile", "flat"; the fruit's 5.9-6.9: "each scale a small pyramid with a bright point", "a glass dome bulging 5"):
+- the wing was a plate 5 high with a chamfer and hair-thin seams. Now it is a wing: its skin low along the rim (3.3)
+  and crowned to 8.5 at the pylon (plate_z), each panel swelling a little from its seams (PILLOW), the seams 1.1 wide
+  and 0.8 deep with rivets along both sides, its shade falling in two steps towards the pylon and the fruit (SHADE_AT:
+  the sprites' shadow there); round it a rolled rim (rim(): a pipe with collars, domed bolts at its corners, dark
+  along the top, pale along the lower side and edge: the sprites' lit bevel);
+- the lamps: the lemon slice a lens bulging 2.3, its segments standing out about twice the beetle's, in a black gasket
+  2.1 high in a steel flange with the sprites' glint;
+- the pylons: round bolsters coopered of eighteen tan staves (their shades the sprites' streaks), domed at the upper
+  end, narrowing smoothly into the barrel (three coarse steps before), two studded straps round each between the bolts;
+  the barrel a turned rod in paler tan with a collar, the sprites' dark ring and a lip round its bore. The wing's last
+  two pixels are left out of 270 and 278 (a stray sliver beside the barrel);
+- the bolts have sixteen sides, not eleven, and smooth beads (band_split had left them, and the claws, in flat faces);
+- the scales stand out 0.8 (0.45) with a point 0.55 higher in the middle of each; no scales are cut where the wing hides
+  the fruit's flank; the window's rim is a roll 1.5 high, its glass bulges 4.2 (2.6), the figure's edge is a smooth line;
+- the fronds arch 3.6 higher in their middles, the middle's needles stand up.
+Heights now: the wing 0-8.7, its lamps to 12.6, the glass to 35.5, the crown to 13. Same outline, same places.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up. The whole's origin is the picture's
 middle (its pixel edge 96, 70): column c's left edge is x = c - 96, row r's top edge y = 70 - r; a piece whose sprite's
 top left pixel is (c0, r0) has its origin at (c0 + 12 - 96, 56 - r0). Heights in the picture's plane: the plate 0-5,
@@ -165,7 +184,8 @@ def smoothstep(e0, e1, x):
 # (key, palette index, metallic, roughness, emission strength in its own colour, alpha)
 MATS = [
     # the wing plate, the bolts, the window's rim: steel greys
-    ("g3", 0x03, 0.35, 0.4, 0.0, None), ("g5", 0x05, 0.35, 0.38, 0.0, None), ("g8", 0x08, 0.35, 0.34, 0.0, None),
+    ("g3", 0x03, 0.35, 0.4, 0.0, None), ("g5", 0x05, 0.35, 0.38, 0.0, None),
+    ("g7", 0x07, 0.35, 0.36, 0.0, None), ("g8", 0x08, 0.35, 0.34, 0.0, None),
     ("gb", 0x0b, 0.35, 0.3, 0.0, None),
     # the lamps' sockets
     ("sock", 0x04, 0.55, 0.3, 0.0, None),
@@ -174,7 +194,7 @@ MATS = [
     ("juice", 0x7d, 0.0, 0.12, 0.46, None), ("crest", 0x7e, 0.0, 0.1, 0.56, None), ("core", 0x7f, 0.0, 0.2, 0.42, None),
     # the pylons and their barrels: tan
     ("t5", 0x15, 0.3, 0.42, 0.0, None), ("t7", 0x17, 0.3, 0.4, 0.0, None), ("t9", 0x19, 0.3, 0.38, 0.0, None),
-    ("bore", 0x10, 0.2, 0.6, 0.0, None),
+    ("tb", 0x1b, 0.3, 0.4, 0.0, None), ("bore", 0x10, 0.2, 0.6, 0.0, None),
     # the banana claws (ramp 7's yellows, glowing a little in their own colour as the lemon beetle's); 0x7b is also the
     # pineapple's flesh where the pieces are cut
     ("yb", 0x7b, 0.15, 0.3, 0.09, None), ("yc", 0x7c, 0.15, 0.28, 0.11, None), ("yd", 0x7d, 0.15, 0.26, 0.13, None),
@@ -331,19 +351,44 @@ def skin_z(x, y):
 
 
 # --- The wing plate -------------------------------------------------------------------------------------------------
-PLATE_Z = 5.0                     # its top
-CH, CH_DROP = 1.7, 1.3            # the chamfer round its edge: width, drop
-SEAM_W, SEAM_D = 0.9, 0.55        # the panel seams: width, depth
+PLATE_Z = 3.3                     # its top at its rim
+CROWN = 5.2                       # how much higher its back is (a wing: crowned from its rolled rim to the pylon)
+CROWN_RUN = (21.0, 23.0, 46.0)    # how far in from the top, the lower and the side edge the crown takes to rise
+CH, CH_DROP = 1.7, 1.3            # the edge under the rolled rim: width, drop
+SEAM_W, SEAM_D = 1.1, 0.8         # the panel seams: width, depth
+PILLOW = (0.5, 3.2)               # each panel swells a little from its seams: how much, over how far
+RIM_R = 1.75                      # the rolled rim round the wing: its radius
+RIM_Z = 2.7                       # its axis' height (its top: a pixel over the plate beside it)
+COLLAR_R, COLLAR_HW = 0.42, 0.75  # the collars round it (every COLLAR_STEP pixels): how proud, half how long
+COLLAR_STEP = 9.0
+RIVET = (0.5, 0.42, 4.4, 1.75)    # the rivets along the seams: radius, height, how far apart, how far beside the seam
 INSET = 4.0                       # its inner edge runs this far inside the pineapple's outline (hidden)
 LAMP = (-71.5, 41.5)              # the left lamp's middle (columns 16-32 of rows 20-36: the sprite's lemon)
 LAMP_R = 8.5                      # the slice's radius
-SOCKET = (8.6, 10.6, 0.9)         # the socket ring round it: inner, outer radius, height over the plate
+SOCKET = (8.5, 11.1, 2.1)         # the gasket round it: inner radius, its flange's outer radius, height over the plate
+LENS = (2.3, 1.9)                 # the slice's bulge in its middle; its segments' relief, so many times the beetle's
 
 
 def diag_y(x):
     """The plate's bevelled lower edge: one straight line from (column 0, row 55) under the pylon to the pineapple
     (row 82 at column 55, row 89 at column 69)."""
     return 15.0 - 0.5 * (x + 96.0)
+
+
+def rise(u):
+    """From 0 to 1, steepest at its start, level at its end."""
+    u = min(1.0, max(0.0, u))
+    return 1.0 - (1.0 - u) ** 2
+
+
+def plate_z(x, y):
+    """The left wing's skin over (x, y): low along its rim, crowned towards its middle and the pylon."""
+    top, low, side = CROWN_RUN
+    d_low = (y - diag_y(x)) * math.cos(math.atan(0.5))
+    lip = 2 * RIM_R                                     # (level beside the rolled rim)
+    f = rise((67.0 - y - lip) / top) * rise((d_low - lip) / low) * (0.2 + 0.8 * rise((x + 96.0 - lip) / side)) * \
+        rise((x + 96.0 - lip) / 9.0)
+    return PLATE_Z + CROWN * f
 
 
 def plate_outline():
@@ -431,7 +476,7 @@ def seams():
 
 
 def plate_half(m):
-    """The left half of the wing plate: a constrained Delaunay mesh of its outline, the chamfer's inner line, the
+    """The left wing's skin (plate_z, each panel swelling from its seams): a constrained Delaunay mesh of its outline, the chamfer's inner line, the
     seams' edges and bottoms and a coarse lattice between them, its heights set per vertex (the chamfer and the seams
     exact along the mesh's lines); straight walls down to z 0 and a flat underside."""
     outline = plate_outline()
@@ -463,8 +508,13 @@ def plate_half(m):
         add_chain(resample_line([a, b], 1.2), "seam", False)
         add_chain(resample_line([a + side, b + side], 1.2), "flat", False)
         add_chain(resample_line([a - side, b - side], 1.2), "flat", False)
+        for off in (SEAM_W / 2 + 1.1, SEAM_W / 2 + PILLOW[1]):      # (the swelling's own mesh lines)
+            for sg in (-1, 1):
+                w = side.normalized() * (off * sg)
+                add_chain([p for p in resample_line([a + w, b + w], 2.0)
+                           if (p - Vector(LAMP)).length > SOCKET[1] - 1.5], "flat", False)
     # the coarse lattice between them
-    step = 3.2
+    step = 2.7
     xs = [p.x for p in loop]
     ys = [p.y for p in loop]
     j = 0
@@ -475,7 +525,7 @@ def plate_half(m):
         x = min(xs) + (step / 2 if j % 2 else 0.0)
         while x < max(xs):
             p = Vector((x, y))
-            if inside_poly((x, y), inner_poly) and all(seg_distance(p, a, b) > SEAM_W / 2 + 0.9 for a, b in seg_list):
+            if inside_poly((x, y), inner_poly) and all(seg_distance(p, a, b) > SEAM_W / 2 + PILLOW[1] + 0.8 for a, b in seg_list):
                 # away from the chamfer's inner line too
                 if min((p - q).length for q in inner[::3]) > 1.2:
                     pts.append(p)
@@ -489,7 +539,9 @@ def plate_half(m):
     bverts = []
     for i, v in enumerate(verts):
         kind = kinds[orig[i][0]] if orig[i] else "flat"
-        z = PLATE_Z - (CH_DROP if kind == "edge" else (SEAM_D if kind == "seam" else 0.0))
+        z = plate_z(v.x, v.y) - (CH_DROP if kind == "edge" else (SEAM_D if kind == "seam" else 0.0))
+        if kind == "flat":
+            z += PILLOW[0] * (rise((min_seam_distance(v) - SEAM_W / 2) / PILLOW[1]) - 0.5)
         bverts.append(bm.verts.new((v.x, v.y, z)))
     for f in faces:
         if len(f) != 3:
@@ -541,6 +593,8 @@ def plate_half(m):
             except ValueError:
                 pass
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    for edge, _ in SHADE_AT:                            # (the shade's borders: smooth lines)
+        mk.split_along(bm, {v: shade_distance(v.co) for v in bm.verts}, edge)
     bm.normal_update()
     keys = [plate_paint(f) for f in bm.faces]
     obj = mesh_from_bm("plate_l", bm, m, keys)
@@ -549,19 +603,106 @@ def plate_half(m):
 
 
 def plate_paint(f):
-    """A face of the plate by where it lies: the chamfers by the light they get (the bevelled lower edge lit, as the
-    sprites draw it), the seams' walls dark or lit, the top in the sprites' grey."""
+    """A face of the wing by where it lies: the seams' walls dark or lit, the skin in the sprites' greys (darker by the
+    pylon and the fruit, whose shadow the sprites draw there)."""
     c = f.calc_center_median()
     n = f.normal
     if n.z < 0.2:
         return "g3"                                     # walls and underside
-    if n.z < 0.985:
-        if min_seam_distance(c) < SEAM_W / 2 + 0.05:
-            return "gb" if (n.x * LIGHT.x + n.y * LIGHT.y) > 0 else "g3"   # a seam's lit or shaded wall
-        if n.y < -0.25 and n.x < 0.1:
-            return "gb"                                 # the bevelled lower edge, lit
-        return pick_band(light_value(n, 6.6), [(-99, "g5"), (6.2, "g8"), (7.0, "gb")])
+    if min_seam_distance(c) < SEAM_W / 2 + 0.05:
+        return "gb" if (n.x * LIGHT.x + n.y * LIGHT.y) > 0 else "g3"       # a seam's lit or shaded wall
+    d = shade_distance(c)
+    for edge, key in SHADE_AT:
+        if d < edge:
+            return key
     return "g8"
+
+
+SHADE_AT = [(2.2, "g5"), (6.5, "g7")]   # the skin's shades this near to the pylon and the fruit (the sprites' shadow)
+
+
+def shade_distance(co):
+    """How far a point of the left wing lies from the pylon's outer side and from the fruit's outline."""
+    d_fruit = (-R(min(Y_TOP, max(Y_END, co.y))) - co.x) * 0.8
+    d_pylon = math.hypot(max(0.0, PYLON_X - PYLON_HW - co.x), max(0.0, co.y - 43.0) * 1.3)
+    if co.y < -12.0:
+        d_pylon = 99.0
+    return min(max(0.0, d_fruit), d_pylon)
+
+
+def rim_path():
+    """The rolled rim's axis, RIM_R inside the left wing's outline: from under the fruit along the top, down the side
+    and along the lower edge back under the fruit, its corners rounded."""
+    slope = math.atan(0.5)
+    drop = RIM_R / math.cos(slope)                      # (the lower edge's axis lies this far over it)
+    xl, yt = -96.0 + RIM_R, 67.0 - RIM_R
+    x_meet = -(R(-19.0) - INSET)
+    y0 = diag_y(xl) + drop
+    pts = [(-(R(67.0) - INSET), yt), (xl + 1.6, yt), (xl + 0.45, yt - 0.45), (xl, yt - 1.6), (xl, y0 + 1.7),
+           (xl + 0.4, y0 + 0.4), (xl + 1.6, y0 - 0.8), (x_meet, diag_y(x_meet) + drop)]
+    return pts
+
+
+def rim(m):
+    """The rolled rim: a pipe with collars and a domed bolt on each corner; pale along the lower half of the side and
+    the lower edge, as the sprites draw it."""
+    pts = rim_path()
+    pale_from = 43.0                                    # (row 27: the sprites' side edge turns pale)
+    line = resample_line(pts[:4], 3.0)[:-1] + resample_line([pts[3], (pts[3][0], pale_from)], 3.0)[:-1]
+    light = resample_line([(pts[3][0], pale_from), pts[4]], 3.0)[:-1] + resample_line(pts[4:], 3.0)
+    out = []
+
+    def pipe(name, path, key):
+        obj = section_loft(name, [(p[0], p[1], RIM_Z, RIM_R, RIM_R, 2.0) for p in path], m[key], segments=12)
+        out.append(k.smooth(obj, 60))
+    pipe("plate_pipe_top", line + [Vector((pts[3][0], pale_from))], "g5")
+    pipe("plate_pipe_low", light, "gb")
+    # the collars, evenly along it
+    dense = resample_line(pts, 0.25)
+    walked, last = 0.0, 4.0
+    r = RIM_R + COLLAR_R
+    for i in range(1, len(dense) - 1):
+        step = (dense[i] - dense[i - 1]).length
+        walked += step
+        if walked < last:
+            continue
+        last += COLLAR_STEP
+        d = (dense[i + 1] - dense[i - 1]).normalized()
+        p = dense[i]
+        if min((p - Vector(q)).length for q in (pts[2], pts[5])) < 3.0:
+            continue
+        st = [(p.x + d.x * t, p.y + d.y * t, RIM_Z, w, w, 2.0) for t, w in
+              ((-COLLAR_HW - 0.15, RIM_R), (-COLLAR_HW, r), (COLLAR_HW, r), (COLLAR_HW + 0.15, RIM_R))]
+        obj = section_loft(f"plate_collar{i}", st, m["g5" if p.y < pale_from else "g8"], segments=12)
+        out.append(k.smooth(obj, 40))
+    for i, (x, y) in enumerate((pts[2], pts[5])):
+        prof = [(2.5, 0.6), (2.5, RIM_Z + 1.5), (2.2, RIM_Z + 2.0), (1.35, RIM_Z + 2.35), (0.02, RIM_Z + 2.5)]
+        knob = mk.lathe(f"plate_knob{i}", prof, (x + 0.75, y + (-0.75 if i == 0 else 0.75)), m["g8" if i == 0 else "gb"],
+                        segments=18)
+        k.recalc_normals(knob)
+        out.append(k.smooth(knob, 50))
+    return out
+
+
+def rivets(m):
+    """Rivets along both sides of the seams, small domes on the skin."""
+    rad, h, apart, beside = RIVET
+    out = []
+    for si, s_ in enumerate(seams()):
+        a, b = Vector(s_[0]), Vector(s_[1])
+        d = (b - a).normalized()
+        n = max(1, int((b - a).length / apart))
+        for i in range(n):
+            for side in (-1, 1):
+                p = a + (b - a) * ((i + 0.5) / n) + Vector((-d.y, d.x)) * (side * beside)
+                if (p - Vector(LAMP)).length < SOCKET[1] + 1.0:
+                    continue
+                z = plate_z(p.x, p.y)
+                out.append(mk.lathe(f"plate_rivet{si}_{i}_{side}", [(rad, z - 0.5), (rad, z + 0.1 * h), (0.62 * rad, z + 0.75 * h),
+                                                                    (0.02, z + h)], (p.x, p.y), m["gb"], segments=8))
+    obj = join(out, "plate_rivets")
+    k.recalc_normals(obj)
+    return [k.smooth(obj, 60)]
 
 
 def min_seam_distance(c):
@@ -572,27 +713,43 @@ def min_seam_distance(c):
 # --- The lamps ------------------------------------------------------------------------------------------------------
 
 def lamp(m, side):
-    """A lemon slice in a socket ring on the plate (polish_lemon_beetle.slice_obj, scaled to the sprite's 17 pixels
-    across)."""
+    """A lemon slice as a bulging lens (polish_lemon_beetle.slice_obj, scaled to the sprite's 17 pixels across, its
+    segments standing out) in a black gasket in a bolted steel flange, level on the crowned wing."""
     lx, ly = LAMP
+    pz = plate_z(lx, ly)
     lx *= -side
     parts = []
-    # the socket: a rolled ring standing on the plate, its inside dropping to the slice
     ri, ro, h = SOCKET
-    prof = [(ro + 0.4, PLATE_Z - 0.4), (ro, PLATE_Z + h * 0.55), (ro - 0.35, PLATE_Z + h), ((ri + ro) / 2, PLATE_Z + h + 0.15),
-            (ri + 0.25, PLATE_Z + h * 0.8), (ri, PLATE_Z + 0.1), (ri - 0.4, PLATE_Z - 0.3)]
-    sock = mk.lathe(f"socket{side:+d}", prof, (lx, ly), m["sock"], segments=56)
+    # the flange, sloping down to the wing, and the gasket's roll
+    prof = [(ro + 0.1, 2.0), (ro, pz - 0.2), (ro - 0.5, pz + 0.45), (ro - 1.15, pz + 0.75), (ro - 1.3, pz + h * 0.75),
+            (ro - 1.65, pz + h), (ri + 0.35, pz + h + 0.1), (ri + 0.02, pz + h * 0.8), (ri - 0.1, pz + 0.6),
+            (ri - 0.5, pz + 0.1)]
+    sock = mk.lathe(f"socket{side:+d}", prof, (lx, ly), m["sock"], segments=48)
     k.recalc_normals(sock)
-    k.smooth(sock, 50)
-    paint_light(sock, m, [(-99, "g3"), (4.6, "sock"), (6.4, "g8"), (7.4, "gb")], 5.6)
+    k.smooth(sock, 40)
+
+    def ring_paint(c, n):
+        r = math.hypot(c.x - lx, c.y - ly)
+        if r > ro - 1.2:
+            return m["g5"] if n.z > 0.35 else m["g3"]
+        if r > ro - 1.62 and n.dot(LIGHT) > 0.62:
+            return m["gb"]                              # (the sprites' glint on its upper edge)
+        return m["g3"]
+    mk.paint(sock, ring_paint)
     parts.append(sock)
     # the slice
     sl = slice_obj(f"lamp{side:+d}", -1, m)
     s = LAMP_R / 7.45
     cx, cy = -SLICE_C[0], SLICE_C[1]
-    sl.data.transform(Matrix.Translation((lx, ly, PLATE_Z + 0.55)) @ Matrix.Diagonal((s, s, 1.0, 1.0)) @
+    bulge, relief = LENS
+    sl.data.transform(Matrix.Translation((lx, ly, pz + 0.55)) @ Matrix.Diagonal((s, s, relief, 1.0)) @
                       Matrix.Translation((-cx, -cy, -SLICE_Z)))
+    for v in sl.data.vertices:
+        r = math.hypot(v.co.x - lx, v.co.y - ly) / LAMP_R
+        if v.co.z > pz:
+            v.co.z += bulge * max(0.0, 1.0 - r * r)
     sl.data.update()
+    k.smooth(sl, 50)
     parts.append(sl)
     return parts
 
@@ -600,8 +757,13 @@ def lamp(m, side):
 # --- The pylons, their barrels, the bolts and the claws -------------------------------------------------------------
 PYLON_X = -48.0                   # its middle (columns 40-55)
 PYLON_HW = 8.1
-PYLON_Z = (PLATE_Z - 0.4, 17.5)   # its underside (sunk into the plate) and top
+PYLON_Z = (4.6, 17.5)              # its underside (sunk into the wing) and top
 BARREL_X, BARREL_Z, BARREL_R = -46.0, 11.0, 3.0   # the rod under it (columns 47-52 of rows 82-98)
+STAVES = 18                       # the pylon is coopered: so many staves round it, grooves between them this deep
+GROOVE = 0.35
+STAVE_TINT = (0.0, 0.45, -0.35, 0.3, -0.55, 0.15, 0.5, -0.2, 0.0)   # each stave's own shade (light_value's scale)
+STRAPS = [28.0, 4.0]              # the straps round it, between the bolts (y): how proud, half how wide
+STRAP = (0.8, 1.5)
 BOLT_Y = [40.0, 16.0, -8.0]       # the bolts' axes (rows 26-33, 50-57, 74-81)
 BOLT_FROM, BOLT_TO = (-47.0, 10.0), (-25.6, 20.6)   # (x, z) where each bolt's axis starts (in the pylon) and ends
 BOLT_R = 3.35                     # between its beads
@@ -609,34 +771,101 @@ BEAD = 0.7                        # the beads' height over that
 BEAD_X = [-45.0, -41.0, -37.0, -33.0, -29.0, -25.0]   # the beads' edges in the picture (columns 51, 55 ... 71)
 
 
-def pylon(m, side):
-    """The pylon: a long tan block on the plate (a superellipse section, its upper end rounded, its lower end
-    narrowing into the barrel), the barrel a rod with a rounded muzzle and a dark bore."""
+def pylon_station(y):
+    """The pylon at y: (middle x, middle z, half-width, half-height): full between its rounded upper end (row 26) and
+    its lower end narrowing to the barrel (rows 74-84)."""
     hz = (PYLON_Z[1] - PYLON_Z[0]) / 2
     zc = PYLON_Z[0] + hz
-    x0 = PYLON_X
-    st = []
-    # the upper end (row 26), rounded
-    for y, f in ((44.8, 0.12), (44.55, 0.5), (44.1, 0.72), (43.4, 0.87), (42.4, 0.96), (41.0, 1.0)):
-        st.append((x0, y, zc - hz * (1 - f) * 0.3, PYLON_HW * f, hz * f, 2.0 + 3.0 * f))
-    st += [(x0, 20.0, zc, PYLON_HW, hz, 5.0), (x0, -3.0, zc, PYLON_HW, hz, 5.0)]
-    # the lower end narrowing (rows 74-81: its outer edge from column 41 to 45)
-    st += [(x0 + 0.5, -6.0, zc - 0.3, PYLON_HW - 0.8, hz - 0.4, 4.0), (x0 + 1.2, -8.8, zc - 0.9, 6.0, hz - 1.5, 3.0),
-           (BARREL_X - 0.3, -11.2, BARREL_Z + 0.1, BARREL_R + 1.4, BARREL_R + 1.3, 2.2),
-           (BARREL_X, -12.6, BARREL_Z, BARREL_R + 0.25, BARREL_R + 0.25, 2.0)]
-    # the barrel (rows 82-98), its muzzle rounded
-    st += [(BARREL_X, -14.0, BARREL_Z, BARREL_R, BARREL_R, 2.0), (BARREL_X, -26.0, BARREL_Z, BARREL_R, BARREL_R, 2.0),
-           (BARREL_X, -27.3, BARREL_Z, BARREL_R - 0.25, BARREL_R - 0.25, 2.0),
-           (BARREL_X, -27.95, BARREL_Z, BARREL_R - 0.85, BARREL_R - 0.85, 2.0),
-           (BARREL_X, -28.2, BARREL_Z, 1.25, 1.25, 2.0), (BARREL_X, -28.3, BARREL_Z, 0.06, 0.06, 2.0)]
-    if side > 0:
-        st = [(-s_[0],) + tuple(s_[1:]) for s_ in st]
-    obj = section_loft(f"pylon{side:+d}", st, m["t7"], segments=36)
-    k.smooth(obj, 60)
-    paint_light(obj, m, [(-99, "t5"), (5.6, "t7"), (6.6, "t9")], 6.5)
-    bx = BARREL_X * side
-    mk.paint(obj, lambda c, n: m["bore"] if c.y < -28.0 and math.hypot(c.x - bx, c.z - BARREL_Z) < 1.6 else None)
-    return [obj]
+    if y > 40.0:                                        # the upper end, a rounded cap
+        f = math.sqrt(max(0.0, 1.0 - ((y - 40.0) / 4.95) ** 2.6))
+        return PYLON_X, zc - hz * (1 - f) * 0.3, PYLON_HW * f, hz * f
+    t = smoothstep(-2.0, -13.0, y)
+    return (PYLON_X + (BARREL_X - PYLON_X) * t, zc + (BARREL_Z - zc) * t, PYLON_HW + (BARREL_R + 0.5 - PYLON_HW) * t,
+            hz + (BARREL_R + 0.5 - hz) * t)
+
+
+def turned_y(name, prof, cx, cz, mat, segments=24):
+    """A round part about an axis along y: profile [(y, radius)], its ends open."""
+    rings = [[Vector((cx + r * math.cos(2 * math.pi * j / segments), y, cz + r * math.sin(2 * math.pi * j / segments)))
+              for j in range(segments)] for y, r in prof]
+    obj = k.loft(name, rings, mat, cap_start=False, cap_end=False)
+    k.recalc_normals(obj)
+    return obj
+
+
+def pylon(m, side):
+    """The pylon: a round bolster coopered of tan staves lying on the wing, its upper end domed, its lower end
+    narrowing into the barrel, two straps round it; the barrel a turned rod with a collar at its foot, a dark ring and
+    a lip at its muzzle (the sprites' dark row 97) and a bore."""
+    ys = [44.94, 44.7, 44.0, 42.9, 41.4, 39.0] + [39.0 - 41.0 * i / 6 for i in range(1, 7)] + \
+         [-3.6, -5.2, -6.8, -8.4, -10.0, -11.6, -13.2]
+    rings = []
+    for y in ys:
+        cx, cz, hw, hh = pylon_station(y)
+        ring = []
+        for i in range(STAVES):
+            for u, g in ((0.0, 1.0), (0.14, 0.0), (0.86, 0.0)):
+                a = 2 * math.pi * (i + u + 0.5) / STAVES
+                c, s_ = math.cos(a), math.sin(a)
+                p = 2.35
+                q = 1.0 - g * GROOVE / max(hw, 1.0)
+                x = cx + math.copysign(abs(c) ** (2 / p), c) * hw * q
+                ring.append(Vector((x if side < 0 else -x, y,
+                                    cz + math.copysign(abs(s_) ** (2 / p), s_) * hh * q)))
+        rings.append(ring)
+    obj = k.loft(f"pylon{side:+d}", rings, m["t7"], cap_start=True, cap_end=True)
+    k.recalc_normals(obj)
+
+    def stave_paint(c, n):
+        cx, cz, hw, hh = pylon_station(c.y)
+        x = c.x if side < 0 else -c.x
+        a = math.atan2((c.z - cz) / max(hh, 0.1), (x - cx) / max(hw, 0.1)) / (2 * math.pi) * STAVES - 0.5
+        i, u = int(math.floor(a)), a - math.floor(a)
+        if c.y < 42.0 and (u < 0.13 or u > 0.87):
+            return m["t5"]                              # the groove between two staves
+        v = light_value(n, 6.5, 2.6, 0.8) + STAVE_TINT[i % len(STAVE_TINT)]
+        return m[pick_band(v, [(-99, "t5"), (4.9, "t7"), (6.5, "t9")])]
+    mk.paint(obj, stave_paint)
+    k.smooth(obj, 32)
+    flat_bottom(obj, m["t5"], 3.0)
+    out = [obj]
+    proud, half = STRAP
+    for i, y0 in enumerate(STRAPS):
+        cx, cz, hw, hh = pylon_station(y0)
+        cx = cx if side < 0 else -cx
+        st = [(cx, y0 + dy, cz, hw + g, hh + g, 2.35) for dy, g in
+              ((half + 0.25, -0.2), (half, proud * 0.7), (half - 0.35, proud), (0.35 - half, proud), (-half, proud * 0.7),
+               (-half - 0.25, -0.2))]
+        strap = section_loft(f"pylon_strap{side:+d}_{i}", st, m["t5"], segments=36)
+        k.smooth(strap, 40)
+        flat_bottom(strap, m["t5"], 3.0)
+        out.append(strap)
+        for j in range(5):                              # its studs
+            a = math.radians(90 + 32 * (j - 2))
+            c, s_ = math.cos(a), math.sin(a)
+            p = Vector((cx + math.copysign(abs(c) ** (2 / 2.35), c) * (hw + proud), y0,
+                        cz + math.copysign(abs(s_) ** (2 / 2.35), s_) * (hh + proud)))
+            out.append(k.smooth(k.ellipsoid(f"pylon_stud{side:+d}_{i}_{j}", tuple(p), (0.62, 0.62, 0.62), m["t9"], 8, 5),
+                                70))
+    # the barrel
+    bx = BARREL_X if side < 0 else -BARREL_X
+    r = BARREL_R
+    prof = [(-11.0, r + 0.2), (-12.6, r + 0.65), (-13.0, r + 0.95), (-14.6, r + 0.95), (-15.0, r + 0.6), (-15.2, r - 0.1),
+            (-20.0, r - 0.15), (-24.6, r - 0.05), (-24.75, r - 0.45), (-25.75, r - 0.45), (-25.9, r + 0.15), (-26.3, r + 0.4),
+            (-27.4, r + 0.4), (-28.0, r + 0.1), (-28.25, r - 0.5), (-28.1, r - 0.95), (-26.4, r - 1.15), (-26.35, 0.05)]
+    barrel = turned_y(f"pylon_barrel{side:+d}", prof, bx, BARREL_Z, m["t9"], 24)
+    k.smooth(barrel, 38)
+
+    def barrel_paint(c, n):
+        d = math.hypot(c.x - bx, c.z - BARREL_Z)
+        if c.y < -26.3 and d < r - 0.85 or (-25.8 < c.y < -24.7 and d < r - 0.3):
+            return m["bore"]
+        if c.y > -14.2:                                 # (over the barrels' own sprites: the pieces there have 15 materials)
+            return m["t9"]
+        return m[pick_band(light_value(n, 6.5, 2.6, 0.8), [(-99, "t7"), (4.4, "t9"), (6.1, "tb")])]
+    mk.paint(barrel, barrel_paint)
+    out.append(barrel)
+    return out
 
 
 def bolt(m, side, y):
@@ -657,13 +886,13 @@ def bolt(m, side, y):
     for t0, t1 in zip(edges, edges[1:]):
         for i in range(1, 4):
             u = i / 4
-            prof.append((t0 + (t1 - t0) * u, BOLT_R + BEAD * math.sin(math.pi * u) ** 0.8))
-        prof.append((t1, BOLT_R))
+            prof.append((t0 + (t1 - t0) * u, BOLT_R + BEAD * math.sin(math.pi * u) ** 0.7))
+        prof.append((t1, BOLT_R - 0.25))
     tail = edges[-1]
     for i in range(1, 5):
         u = i / 4
         prof.append((tail + 1.6 * math.sin(u * math.pi / 2), BOLT_R * math.cos(u * math.pi / 2) + 0.01))
-    seg = 11
+    seg = 16
     rings = [[Vector((r * math.cos(2 * math.pi * j / seg), r * math.sin(2 * math.pi * j / seg), t)) for j in range(seg)]
              for t, r in prof[1:-1]]
     obj = k.loft(f"bolt{side:+d}_{y:.0f}", rings, m["g8"], start_point=(0, 0, prof[0][0]),
@@ -672,7 +901,8 @@ def bolt(m, side, y):
     obj.data.transform(Matrix.Translation(a) @ rot)
     k.recalc_normals(obj)
     k.smooth(obj, 50)
-    paint_light(obj, m, [(-99, "g3"), (4.6, "g5"), (5.8, "g8"), (6.9, "gb")], 7.5)
+    paint_light(obj, m, [(-99, "g3"), (4.6, "g5"), (5.8, "g8"), (7.1, "gb")], 7.0)
+    k.smooth(obj, 50)                                   # (band_split leaves the faces flat)
     # the flange on the pylon's inner face
     centre = a + d * t_at(PYLON_X + PYLON_HW * 0.92)
     fl = [(BOLT_R + 0.6, -0.6), (BOLT_R + 1.5, -0.6), (BOLT_R + 1.7, 0.1), (BOLT_R + 1.4, 0.55), (BOLT_R + 0.4, 0.65)]
@@ -683,6 +913,7 @@ def bolt(m, side, y):
     k.recalc_normals(flange)
     k.smooth(flange, 40)
     paint_light(flange, m, [(-99, "g3"), (4.8, "g5"), (6.0, "g8"), (7.0, "gb")], 6.2)
+    k.smooth(flange, 40)
     return [obj, flange]
 
 
@@ -709,11 +940,13 @@ def claws(m, side):
         obj = section_loft(f"claw{side:+d}_{i}", densified(st, 1.5), m["yc"], segments=10)
         k.smooth(obj, 70)
         paint_light(obj, m, [(-99, "yb"), (5.6, "yc"), (6.8, "yd")], 6.4)
+        k.smooth(obj, 70)
         out.append(obj)
     st = [(-side * x, y, z, hw, hh, 1.8) for x, y, z, hw, hh in BIG_CLAW]
     obj = section_loft(f"big_claw{side:+d}", densified(st, 1.5), m["yc"], segments=10)
     k.smooth(obj, 70)
     paint_light(obj, m, [(-99, "yb"), (5.6, "yc"), (6.8, "yd")], 6.4)
+    k.smooth(obj, 70)
     out.append(obj)
     return out
 
@@ -721,9 +954,10 @@ def claws(m, side):
 # --- The pineapple --------------------------------------------------------------------------------------------------
 SCALE = 4.2                       # the diamond scales' size (pixels across and along; the sprites' lattice: 4 x 4)
 R0 = 32.0                         # the scale lattice's radius: arc length round the fruit is v * R0
-SCALE_AMP = 0.45                  # how far a scale's middle stands out over its creases
+SCALE_AMP = 0.8                   # how far a scale's middle stands out over its creases
+SPIKE = 0.55                      # and its point over that (a spike in the middle of each scale)
 WIN_C, WIN_R, WIN_P = (0.5, 16.5), (11.6, 26.6), 2.15   # the window (columns 85-107 of rows 27-79)
-GLASS_LIFT, GLASS_BULGE = 0.3, 2.6                      # the glass lens over it: at its rim, in its middle
+GLASS_LIFT, GLASS_BULGE = 0.4, 4.2                      # the glass lens over it: at its rim, in its middle
 GLINT = 2.4                       # a glinting scale's middle: this much over the lightest brown's band
 SKIN_LIGHT = 1.4                  # how much the skin's bands follow the light (the game's sun shades it besides)
 FIG_LIFT = 1.0                    # the figure's axis over the window's floor (the skin)
@@ -833,7 +1067,11 @@ def pineapple(m):
     split_contour(bm, vals, "win", 0.0)
     outside = {f for f in bm.faces if sum(vals["win"][v] for v in f.verts) / len(f.verts) > 0.0}
     inside = set(bm.faces) - outside
-    outside = {f for f in outside if end_fade(sum(vals["y"][v] for v in f.verts) / len(f.verts)) > 0.05}
+    def hidden(f):                                      # (inside the wing or under the fruit: no scales cut there)
+        c = f.calc_center_median()
+        return c.z < 0.3 or (c.z < PLATE_Z + 1.0 and c.y > diag_y(-abs(c.x)) + 4.0 and c.y < 62.0)
+    outside = {f for f in outside if end_fade(sum(vals["y"][v] for v in f.verts) / len(f.verts)) > 0.05 and
+               not hidden(f)}
     outside = split_contour(bm, vals, "g1", 0.0, outside)
     outside = split_contour(bm, vals, "g2", 0.0, outside)
     # and the lines through the scales' middles, so that each scale has a point where it stands highest and glints
@@ -850,7 +1088,7 @@ def pineapple(m):
         end = end_fade(yy)
         c = 0.5 + (cushion(a, b) - 0.5) * end if vals["win"][v] > 0.0 else 0.5
         fade = smoothstep(0.0, 0.25, vals["win"][v])
-        v.co = p + n * (SCALE_AMP * (c - 0.5) * fade)
+        v.co = p + n * ((SCALE_AMP * (c - 0.5) + SPIKE * smoothstep(0.88, 1.0, c) * end) * fade)
         # the sprites' gold glint: a point on the middle of every second scale of every second row
         glint = GLINT * smoothstep(0.86, 1.0, c) if math.floor(a) % 2 == 0 and math.floor(b) % 2 == 0 else 0.0
         values.append(light_value(n, 1.9 + 2.2 * c, SKIN_LIGHT, 0.6) + glint * end)
@@ -911,7 +1149,7 @@ def window(m):
     pts = []
     for j in range(72):
         x, y = outline(1.0, 2 * math.pi * j / 72)
-        pts.append((x, y, base_z(x, y) + 0.3, 1.1, 0.8, 2.0))
+        pts.append((x, y, base_z(x, y) + 0.7, 1.25, 1.5, 2.0))
     rim = ring_loft("rim", pts, m["g3"], segments=8)
     k.smooth(rim, 60)
     paint_light(rim, m, [(-99, "cav"), (5.0, "g3"), (6.4, "g8")], 6.0)
@@ -975,8 +1213,9 @@ def figure(m):
     obj = section_loft("figure", st, m["fig"], segments=16)
     k.smooth(obj, 70)
     view = Vector((0.0, -math.sin(math.radians(VIEW_TILT)), math.cos(math.radians(VIEW_TILT))))
-    mk.paint(obj, lambda c, n: m["fig"] if n.dot(view) > 0.75 else m["fig_edge"])
-    return obj
+    obj.data.update()
+    band_split(obj, [Vector(v.normal).dot(view) for v in obj.data.vertices], [(-99, m["fig_edge"]), (0.84, m["fig"])])
+    return k.smooth(obj, 70)
 
 
 # --- The crown --------------------------------------------------------------------------------------------------------
@@ -1005,6 +1244,7 @@ FRONDS = [
     (-2.5, -47.0, None, None, -19.7, -56.3, 7.0, 8.6, 5.2, 1.05),
     (-3.5, -57.0, None, None, -16.7, -63.0, 7.0, 8.4, 5.2, 0.95),
 ]
+ARCH = 3.6                        # the fronds rise so much higher in their middles than FRONDS says, their tips droop
 NEEDLE = (2.9, 0.5, 42.0, 1.6)    # the fronds' needles: length, half-width, degrees off the frond, how far apart
 UNDER = (3.6, 0.9)                # the dark wedge of a leaf under each frond: its half-width where it leaves the stem
 #                                   (over the frond's own of 1.05), how far under the frond it lies
@@ -1079,7 +1319,7 @@ def frond(name, m, bx, by, cx, cy, tx, ty, zb, zm, zt, hw):
         bend = base.lerp(tip, 0.5)
     else:
         bend = Vector((cx, cy, 0.0))
-    bend.z = 2 * zm - (zb + zt) / 2               # (so the curve's middle is at zm)
+    bend.z = 2 * (zm + ARCH) - (zb + zt) / 2      # (so the curve's middle is ARCH over zm)
     out = [blade(name, base, bend, tip, hw, m, count=10)]
     drop = Vector((0.0, 0.0, UNDER[1]))
     out.append(blade(name + "_under", base - drop, bend - drop, tip - drop, UNDER[0] * hw / 1.05, m, count=10,
@@ -1127,8 +1367,8 @@ def crown(m):
         x, z = stem_at(y)
         a = math.radians(off)
         base = Vector((x + side * 0.4, y, z + 0.6))
-        tip = base + Vector((side * math.sin(a) * length, -math.cos(a) * length, 1.2))
-        bend = base.lerp(tip, 0.5) + Vector((0.0, 0.0, 2.2))
+        tip = base + Vector((side * math.sin(a) * length, -math.cos(a) * length, 3.4))
+        bend = base.lerp(tip, 0.5) + Vector((0.0, 0.0, 3.6))
         out.append(blade(f"needle{i}", base, bend, tip, 1.15, m, count=8, thick=0.4))
     for i, (y, left, right, down, hw) in enumerate(UNDER_MIDDLE):
         x, z = stem_at(y)
@@ -1149,8 +1389,8 @@ def build_whole():
     k.reset()
     m = materials()
     parts = []
-    left = plate_half(m)
-    parts += [left, mirror_obj(left, "plate_r")]
+    for i, left in enumerate([plate_half(m)] + rim(m) + rivets(m)):
+        parts += [left, mirror_obj(left, left.name + "_r")]
     for side in (-1, 1):
         parts += lamp(m, side)
         parts += pylon(m, side)
@@ -1263,7 +1503,9 @@ def build():
     for name, sprite, box, origin in pieces():
         if only and name not in only:
             continue
-        parts = [p for p in (cut(src, box, cap_of(src, m)) for src in whole) if p is not None]
+        # (the wing's last two pixels stay out of the barrels' pieces: alone they were a stray sliver beside the barrel)
+        parts = [p for p in (cut(src, box, cap_of(src, m)) for src in whole
+                             if sprite not in (270, 278) or not src.name.startswith("plate")) if p is not None]
         drop_unused(parts)
         for src in whole:
             src.hide_render = True

@@ -88,6 +88,17 @@ the same stones and are mottled too; polish_rock_column_wreck.py's stump (its ow
 8 to 15 materials (rock_column_ml 15: both kinds of stone meet in it), 2000 to 3000 triangles (the broken ones 5000 to
 12000). polish_miners_rig.py imports mottle() and stone_shade() for its gun post.
 
+Broken into blocks, 2026-12-22 (the model critic's round 2: 4-5 of 10, "smooth lump", "coarse colour blotches on big
+plain faces"). The stones above were still five big convex solids, the mottle painted on them in the picture's square
+pixels. Now each stone is parted into blocks (blocks_of(), fracture(): the parts of the stone nearest to seeds, SEAM
+apart, each moved in or out, its face cut anew by slanting planes, its edges chamfered) round a dark core that shows
+in the seams: the drums two staggered rows of stones each, the plinth one, the head a ring of pale boulders round the
+brown hollow the sprite draws in it. weather() paints each facet the picture's mean shade there (LIFT_SHADE lighter:
+the game's light), its chamfers lighter, and roughens it; the patches follow the stone now (polish_asteroids.mottle),
+not the pixels. The broken look is cut from the same blocks (each by the same cutter), its patches left out. 4000 to
+5700 triangles a piece (the broken ones 3200 to 8000, 5000 to 12000 before), at most 15 materials. mottle() and
+stone_shade() stay for polish_miners_rig.py; polish_rock_column_wreck.py's stump is built of the same blocks.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the whole's and each piece's
 silhouette as the camera sees it against the sprites' own pixels, the ground they paint left out), --preview <prefix>,
 --whole <prefix> (the uncut column and its broken look: views), --only <name,...>.
@@ -107,6 +118,7 @@ sys.path.insert(0, os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
+import polish_asteroids as pa  # noqa: E402
 from polish_k_pod import triangulate  # noqa: E402
 from polish_deli_boss import join, drop_unused  # noqa: E402
 from polish_ring_machine import relief, round_edge, resample  # noqa: E402
@@ -315,7 +327,7 @@ MATS = {"drum": 0xa7, "head": 0xad, "joint": 0x02, "gold": 0x1b, "quartz": 0xbf,
 # noise (DITHER); the shades each kind of stone may take (ramp 10's).
 MOTTLE_STEP = 1.0
 KEEP, DETAIL, DITHER = 0.6, 0.9, 0.3
-DRUM_SHADES, HEAD_SHADES = range(3, 8), range(10, 15)
+DRUM_SHADES, HEAD_SHADES = range(4, 9), range(9, 16)
 
 
 def art(text, base=None):
@@ -991,12 +1003,186 @@ def materials():
     mats = {"drum": m("drum", MATS["drum"], 0.0, 0.85), "head": m("head", MATS["head"], 0.0, 0.8),
             "joint": m("joint", MATS["joint"], 0.1, 0.9), "gold": m("gold", MATS["gold"], 0.6, 0.32, 0.12),
             "quartz": m("quartz", MATS["quartz"], 0.1, 0.22, 0.18), "hollow": m("hollow", MATS["hollow"], 0.0, 1.0),
-            "marker": m("marker", MATS["drum"], 0.0, 0.85)}
+            "marker": m("marker", MATS["drum"], 0.0, 0.85), "seam": m("seam", 0xa2, 0.0, 0.95)}
     # The mottle's tans: the drums' dark browns matt and glowing a little (the game's light greys a dark brown that
     # shines), the head's pale ones matt.
     mats["drum_shades"] = {i: m("stone", 0xa0 + i, 0.0, 0.9, 0.15) for i in DRUM_SHADES}
     mats["head_shades"] = {i: m("stone", 0xa0 + i, 0.0, 0.85) for i in HEAD_SHADES}
     return mats
+
+
+# --- The stones broken into blocks (2026-12-22) -----------------------------------------------------------------------
+# Every stone of the column is parted into blocks (fracture()): a block is the part of the stone nearest to its seed, SEAM
+# apart from its neighbours, moved out or in and its face cut anew by a slanting plane or two (so that no two blocks'
+# faces lie in one plane), its edges chamfered; a dark core, the stone shrunk by CORE, shows in the seams. The drums'
+# seeds: two staggered rows of blocks BLOCK wide round the front; the plinth's one row; the head's HEAD_SEEDS.
+SEAM, CORE, BLOCK = 0.55, 0.915, 7.4
+# The head's boulders (the picture's x, y, how far each stands out): a ring of pale ones round the sprite's brown hollow,
+# whose floor is the first one, sunk and HOLLOW_DARK shades darker.
+HEAD_SEEDS = [(-3.0, 25.5, -2.7), (-7.5, 38.5, 0.5), (4.0, 39.5, 0.0), (13.0, 34.5, 0.6), (18.5, 26.5, -0.3),
+              (14.5, 15.0, 0.8), (4.5, 11.5, 0.2), (-6.0, 12.5, 0.7), (-15.0, 14.0, -0.2), (-19.5, 23.0, 0.3),
+              (-14.5, 31.5, 1.0), (8.6, 25.5, 0.5), (-1.0, 33.5, -0.5), (10.5, 19.5, -0.4), (-12.6, 20.5, 0.2)]
+HOLLOW_DARK = 2.6
+LIFT_SHADE = {"drum": 1.9, "head": 1.0}      # how much lighter than the picture's own tan (the game's light darkens them)
+
+
+def fracture(obj, seeds, rand, mat, seam=SEAM, chamfer=0.3, tilt=0.2, name=None, face=None):
+    """A convex stone parted into blocks round seeds [(point, how far out)]: a list of convex solids. face: the way they
+    all look (None: each as the stone's own face at its seed); polish_crag.py uses it too."""
+    way = face
+    centre = sum((v.co for v in obj.data.vertices), Vector()) / len(obj.data.vertices)
+    out = []
+    for i, (p, push) in enumerate(seeds):
+        block = obj.copy()
+        block.data = obj.data.copy()
+        block.name = block.data.name = "%s_%d" % (name or obj.name, i)
+        bpy.context.scene.collection.objects.link(block)
+        planes = []
+        for j, (q, _) in enumerate(seeds):
+            if j != i:
+                n = (q - p).normalized()
+                planes.append(((p + q) / 2 - n * seam / 2, n))
+        slice_off(block, planes)
+        if not block.data.polygons:
+            bpy.data.objects.remove(block)
+            continue
+        face = way if way is not None else facing(obj, p, centre)
+        verts = [v.co for v in block.data.vertices]
+        far = max(v.dot(face) for v in verts)
+        mid = sum(verts, Vector()) / len(verts)
+        dress = []
+        for _ in range(2):
+            lean = Vector((rand.uniform(-1, 1), rand.uniform(-1, 1), rand.uniform(-1, 1)))
+            n = (face + (lean - face * lean.dot(face)) * tilt * rand.uniform(0.6, 1.5)).normalized()
+            reach = max(v.dot(n) for v in verts)
+            dress.append((mid + n * (reach - mid.dot(n) - rand.uniform(0.25, 0.8)), n))
+        slice_off(block, dress)
+        if not block.data.polygons:
+            bpy.data.objects.remove(block)
+            continue
+        chip(block, rand, 1, depth=(0.3, 0.8))
+        bm = bmesh.new()
+        bm.from_mesh(block.data)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.08)
+        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(1.0), verts=bm.verts[:], edges=bm.edges[:])
+        edges = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(28)]
+        if edges and chamfer:
+            bmesh.ops.bevel(bm, geom=edges, offset=chamfer, offset_type="OFFSET", segments=1, profile=0.5,
+                            affect="EDGES", clamp_overlap=True)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bmesh.ops.translate(bm, vec=face * push, verts=bm.verts)
+        bm.to_mesh(block.data)
+        bm.free()
+        block.data.materials.clear()
+        block.data.materials.append(mat)
+        out.append(block)
+    return out
+
+
+def facing(obj, p, centre):
+    """The stone's outward direction nearest to a seed."""
+    best = min(obj.data.polygons, key=lambda f: ((f.center - p).length - (1e3 if f.normal.dot(p - centre) > 0 and
+                                                                          inside_face(obj, f, p) else 0)))
+    return best.normal.copy()
+
+
+def inside_face(obj, f, p):
+    """Whether a seed lies under a face (its foot on the face's plane inside it)."""
+    n = f.normal
+    q = p - n * (p - f.center).dot(n)
+    corners = [obj.data.vertices[i].co for i in f.vertices]
+    return all((b - a).cross(q - a).dot(n) > -1e-6 for a, b in zip(corners, corners[1:] + corners[:1]))
+
+
+def round_front(t, rand, first, width, depth=RN, inset=0.8):
+    """Seeds round the front of the octagon at t along the axis, about `width` apart, starting `first` of it in."""
+    pts = [(-RX, -4.0), (-RX, H_SIDE), (-W_FRONT, depth), (W_FRONT, depth), (RX, H_SIDE), (RX, -4.0)]
+    lengths = [math.dist(a, b) for a, b in zip(pts, pts[1:])]
+    out, s, total = [], first * width, sum(lengths)
+    while s < total:
+        rest, i = s, 0
+        while rest > lengths[i]:
+            rest -= lengths[i]
+            i += 1
+        (u0, v0), (u1, v1) = pts[i], pts[i + 1]
+        f = rest / lengths[i]
+        out.append(at(t + rand.uniform(-0.8, 0.8), (u0 + (u1 - u0) * f) * inset, (v0 + (v1 - v0) * f) * inset))
+        s += width * rand.uniform(0.8, 1.25)
+    return out
+
+
+def shrunk(obj, name, share, mat):
+    """The stone shrunk about its middle: the dark core seen in the seams."""
+    core = obj.copy()
+    core.data = obj.data.copy()
+    core.name = core.data.name = name
+    bpy.context.scene.collection.objects.link(core)
+    centre = sum((v.co for v in core.data.vertices), Vector()) / len(core.data.vertices)
+    core.data.transform(Matrix.Translation(centre) @ Matrix.Scale(share, 4) @ Matrix.Translation(-centre))
+    core.data.materials.clear()
+    core.data.materials.append(mat)
+    return core
+
+
+def blocks_of(lower, foot, upper, top, m):
+    """The column's stones as blocks: [(the blocks, their kind)], and their dark cores."""
+    rand = Rand(29)
+    out, cores = [], []
+
+    def push():
+        return rand.uniform(-0.45, 0.55)
+    for stone, t0, t1 in ((lower, PLINTH[-1][0] - 1.0, J1 - GAP), (upper, J1 + GAP, J2 - GAP)):
+        length = t1 - t0
+        seeds = [(p, push()) for p in round_front(t0 + 0.27 * length, rand, 0.3, BLOCK)]
+        seeds += [(p, push()) for p in round_front(t0 + 0.76 * length, rand, 0.75, BLOCK)]
+        seeds.append((at((t0 + t1) / 2, 0.0, -0.75 * RN), 0.0))
+        out.append((fracture(stone, seeds, rand, m["drum"]), "drum"))
+        cores.append(shrunk(stone, stone.name + "_core", CORE, m["seam"]))
+    seeds = [(p, push()) for p in round_front(1.2, rand, 0.5, BLOCK * 1.2, depth=24.0)]
+    seeds.append((at(2.0, 0.0, -0.75 * RN), 0.0))
+    out.append((fracture(foot, seeds, rand, m["drum"]), "drum"))
+    cores.append(shrunk(foot, "plinth_core", CORE, m["seam"]))
+    hit = ray_down([top])
+    seeds = []
+    for x, y, out_ in HEAD_SEEDS:
+        h = hit(x, y)
+        if h is not None:
+            seeds.append((h[0] - h[1] * 3.0, out_))
+    seeds.append((at((J2 + T_END) / 2, 0.0, -0.7 * RN), 0.0))
+    out.append((fracture(top, seeds, rand, m["head"], seam=0.75, chamfer=0.45, tilt=0.32), "head"))
+    cores.append(shrunk(top, "head_core", 0.8, m["seam"]))
+    for obj in (lower, foot, upper, top):
+        bpy.data.objects.remove(obj)
+    return out, cores
+
+
+def weather(block, kind, value, m, seed, broken=False, keep=()):
+    """A block's faces in the picture's tans (each facet the picture's mean shade there, LIFT_SHADE lighter), then
+    uneven and mottled as broken rock is (polish_asteroids.roughen and mottle)."""
+    shades = m[kind + "_shades"]
+    lo, hi = min(shades), max(shades)
+    slots = {i: mk.slot_of(block, mt) for i, mt in shades.items()}
+    faces = list(block.data.polygons)
+    co = np.array([f.center for f in faces])
+    c, r = pixel_at(co[:, 0], co[:, 1])
+    got, mid = value(c, r, co)
+    tone = (jitter(co[:, 0].mean(), co[:, 1].mean(), seed) - 0.5) * 1.6
+    kept = {i for i, mt in enumerate(block.data.materials) if mt.name in keep}     # (faces that stay as they are)
+    for f, v in zip(faces, got):
+        if f.material_index in kept:
+            continue
+        v = v if f.normal.z > 0.02 else mid
+        v += LIFT_SHADE[kind] - (HOLLOW_DARK if block.name == "head_0" else 0.0) + tone + (0.9 if f.area < 1.6 and f.normal.z > 0.3 else 0.0)     # (the chamfers lit)
+        f.material_index = slots[int(min(max(round(v), lo), hi))]
+    block.data.materials[0] = shades[int(min(max(round(mid), lo), hi))]         # (the pieces' cuts are closed in it)
+    hollow = max((f.normal.z for f in block.data.polygons), default=0.0) < 0.1      # (at the back: unseen)
+    if hollow:
+        return
+    rough = 0.24 if kind == "drum" else 0.34
+    pa.roughen(block, spacing=3.4 if broken else 2.5, amount=rough, seed=seed, broad=rough)
+    if not broken:
+        pa.mottle(block, lambda i: shades[i - 0xa0], [(-9.0, -1), (-0.16, 0)], scale=0.3, fine=0.25, seed=seed,
+                  lowest=0xa0 + lo, highest=0xa0 + hi, cavity=0.8)
 
 
 def build_column(m, look, broken, hollows=None):
@@ -1012,9 +1198,15 @@ def build_column(m, look, broken, hollows=None):
         slice_off(obj, [(Vector((0, 0, -SKIRT)), Vector((0, 0, -1)))])
     bpy.context.view_layer.update()
     rand_d = Rand(11)
+    whole_ = [upper, top]
+    hit = ray_down(whole_ + cores)
+    z_top = max(v.co.z for v in top.data.vertices)
+    kinds, seams = blocks_of(lower, foot, upper, top, m)
+    blocks = [(b, kind) for group, kind in kinds for b in group]
+    stones = [b for b, _ in blocks]
+    cores = cores + seams
+    bpy.context.view_layer.update()
     if broken:
-        hit = ray_down([upper, top] + cores)
-        z_top = max(v.co.z for v in top.data.vertices)
         cutters = (hollow_cutters(hollows, hit, m["hollow"]) + crack_cutters(hit, m["hollow"]) +
                    cutter_break("break", z_top, m["marker"], Rand(53)) + chip_cutters(m["marker"], Rand(61)))
         cutter = join(cutters, "cutter")
@@ -1026,7 +1218,10 @@ def build_column(m, look, broken, hollows=None):
             h = hit(c.x, c.y)
             zs = h[0].z if h is not None else c.z
             deep.append(names[poly.material_index] == m["hollow"].name and zs - c.z > DEEP)
-        for obj in [top, upper] + cores:
+        low = min(v.co.y for v in cutter.data.vertices)
+        for obj in stones + cores:
+            if max(v.co.y for v in obj.data.vertices) < J1 * SA + Y_FOOT - 3.0:
+                continue                                                     # (the lower drum and the foot stay)
             tool = cutter.copy()
             tool.data = cutter.data.copy()
             bpy.context.scene.collection.objects.link(tool)
@@ -1060,15 +1255,16 @@ def build_column(m, look, broken, hollows=None):
         bpy.data.objects.remove(cutter)
         bpy.data.meshes.remove(data)
         bpy.context.view_layer.update()
-        stones = stones + rubble([top, upper] + cores, m, Rand(71))
-    extra = details(look, [lower, upper, top], m, rand_d, hollows)
-    # the mottled stone: each stone's faces in the picture's own tans (the gold and the quartz, parts of their own,
-    # left out of them)
+        lumps = rubble(stones + cores, m, Rand(71))
+        blocks = [(b, kind) for b, kind in blocks if b.data.polygons]
+        blocks += [(b, "head" if b.data.materials[0] == m["head"] else "drum") for b in lumps]
+        stones = [b for b, _ in blocks]
+    extra = details(look, stones, m, rand_d, hollows)
+    # the stone's tans: each facet the picture's own shade there (the gold and the quartz, parts of their own, left out)
     shade, gold, quartz, _ = look
-    value = stone_shade(np.where(gold | quartz, np.nan, shade))
-    for obj in (lower, foot, upper):
-        mottle(obj, value, m["drum_shades"], m["drum"], pixel_at)
-    mottle(top, value, m["head_shades"], m["head"], pixel_at)
+    value = stone_shade(np.where(gold | quartz, np.nan, shade), keep=0.85, detail=0.35, dither=0.0)
+    for i, (block, kind) in enumerate(blocks):
+        weather(block, kind, value, m, i + 1, broken)
     return stones + cores + extra
 
 
@@ -1218,7 +1414,10 @@ def export_pieces(parts, pieces, look, options, out, label):
     for name, sprite, box, centre in pieces:
         cuts = []
         for obj in parts:
-            c = column_cut(obj, box, obj.name + "_" + name)
+            # (the cores' cuts a little inside the blocks': in one plane the two flickered through each other)
+            inset = 0.18 if obj.name.endswith("_core") else 0.36 if obj.name.startswith("joint") else 0.0
+            inner = [v if v is None else v + d * inset for v, d in zip(box, (1, -1, 1, -1))]
+            c = column_cut(obj, inner, obj.name + "_" + name)
             if c is not None:
                 cuts.append(c)
         for obj in parts:

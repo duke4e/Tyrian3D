@@ -76,6 +76,14 @@ sprite's middle is its origin (drawn at their own origins on the top layer they 
 before the export (polish_k_pod.triangulate): the same output every run, with and without --check (md5 of all 14).
 The pieces stand from z -8 to 6 (the arm's axis at Z0 = -1; the top layer at 0, 6 pixels under the player's).
 
+2026-12-22, the ratings' finding (153 and 273 marked 4.1, 191 and 235 5.1: a bare tube cut at both ends, its cuts
+black): fittings() on the pipe and its root, the same on both arms: a flange and thin double rings (ROOT_RINGS,
+PIPE_RINGS), a cable in holders along the near side (CABLES, HOLDERS), the clamps thicker, bolted, on dark beds
+(HATCH_BED, HATCH_BOLT); three more shades of gold between the bands, darker down the near side as the sprite's, and
+glossier (GOLD_BANDS, materials: with broad pale hoops, seams along it and matt gold the root was a wooden barrel);
+the cuts' faces dark gold instead of black (CAPS). The sprites show the clamps; the rings and the cable are the
+model's own, where the sprite has only shading.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera. An arm's origin is
 its picture's middle (pixel edge 84, 14): column c's left edge is x = c - 84, row r's top edge y = 14 - r; piece i
 (0-6) spans x -84 + 24 i .. -60 + 24 i, its origin at x -72 + 24 i, y 0. B's model is built in A's frame (its pixels
@@ -148,7 +156,7 @@ TUSK_SINK = 1.5                      # how far its point sinks under the axis
 RIM = (-34.0, 45.5, -0.9)            # the pipe's near rim, lit: from x to x, faces facing down the screen beyond this
 # The parts on the pipe, (x0, x1, angle 0, angle 1 (degrees round the pipe's section: 0 its far side, up the screen;
 # 90 its top; 180 its near side), how proud): the angles where the sprites draw them.
-CLAMPS = [(0.0, 5.0, 26.0, 104.0, 0.6), (21.0, 27.0, 34.0, 106.0, 0.6), (40.0, 46.0, 26.0, 106.0, 0.6)]
+CLAMPS = [(0.0, 5.0, 26.0, 104.0, 0.95), (21.0, 27.0, 34.0, 106.0, 1.05), (40.0, 45.2, 26.0, 106.0, 0.95)]
 LUG = (-14.4, -11.2, 110.0, 162.0, 0.8)
 COLLAR = (-27.0, -19.0, 0.3)        # A: the steel collar (a band all round)
 GOLD_RING = (-18.1, -16.9, 0.28)     # A: the lit ring after it
@@ -162,7 +170,19 @@ EYE_RECESS = (1.43, 1.86, 0.6)
 GROOVES = [-23.5, -19.5, -9.5, -5.5]  # B: the lit ring grooves (x of their middles)
 GROOVE = (0.9, 0.25)                  # ... their width, how proud
 
-GOLD_BANDS = [(-9.0, "gold_deep"), (0.42, "gold_dark"), (0.64, "gold"), (0.8, "gold_lit"), (0.87, "gold_light")]
+# The fittings (2026-12-22): the root's growth rings and the flange at its end, (x0, x1, how proud); the pipe's; the
+# cables along the near side (from x, to x, angle, radius) and their holders
+# (x); the hatches' dark beds round the clamps (how much wider than they, how proud), the bolts on them (radius, height).
+ROOT_RINGS = [(-84.6, -81.6, 0.8), (-76.6, -75.8, 0.3), (-74.9, -74.1, 0.3), (-66.4, -65.6, 0.3), (-64.7, -63.9, 0.3),
+              (-58.4, -56.9, 0.5)]
+PIPE_RINGS = [(8.3, 9.5, 0.35), (12.3, 14.1, 0.6), (17.4, 18.2, 0.25), (29.8, 30.6, 0.25), (33.9, 35.7, 0.6)]
+CABLES = [(-81.6, -57.4, 146.0, 0.95), (-16.4, 44.6, 146.0, 0.7)]
+HOLDERS = [-79.2, -73.4, -67.8, -61.4, 4.6, 24.0, 38.6]
+HATCH_BED = (0.75, 0.22)
+HATCH_BOLT = (0.42, 0.4)
+
+GOLD_BANDS = [(-9.0, "gold_deep"), (0.38, "gold_low"), (0.52, "gold_dark"), (0.64, "gold_mid"), (0.74, "gold"),
+              (0.83, "gold_up"), (0.9, "gold_lit"), (0.955, "gold_light")]
 # Darker where the sprites draw it so: a crease at the waist, the thinner pipe (a smooth bias of the bands' value).
 WAIST_SHADE = (-50.3, 1.9, 0.16)     # x, width, how much
 PIPE_SHADE = (-36.0, -28.0, 0.07)    # from x to x, how much
@@ -175,7 +195,7 @@ TUSK_BANDS = [(-9.0, "gold_deep"), (0.3, "gold_low"), (0.48, "gold_dark"), (0.64
 TUSK_SHADE = 0.07
 TUSK_TWIST = (4, 7.0, 0.12)
 TUSK_SEGMENTS = 32
-CAPS = {"body": "core", "tusk": "gold_deep"}   # the cut caps' material by part (others: core)
+CAPS = {"body": "gold_low", "tusk": "gold_low", "groove": "gold_low"}   # the cut caps' material by part (others: core)
 
 
 def sstep(e0, e1, x):
@@ -195,9 +215,9 @@ def materials():
     """The boss's (polish_tusk_boss.materials: tusk_*) and two shades under its gold and its tusks' brown; two
     shades between its golds for the tusk's stripes."""
     m = tb.materials()
-    m["gold_deep"] = k.material("tusk_gold_deep", palette=0x13, metallic=0.4, roughness=0.42)
-    m["gold_low"] = k.material("tusk_gold_low", palette=0x15, metallic=0.4, roughness=0.42)
-    m["gold_mid"] = k.material("tusk_gold_mid", palette=0x17, metallic=0.4, roughness=0.38)
+    for name, index in (("gold_deep", 0x12), ("gold_low", 0x14), ("gold_dark", 0x15), ("gold_mid", 0x17), ("gold", 0x19),
+                        ("gold_up", 0x1a), ("gold_lit", 0x1b), ("gold_light", 0x1d)):
+        m[name] = k.material("tuskarm_" + name, palette=index, metallic=0.6, roughness=0.3)
     m["brown_dark"] = k.material("tusk_brown_dark", palette=0xa4, metallic=0.3, roughness=0.5)
     return m
 
@@ -255,6 +275,16 @@ class Path:
         return [self.point(x, 2 * math.pi * j / segments, grow) for j in range(segments)]
 
 
+class RootLine(Path):
+    """The root's axis as a Path (its sections: root_sections), for the parts on it."""
+
+    def __init__(self):
+        self.xs, self.st = [], []
+        for x, y, hw, hh in root_sections():
+            self.xs.append(x)
+            self.st.append((Vector((x, y, Z0)), Vector((0.0, 1.0, 0.0)), hw, hh))
+
+
 def stations(x0, x1, step):
     count = max(1, int(math.ceil((x1 - x0) / step)))
     return [x0 + (x1 - x0) * i / count for i in range(count + 1)]
@@ -266,14 +296,14 @@ def root_sections():
     """(x, y, half-width, half-height) from beyond the picture's edge to inside the ball."""
     out = [(-84.6, ROOT_Y, ROOT_HW, ROOT_HH), (-75.0, ROOT_Y, ROOT_HW, ROOT_HH), (-66.0, ROOT_Y, ROOT_HW, ROOT_HH)]
     s0, s1 = SHOULDER
-    for x in stations(-60.0, s0, 1.0)[:-1]:
+    for x in stations(-60.0, s0, 2.0)[:-1]:
         out.append((x, ROOT_Y, ROOT_HW, ROOT_HH))
-    for i in range(21):
-        x = s0 + (s1 - s0) * i / 20
+    for i in range(14):
+        x = s0 + (s1 - s0) * i / 13
         f = sstep(s0, s1, x)
         out.append((x, ROOT_Y + (NECK_Y - ROOT_Y) * f, ROOT_HW + (NECK_HW - ROOT_HW) * f,
                     ROOT_HH + (NECK_HH - ROOT_HH) * f))
-    for x in stations(s1, NECK_END, 0.8)[1:]:
+    for x in stations(s1, NECK_END, 1.6)[1:]:
         out.append((x, NECK_Y, NECK_HW - 0.05, NECK_HH))
     return out
 
@@ -282,8 +312,8 @@ def root(m):
     rings = []
     for x, y, hw, hh in root_sections():
         ring = []
-        for j in range(40):
-            u, v = se(2 * math.pi * j / 40)
+        for j in range(36):
+            u, v = se(2 * math.pi * j / 36)
             ring.append(Vector((x, y + hw * u, Z0 + hh * v)))
         rings.append(ring)
     first, last = root_sections()[0], root_sections()[-1]
@@ -292,7 +322,7 @@ def root(m):
 
 def pipe(m, path):
     """The pipe from inside the ball to its lip, the lip closing inside the tusk's root."""
-    rings = [path.ring(x, 0.0, 28) for x in stations(PIPE_X[0], PIPE_X[1], 0.6)]
+    rings = [path.ring(x, 0.0, 28) for x in stations(PIPE_X[0], PIPE_X[1], 2.4)]
     grown, closing, end, proud = LIP
     for x, g in ((grown, proud), (closing, proud), (closing + 0.2 * (end - closing), proud * 0.7),
                  (end - 0.12, proud * 0.2), (end, -0.3)):
@@ -301,7 +331,7 @@ def pipe(m, path):
     return k.loft("pipe", rings, m["gold"], start_point=tuple(c0), end_point=tuple(c1))
 
 
-def joint_ball(m, segments=40, rings=20):
+def joint_ball(m, segments=34, rings=16):
     """The ball: rings round the x axis (its poles inside the neck and the pipe) pushed out to a superellipsoid,
     (|x/rx|^p + |y/ry|^p)^(2/p) + (z/rz)^2 = 1, p the far half's power where y is above its middle and the near half's
     below. (Lofted from explicit rings: bmesh's create_uvsphere orders its faces differently every run.)"""
@@ -353,7 +383,7 @@ def tusk(m, path):
 
 # --- The parts on the pipe --------------------------------------------------------------------------------------------
 
-def shell(name, path, x0, x1, a0, a1, lift, mat, sink=0.3, bevel=0.2, step=1.6):
+def shell(name, path, x0, x1, a0, a1, lift, mat, sink=0.3, bevel=0.2, step=1.6, rounds=2):
     """A band of the pipe's sections from x0 to x1 over the angles a0..a1 (degrees; all round if they span 360),
     lift out of its surface and sunk sink into it; its edges bevelled."""
     full = a1 - a0 >= 359.9
@@ -389,7 +419,7 @@ def shell(name, path, x0, x1, a0, a1, lift, mat, sink=0.3, bevel=0.2, step=1.6):
     bpy.context.scene.collection.objects.link(obj)
     obj.data.materials.append(mat)
     if bevel > 0:
-        mk.bevel(obj, bevel, 2, 30.0)
+        mk.bevel(obj, bevel, rounds, 30.0)
     return obj
 
 
@@ -405,11 +435,11 @@ def surface_frame(path, x, phi):
     return p, along, across, out
 
 
-def stud(name, path, x, angle, profile, mat, recess=None, recess_mat=None):
+def stud(name, path, x, angle, profile, mat, recess=None, recess_mat=None, segments=28):
     """A lathed part standing square to the pipe's surface at (x, angle in degrees); its faces between the radii
     recess[0] and recess[1] under the height recess[2] given recess_mat."""
     p, along, across, out = surface_frame(path, x, math.radians(angle))
-    obj = mk.lathe(name, profile, (0.0, 0.0), mat, segments=28)
+    obj = mk.lathe(name, profile, (0.0, 0.0), mat, segments=segments)
     if recess is not None:
         r0, r1, top = recess
         mk.paint(obj, lambda c, n: recess_mat if r0 < math.hypot(c.x, c.y) < r1 and c.z < top else None)
@@ -421,10 +451,45 @@ def stud(name, path, x, angle, profile, mat, recess=None, recess_mat=None):
     return obj
 
 
-def common_parts(m, path):
+def cable(name, path, x0, x1, angle, radius, m):
+    """A cable along a pipe's surface at one angle, its ends turned down into it."""
+    phi = math.radians(angle)
+    xs = stations(x0, x1, 2.0)
+    pts = [path.point(x0 - 0.2, phi, -radius)] + [path.point(x, phi, radius * 0.55) for x in xs] + \
+        [path.point(x1 + 0.2, phi, -radius)]
+    return k.smooth(mk.tube(name, [tuple(p) for p in pts], radius, m["steel_dark"], 8), 50)
+
+
+def fittings(m, path):
+    """The flange and the thin rings, the cables and their holders."""
+    root_line = RootLine()
     parts = []
+    for line, spec, tag in ((root_line, ROOT_RINGS, "r"), (path, PIPE_RINGS, "p")):
+        for i, (x0, x1, lift) in enumerate(spec):
+            parts.append(shell(f"groove_{tag}{i}", line, x0, x1, 0.0, 360.0, lift, m["gold"],
+                               bevel=min(0.3, lift * 0.7), step=4.0, rounds=1))
+    for i, (x0, x1, a, r) in enumerate(CABLES):
+        parts.append(cable(f"cable{i}", root_line if x0 < -50.0 else path, x0, x1, a, r, m))
+    for i, x in enumerate(HOLDERS):
+        line, r = (root_line, CABLES[0][3]) if x < -50.0 else (path, CABLES[1][3])
+        c = line.point(x, math.radians(CABLES[0][2]), r * 0.55)
+        ring = mk.tube(f"holder{i}", [tuple(c - Vector((0.55, 0.0, 0.0))), tuple(c + Vector((0.55, 0.0, 0.0)))], r + 0.4,
+                       m["steel"], 10)
+        parts.append(k.smooth(ring, 40))
+    return parts
+
+
+def common_parts(m, path):
+    parts = fittings(m, path)
     for i, (x0, x1, a0, a1, lift) in enumerate(CLAMPS):
-        parts.append(shell(f"clamp{i}", path, x0, x1, a0, a1, lift, m["steel"], bevel=0.25))
+        parts.append(shell(f"clamp{i}", path, x0, x1, a0, a1, lift, m["steel"], bevel=0.3))
+        w, up = HATCH_BED
+        wide = math.degrees(w / path.at((x0 + x1) / 2)[2])
+        parts.append(shell(f"bed{i}", path, x0 - w, x1 + w, a0 - wide, a1 + wide, up, m["core"], bevel=0.0))
+        r, h = HATCH_BOLT
+        for j, (x, a) in enumerate(((x0 + 1.0, a0 + 13.0), (x1 - 1.0, a0 + 13.0), (x0 + 1.0, a1 - 13.0), (x1 - 1.0, a1 - 13.0))):
+            parts.append(stud(f"bolt{i}{j}", path, x, a, [(r, lift - 0.3), (r, lift + h * 0.6), (r * 0.6, lift + h)],
+                              m["steel_lit"], segments=8))
     x0, x1, a0, a1, lift = LUG
     parts.append(shell("lug", path, x0, x1, a0, a1, lift, m["steel"], bevel=0.25))
     return parts
@@ -573,6 +638,8 @@ def painter_of(name):
         return paint_gold_part
     if name.startswith("clamp") or name == "lug":
         return paint_clamp
+    if name.startswith(("cable", "holder", "bed", "bolt")):
+        return lambda obj, m, to_a: k.smooth(obj, 45)
     return PAINTERS[name]
 
 
@@ -672,7 +739,7 @@ def export_pieces(arm, whole, m, options, sheet):
             continue
         parts = []
         for src in whole:
-            cap = m[CAPS.get(src.name, "core")]
+            cap = m[CAPS.get(src.name.split("_")[0].rstrip("0123456789"), "core")]
             piece = cut(src, box, cap)
             if piece is not None:
                 parts.append(piece)

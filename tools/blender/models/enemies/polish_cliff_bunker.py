@@ -49,6 +49,21 @@ under it. OWN's rows 33-40 follow the foot. (3) the mouth: frame 157's eye a sha
 sprite's dim red under the shutter showed as black). The box's place, size, tilt, frame, shutter, strut and the
 pieces' cut are as they were.
 
+The model critic's finding (2026-12-22, marks 5.0 for both pieces: "drop the crane arm, which the sprite hasn't"): the
+strut is gone (column 16 of rows 3-13 is a cleft's shadow in the cliff), its mount stays, low; no lamp glows over 1.5.
+
+The map's ground stays the map's (the user, 2026-12-22): the rocks behind the box and the leaves over its foot, put in
+that day, are out again, and so is the foot of stones of 2026-12-19. All of it is pixel for pixel the map's tiles (576
+above 586, 520-533), and a piece of its cliff in a model never matches the tile beside it. In the stones' place the box
+stands on a plinth of its own (foot()): a dark battered base on a plate, a vent grille in its front, and two stout
+feet of the box's cast metal reaching out to the ground, so that it still stands closed and solid where the map has no
+cliff (7:16, BOTANY A). The box, its frame, shutter and eye and all frames are as they were.
+
+The model critic's third look (2026-12-22, mark 5 for the lower piece, "bare"): the grille's bars stand before a dark well
+2 deep, a bright steel rail with three clamps runs along the sill (row 31's light), the feet spread from the sill down to
+wide bolted pads, and the base plate has a row of bolts and a lip worn bright between them. Only the plinth changed: the
+box and the upper piece are as they were.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouette of the whole
 and of each piece against the box's own pixels, written below), --preview <prefix>, --only <name,...>.
 """
@@ -71,16 +86,16 @@ OWN = """
 ........................
 ........................
 ........................
-................##......
-................##......
-................##......
-................##......
-................##......
-................##......
-................##......
-................##......
-................##......
-................##......
+........................
+........................
+........................
+........................
+........................
+........................
+........................
+........................
+........................
+........................
 ...........########.....
 ...........########.....
 ...........########.....
@@ -106,9 +121,9 @@ OWN = """
 .####################...
 .####################...
 .####################...
-.####################...
-.####################...
-.####################...
+........................
+........................
+........................
 ........................
 ........................
 """ + "........................\n" * 14
@@ -132,19 +147,19 @@ SLAT = 1.15                        # its slats' pitch
 EYE = (-0.5, 6.35, 4.6, 3.6, 1.25)  # the eye on the window's floor: x, s, half-width, half-height, how far it stands
 BRACKETS = [(-10.0, -9.1), (8.1, 10.0)]          # the side brackets' x
 KNOB_S, KNOB_R = 9.2, 1.05                      # the hinge knobs: up the face, radius
-# The foot (rows 33-40 of the picture, columns 1-20): stones in two courses under the box's face, their joints
-# staggered, lying on a slope from the sill (FOOT_SILL: y, z, where the frame's lower bar stands on them) forward to
-# the toes on the ground. The lower course: (x0, x1, the toe's y on the ground, the toe's height, how far the stone
-# stands out of the slope, its stone); the upper: (x0, x1, how far it stands out, its stone). FOOT_JOINT: the y of the
-# joint between the courses; FOOT_SEAM: the joints' width, a dark core showing in them.
-FOOT_LOW = [(-10.6, -7.0, -12.4, 1.3, 0.1, "stone_a"), (-7.0, -2.8, -11.7, 1.0, -0.15, "stone_b"),
-            (-2.8, 1.3, -12.6, 1.4, 0.2, "stone_c"), (1.3, 5.5, -11.9, 1.0, -0.1, "stone_a"),
-            (5.5, 9.4, -12.3, 1.2, 0.05, "stone_b")]
-FOOT_HIGH = [(-10.6, -5.2, 0.0, "stone_b"), (-5.2, -0.6, 0.2, "stone_a"), (-0.6, 4.4, -0.1, "stone_c"),
-             (4.4, 9.4, 0.15, "stone_a")]
-FOOT_TOE, FOOT_SILL, FOOT_BACK_Y = (-12.3, 1.2), (-4.7, 4.2), -2.2
-FOOT_JOINT, FOOT_SEAM = -8.4, 0.32
-STRUT = ((4.6, 16.9, -3.6), (4.6, 23.8, 0.0))   # the strut: from the mount (x, s, n) back to the ground (x, y, z)
+# The plinth under the box, its own foot (rows 33-38 of the picture): its front's toe on the ground and its top under the
+# frame's lower bar (y, z), its back; the two feet standing out of it (x0, x1), their toe and its height; the grille's
+# bars between them (x); the base plate under it all (its toe, its height: the map paints an ember of its wreck there).
+FOOT_TOE, FOOT_SILL, FOOT_BACK_Y = -7.4, (-4.7, 4.2), -2.2
+FEET, FEET_TOE, FEET_TOE_H = [(-9.4, -5.6), (4.6, 8.4)], -10.2, 1.3
+FEET_SPLAY, FEET_PAD_Y = 0.6, -7.2               # how far the feet spread to either side down to their pads; the pads' back
+GRILLE_X = (-3.9, -2.2, -0.5, 1.2, 2.9)
+GRILLE_PIT = [(-9.0, 0.95), (-5.3, 0.95), (-3.3, 3.4), (-9.0, 3.4)]      # the well behind the bars (y, z), 2 deep
+GRILLE_PIT_X = (-4.9, 3.9)
+RAIL = (-5.05, 4.75, 0.62)                       # the bright rail along the sill: y, z, radius
+PLATE_TOE, PLATE_H = -9.7, 0.95
+LIP_WORN = [(-4.6, 0.0), (-4.1, 0.5), (-3.0, 0.35), (-2.6, 0.0), (-0.3, 0.0), (0.1, 0.35), (0.7, 0.0), (2.0, 0.0), (2.3, 0.6),
+            (3.2, 0.45), (3.6, 0.0)]             # the plate's front edge between the feet, worn: x, how far it is gone
 MOUNT = (-0.6, 6.6, 15.9, 17.7, -4.2, -0.6)      # the mount on the box's top: x0, x1, s0, s1, n0, n1
 
 # The frames: (top model, base model, top sprite, base sprite, the shutter's lower edge up the face (None: rolled
@@ -152,13 +167,13 @@ MOUNT = (-0.6, 6.6, 15.9, 17.7, -4.2, -0.6)      # the mount on the box's top: x
 # The greys: each part's palette shade (ramp 0), metallic and roughness. 2026-12-19, the critic's finding: every one
 # two to four shades up and less metal (they were the sprite's own shades on half-metal, which the game's light shows
 # far darker than the sprite: box 5, box_top 6, frame 8, dark 3, shutter 4, lip 8, roll 9, knob 7, steel 5); the box
-# reads as cast stone, the frame and the shutter as steel; the foot's stones and the dark core in their seams are new.
+# reads as cast metal, the frame and the shutter as steel.
 # (polish_cliff_bunker_wreck.py sets the old ones back before it builds: the burnt wreck keeps its own.)
 GREYS = {
     "box": (0x08, 0.15, 0.62), "box_top": (0x09, 0.15, 0.6), "frame": (0x0a, 0.45, 0.42), "dark": (0x05, 0.35, 0.5),
     "pit": (0x01, 0.2, 0.7), "shutter": (0x07, 0.15, 0.7), "lip": (0x0a, 0.45, 0.42), "roll": (0x0a, 0.45, 0.4),
     "knob": (0x09, 0.5, 0.4), "steel": (0x07, 0.45, 0.42),
-    "stone_a": (0x07, 0.0, 0.85), "stone_b": (0x08, 0.0, 0.85), "stone_c": (0x06, 0.0, 0.85), "core": (0x03, 0.0, 0.9),
+    "plinth": (0x06, 0.1, 0.7), "rail": (0x0d, 0.4, 0.38),
 }
 SLAT_GAP, SLAT_BEVEL = 0.03, 0.06  # (were 0.06 and 0.1: the closed shutter is one grey panel in the sprite, not louvres)
 
@@ -166,8 +181,8 @@ FRAMES = [
     ("cliff_bunker_top", "cliff_bunker_base", 153, 191, 2.3, 0.55, ((0x70, 0.0), (0x71, 0.0)), None),
     ("cliff_bunker_top_155", "cliff_bunker_base_193", 155, 193, 4.62, 0.7, ((0x70, 0.0), (0x71, 0.15)), None),
     ("cliff_bunker_top_157", "cliff_bunker_base_195", 157, 195, 6.93, 0.85, ((0x72, 0.6), (0x74, 1.0)), None),
-    ("cliff_bunker_top_159", "cliff_bunker_base_197", 159, 197, 9.24, 1.0, ((0x72, 0.7), (0x76, 1.2)), (0x79, 1.6)),
-    ("cliff_bunker_top_161", "cliff_bunker_base_199", 161, 199, None, 1.15, ((0x73, 0.9), (0x77, 1.6)), (0x7d, 2.6)),
+    ("cliff_bunker_top_159", "cliff_bunker_base_197", 159, 197, 9.24, 1.0, ((0x72, 0.7), (0x76, 1.2)), (0x79, 1.5)),
+    ("cliff_bunker_top_161", "cliff_bunker_base_199", 161, 199, None, 1.15, ((0x73, 0.9), (0x77, 1.4)), (0x7d, 1.5)),
 ]
 
 
@@ -184,6 +199,8 @@ def materials(eye, hot):
         return k.material(name, palette=index, metallic=0.0, roughness=roughness, emission=glow[index],
                           emission_strength=strength)
     m = {key: mat("cbunker_" + key, *grey) for key, grey in GREYS.items()}
+    # (A piece keeps to 15 materials: those as good as the same are one.)
+    m["lip"] = m["frame"]
     m.update({
         "eye": lit(f"cbunker_eye_{eye[0][0]:x}", eye[0][0], eye[0][1]),
         "eye_mid": lit(f"cbunker_eye_mid_{eye[1][0]:x}", eye[1][0], eye[1][1]),
@@ -341,62 +358,77 @@ def window(m, shutter_bottom, roll_r, has_hot):
     return made
 
 
-def mount_and_strut(m):
-    """The mount on the box's top and the strut from it back up the cliff into the ground, a foot plate there."""
+def mount(m):
+    """The low mount on the box's top (rows 13-16), a bolt at either end."""
     x0, x1, s0, s1, n0, n1 = MOUNT
-    mount = mk.box("mount", x0, x1, s0, s1, n0, n1, m["dark"])
-    mk.bevel(mount, 0.4, 2, 35)
-    mk.shade(mount, 35)
-    placed(mount)
+    block = mk.box("mount", x0, x1, s0, s1, n0, n1, m["dark"])
+    mk.bevel(block, 0.4, 2, 35)
+    mk.shade(block, 35)
+    placed(block)
     for i, x in enumerate((x0 + 1.0, x1 - 1.0)):
         p = to_world(x, s1 - 0.2, n1 - 0.9)
-        mk.ball(f"mount_bolt{i}", tuple(p), (0.5, 0.5, 0.5), m["knob"], 12, 6)
-    (ax, a_s, an), (bx, by, bz) = STRUT
-    a = to_world(ax, a_s, an)
-    b = Vector((bx, by, bz))
-    mid = a.lerp(b, 0.5) + Vector((0, 0, 0.6))
-    strut = mk.smooth_tube("strut", [tuple(a) + (0.95,), tuple(mid) + (0.85,), tuple(b + Vector((0, 0, 0.4))) + (0.9,)],
-                           m["steel"], 12, iterations=2)
-    k.smooth(strut, 60)
-    foot = mk.box("strut_foot", bx - 1.6, bx + 1.6, by - 1.4, by + 1.4, 0.0, 0.45, m["dark"])
-    mk.bevel(foot, 0.18, 2, 35)
-    mk.shade(foot, 35)
-    # A collar where the strut meets the mount.
-    d = (b - a).normalized()
-    collar = mk.tube("strut_collar", [tuple(a + d * 0.6), tuple(a + d * 1.5)], 1.15, m["knob"], 14)
-    k.smooth(collar, 40)
+        mk.ball(f"mount_bolt{i}", tuple(p), (0.5, 0.5, 0.5), m["knob"], 10, 5)
 
 
 def foot(m):
-    """The foot the box stands on (2026-12-19; it replaces the two legs and the grille): stones in two staggered
-    courses, lying on a slope from the sill under the frame's lower bar forward to their toes on the ground, their
-    edges rounded, on a dark core that shows in the joints between them; a fill under the box's back, so that the
-    box stands on a closed base from every side."""
-    (ty, tz), (sy, sz) = FOOT_TOE, FOOT_SILL
-
-    def slope(y):
-        return tz + (y - ty) * (sz - tz) / (sy - ty)
-
-    def stone(name, outline, x0, x1, mat):
-        block = mk.prism(name, outline, x0 + FOOT_SEAM / 2, x1 - FOOT_SEAM / 2, mat, axis="x")
+    """The plinth the box stands on, its own: a battered base under the box's face, a grille of upright bars in its
+    front, and two stout feet reaching out of it to the ground; a fill under the box's back, so that the box stands on
+    a closed base from every side."""
+    (sy, sz), x0, x1 = FOOT_SILL, BOX_X[0] + 0.1, BOX_X[1] - 0.1
+    base = mk.prism("plinth", [(FOOT_TOE, 0.0), (FOOT_TOE + 0.1, 0.5), (sy, sz), (FOOT_BACK_Y, sz), (FOOT_BACK_Y, 0.0)],
+                    x0, x1, m["plinth"], axis="x")
+    mk.bevel(base, 0.3, 2, 35)
+    pit = mk.prism("pit_cut", GRILLE_PIT, GRILLE_PIT_X[0], GRILLE_PIT_X[1], m["pit"], axis="x")
+    mk.boolean(base, pit, "DIFFERENCE")
+    mk.shade(base, 35)
+    # The plate, its front lip worn between the feet, bright where it is; a row of bolts along it.
+    lip = [(x0, PLATE_TOE)] + [(x, PLATE_TOE + d) for x, d in LIP_WORN] + [(x1, PLATE_TOE)]
+    plate = mk.prism("base_plate", lip + [(x1, sy), (x0, sy)], 0.0, PLATE_H, m["plinth"])
+    mk.bevel(plate, 0.28, 2, 35)
+    mk.shade(plate, 35)
+    mk.paint(plate, lambda c, n: m["knob"] if c.y < PLATE_TOE + 0.75 and 0.15 < n.z < 0.98 else None)
+    for i, x in enumerate(GRILLE_X):
+        mk.dome(f"plate_bolt{i}", (x, PLATE_TOE + 1.45), (0.42, 0.42, 0.4), PLATE_H - 0.05, m["knob"], 8, 3)
+    # The rail along the sill, bright steel, held by three clamps.
+    ry, rz, rr = RAIL
+    rail = mk.tube("rail", [(FEET[0][0] + 0.2, ry, rz), (FEET[1][1] - 0.2, ry, rz)], rr, m["rail"], 12)
+    k.smooth(rail, 50)
+    for i, x in enumerate((FEET[0][1] - 0.6, -0.5, FEET[1][0] + 0.6)):
+        clamp = mk.box(f"clamp{i}", x - 0.45, x + 0.45, ry - rr - 0.2, ry + 1.0, rz - 1.0, rz + rr + 0.2, m["steel"])
+        mk.bevel(clamp, 0.25, 2, 35)
+        mk.shade(clamp, 35)
+    for i, (xa, xb) in enumerate(FEET):
+        t, h = FEET_TOE, FEET_TOE_H
+        block = mk.prism(f"foot{i}", [(t + 1.7, 0.0), (t + 1.7, h + 0.6), (t + 2.4, h + 1.0), (sy - 0.3, sz + 0.1),
+                                      (sy + 0.6, sz + 0.1), (sy + 0.6, 0.0)], xa, xb, m["box"], axis="x")
+        middle = (xa + xb) / 2                       # it spreads from the sill down to its pad
+        for v in block.data.vertices:
+            v.co.x = middle + (v.co.x - middle) * (0.82 + 0.18 * min(1.0, (v.co.y - sy) / (FEET_PAD_Y - sy)))
         mk.bevel(block, 0.4, 3, 35)
         mk.shade(block, 35)
+        mk.paint(block, lambda c, n: m["box_top"] if n.z > 0.5 else None)
+        # Its pad on the ground: a wider dark plate round its toe, a bolt at either side of it.
+        pad = mk.box(f"foot_pad{i}", xa - FEET_SPLAY, xb + FEET_SPLAY, t - 0.1, FEET_PAD_Y, 0.0, h + 0.1, m["steel"])
+        mk.bevel(pad, 0.35, 2, 35)
+        mk.shade(pad, 35)
+        mk.paint(pad, lambda c, n: m["box_top"] if 0.3 < n.z < 0.95 else None)
+        for j, x in enumerate((xa + 0.1, xb - 0.1)):
+            mk.dome(f"foot_bolt{i}{j}", (x, t + 0.9), (0.5, 0.5, 0.45), h + 0.05, m["knob"], 8, 3)
+    # The grille: bars before the dark well in the plinth's front between the feet.
+    slope = (sz - 0.5) / (sy - FOOT_TOE - 0.1)
+    for i, x in enumerate(GRILLE_X):
+        ya, yb = FOOT_TOE + 0.2, sy - 0.6
 
-    y_low, y_high = FOOT_JOINT - FOOT_SEAM / 2, FOOT_JOINT + FOOT_SEAM / 2
-    for i, (x0, x1, toe_y, toe_h, lift, mat) in enumerate(FOOT_LOW):
-        stone(f"foot_low{i}", [(toe_y, 0.0), (toe_y + 0.3, toe_h), (y_low, slope(y_low) + lift), (y_low, 0.0)],
-              x0, x1, m[mat])
-    for i, (x0, x1, lift, mat) in enumerate(FOOT_HIGH):
-        stone(f"foot_high{i}", [(y_high, 0.0), (y_high, slope(y_high) + lift), (sy, sz + lift),
-                                (FOOT_BACK_Y, sz + lift), (FOOT_BACK_Y, 0.0)], x0, x1, m[mat])
-    xa, xb = FOOT_LOW[0][0] + 0.45, FOOT_LOW[-1][1] - 0.45
-    core = mk.prism("foot_core", [(ty + 0.9, 0.0), (ty + 1.1, 0.4), (sy, sz - 0.6), (FOOT_BACK_Y - 0.1, sz - 0.6),
-                                  (FOOT_BACK_Y - 0.1, 0.0)], xa, xb, m["core"], axis="x")
-    mk.shade(core, 35)
-    # Under the box's back: from the stones to the box's rear edge, its top just inside the box's underside.
+        def face(y):
+            return 0.55 + slope * (y - FOOT_TOE - 0.1)
+        bar = mk.prism(f"grille{i}", [(ya, 0.6), (ya, 1.1), (ya + 0.4, face(ya + 0.4) + 0.5), (yb, face(yb) + 0.5),
+                                      (yb + 0.7, face(yb) - 0.3), (ya + 0.9, 0.6)], x - 0.42, x + 0.42, m["frame"], axis="x")
+        mk.bevel(bar, 0.2, 2, 35)
+        mk.shade(bar, 35)
+    # Under the box's back: from the plinth to the box's rear edge, its top just inside the box's underside.
     low, high = to_world(0.0, 0.0, -BOX_DEPTH + 0.3), to_world(0.0, BOX_H, -BOX_DEPTH + 0.3)
     fill = mk.prism("foot_fill", [(FOOT_BACK_Y - 0.2, 0.0), (high.y, 0.0), (high.y, high.z), (low.y, low.z),
-                                  (FOOT_BACK_Y - 0.2, low.z)], BOX_X[0] + 0.3, BOX_X[1] - 0.3, m["stone_c"], axis="x")
+                                  (FOOT_BACK_Y - 0.2, low.z)], BOX_X[0] + 0.3, BOX_X[1] - 0.3, m["plinth"], axis="x")
     mk.bevel(fill, 0.3, 2, 35)
     mk.shade(fill, 35)
 
@@ -408,7 +440,7 @@ def build_whole(m, shutter_bottom, roll_r, has_hot):
     frame(m)
     brackets(m)
     window(m, shutter_bottom, roll_r, has_hot)
-    mount_and_strut(m)
+    mount(m)
     foot(m)
     whole = mk.meshes()
     for obj in whole:

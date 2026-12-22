@@ -18,32 +18,32 @@ core in it; all with their piece's bounds. (In the sprites the frames also move 
 the models keep the rest of the piece as it is.)
 
 The picture is its own mirror image about the middle of pixel column 72 (column c is column 144 - c): the left half is
-built and mirrored, the parts across the middle are built whole. What differs: the light, from the upper left (the
-left edges drawn lit, the right ones outlined black, the right half darker), the right outer fin and the right half's
-outer outline drawn a row lower than the left ones (rows 12-42 against 11-41), and the right pod's tip a pixel longer.
-As the sprites and their 4x upscales draw it (the picture's columns and rows):
-- The hull: a broad red body (columns 5-139 of rows 13-78), its sides rolling down to the outline (columns 5-13); on its
-  back a deck (rows 13-42) of beams between three bays on each side (columns 14-22, 26-34, 38-46), a groove along each
-  beam, an inner panel by the prow (columns 47-60: a groove, a lit rib, a hatch); in front of it a lower shelf (rows
-  43-56) with grooves across, its front edge falling to the band; the channels in front of the fins run on through
-  the shelf (columns 16-21, 29-32, 41-44), the outer one through the fender round the band's end (rows 56-78), the inner
-  one through the lower flank.
+built and mirrored, the parts across the middle are built whole. What differs: the light, from the upper left (the left
+edges drawn lit, the right ones outlined black, the right half darker), the right outer fin and the right half's outer
+outline drawn a row lower than the left ones (rows 12-42 against 11-41), and the right pod's tip a pixel longer. As the
+sprites and their 4x upscales draw it (the picture's columns and rows):
+- The hull: a broad red body (columns 5-139 of rows 13-78), its sides rolling down to the outline (columns 5-13); on
+  its back a deck (rows 13-42) of beams between three bays on each side (columns 14-22, 26-34, 38-46), a groove along
+  each beam, an inner panel by the prow (columns 47-60: a groove, a lit rib, a hatch); in front of it a lower shelf
+  (rows 43-56) with grooves across, its front edge falling to the band; the channels in front of the fins run on
+  through the shelf (columns 16-21, 29-32, 41-44), the outer one through the fender round the band's end (rows 56-78),
+  the inner one through the lower flank.
 - Six heat fins (columns 14-22 of rows 11-41, 26-34 of 5-35, 38-46 of 1-30 and their mirror images), set in the bays
   and rising towards their back ends past the hull's back edge: black frames round glowing panels, dark red at their
   roots, red and orange towards their backs, three hot slats across them (the sprite's yellow lines), the very end a
   little cooler.
-- The domed prow (columns 61-83 of rows 5-42): a faceted hood, a seam down its middle, its back rounded and sloping,
-  its front a tall face over the pit.
+- The domed prow (columns 61-83 of rows 5-42): a hood, a seam down its middle, its back rounded and sloping, framed
+  panels on it, a lit band slanting down to its sides, its front a tall face over the pit.
 - The pit (columns 61-83 of rows 42-72): two steel rods (columns 68-71 and 73-76) running from under the prow's front
   over the band to the gate's block, a collar on each (rows 50-53), dark plates beside them.
 - The band (columns 29-115 of rows 57-69): a black bar across the machine, grey bumpers rounding its ends (columns
-  29-36), four windows on it (columns 37-47, 49-59 and their mirror images): grey frames, a sill under each, the shutter
-  and the eye inside (the frames above).
+  29-36), four windows on it (columns 37-47, 49-59 and their mirror images): grey frames, a sill under each, the
+  shutter and the eye inside (the frames above).
 - In front (rows 70-111): the lower flanks (columns 37-48, sloping down to the front), the pods (columns 49-59 to row
   111): long rounded pontoons, a slot in each holding a glowing pink rod (columns 54-56 of rows 74-103); between them
-  the gate's block (columns 61-83 of rows 73-103): a ledge across its back, small vents, a dark doorway at its front
-  (columns 65-80 of rows 85-103) holding two red barrels; a dark floor under it all, seen in the gaps between them
-  (the sprites' black lines).
+  the gate's block (columns 61-83 of rows 73-103): a beam across its back, panels bent round its corners, a dark
+  doorway at its front (columns 65-80 of rows 85-103) holding two red pipes that arch into its back; a dark floor under
+  it all, seen in the gaps between them (the sprites' black lines).
 
 Built as a CAD modeller would (polish_machine_kit): plates are prisms of their plans cut by the planes of their tops and
 chamfers (exact booleans), their bays, channels, grooves, slots and the doorway cut by booleans, edges bevelled, flat
@@ -58,6 +58,19 @@ the pieces keep the whole's shading across the cuts, their cuts capped dark) int
 that its sprite's centre is its origin; no face lies on a cut (grooves and walls kept off the pieces' edges); every
 mesh is triangulated before the export (polish_k_pod.triangulate), so the output is the same with and without --check;
 each piece's parts are joined into one mesh. The pieces stand from z 0 (the layer) up to 14.6.
+
+The bare plates worked out, 2026-12-22 (the critic's finding on rules 585, 586, 595, 597, 599 and 601: plain red blocks
+where the sprites draw frames, ribs and sunken fields). The prow was a hood cut by a few planes, whose large triangles
+had nothing to do with the sprite: it is a dome now (prow_z), round to its sides, with the sprite's armour laid on it
+as plates that follow it (frames 1.3 over it round two sunken panels, a seam between them, the slanting band, a high
+plate outside and a lower one inside in front of it). The inner panel of the deck beside it has two round ribs, bars
+across it and a framed ramp under slats (PANEL_RIBS, PANEL_BARS, HATCH). The fender round the band's end rolls down
+from the shelf's height to 2.6 at the outline (fender_z; it was a level plate with a straight wall), its channels as
+deep all along, a rib beside each, a raised lip round the bumper (SOCKET_LIP). The dark plates beside the rods carry
+square ducts and vents. The gate's block is split down the middle, its front sloping, a round beam across its back, a
+bent panel over a vent on each half; in its doorway two pipes arch out of the floor into the back wall, with steps and
+lit bars along the walls. The machine's dark underside no longer shows as a slab beside the pods' noses (FLOOR). The
+fins, the bays, the shelf, the windows, the lower flanks and the pods are as they were.
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera. The whole's
 origin is the picture's middle (pixel edge 72, 56: the corner where F 157, 159, 195 and 197 meet): column c's left
@@ -87,6 +100,7 @@ import polish_machine_kit as mk  # noqa: E402
 from polish_machine_kit import k  # noqa: E402
 import polish_deli_boss as db  # noqa: E402  (its generic helpers: plates, mirroring, the pieces' export)
 import polish_tusk_boss as tb  # noqa: E402  (ngons_to_triangles, banded)
+from polish_camanis_boss import along, bar_across, shell  # noqa: E402  (plates with curved tops, half-round bars)
 from polish_k_pod import triangulate  # noqa: E402
 from polish_orb_red import band_split  # noqa: E402
 
@@ -291,6 +305,77 @@ def above_box(name, bottom, size=200.0):
     return mk.wedge(name, [(-s, -s), (s, -s), (s, s), (-s, s)], 0.0, lambda x, y: bottom(x, y) + 400.0, bottom=bottom)
 
 
+def field_solid(name, x0, x1, y0, y1, step, lower, upper, mat):
+    """A block over a rectangle between two surfaces lower(x, y) and upper(x, y), on a grid about `step` apart (for
+    booleans: a curved top, a groove as deep all along it)."""
+    nx, ny = max(1, int(round((x1 - x0) / step))), max(1, int(round((y1 - y0) / step)))
+    verts, faces = [], []
+    for fn in (lower, upper):
+        for j in range(ny + 1):
+            for i in range(nx + 1):
+                x, y = x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny
+                verts.append((x, y, fn(x, y)))
+    w, top = nx + 1, (nx + 1) * (ny + 1)
+    for j in range(ny):
+        for i in range(nx):
+            a = j * w + i
+            faces.append((a, a + w, a + w + 1, a + 1))
+            faces.append((top + a, top + a + 1, top + a + w + 1, top + a + w))
+    for i in range(nx):
+        a, b = i, ny * w + i
+        faces.append((a, a + 1, top + a + 1, top + a))
+        faces.append((b + 1, b, top + b, top + b + 1))
+    for j in range(ny):
+        a, b = j * w, j * w + nx
+        faces.append((a + w, a, top + a, top + a + w))
+        faces.append((b, b + w, top + b + w, top + b))
+    obj = k.mesh_object(name, verts, faces, mat)
+    k.recalc_normals(obj)
+    return obj
+
+
+def rect_shell(name, c0, c1, r0, r1, top, mat, ns=2, nt=2, edge=0.3, drop=1.6, angle=32.0):
+    """A plate over columns c0..c1 and rows r0..r1 with its top at top(x, y) (polish_camanis_boss.shell)."""
+    return shell(name, lambda s, t: (X(c0 + (c1 - c0) * s), Y(r1 - (r1 - r0) * t)), ns, nt, top, mat, edge, drop,
+                 angle)
+
+
+def quad_shell(name, corners, top, mat, ns=3, nt=3, edge=0.3, drop=1.6):
+    """A plate over four corners (column, row), in order round it."""
+    a, b, c, d = (Vector(P(*q)) for q in corners)
+
+    def place(s, t):
+        q = a.lerp(b, s).lerp(d.lerp(c, s), t)
+        return q.x, q.y
+    return shell(name, place, ns, nt, top, mat, edge, drop)
+
+
+def strip_shell(name, path, half, top, mat, ns=8, edge=0.25, drop=1.4):
+    """A strip `half` wide on either side of a path (columns, rows), its corners rounded."""
+    pts = [Vector(P(*q)) for q in path]
+
+    def place(s, t):
+        q = along(pts, s)
+        d = along(pts, min(1.0, s + 0.02)) - along(pts, max(0.0, s - 0.02))
+        n = Vector((-d.y, d.x)).normalized()
+        q = q + n * (half * (2.0 * t - 1.0))
+        return q.x, q.y
+    return shell(name, place, ns, 1, top, mat, edge, drop)
+
+
+def paint_top(obj, m, top, side="red_dark"):
+    """A plate's top one shade (its form shows in the light, not in patches), its walls dark."""
+    def pick(c, n):
+        return m[top] if n.z > 0.45 else m[side]
+    return mk.paint(obj, pick)
+
+
+def tops(left, right=None, side="red_dark"):
+    """paint_top for a part and its mirror image: the right one's top another shade (away from the light)."""
+    return lambda m: lambda o: paint_top(o, m, left if sum(v.co.x for v in o.data.vertices) < 0 else right or left,
+                                         side)
+
+
 def remove(obj):
     data = obj.data
     bpy.data.objects.remove(obj)
@@ -312,7 +397,7 @@ OUTLINE = [(13.0, 25.0), (12.0, 26.0), (11.0, 27.0), (10.0, 28.0), (9.0, 29.4), 
            (31.4, 78.4)]
 # The roll down the hull's side: its inner edge (rows: column), the outline outside it.
 ROLL_INNER = [(25.0, 13.4), (27.0, 13.75), (56.0, 13.75), (58.5, 14.6), (61.0, 15.4), (63.6, 16.2)]
-ROLL_ROWS = (25.3, 63.4)
+ROLL_ROWS = (25.3, 57.2)
 ROLL_TOP = 7.6
 ROLL_PROFILE = [(0.0, 0.0), (0.0, 1.0), (0.03, 1.8), (0.09, 2.8), (0.18, 3.8), (0.3, 4.8), (0.45, 5.7), (0.62, 6.5),
                 (0.8, 7.1), (1.0, 7.6), (1.0, 0.0)]
@@ -361,9 +446,9 @@ def hull_plan():
     (inside the roll), the front edge."""
     back = [(72.5, 13.4), (47.0, 13.4), (47.0, 14.4), (35.0, 14.4), (35.0, 19.4), (23.0, 19.4), (23.0, 25.2),
             (13.8, 25.2)]
-    side = [(outline_x(r) + 0.8, r) for r in [26.0 + 2.0 * i for i in range(19)]] + \
-           [(c + 0.6, r) for c, r in OUTLINE if r > 63.0]
-    front = [(37.0, 78.2), (37.0, 72.6), (72.5, 72.6)]
+    side = [(outline_x(r) + 0.8, r) for r in [26.0 + 2.0 * i for i in range(16)]] + \
+           [(c + 7.0, r) for c, r in OUTLINE if r > 57.0 and r < 74.0]      # (the fender rolls down beyond it)
+    front = [(37.0, 74.4), (37.0, 72.6), (72.5, 72.6)]
     return whole_plan(back + side + front, 1)
 
 
@@ -388,17 +473,26 @@ DECK = [(61.0, 13.0), (47.0, 13.0), (47.0, 31.0), (38.0, 31.0), (38.0, 14.0), (3
 SHELF = [(13.75, 42.4), (61.0, 42.4), (61.0, 56.6), (13.75, 56.6)]
 SHELF_FRONT = (52.4, Z_SHELF, 56.6, 5.0)
 FENDER = [(13.75, 51.6), (29.4, 51.6), (29.4, 56.2), (28.4, 57.0), (27.6, 58.4), (27.3, 60.5), (27.3, 65.5),
-          (27.6, 67.6), (28.4, 69.0), (29.6, 69.8), (37.0, 69.8), (37.0, 78.2), (31.2, 78.2), (29.0, 77.0),
-          (27.0, 75.7), (25.4, 74.3), (24.0, 72.6), (22.8, 71.0), (21.4, 69.4), (19.4, 67.6), (17.6, 65.8),
-          (16.3, 64.2), (16.0, 63.5), (15.4, 61.0), (14.6, 58.5), (13.75, 56.0)]
+          (27.6, 67.6), (28.4, 69.0), (29.6, 69.8), (37.0, 69.8), (37.0, 78.3), (31.4, 78.3), (30.2, 77.8), (28.6, 76.9),
+          (27.0, 75.9), (25.6, 74.8), (24.6, 73.6), (23.6, 72.2), (22.6, 70.8), (21.4, 69.6), (20.2, 68.4),
+          (19.0, 67.2), (17.8, 66.0), (16.6, 64.8), (15.4, 63.6), (14.4, 62.4), (13.6, 60.8), (12.8, 59.2),
+          (12.0, 57.6), (11.4, 56.7), (13.75, 56.7)]
+# The fender rolls down to the hull's outline: over how many pixels (at its back, where the hull's side meets it; at its
+# front), from Z_SHELF to its height at the outline.
+FENDER_ROLL, FENDER_LOW = (3.4, 9.5), 2.6
+# The steel bumper's socket: the raised lip round it (columns, rows), its radius.
+SOCKET_LIP = [(36.8, 70.5), (32.6, 70.6), (30.2, 70.2), (28.2, 68.9), (27.1, 66.6), (26.8, 63.0), (27.1, 59.8),
+              (27.9, 57.6), (29.3, 56.4)]
+SOCKET_LIP_R = 0.95
 # The channels in front of the fins (columns of their walls; rows), the beams' grooves, the inner panel's groove and
 # hatch, the grooves across the shelf.
 CHANNELS = [(16.0, 21.0, 41.6, 69.4), (29.0, 33.0, 35.6, 56.8), (41.0, 45.0, 30.6, 56.8)]
 CHANNEL_DEPTH = 1.6
 GROOVES = [(24.1, 24.9, 18.0, 69.4), (36.1, 36.9, 13.0, 56.8), (48.1, 48.9, 12.0, 43.0)]
 GROOVE_DEPTH = 0.7
-HATCH = (55.0, 60.0, 22.0, 40.0, 0.8)
-INNER_RIB = (49.2, 50.8, 13.5, 42.3, 0.55)   # the lit rib down the inner panel: columns, rows, how high
+HATCH = (55.3, 60.6, 21.7, 38.5, 1.9)          # the inner panel's sunken field (columns, rows, depth)
+PANEL_RIBS = [(50.0, 1.05, 1.5), (53.6, 0.95, 1.3)]   # the round ribs down it: middle, half-width, height over the deck
+PANEL_BARS = [(55.2, 60.7, 13.6, 17.9, 0.9), (55.2, 60.7, 18.4, 21.5, 1.1), (55.2, 60.7, 38.7, 42.2, 1.1)]
 SHELF_GROOVES = [(37.6, 61.5, 47.0, 47.9), (37.6, 61.5, 50.0, 51.2)]
 
 
@@ -426,10 +520,25 @@ def deck(m):
                  cutters=cutters)
     tb.ngons_to_triangles(body)
     later(body, lambda o: paint_red(o, m, keep=("core", "red_dark")))
-    c0, c1, r0, r1, h = INNER_RIB
-    rib = plate("deck_rib", rect(c0, c1, r0, r1), [level(Z_DECK + h)], m["red"], bevel=0.3, segments=2,
-                bottom=Z_DECK - 1.0)
-    later(rib, lambda o: paint_red(o, m))
+    # The inner panel beside the prow: two round ribs down it, a framed field sunk between bars, its floor a ramp that
+    # rises to the front under three slats.
+    for i, (c, half, h) in enumerate(PANEL_RIBS):
+        pts = [(X(c), Y(r), Z_DECK + z) for r, z in ((42.2, h - 0.7), (41.5, h - 0.1), (40.4, h), (28.4, h), (15.0, h),
+                                                     (14.1, h - 0.2), (13.6, h - 0.8))]
+        rib = bar_across(f"deck_rib{i}", pts, half, m["red"], segments=8, foot=0.6)
+        later(rib, lambda o: k.smooth(tb.banded(o, LIGHT, [(-9.0, m["red_dark"]), (0.2, m["red"]), (0.55, m["red_mid"]),
+                                                           (0.85, m["red_lit"])]), 50))
+    for i, (c0, c1, r0, r1, h) in enumerate(PANEL_BARS):
+        later(rect_shell(f"deck_bar{i}", c0, c1, r0, r1, level(Z_DECK + h), m["red"], drop=h + 0.6),
+              tops("red_mid", "red")(m))
+    c0, c1, r0, r1, d = HATCH
+    ramp = y_plane(r0, Z_DECK - d + 0.25, r1, Z_DECK + 0.35)
+    later(rect_shell("deck_ramp", c0 + 0.05, c1 - 0.05, r0 + 0.05, r1 - 0.05, ramp, m["red"], nt=1, edge=0.05, drop=0.9),
+          tops("red", "red")(m))
+    for i, r in enumerate((25.6, 30.4, 34.6)):
+        slat = rect_shell(f"deck_slat{i}", c0 + 0.1, c1 - 0.1, r, r + 1.5, lambda x, y, f=ramp: f(x, y) + 0.8, m["red"], nt=1,
+                          edge=0.25, drop=1.0)
+        later(slat, tops("red_mid", "red")(m))
     return body
 
 
@@ -447,13 +556,86 @@ def shelf(m):
     return body
 
 
+def outline_inset(x, y):
+    """How far a point of the left side lies inside the hull's outline from the band's rows down (its front edge
+    included); negative outside it."""
+    pts = [Vector(P(c, r)) for c, r in OUTLINE if r > 54.0] + [Vector(P(37.5, 78.5))]
+    q, best, side = Vector((x, y)), 1e9, 1.0
+    for a, b in zip(pts, pts[1:]):
+        t = min(1.0, max(0.0, (q - a).dot(b - a) / (b - a).length_squared))
+        d = (q - a.lerp(b, t)).length
+        if d < best - 1e-6:
+            best, side = d, math.copysign(1.0, (b - a).cross(q - a))
+    return best * side
+
+
+def fender_z(x, y):
+    """The fender's top: level with the shelf at the band, rolling down to the hull's outline (and on beyond it, so that
+    a grid over it meets the outline without teeth)."""
+    row = 56.0 - y
+    wide = FENDER_ROLL[0] + (FENDER_ROLL[1] - FENDER_ROLL[0]) * smoothstep(56.0, 66.0, row)
+    u = max(-0.3, min(1.0, outline_inset(x, y) / wide))
+    z = FENDER_LOW + (Z_SHELF - FENDER_LOW) * math.sin(math.pi / 2 * u)
+    return Z_SHELF + (z - Z_SHELF) * smoothstep(55.6, 57.4, row)
+
+
 def fender(m):
-    cutters = [channel_cutter("fender_ch", *CHANNELS[0], Z_SHELF, CHANNEL_DEPTH, m["red_dark"]),
-               groove_cutter("fender_gr", *GROOVES[0], Z_SHELF, GROOVE_DEPTH, m["red_dark"])]
-    body = plate("fender", plan(FENDER, 1), [level(Z_SHELF)], m["red"], bevel=0.5, segments=3, bottom=Z_HULL - 1.0,
-                 cutters=cutters)
+    """The fender round the band's end: rolling down to the outline, the outer fin's channel and a groove cut into it
+    as deep all along, a lit rib beside each, the raised lip round the bumper's socket."""
+    body = mk.prism("fender", plan(FENDER), -2.0, 30.0, m["red"])
+    x0, x1, y0, y1 = X(10.6), X(37.8), Y(79.2), Y(50.8)
+    mk.boolean(body, field_solid("fender_top", x0, x1, y0, y1, 1.1, lambda x, y: 0.0, fender_z, m["red"]), "INTERSECT")
+    for name, (c0, c1, r0, r1), depth in (("fender_ch", CHANNELS[0], CHANNEL_DEPTH), ("fender_gr", GROOVES[0], 1.0)):
+        cutter = field_solid(name, X(c0), X(c1), Y(r1 + 5.0), Y(r0), 1.1, lambda x, y, d=depth: fender_z(x, y) - d,
+                             lambda x, y: 30.0, m["red_dark"])
+        mk.boolean(body, cutter, "DIFFERENCE")
+    mk.cleanup(body, dissolve=0.0)
+    for v in body.data.vertices:             # (the grid's corners cut by the outline lie off the surface: teeth along it)
+        if v.co.z > 0.6:
+            z = fender_z(v.co.x, v.co.y)
+            for d in (0.0, 1.0, CHANNEL_DEPTH):
+                if abs(z - d - v.co.z) < (0.6 if d == 0.0 else 0.38):
+                    v.co.z = z - d
+                    break
+    bm = bmesh.new()                         # (and the slivers between the grid's lines and the outline: dark flicks)
+    bm.from_mesh(body.data)
+    bmesh.ops.remove_doubles(bm, verts=[v for v in bm.verts if v.co.z > 0.6], dist=0.3)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=0.12)
+    bm.to_mesh(body.data)
+    bm.free()
+    body.data.update()
     tb.ngons_to_triangles(body)
-    later(body, lambda o: paint_red(o, m, keep=("core", "red_dark")))
+    k.smooth(body, 32)
+
+    def paint(o):
+        right = sum(v.co.x for v in o.data.vertices) > 0
+
+        def pick(c, n):
+            if o.data.materials[0] and n.z < 0.3:
+                return m["red_dark"]
+            col = 72.5 - abs(c.x)
+            return m["red_dark"] if col < 15.9 else m["red"] if right or col < 24.5 else m["red_mid"]
+        names = {m["red_dark"].name}
+        slots = {}
+        mats = o.data.materials
+        for poly in o.data.polygons:
+            if mats[poly.material_index].name in names:
+                continue
+            mat = pick(poly.center, poly.normal)
+            if mat.name not in slots:
+                slots[mat.name] = mk.slot_of(o, mat)
+            poly.material_index = slots[mat.name]
+    later(body, paint)
+    for i, (c, r0, r1, h) in enumerate(((21.7, 56.9, 68.8, 0.75), (25.6, 57.4, 73.2, 0.65), (14.9, 57.2, 62.4, 0.5))):
+        rib = rect_shell(f"fender_rib{i}", c - 0.5, c + 0.5, r0, r1, lambda x, y, h=h: fender_z(x, y) + h, m["red"], ns=1,
+                         nt=8, edge=0.28, drop=1.4)
+        later(rib, tops("red_lit" if i < 2 else "red", "red_mid" if i < 2 else "red")(m))
+    pts = [Vector(P(*q)) for q in SOCKET_LIP]
+    path = [along(pts, i / 24) for i in range(25)]
+    lip = mk.tube("socket_lip", [(q.x, q.y, Z_SHELF - 0.1) for q in path], SOCKET_LIP_R, m["red_mid"], 12)
+    k.smooth(lip, 60)
+    later(lip, lambda o: k.smooth(tb.banded(o, LIGHT, [(-9.0, m["red_dark"]), (0.15, m["red"]), (0.5, m["red_mid"]),
+                                                       (0.8, m["red_lit"])]), 60))
     return body
 
 
@@ -531,45 +713,68 @@ def fin_edge(m, i, side):
 
 
 # --- The prow ---------------------------------------------------------------------------------------------------------
-# The hood, its left half (mirrored): a cap over its back (a ridge along the seam, sloping to the back and the outer
-# corner) and its front (a ridge along the half's middle, a facet falling outwards, one falling to the seam, one
-# falling to the front's outer corner), the seam a slot between the halves.
-DOME_CAP = [(72.5, 5.0), (67.0, 5.0), (64.6, 5.9), (62.6, 7.1), (61.0, 8.6), (61.0, 16.2), (72.5, 16.2)]
-DOME_FRONT = [(72.5, 14.6), (61.0, 14.6), (61.0, 42.6), (72.5, 42.6)]
-DOME_TOP = 12.6
-DOME_SEAM = 0.45             # the seam's half-width
-DOME_MID = 66.0              # the front's ridge (column edge)
+# The hood, its left half (mirrored; a seam between the halves): a dome from its back (row 5) to its tall front over the
+# pit (row 42.6), round to its sides; on its dark shell the armour the sprites draw: a cap at its back with a raised
+# edge round a sunken panel, a slanting seam, a second framed panel, a raised band slanting down to the outer side, and
+# in front of it a high plate outside and a lower one inside, split by a slanting line.
+PROW_ROWS = [(5.0, 6.6), (6.0, 8.6), (8.0, 10.1), (11.0, 11.3), (15.0, 12.0), (22.0, 12.7), (29.0, 13.0), (36.0, 12.6),
+             (40.0, 11.8), (42.6, 10.6)]
+PROW_FALL = 3.9              # how much lower the dome is at its sides
+PROW_OUTLINE = [(72.05, 5.2), (67.0, 5.2), (64.6, 6.0), (62.6, 7.2), (61.15, 8.8), (61.15, 42.5), (72.05, 42.5)]
 
 
-CAP_TOP = 10.9              # the cap's ridge along the seam, under the front's back edge
-
-
-def dome_cap_planes():
-    return [lambda x, y: CAP_TOP + 0.2 * x,
-            lambda x, y: CAP_TOP - 0.5 * (y - Y(15.0)),
-            lambda x, y: CAP_TOP - 0.36 * ((y - Y(12.0)) + (-x - 4.5))]
-
-
-def dome_front_planes():
-    xm = X(DOME_MID)
-    return [lambda x, y: DOME_TOP + 0.6 * (x - xm),
-            lambda x, y: DOME_TOP - 0.26 * (x - xm),
-            lambda x, y: DOME_TOP - 0.2 * ((Y(25.0) - y) + (-x - 3.0)),
-            lambda x, y: DOME_TOP + 0.5 - 0.35 * (y - Y(15.5))]
+def prow_z(x, y):
+    """The dome's top (under its armour)."""
+    row = 56.0 - y
+    z = PROW_ROWS[-1][1]
+    for i in range(len(PROW_ROWS) - 1):
+        (r0, z0), (r1, z1) = PROW_ROWS[i], PROW_ROWS[i + 1]
+        if row <= r1:
+            z = z0 + (z1 - z0) * max(0.0, (row - r0) / (r1 - r0))
+            break
+    return z - 0.75 - PROW_FALL * min(1.0, abs(x) / 11.5) ** 2.6
 
 
 def dome(m):
-    """The hood's left half: the cap and the front, cut by their facets' planes, bevelled; clipped to the seam."""
-    seam = X(72.5) - DOME_SEAM
-    parts = []
-    for name, path, planes in (("dome_cap", DOME_CAP, dome_cap_planes()), ("dome_front", DOME_FRONT,
-                                                                           dome_front_planes())):
-        outline = plan([(c if c < 72.0 else 72.5 - DOME_SEAM, r) for c, r in path], 1 if name == "dome_cap" else 0)
-        body = plate(name, outline, planes, m["red"], bevel=0.4, segments=2, bottom=Z_HULL - 1.0)
-        tb.ngons_to_triangles(body)
-        later(body, lambda o: paint_red(o, m, lit_min=0.8, mid_min=0.6))
-        parts.append(body)
-    return parts
+    """The hood's left half."""
+    body = mk.prism("dome_shell", plan(PROW_OUTLINE), Z_HULL - 1.0, 30.0, m["red_dark"])
+    mk.boolean(body, field_solid("dome_top", X(60.4), X(72.4), Y(43.4), Y(4.4), 1.2, lambda x, y: 0.0, prow_z,
+                                 m["red_dark"]), "INTERSECT")
+    mk.cleanup(body, dissolve=0.0)
+    tb.ngons_to_triangles(body)
+    k.smooth(body, 35)
+    later(body, lambda o: mk.paint(o, lambda c, n: m["red"] if c.y < Y(42.0) and n.y < -0.7 else m["red_dark"]))
+
+    def on(h):
+        return lambda x, y: prow_z(x, y) + h
+    # The cap and the panel in front of it: their raised edges (the outer one round the back), the sunken panels.
+    later(strip_shell("dome_edge0", [(62.5, 18.2), (62.4, 13.0), (62.6, 9.6), (64.6, 7.6), (67.4, 6.6), (71.7, 6.5)], 0.95,
+                      on(1.3), m["red"], ns=14, drop=2.2), tops("red_lit", "red_mid")(m))
+    later(strip_shell("dome_edge1", [(62.4, 19.7), (62.3, 23.0), (62.3, 27.4)], 0.95, on(1.3), m["red"], ns=5, drop=2.2),
+          tops("red_lit", "red_mid")(m))
+    later(rect_shell("dome_spine0", 69.9, 71.8, 7.9, 14.1, on(1.25), m["red"], ns=1, nt=4, drop=2.0),
+          tops("red_lit", "red_mid")(m))
+    later(rect_shell("dome_spine1", 69.9, 71.8, 14.6, 23.0, on(1.25), m["red"], ns=1, nt=5, drop=2.0),
+          tops("red_lit", "red_mid")(m))
+    later(quad_shell("dome_panel0", [(63.8, 17.4), (69.5, 14.0), (69.5, 8.2), (63.8, 9.6)], on(0.4), m["red"], ns=4, nt=5,
+                     drop=1.0), tops("red_mid", "red")(m))
+    later(quad_shell("dome_panel1", [(63.7, 25.9), (69.5, 23.5), (69.5, 14.8), (63.7, 18.3)], on(0.4), m["red"], ns=4,
+                     nt=6, drop=1.0), tops("red_mid", "red")(m))
+    later(strip_shell("dome_band", [(71.8, 24.2), (69.4, 25.6), (66.2, 27.8), (64.0, 28.7), (61.4, 29.0)], 0.95, on(1.45),
+                      m["red"], ns=8, drop=2.2), tops("red_lit", "red_lit")(m))
+    # In front of the band: the high plate outside, the lower ones inside.
+    later(quad_shell("dome_plate", [(61.35, 42.2), (66.1, 42.2), (66.1, 29.5), (61.35, 30.6)], on(1.2), m["red"], ns=4,
+                     nt=6, edge=0.45, drop=2.2), tops("red_lit", "red_lit")(m))
+    later(quad_shell("dome_inner0", [(66.7, 33.0), (71.8, 37.2), (71.8, 26.6), (66.7, 29.2)], on(0.55), m["red"], ns=4,
+                     nt=5, drop=1.2), tops("red", "red_mid")(m))
+    later(quad_shell("dome_inner1", [(66.7, 42.2), (71.8, 42.2), (71.8, 38.0), (66.7, 33.8)], on(0.55), m["red"], ns=4,
+                     nt=4, drop=1.2), tops("red", "red_mid")(m))
+    # Its front's face over the pit: three upright bars.
+    for i, c in enumerate((62.6, 65.6, 68.6)):
+        bar = mk.box(f"dome_front{i}", X(c - 0.8), X(c + 0.8), Y(43.0), Y(42.2), 6.0, prow_z(X(c), Y(42.4)) - 0.5, m["red"])
+        mk.bevel(bar, 0.3, 2, 30.0)
+        later(mk.shade(bar, 35.0), lambda o: paint_red(o, m))
+    return body
 
 
 # --- The band, its bumpers and windows --------------------------------------------------------------------------------
@@ -723,7 +928,24 @@ def pit(m):
     c0, c1, r0, r1, z = PIT_PLATE
     plate_ = plate("pit_plate", rect(c0, c1, r0, r1), [level(z)], m["steel_dark"], bevel=0.3, segments=2,
                    bottom=Z_PIT - 0.5)
-    later(plate_, lambda o: mk.paint(o, lambda c, n: m["steel"] if n.dot(LIGHT) > 0.8 else m["steel_dark"]))
+    later(plate_, lambda o: mk.paint(o, lambda c, n: m["steel_dark"] if n.z > 0.5 else m["band"]))
+    # The machinery on the dark fields beside the rods: square ducts in a coil and a vent of slats, on the pit's plate
+    # and on the band.
+    ducts = [(62.5, 66.8, 43.4, 44.5), (62.5, 63.6, 44.5, 52.6), (63.6, 66.8, 51.5, 52.6), (65.7, 66.8, 46.6, 51.5),
+             (64.5, 65.7, 46.6, 47.7)]
+    for i, (a, b, r0, r1) in enumerate(ducts):
+        later(rect_shell(f"pit_duct{i}", a, b, r0, r1, level(z + 0.9), m["steel_dark"], ns=1, nt=1, edge=0.25, drop=1.2),
+              lambda o: paint_top(o, m, "steel", "steel_dark"))
+    ducts = [(61.5, 67.0, 62.7, 63.8), (61.5, 62.6, 63.8, 68.4), (62.6, 67.0, 67.3, 68.4), (65.9, 67.0, 65.2, 67.3),
+             (64.0, 65.9, 65.2, 66.3)]
+    top = BAND[4] - 0.1
+    for i, (a, b, r0, r1) in enumerate(ducts):
+        later(rect_shell(f"band_duct{i}", a, b, r0, r1, level(top + 0.75), m["steel_dark"], ns=1, nt=1, edge=0.25, drop=1.3),
+              lambda o: paint_top(o, m, "steel", "steel_dark"))
+    for i in range(3):
+        r = 58.2 + 1.45 * i
+        later(rect_shell(f"band_slat{i}", 61.6, 66.9, r, r + 1.0, level(top + 0.65), m["steel_dark"], ns=1, nt=1, edge=0.25,
+                         drop=1.3), lambda o: paint_top(o, m, "steel", "steel_dark"))
     rod = lathe_y("rod", X(RODS_X), ROD_Z, ROD, m["steel"], 28)
     k.smooth(rod, 50)
     later(rod, lambda o: tb.banded(o, (-0.55, 0.35, 0.76), [(-9.0, m["steel_dark"]), (0.25, m["steel"]),
@@ -742,19 +964,31 @@ POD_NOSE = (99.0, POD_TOP, 112.0, 5.6)
 POD_SLOT = (53.0, 58.2, 73.0, 104.6, 2.0)
 PINK = [(74.2, 0.2), (74.5, 1.0), (75.2, 1.4), (76.0, 1.5), (102.0, 1.5), (102.8, 1.4), (103.5, 1.0), (103.8, 0.2)]
 PINK_X = 55.6
-BLOCK = [(72.5, 72.6), (61.1, 72.6), (61.1, 104.0), (72.5, 104.0)]
-BLOCK_TOP = 8.2
-LEDGE = (61.3, 73.0, 76.9, 8.9)              # its outer column, rows, top
-DOOR = (64.6, 85.0, 2.8)                     # the doorway's outer column (mirrored), back row, floor
-VENT = (61.8, 64.6, 77.6, 81.6, 0.6)
-BARREL = [(88.6, 0.3), (88.8, 1.1), (89.4, 1.6), (90.2, 1.75), (104.2, 1.75)]
-BARREL_X = 70.0
+# The gate's block, in two halves with a dark gap between them (columns), its top sloping to the front (row, height; row,
+# height); the round beam across its back (row, half-width, top); the panel bent round its corner, the vent's slats; the
+# walls beside the doorway (columns, rows, height; where their front slants off), the lit bar on each, their feet.
+BLOCK = [(72.1, 72.6), (61.1, 72.6), (61.1, 85.2), (72.1, 85.2)]
+BLOCK_TOP, BLOCK_SLOPE = 8.4, (77.6, 8.4, 85.2, 6.3)
+BEAM = (74.9, 1.75, 9.7)
+BENT = [(61.7, 78.9), (65.6, 78.9), (68.8, 79.5), (70.6, 81.4), (71.0, 84.8)]
+SLATS = (62.0, 68.0, (80.9, 82.3, 83.7))
+WALL = (61.1, 64.5, 84.6, 104.0, 6.5)
+WALL_NOSE = (97.0, 6.5, 104.2, 4.6)
+WALL_BAR = (63.3, 87.4, 98.6, 0.8, 7.5)
+DOOR_FLOOR, DOOR_ROWS = 3.3, (85.0, 103.8)
+STEPS = [(64.7, 67.6, 85.4, 91.6, 5.8), (64.7, 67.6, 92.0, 97.6, 4.9), (64.7, 67.6, 98.0, 103.6, 4.1)]
+# The two pipes in the doorway: along its floor, arching up at its back and down into the wall ((row, height of the
+# axis), radius).
+PIPE = [(104.4, 4.9), (100.0, 4.9), (96.0, 4.9), (93.4, 5.5), (91.2, 6.8), (89.2, 7.6), (87.2, 7.3), (85.8, 6.0),
+        (85.0, 4.6)]
+PIPE_X, PIPE_R = 70.05, 1.55
 
 
 # The dark floor under the front (left half's path from the middle at the back to the middle at the front; its top),
-# seen in the gaps between the lower flanks, the pods and the gate's block (the sprites' black lines).
-FLOOR = [(72.5, 70.0), (37.6, 70.0), (37.6, 79.2), (39.0, 84.8), (41.4, 89.4), (44.0, 93.0), (47.4, 96.6),
-         (49.4, 97.6), (49.4, 103.6), (72.5, 103.6)]
+# seen in the gaps between the lower flanks, the pods and the gate's block (the sprites' black lines); it ends under the
+# pods, so that no slab shows beside their noses.
+FLOOR = [(72.5, 70.0), (37.6, 70.0), (37.6, 79.2), (39.0, 84.8), (41.4, 89.4), (44.0, 93.0), (47.0, 95.8),
+         (52.0, 96.6), (53.0, 103.6), (72.5, 103.6)]
 FLOOR_TOP = 3.0
 
 
@@ -790,31 +1024,62 @@ def pod(m):
     return [body, rod]
 
 
+def block_z(x, y):
+    return min(BLOCK_TOP, y_plane(*BLOCK_SLOPE)(x, y))
+
+
 def block(m):
-    """The gate's block (whole): its top, the ledge across its back, the vents, the doorway with two barrels."""
-    c, r, floor = DOOR
-    door = mk.box("door_cut", X(c), -X(c), Y(105.0), Y(r), floor, 30.0, m["red_dark"])
-    c0, c1, r0, r1, d = VENT
-    vents = [mk.box(f"vent{s}", *sorted((s * X(c0), s * X(c1))), Y(r1), Y(r0), BLOCK_TOP - d, 30.0, m["red_dark"])
-             for s in (1, -1)]
-    body = plate("block", whole_plan(BLOCK), [level(BLOCK_TOP)], m["red"], bevel=0.5, segments=2, bottom=0.0,
-                 cutters=[door] + vents)
+    """The gate's block (its left half; mirrored): split down the middle, its front sloping, the round beam across its
+    back, a panel bent round its corner over a vent; the walls beside the doorway, steps along them, the two pipes that
+    arch out of its floor into the back wall."""
+    body = plate("block", plan(BLOCK), [level(BLOCK_TOP), y_plane(*BLOCK_SLOPE)], m["red"], bevel=0.4, segments=2,
+                 bottom=0.0)
     tb.ngons_to_triangles(body)
-    paint_red(body, m, keep=("core", "red_dark"))
-    # the doorway's walls and floor dark
-    mk.paint(body, lambda cc, n: m["red_dark"] if (abs(cc.x) < -X(c) + 0.05 and cc.y < Y(r) + 0.05 and
-                                                   cc.z < BLOCK_TOP - 0.3) else None)
-    oc, r0, r1, top = LEDGE
-    ledge = plate("ledge", whole_plan([(72.5, r0), (oc, r0), (oc, r1), (72.5, r1)]), [level(top)], m["red"],
-                  bevel=0.45, segments=2, bottom=BLOCK_TOP - 1.0)
-    paint_red(ledge, m)
-    parts = [body, ledge]
-    for s in (1, -1):
-        barrel = lathe_y(f"barrel{s}", s * X(BARREL_X), floor + 1.75, BARREL, m["red"], 20)
-        k.smooth(barrel, 60)
-        tb.banded(barrel, (-0.6, 0.35, 0.72), [(-9.0, m["red_dark"]), (0.2, m["red"]), (0.75, m["red_lit"])])
-        parts.append(barrel)
-    return parts
+    later(body, lambda o: mk.paint(o, lambda c, n: m["red"] if n.z > 0.6 else m["red_dark"]))
+    row, half, top = BEAM
+    x0, x1 = X(61.3), X(72.05)
+    beam = bar_across("block_beam", [(x0, Y(row), top - 0.7), (x0 + 0.5, Y(row), top), (x1 - 0.5, Y(row), top),
+                                     (x1, Y(row), top - 0.7)], half, m["red"], segments=9, foot=0.5)
+    later(beam, lambda o: k.smooth(tb.banded(o, LIGHT, [(-9.0, m["red_dark"]), (0.2, m["red"]), (0.55, m["red_mid"]),
+                                                        (0.86, m["red_lit"])]), 50))
+    later(strip_shell("block_bent", BENT, 0.95, lambda x, y: block_z(x, y) + 1.4, m["red"], ns=12, drop=1.9),
+          tops("red_mid", "red_mid")(m))
+    c0, c1, rows = SLATS
+    for i, r in enumerate(rows):
+        slat = rect_shell(f"block_slat{i}", c0, c1, r, r + 1.0, lambda x, y: block_z(x, y) + 0.75, m["red"], ns=1, nt=1,
+                          edge=0.25, drop=1.2)
+        later(slat, tops("red", "red")(m))
+    c0, c1, r0, r1, z = WALL
+    wall = plate("block_wall", rect(c0, c1, r0, r1), [level(z), y_plane(*WALL_NOSE)], m["red"], bevel=0.45, segments=2,
+                 bottom=0.0)
+    tb.ngons_to_triangles(wall)
+    later(wall, lambda o: paint_red(o, m, mid_min=0.8, lit_min=0.88))
+    c, r0, r1, half, z = WALL_BAR
+    bar = bar_across("block_bar", [(X(c), Y(r1), z - 0.7), (X(c), Y(r1 - 0.8), z), (X(c), Y(r0 + 0.8), z),
+                                   (X(c), Y(r0), z - 0.7)], half, m["red_lit"], segments=7, foot=0.4)
+    later(bar, lambda o: k.smooth(tb.banded(o, LIGHT, [(-9.0, m["red"]), (0.45, m["red_mid"]), (0.75, m["red_lit"])]), 50))
+    later(rect_shell("block_foot", 61.3, 64.4, 100.2, 103.8, lambda x, y: y_plane(*WALL_NOSE)(x, y) + 0.7, m["steel_dark"],
+                     edge=0.35, drop=1.4), lambda o: paint_top(o, m, "steel_dark", "band"))
+    r0, r1 = DOOR_ROWS
+    floor_ = plate("door_floor", rect(64.4, 72.5, r0, r1), [level(DOOR_FLOOR)], m["red_dark"], bevel=0.0, bottom=1.0)
+    later(floor_, lambda o: mk.paint(o, lambda c, n: m["red_dark"]))
+    for i, (c0, c1, r0, r1, z) in enumerate(STEPS):
+        later(rect_shell(f"door_step{i}", c0, c1, r0, r1, level(z), m["red"], edge=0.35, drop=z - 2.0),
+              tops("red", "red_dark")(m))
+    path = []
+    for i in range(33):
+        q = along([Vector((-r, z)) for r, z in PIPE], i / 32)
+        path.append((X(PIPE_X), Y(-q.x), q.y))
+    pipe = mk.tube("door_pipe", path, PIPE_R, m["red"], 16)
+    k.smooth(pipe, 60)
+    later(pipe, lambda o: k.smooth(tb.banded(o, (-0.6, 0.35, 0.72), [(-9.0, m["red_dark"]), (0.25, m["red"]),
+                                                                    (0.62, m["red_mid"]), (0.88, m["red_lit"])]), 60))
+    for i, r in enumerate((94.8, 100.6)):
+        collar = lathe_y(f"door_collar{i}", X(PIPE_X), 4.9, [(r, PIPE_R), (r + 0.1, PIPE_R + 0.4), (r + 1.3, PIPE_R + 0.4),
+                                                            (r + 1.4, PIPE_R)], m["red"], 16)
+        k.smooth(collar, 40)
+        later(collar, lambda o: paint_red(o, m, mid_min=0.5, lit_min=0.8))
+    return body
 
 
 # --- Build ------------------------------------------------------------------------------------------------------------
@@ -835,12 +1100,12 @@ def build_parts(m):
     lower(m)
     pod(m)
     dome(m)
+    block(m)
     mirror_half(sorted(set(mk.meshes()) - before, key=lambda o: o.name))
     for i in range(len(FINS)):
         for side in (1, -1):
             fin_edge(m, i, side)
     band(m)
-    block(m)
     floor(m)
     for side in (1, -1):
         window_contents(m, "closed", side)

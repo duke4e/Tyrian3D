@@ -52,6 +52,13 @@ dish of the one below, inside its horns, the lower one's dome peeking out under 
   in at the shoulders beside the segment's bottom, where the sprite draws them, as the ingots' horns curl. Its top
   is low (z 3.6 at the dish's rim, under the segment's front) and its crease highest (z 5.1) over its widest part.
 
+2026-12-22 (the model critic's finding on gyges_worm_head_tip: "bare", a plain four-sided pyramid): the cone is a
+fang. It stands higher (TIERS' first line: its section nearly as high as half wide), two grooves run round it as the
+tiers' chevrons do and wind a little (FANG_GROOVES, each with a lip under it), a collar (FANG_COLLAR) sits round its
+foot just over the pieces' cut, a groove and a rib run along each flank as the tail's do (FANG_RIBS), and its point
+(from FANG_POINT up) is worn pale. Its outline, but for the collar's fifth of a pixel, and the base from the first ledge
+down are as they were.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera. The head is built
 with the base sprite's centre as origin (its pixel 12, 14; the tip's centre is 28 up); the sprites are symmetric
 about x = 0.5 (column 12's middle), as the ingot is. Row r of the head's picture is y = 41.5 - r; row r of the tail is
@@ -105,7 +112,7 @@ LEDGE_LIGHT = 0.75      # the light band goes on this far below each ledge (alon
 # widest, highest under its ledge and diving into the first segment's dish towards the end. Each tier falls a little
 # down the screen from its ledge (its face turned from the sun, darker, as the sprite shades it) and reaches a little
 # past its ledges; the ledges blend one into the next over their slopes.
-TIERS = [Curve([(28.1, 0.5), (26.0, 1.15), (22.0, 2.05), (18.0, 2.75), (14.0, 3.3), (10.5, 3.7), (9.0, 3.8)]),
+TIERS = [Curve([(28.1, 0.5), (26.0, 1.4), (22.0, 2.75), (18.0, 3.7), (14.0, 4.05), (10.5, 4.05), (9.0, 4.05)]),
          Curve([(11.0, 4.62), (9.5, 4.66), (7.0, 4.58), (4.0, 4.45)]),
          Curve([(5.0, 5.25), (4.0, 5.3), (2.0, 5.22), (-0.5, 5.12)]),
          Curve([(1.0, 5.72), (0.0, 5.75), (-1.5, 5.62), (-3.0, 5.3), (-4.5, 4.75), (-6.0, 3.95), (-7.5, 3.1),
@@ -113,6 +120,15 @@ TIERS = [Curve([(28.1, 0.5), (26.0, 1.15), (22.0, 2.05), (18.0, 2.75), (14.0, 3.
 # The underside's depth (z below the axis) by the middle's y: no steps.
 HEAD_UNDER = Curve([(28.1, 0.3), (26.0, 0.9), (22.0, 1.6), (18.0, 2.2), (14.0, 2.65), (10.0, 3.0), (4.5, 3.45),
                     (0.5, 3.8), (-3.0, 3.9), (-6.0, 3.4), (-9.0, 2.4), (-11.0, 1.5), (-12.5, 0.7), (-13.1, 0.1)])
+# The fang's (the plain cone's) details: grooves round it (the middle's y, depth as a share of the section, half-width),
+# each winding FANG_WIND down the screen from its left side to its right one; the collar at its foot (from, to, how far
+# it stands out); a groove and a rib along each flank (RIBS' terms, further down) between two heights; the worn point.
+FANG_GROOVES = [(24.6, 0.13, 0.5), (21.2, 0.12, 0.5)]
+FANG_WIND = 0.9
+FANG_COLLAR = (18.0, 16.6, 0.36)
+FANG_RIBS = [(0.46, -0.11, 0.1), (0.74, 0.05, 0.12)]
+FANG_RIB_SPAN = (25.0, 22.5, 11.2, 12.6)
+FANG_POINT = 25.6
 TENT = 0.24             # the crease's tent: this share of the top's height, over TENT_REACH of the half-width
 TENT_REACH = 0.85
 SECTION_POWER = 2.6     # the sections' superellipse
@@ -133,6 +149,7 @@ def materials():
         "dish": k.material("worm_dish", palette=0x13, metallic=0.45, roughness=0.3),
         "under": k.material("worm_under", palette=0x15, **bronze),
         "dome": k.material("worm_dome", palette=0x1a, metallic=0.5, roughness=0.14),
+        "point": k.material("worm_point", palette=0x1d, metallic=0.4, roughness=0.25),
         "cap": k.material("worm_cap", palette=0x14, metallic=0.4, roughness=0.4),
     }
 
@@ -180,6 +197,8 @@ def head_section(yc):
     s = head_slope(yc)
     top = head_top(yc)
     under = HEAD_UNDER(yc)
+    a, b, c, d = FANG_RIB_SPAN
+    along = smoothstep(a, b, yc) * smoothstep(c, d, yc)
     points = []
     for j in range(SECTION_POINTS):
         t = math.pi / 2 + 2 * math.pi * j / SECTION_POINTS
@@ -189,10 +208,23 @@ def head_section(yc):
         if v >= 0:
             tent = max(0.0, 1.0 - abs(u) / TENT_REACH)
             z = top * ((1 - TENT) * v + TENT * tent * v)
+            z += along * w * v * sum(h * math.exp(-((abs(u) - at) / width) ** 2) for at, h, width in FANG_RIBS)
         else:
             z = under * v
-        points.append(Vector((x, y, z)))
+        cut = fang_cut(yc + 0.5 * FANG_WIND * u)
+        points.append(Vector((AXIS_X + (x - AXIS_X) * (1.0 + 0.8 * cut), y, z * (1.0 + cut))))
     return points
+
+
+def fang_cut(yc):
+    """How far the fang's surface stands in (negative: its grooves) or out (their lips, its collar) at yc, as a share."""
+    share = 0.0
+    for at, deep, half in FANG_GROOVES:
+        share -= deep * math.exp(-((yc - at) / half) ** 2)
+        share += 0.45 * deep * math.exp(-((yc - at + 1.9 * half) / (0.9 * half)) ** 2)
+    top, low, out = FANG_COLLAR
+    band = smoothstep(top, top - 0.35, yc) * smoothstep(low - 0.35, low, yc)
+    return share + band * out / 4.6
 
 
 def head_stations():
@@ -207,6 +239,10 @@ def head_stations():
         band = top - 0.5 * length - LEDGE_LIGHT
         ys = [v for v in ys if abs(v - top) > 0.5 * length + 0.12 and abs(v - band) > 0.2]
         ys += [top + 0.5 * length, top + 0.25 * length, top - 0.25 * length, top - 0.5 * length, band]
+    y = 26.1
+    while y > 15.9:                     # the fang's grooves and collar: closer
+        ys.append(y)
+        y -= 0.42
     ys += [-12.75, -12.95, -13.05]
     return sorted(set(round(v, 4) for v in ys), reverse=True)
 
@@ -214,7 +250,7 @@ def head_stations():
 def head_body(m):
     rings = [head_section(yc) for yc in head_stations()]
     obj = k.loft("head_body", rings, None, start_point=(AXIS_X, 28.12, 0.45), end_point=(AXIS_X, -13.12, 0.0))
-    for key in ("bronze", "shade", "rim", "under"):
+    for key in ("bronze", "shade", "rim", "under", "point"):
         obj.data.materials.append(m[key])
     n = SECTION_POINTS
     ledge_rows = set()
@@ -230,6 +266,13 @@ def head_body(m):
             i = 0 if poly.index < (len(rings) - 1) * n + n else len(rings) - 2
         if nrm.z < -0.25:
             poly.material_index = 3
+        elif c.y > FANG_POINT and i not in ledge_rows:
+            poly.material_index = 4 if c.x < AXIS_X else 2                  # the worn point
+        elif 14.2 < c.y < 25.4 and fang_cut(stations[i] + 0.5 * FANG_WIND * (c.x - AXIS_X) / 4.0) < -0.05:
+            poly.material_index = 1 if c.x < AXIS_X else 3                  # the grooves
+        elif 14.2 < c.y and FANG_COLLAR[1] - 0.2 < min(stations[i], stations[min(i + 1, len(stations) - 1)]) and \
+                max(stations[i], stations[min(i + 1, len(stations) - 1)]) < FANG_COLLAR[0] + 0.1 and nrm.z > 0.3:
+            poly.material_index = 2 if c.x < AXIS_X else 0                  # the collar
         elif i in ledge_rows and nrm.z > 0.3:
             poly.material_index = 2 if c.x < AXIS_X else 0     # the band: lit on the left, the bronze on the right
         elif c.x > AXIS_X + 0.02:

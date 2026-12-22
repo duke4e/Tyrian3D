@@ -80,6 +80,12 @@ frame i 95 pulse_ring_95;
 model red_needle enemies/red_needle.glb, sprite f 171 red_needle yaw=frames:24:105:ccw glow=8:0.25; model deli_bolt
 enemies/deli_bolt.glb, sprite c 190 deli_bolt yaw=0 glow=9:0.3:90:1:2 (the orb).
 
+2026-12-22, the model critic's mark (red_needle 4.1: a red saucer, a disc round a thin line): the needle is a turned body
+now (turned(), over NEEDLE's stations): a six-sided glowing heart between two grooves, hot shafts, a step, dark points,
+the sprite's reds banded along it and darker towards its flanks, so that it has a dark rim on every ground. The saucer was
+the halo of its models.cfg line (glow=8:0.25, a round light under a long shot): the line has none now, its reds glow
+themselves. The other models of this file are unchanged.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes against
 each frame of the sprite, the model turned as the frame's heading and moved to the frame's own centre), --preview
 <prefix>, --only <name,...>.
@@ -436,50 +442,75 @@ def pulse_ring(name, frame):
 
 # --- F 171: the spinning red needle -----------------------------------------------------------------------------------
 
-# The needle: half-length, half-width at its middle, where its points begin to taper (|y|) and how (r = width *
-# ((length - |y|) / (length - NEEDLE_TAPER[0])) ^ NEEDLE_TAPER[1]: an ogive into a sharp point), its depth (times the
-# width), the rings and the points round each.
-NEEDLE = (6.3, 1.45)
-NEEDLE_TAPER = (3.5, 0.62)
-NEEDLE_SQUASH = 0.9
-NEEDLE_RINGS, NEEDLE_SEGMENTS = 26, 14
-# The heat along it (|y|, the middle column's shade: F 209's 0x4d in its middle rows down to 0x44 at its points), the
-# sides cooler (shades per unit of 1 - normal z), the underside a dark red.
-NEEDLE_HEAT = [(0.0, 13.2), (1.0, 12.6), (2.0, 10.6), (3.5, 8.0), (4.5, 6.1), (5.5, 4.0), (6.2, 3.2)]
-NEEDLE_SIDE = 2.2
-NEEDLE_BANDS = [(-99.0, 0x43, 0.08), (4.0, 0x45, 0.12), (6.0, 0x47, 0.18), (8.0, 0x49, 0.25), (9.5, 0x4a, 0.3),
-                (10.5, 0x4b, 0.37), (12.0, 0x4d, 0.48)]
+# Where a turned shot's points stand round its axis (degrees from its top, one side): the crest's light line lies within
+# the first two, the corners of a six-sided part at 30, 90 and 150.
+TURN_ANGLES = (14.0, 30.0, 60.0, 90.0, 120.0, 150.0)
 
 
-def needle_heat(y):
-    y = abs(y)
-    for (y0, h0), (y1, h1) in zip(NEEDLE_HEAT, NEEDLE_HEAT[1:]):
-        if y <= y1:
-            return h0 + (h1 - h0) * smoothstep(y0, y1, y)
-    return NEEDLE_HEAT[-1][1]
+def turned(name, stations, pick, squash=1.0):
+    """A shot turned about its axis (along y), both halves alike: stations [(|y|, radius, sides, part)] from its middle
+    out to its point (radius 0; sides: 0 round, 6 a hexagon's flats that far out, the first flat on top; part: what the
+    stretch from this station to the next is), its faces coloured pick(part, degrees from the top). No mesh cutting: the
+    points stand where the colours meet."""
+    angles = [-a for a in reversed(TURN_ANGLES)] + list(TURN_ANGLES) + [180.0]
+    length = stations[-1][0]
+
+    def ring(y, r, sides):
+        out = []
+        for a in angles:
+            f = r / math.cos(math.radians((a + 180.0 / sides) % (360.0 / sides) - 180.0 / sides)) if sides else r
+            out.append(Vector((f * math.sin(math.radians(a)), y, f * squash * math.cos(math.radians(a)))))
+        return out
+    half = [(y, r, sides) for y, r, sides, _ in stations[:-1]]
+    rings = [ring(-y, r, sides) for y, r, sides in reversed(half) if y > 0] + [ring(*s) for s in half]
+    obj = k.loft(name, rings, None, start_point=(0, -length, 0), end_point=(0, length, 0))
+    mats = []
+    keys = []
+    for poly in obj.data.polygons:
+        c = sum((obj.data.vertices[i].co for i in poly.vertices), Vector()) / len(poly.vertices)
+        part = [s[3] for s in stations[:-1] if s[0] <= abs(c.y)][-1]
+        mat = pick(part, abs(math.degrees(math.atan2(c.x, c.z / squash))))
+        if mat not in mats:
+            mats.append(mat)
+        keys.append(mats.index(mat))
+    for mat in mats:
+        obj.data.materials.append(mat)
+    for poly, key in zip(obj.data.polygons, keys):
+        poly.material_index = key
+    return k.smooth(obj, 32)
+
+
+# The needle from its middle out: a six-sided heart, a groove, the shaft (its hot half and its cooler one), a step and
+# the dark point.
+NEEDLE = [(0.0, 1.45, 6, "heart"), (0.95, 1.45, 6, "heart"), (1.15, 1.22, 6, "groove"), (1.3, 1.02, 0, "groove"),
+          (1.55, 1.02, 0, "groove"), (1.7, 1.42, 0, "hot"), (3.2, 1.38, 0, "shaft"), (4.45, 1.24, 0, "shaft"),
+          (4.7, 1.06, 0, "step"), (4.8, 0.86, 0, "point"), (5.6, 0.56, 0, "point"), (6.1, 0.24, 0, "point"),
+          (6.3, 0.0, 0, "")]
+# Each part's colours: its crest's line, its top, its sides, its underside (palette index, emission strength).
+NEEDLE_COLOURS = {
+    "heart": ((0x4f, 0.75), (0x4d, 0.55), (0x4a, 0.32), (0x45, 0.12)),
+    "groove": ((0x44, 0.1), (0x43, 0.06), (0x42, 0.0), (0x42, 0.0)),
+    "hot": ((0x4d, 0.5), (0x4a, 0.32), (0x47, 0.18), (0x43, 0.06)),
+    "shaft": ((0x4b, 0.36), (0x48, 0.22), (0x45, 0.12), (0x43, 0.06)),
+    "step": ((0x44, 0.1), (0x43, 0.06), (0x42, 0.0), (0x42, 0.0)),
+    "point": ((0x48, 0.2), (0x46, 0.14), (0x44, 0.1), (0x42, 0.0)),
+}
+
+
+def zone(degrees):
+    """Which of a part's four colours a face takes, by how far round from the top it lies."""
+    return 0 if degrees < 14 else 1 if degrees < 60 else 2 if degrees < 112 else 3
 
 
 def red_needle(name):
-    length, width = NEEDLE
-    ys = [-length + 2 * length * i / NEEDLE_RINGS for i in range(1, NEEDLE_RINGS)]
-    ys = sorted(set(ys) | {-length + d for d in (0.08, 0.25)} | {length - d for d in (0.08, 0.25)})
-    def radius(y):
-        if abs(y) <= NEEDLE_TAPER[0]:
-            return width * (1 - 0.04 * (abs(y) / NEEDLE_TAPER[0]) ** 2)
-        return width * 0.96 * max(0.0, (length - abs(y)) / (length - NEEDLE_TAPER[0])) ** NEEDLE_TAPER[1]
-    profile = [(y, radius(y)) for y in ys]
-    rings = [k.ring(y, r, r * NEEDLE_SQUASH, NEEDLE_SEGMENTS) for y, r in profile]
-    obj = k.loft(name, rings, None, start_point=(0, -length, 0), end_point=(0, length, 0))
-    values = []
-    for v, n in zip(obj.data.vertices, vertex_normals(obj)):
-        h = needle_heat(v.co.y) - NEEDLE_SIDE * (1 - max(n.z, 0.0))
-        if n.z < -0.2:
-            h = min(h, 3.0)
-        values.append(h)
-    mats = [(lowest, lit(f"needle_{index:02x}", index, glow, roughness=0.3)) for lowest, index, glow in NEEDLE_BANDS]
-    band_split(obj, values, mats)
-    k.smooth(obj, 70)
-    return [obj]
+    mats = {}
+
+    def pick(part, degrees):
+        index, glow = NEEDLE_COLOURS[part][zone(degrees)]
+        if (index, glow) not in mats:
+            mats[(index, glow)] = lit(f"needle_{index:02x}_{round(100 * glow)}", index, glow, roughness=0.34)
+        return mats[(index, glow)]
+    return [turned(name, NEEDLE, pick)]
 
 
 def needle_frames():

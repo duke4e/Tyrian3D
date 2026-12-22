@@ -57,6 +57,11 @@ segmented column": COLUMN, column_whole(), column_piece(), the v.pieced("coral_p
 paragraph) and wave3_v_art.py's COLUMN (read only by that section): remove them so that they don't overwrite these
 models.
 
+2026-12-22 (the model critic's finding on the middle piece, 5.0: "bare"): a bolted flange stands out of the tube behind
+each joint (FLANGE, BOLTS), the sleeve has a hatch with a grip (HATCH) and a pipe in clamps beside it (PIPE), its rails
+are round bars held by straps (STRAPS); the metal a little matter, so that its bands of light don't read as streaks. All
+of it stands outside the tube: the worm stays hidden as before.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the whole
 and of each piece against enemy_T.png), --preview <prefix> (the whole: top and 3/4 views; --pieces 1 also each
 piece's), --only <model,...>, --whole <file.glb> (the uncut whole, for looking at), --stats 1 (parts' triangles).
@@ -104,7 +109,7 @@ UNDER, FLANK, TOP, MID, RISE = 4.0, 7.6, 12.3, 0.5, 1.7
 LIFT = 0.5                   # a lift of every shade (the game shows palette greys darker than Blender's previews)
 SHADES = [(-99.0, 0x04), (5.3, 0x06), (6.9, 0x07), (7.8, 0x08), (8.7, 0x09), (9.6, 0x0a), (10.5, 0x0b),
           (11.4, 0x0c)]
-METAL = dict(metallic=0.22, roughness=0.42)
+METAL = dict(metallic=0.22, roughness=0.5)
 BORE_INDEX, SECTION_INDEX, SEAM_INDEX, SOCKET_INDEX, LIP_INDEX = 0x02, 0x05, 0x02, 0x01, 0x0b
 
 # --- The joints: (y of the seam's top, the tube's half width there); JOINT_LEAN: how far up the screen a seam's top
@@ -125,7 +130,18 @@ COLLARS = [("collar_a", [(13.0, 6.2), (13.4, 7.6), (14.4, 9.0), (15.6, 10.6), (1
                          (-25.2, 11.0), (-24.7, 10.6), (-24.3, 9.4), (-24.0, 6.2)], 0.29)]
 KNOBS = [(8.7, -26.6, 1.25, 0.95)]   # on collar_c, both sides: x, y, radius, height over the collar's top
 # The rails along the sleeve (rows 39-52): x, z over the axis, their half width and height, y0, y1.
-RAIL = (8.4, 0.2, 1.5, 1.05, -10.35, 2.4)
+RAIL = (8.4, 0.2, 1.5, 1.5, -10.35, 2.4)
+# The straps that hold the rails to the sleeve: their middles along y, half their width; how far over the tube (degrees
+# from the rail's side) they run on.
+STRAPS = ((-0.4, -7.6), 0.95, 26.0)
+# The bolted flange behind each joint: how far behind its seam, its radius, how far out its middle lies; its bolts: how
+# many round the tube's upper side, their radius.
+FLANGE = (1.75, 0.95, 0.15)
+BOLTS = (7, 0.62)
+# The hatch in the sleeve: the angle its middle lies at (degrees from +x), half its width (degrees), y0, y1, how proud; the
+# pipe beside it: its angle, radius, y0, y1, its clamps' ys.
+HATCH = (61.0, 21.0, -8.6, -2.2, 0.55)
+PIPE = (128.0, 0.95, -10.9, 0.7, (-8.4, -5.1, -1.8))
 # The lugs beside the far end (rows 0-12): inner x, outer x, y0, y1, z0, z1 over the axis, the rounding.
 LUG = (6.2, 9.9, 29.2, 41.9, -2.3, 2.5, 0.75)
 # The port: its middle's y on the dome's top line, its half sizes (across, along the slope), the lens' depth; the
@@ -481,6 +497,100 @@ def rails(m):
     return out
 
 
+def on_tube(angle, y, out):
+    """A point `out` pixels off the tube's surface at an angle (degrees from +x, over the top) and y."""
+    a, r = math.radians(angle), R_OUT(y)
+    n = Vector((math.cos(a) * SQUASH, 0.0, math.sin(a))).normalized()
+    return Vector((r * math.cos(a), y, AXIS_Z + r * SQUASH * math.sin(a))) + n * out, n
+
+
+def flanges(m):
+    """A bolted flange behind each joint: a round ring standing out of the tube, bolts' heads on it."""
+    out = []
+    behind, radius, off = FLANGE
+    count, r = BOLTS
+    for i, y in enumerate(JOINTS):
+        line = seam_loop(y, behind=behind, sink=-off, count=20)
+        ring_ = loop_tube(f"pylon_flange{i}", line, radius, m[0x08], 6, closed=False)
+        out.append(k.smooth(ring_, 80))
+        for j in range(count):
+            p = line[int(round((0.5 + (j - (count - 1) / 2) * 0.098) * (len(line) - 1)))]
+            n = Vector((p.x * SQUASH, 0.0, (p.z - AXIS_Z) / SQUASH)).normalized()
+            bolt = mk.ball(f"pylon_bolt{i}_{j}", tuple(p + n * (radius - 0.1)), (r, r, r), m[0x0a], 6, 3)
+            out.append(k.smooth(bolt, 80))
+    return out
+
+
+def plate(name, angles, ys, proud, m, painted=True):
+    """A plate bent round the tube: between two angles and two ys, `proud` pixels off it, its rim rounded."""
+    a0, a1 = angles
+    y0, y1 = ys
+    na, ny = 7, 6
+    verts, faces = [], []
+    for i in range(ny + 1):
+        for j in range(na + 1):
+            edge = min(i, ny - i, j, na - j)
+            s, t = j / na, i / ny
+            # the outer two rows of points hug the rim: a bevel, then the flat face
+            s = {0: 0.0, 1: 0.09, na - 1: 0.91, na: 1.0}.get(j, s)
+            t = {0: 0.0, 1: 0.07, ny - 1: 0.93, ny: 1.0}.get(i, t)
+            p, _ = on_tube(a0 + (a1 - a0) * s, y0 + (y1 - y0) * t, -0.25 if edge == 0 else proud)
+            verts.append(p)
+    for i in range(ny):
+        for j in range(na):
+            a = i * (na + 1) + j
+            faces.append((a, a + 1, a + na + 2, a + na + 1))
+    obj = k.mesh_object(name, verts, faces, m[0x08])
+    orient(obj, lambda c: Vector((c.x, 0.0, c.z - AXIS_Z)))
+    k.smooth(obj, 35)
+    if painted:                     # (small parts keep one shade: the bands would only cut them into slivers)
+        paint_by_facing(obj, m)
+    return k.smooth(obj, 35)
+
+
+def fittings(m):
+    """The sleeve's hatch with its frame's groove, screws and grip, the pipe beside it in its clamps, the rails' straps."""
+    out = []
+    a, half, y0, y1, proud = HATCH
+    out.append(plate("pylon_hatch", (a - half, a + half), (y0, y1), proud, m))
+    rim = [on_tube(a + s * (half + 3.5), y, 0.02)[0] for s, y in
+           ((-1, y0 - 0.45), (-0.33, y0 - 0.45), (0.33, y0 - 0.45), (1, y0 - 0.45), (1, (y0 + y1) / 2), (1, y1 + 0.45),
+            (0.33, y1 + 0.45), (-0.33, y1 + 0.45), (-1, y1 + 0.45), (-1, (y0 + y1) / 2))]
+    out.append(loop_tube("pylon_hatch_gap", rim, 0.22, m["seam"], 5))
+    for s in (-1, 1):
+        for y in (y0 + 0.95, y1 - 0.95):
+            p, _ = on_tube(a + s * (half - 6.0), y, proud)
+            screw = mk.ball("pylon_screw", tuple(p), (0.36, 0.36, 0.36), m[0x0b], 6, 3)
+            out.append(k.smooth(screw, 80))
+    ends = [on_tube(a + 2.0, y, proud + d)[0] for y, d in ((-6.9, 0.0), (-6.7, 0.65), (-4.1, 0.65), (-3.9, 0.0))]
+    grip = loop_tube("pylon_grip", ends, 0.3, m[0x0b], 5, closed=False)
+    out.append(k.smooth(grip, 80))
+    pa, pr, p0, p1, clamps = PIPE
+    line = [on_tube(pa, p0, -0.3)[0], on_tube(pa, p0 + 0.35, 0.55)[0], on_tube(pa, p0 + 1.1, pr - 0.05)[0],
+            on_tube(pa, (p0 + p1) / 2, pr - 0.05)[0], on_tube(pa, p1 - 1.1, pr - 0.05)[0], on_tube(pa, p1 - 0.35, 0.55)[0],
+            on_tube(pa, p1, -0.3)[0]]
+    pipe = loop_tube("pylon_pipe", line, pr, m[0x08], 8, closed=False)
+    paint_by_facing(pipe, m)
+    out.append(k.smooth(pipe, 60))
+    for y in clamps:
+        out.append(plate("pylon_clamp", (pa - 15.0, pa + 15.0), (y - 0.5, y + 0.5), 2 * pr + 0.15, m, False))
+    ys, half, over = STRAPS
+    x, dz, hw, hh, _, _ = RAIL
+    for side in (1, -1):
+        for y in ys:
+            # from the tube's top flank down over the rail
+            path = [on_tube(over + 14.0, y, -0.2)[0], on_tube(over, y, 0.35)[0], on_tube(over * 0.6, y, 0.45)[0],
+                    Vector((x, y, AXIS_Z + dz + hh + 0.1)), Vector((x + hw + 0.1, y, AXIS_Z + dz + 0.25)),
+                    Vector((x + hw * 0.7, y, AXIS_Z + dz - hh * 0.9))]
+            path = [Vector((side * p.x, p.y, p.z)) for p in path]
+            strap = loop_tube("pylon_strap", path, 0.5, m[0x09], 6, closed=False)
+            for v in strap.data.vertices:
+                v.co.y = y + (v.co.y - y) * half / 0.5
+            k.recalc_normals(strap)
+            out.append(k.smooth(strap, 60))
+    return out
+
+
 def lugs(m):
     x0, x1, y0, y1, z0, z1, rnd = LUG
     out = []
@@ -544,6 +654,8 @@ def build_parts(m):
     parts += collars(m)
     parts += knobs(m)
     parts += rails(m)
+    parts += flanges(m)
+    parts += fittings(m)
     parts += lugs(m)
     parts += port(m)
     for obj in parts:

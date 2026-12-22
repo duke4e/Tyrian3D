@@ -29,6 +29,11 @@ that its sprite's centre is its origin.
 Coordinates as polish_gold_machines.py's: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the dirt;
 P(c, r) turns a pixel edge of the picture (column c, row r) into the whole's coordinates (x = c - 24, y = 28 - r).
 
+2026-12-22: exported again on the machine as it is made since (a rounded capsule in lighter steel with raised plates, a
+pyramid in courses, sockets at the horns); its two lightest steels count as one here, and its shades (a piece keeps 15
+materials), and the scorch cuts the plates in steps of 2.6 (the capsule's own mesh is fine enough). Looked through for
+the map's ground (the user, 2026-12-22: none in a model): there is none, the pieces on the dirt are the machine's.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --preview <prefix>, --whole <prefix> (the uncut
 wreck too), --only <model,...>.
 """
@@ -84,6 +89,8 @@ EMBERS = [(25.6, 19.4, 0.8, 0), (23.6, 23.2, 0.6, 0), (26.4, 8.0, 0.6, 1)]
 
 def materials():
     m = live.materials()
+    m["p_edge"] = m["p_lit"]       # (the live steel's lightest shade would be the 16th material of a piece)
+    m["p_shade"] = m["p"]
     m["soot"] = k.material("soot", palette=0x10, metallic=0.3, roughness=0.72)   # (scorch()'s own soot)
     m["ember"] = emissive("goldw_ember", 0x1c, 0.25, 0.2, 0.4)
     return m
@@ -114,7 +121,7 @@ def build_whole(m):
         parts = break_with(parts, hole_cutter(f"hole{i}", outline, floor, SEED + 3 * i, m["soot"]))
     for obj in parts:
         hard = obj.name.startswith(("capsule", "panel", "pyramid"))
-        scorch(obj, burn, LEVELS, step=1.8 if hard else None)
+        scorch(obj, burn, LEVELS, step=2.6 if obj.name.startswith(("panel", "pyramid")) else None)
         if hard:
             mk.shade(obj, 35)
         else:

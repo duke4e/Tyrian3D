@@ -49,6 +49,9 @@ and tan camouflage blots ... no thickness, edges or metal to it"). What it was a
   darker (gold_dark, DULL), then the gold;
 - the shields' lower ends are bent down (SHIELD_BEND, from row 62.5 on), a bronze plate buckled by the blast.
 
+2026-12-22: the boss's parts made again (see polish_tusk_boss.py): what is shot away, torn and holed named after the new
+ones (GONE, tear_wing, HOLES), the bend in the new shields only (bend_shields).
+
 Coordinates as in polish_tusk_boss.py, after its move onto the picture's axis: pixel (c, r) covers x c - 60..c - 59,
 y 55 - r..56 - r.
 
@@ -226,7 +229,7 @@ CHAR, SCORCH = 0.46, 0.2         # charred above this, scorched above that
 BURN_GOLD = Field(blur(grid({"c": 1.0, "s": 0.75, "t": 0.1, "-": 0.9}), 1.0))
 DULL = Field(blur(grid({"c": 1.0, "s": 1.0, "t": 0.3}), 1.5))
 DULL_EDGE, GOLD_RAG = 0.3, 0.4
-GRID = 1.4                       # how fine the burnt faces are cut
+GRID = 1.8                       # how fine the burnt faces are cut
 # The burnt objects (name prefixes) and how far their burns are pressed in (only the engines' round housings: on the
 # flat plates the dents broke up the shading; the holes there are cut).
 DENT = {"wing": 0.0, "yoke": 0.0, "engine": 0.35, "pylon": 0.0, "tip_block": 0.0, "collar": 0.0,
@@ -250,9 +253,9 @@ def fade(x, y):
 # --- What is shot away ---------------------------------------------------------------------------------------------
 # Gone with the claws (both sides): the blocks, their panels and frames, the gold plates, the sleeves, tusks, hooks;
 # gone on the right: the cable, the wing tip's pod and block.
-GONE = ["claw", "claw_frame0", "claw_frame1", "claw_panel0", "claw_panel1", "claw_gold", "sleeve", "tusk", "hook",
-        "claw_arm"]
-GONE_RIGHT = ["cable_r", "tip_pod_r", "tip_block_r"]
+GONE = ["claw", "claw_head", "claw_box0", "claw_box1", "claw_glass0", "claw_glass1", "claw_panel", "claw_gold", "sleeve",
+        "tusk", "hook", "hook_ring", "claw_arm"]
+GONE_RIGHT = ["cable_r", "tip_pod_r", "tip_ring_r", "tip_block_r"]
 # What is left of the claws' arms (2026-12-19; one flat jagged plate a side before): torn shards of the arms' grey
 # plate hanging from the yokes' shields, and the arms' frame bars on them. The damaged sprites draw the scraps as
 # dark greys (0x02-0x05) with lighter runs (0x06-0x09): the shards' plans cover the dark, the bars run where the
@@ -294,8 +297,8 @@ TEAR_JAG = 0.3
 # The holes blasted in: (object, centre column, row, half-width, half-height, how deep, seed); the sprites draw them
 # burnt black, not through.
 HOLES = [("engine", 28.2, 14.6, 2.9, 2.6, 2.4, 1), ("engine_r", 91.8, 15.0, 3.4, 2.0, 2.4, 2),
-         ("yoke", 34.4, 58.8, 1.5, 1.3, 1.1, 3), ("yoke", 36.6, 67.8, 1.5, 2.2, 1.1, 4),
-         ("yoke_r", 84.4, 60.8, 1.7, 1.9, 1.1, 5), ("wing_rib", 19.6, 37.0, 1.7, 1.9, 1.3, 6)]
+         ("yoke_shield", 34.4, 58.8, 1.5, 1.3, 1.1, 3), ("yoke_shield", 36.6, 67.8, 1.5, 2.2, 1.1, 4),
+         ("yoke_shield_r", 84.4, 60.8, 1.7, 1.9, 1.1, 5), ("wing", 19.6, 37.0, 1.7, 1.9, 1.3, 6)]
 HOLE_JAG = 0.28
 
 
@@ -401,7 +404,7 @@ def bend_shields(m):
     distance from the line (their plans are kept)."""
     row, fall = SHIELD_BEND
     y0 = YF(row)
-    for obj in objects(["yoke", "yoke_r"]):
+    for obj in objects(["yoke_shield", "yoke_shield_r"]):
         bm = bmesh.new()
         bm.from_mesh(obj.data)
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=(0, y0, 0),
@@ -420,7 +423,7 @@ def tear_wing(m):
     """The right wing torn off outside the tear line: its plates cut along it, the torn walls charred."""
     path = jagged_path(TEAR, 31, TEAR_JAG, step=0.8)
     outline = tb.ccw(path + [(XF(130.0), YF(56.0)), (XF(130.0), YF(18.0))])
-    for name in ("wing_r", "wing_rib_r", "wing_low_r"):
+    for name in ("wing_r", "wing_rib_r", "wing_low_r", "wing_panel_r", "wing_bed_r"):
         obj = bpy.data.objects[name]
         cutter = mk.prism(name + "_tear", outline, -20.0, 30.0, m["char"])
         mk.boolean(obj, cutter, "DIFFERENCE")
@@ -631,7 +634,7 @@ def build():
         triangulate(whole)
         mk.export(whole, options["whole"])
     if options.get("only") != "none":
-        db.export_pieces(whole, m, PIECES, options, sheet, label="4")
+        db.export_pieces(whole, tb.capped(m), PIECES, options, sheet, label="4")
 
 
 if __name__ == "__main__":

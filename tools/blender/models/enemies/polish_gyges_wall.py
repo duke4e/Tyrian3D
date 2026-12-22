@@ -48,21 +48,18 @@ As the sprites and their 4x upscales draw them (columns and rows of each 48 x 56
 
 Built for the game's camera: each object is modelled whole in the picture's plane (x, y as the sprites draw it, z up)
 and sheared along the camera's line of sight (y - z tan 20, the normals with it: shear_to_camera, polish_lava_grub's
-way), so that the camera sees every point where the sprite draws it. Each square is one heightfield solid (Plate,
-STEP 0.5 apart, the pieces' edges on its grid lines): the wall's top is polish_gyges_bone_eye's slab (its SLAB_TOP,
-RELIEF, RELIEF_LIMITS and EDGE_FADE: the tubes' relief from the wall's shades, flat at the square's edges; painted
-in its five shades with its materials), the sprite's dark hollows sunk into it with the dark strands across them, and
-the creature standing on it (WallCreature): its parts as smooth domes and limbs (lying tubes) of the plane joined by a
-smooth maximum, cut down to the sprite's outline (falling to the wall over FALL), its dark lines creased, its
-darkest shading sunk, its fine shading a little relief; painted by the sprite's shades (blurred, LIFT lighter, and
-lighter where the game's sun lights a face less: COMP, so that the drawn light and the game's don't add up), its
-outline and creases dark. The lurker's eye is a lens in a socket of its head (glowing red, a hotter core); the
-stalk's stem (round, its fingers standing out by their shades) and its cap (a dome over a rim) are plates of their own
-over the root, the burst cap a plate of shards round a crater (the red flesh glowing a little). Emission strengths stay
-under 0.65 (the game's bloom adds). Each piece holds the cells of its sprite's box (closed by walls painted as the
-wall going on or the creature's dark inside, seen only when a neighbour is gone), but the lurker's top left piece also
-holds the whole head (its domes), so that its lit frames light all of it (the original lights only the part in 5's
-box: 161 never animates). The lit frames are the same solid with their own picture's paint: same bounds.
+way), so that the camera sees every point where the sprite draws it. Since 2026-12-22 each is a solid sculpted of balls
+and tapering limbs (flesh_sculpt.py: round from every side, its limbs curving under, no walls along its outline), cut
+along the sprites' edges and closed there with raw flesh (seen only when a neighbour is shot away): lurker_flesh (its
+head on a neck ringed with folds, a snout and a jaw, the eye a ball in a socket between two heavy lids; the hunched body
+with a knobbed spine, a hooked arm over it, legs that end in points), brood_flesh (sacs, swollen veins, coils of gut
+winding over one another, blisters), stalk_flesh (the stem on its bulb and two lobes, purple folds stacked up it, a web of
+flesh down its shaded side), cap_flesh (a full dome over a rolled rim) and burst_flesh (the shell's shards round a crater
+of raw flesh with a dark hole in it, glowing a little). Painted in one
+ramp's shades by the sprite's own shading (blurred) and by the shape (dark in the folds, light on the crests:
+flesh_tone). The lurker's top left piece also holds the whole head above the cut, so that its lit frames light all of it
+(the original lights only the part in 5's box: 161 never animates): the same solid in brighter shades that glow.
+The heightfield plates (Plate, Contour ...) and the picture's tools here are kept for the scripts that import them.
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera (z 0: the slab's
 bottom, the sky's plane). The squares' middle is the origin of the picture's plane (column c is x = c + 0.5 - 24, row
@@ -88,17 +85,23 @@ Used by polish_spike_hand, polish_brick_bulb (and its wreck), polish_rock_machin
 the tongue) and polish_brain.
 
 2026-12-19 (the critic's finding, 2:4 GYGES: "every creature that lies in the ground brings a square of ground with
-it": the squares' wall was grey where the ground round it is blue-grey, glossy where the ground is matt, its tubes not
-running on into the ground's, so the creatures read as tiles laid on the flesh): the squares' wall is left out (GROUND
-False). Each creature is its own heightfield alone (WallCreature.plate(): a Plate whose outline is the creature's
-region, its walls along that outline in the creature's dark; the lurker's eye, the stalk's stem and cap as before): the
-ground round it, the dark hollows and their strands are background 2's own tile under it (which draws the same
-creature wounded: little of that shows past the living one, a red gash at the lurker's left hand). The pieces' origins
-are their sprites' middles as before (models.cfg origin); their bounds are the creature's part in each. GROUND True
-builds the squares whole, as until then. The stalk's root, built the same way, loses its square with them.
+it"): the squares' wall is left out, each creature stands alone: the ground round it, the dark hollows and their strands
+are background 2's own tile under it (which draws the same creature wounded: little of that shows past the living one).
 
-Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each creature's own pixels
-as the camera sees it against its sprites'), --preview <prefix>, --only <model,...>.
+2026-12-22 (the model critic's findings: flat, blocky reliefs with torn rims, the lurker's top right piece torn open along
+its upper face with a loose sliver by it): the creatures were heightfields standing on their outlines' walls, their thin
+limbs ragged where the grid cut them. Sculpted anew as above; the cap's burst look has shards that stand up at its
+sides, as its sprite draws them, and a hole in the crater between them. The same day (the user: no piece of the map's own ground in any model): the grey cords round the stalk's
+root, which that rebuild had brought back, are gone again: bg2's map paints every one of them, pixel for pixel, under
+the sprites. The stem's dark side, which the map does not paint, is the stalk's own: a web of flesh down to its right
+lobe.
+A second look at the stalk (the critic's findings on its upper two pieces: an even grey, a straight bare stem, a bud lying
+loose beside it): the hide is the sprite's night blue (HIDE_FINISH, HIDE_GLOW, night; the boss and its pincers wear it
+too), the stem leans a little and swells into its bulb, with rings, forking veins down its bare upper half and tendons down
+the web's side, and a root ties the left bud to the bulb. The looped cords the critic missed beside the stem are the map's.
+
+Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the lurker's and the
+brood's own pixels as the camera sees them against their sprites'), --preview <prefix>, --only <model,...>.
 """
 import math
 import os
@@ -113,7 +116,7 @@ sys.path.insert(0, os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
-import polish_gyges_bone_eye as be  # noqa: E402  (the polished tube wall: its slab's heights, shades and finish)
+import flesh_sculpt as fs  # noqa: E402  (the creatures' solids)
 from polish_k_pod import triangulate  # noqa: E402
 from polish_deli_boss import join, drop_unused  # noqa: E402
 
@@ -873,12 +876,6 @@ def ellipsoid(name, centre, radii, mat, count=12, around=32, cut_below=None):
     return k.loft(name, rings, mat, cap_start=True, start_point=start, end_point=(cx, cy, cz + rz))
 
 
-def materials_wall():
-    """The tube wall's materials: polish_gyges_bone_eye's (its five shades of ramp 6), so that the walls match."""
-    m = be.materials()
-    return {s: m["wall%d" % i] for i, s in enumerate(be.WALL_SHADES)}
-
-
 def pal(prefix, index, metallic, roughness, glow=0.0):
     extra = dict(emission=k.level_palette()[index], emission_strength=glow) if glow > 0 else {}
     return k.material("%s_%x" % (prefix, index), palette=index, metallic=metallic, roughness=roughness, **extra)
@@ -890,176 +887,7 @@ def nearest(value, shades):
     return s[np.abs(np.asarray(value, float)[..., None] - (s % 16)[None, :]).argmin(-1)]
 
 
-# --- A creature in a square of tube wall -----------------------------------------------------------------------------
-
-PIT_FLOOR = 0.35                  # small dark gaps' floor (the wall's top is be.SLAB_TOP)
-HOLLOW_FLOOR = 0.15               # the floor of the big dark hollows under the creatures
-STRAND_H = 0.8                    # how high the wall's dark strands across those hollows stand over their floor
-FALL = 1.1                        # how far in from its outline a creature rises to its full height
-CREASE = 1.6                      # how deep the sprite's dark lines inside a creature are cut (on its full height)
-DETAIL = (0.14, 0.55)             # the sprite's fine shading as relief on the creature: per shade, its limit (pixels)
-EDGE_IN = 2.5                     # a creature reaching the square's edge sinks into the wall over this
-LIFT = 1.5                        # the creatures painted this many shades lighter than drawn (the game reads darker)
-COMP = 2.0                        # and lighter where the game's sun lights them less (LIT_MEAN: on average), so that
-LIT_MEAN = 0.72                   # its light and the sprite's drawn light don't add up
-GLOW_LIFT = 0.8                   # the lit frames' glowing shades: this much lighter than the frame draws them
-SQUARE = (-24.0, 24.0, -28.0, 28.0)
-# The squares' tube wall: False leaves it out (the critic's finding, 2026-12-19: the terrain's own tile is the ground
-# round each creature, see the record above); True builds each square whole, as until then.
-GROUND = False
-
-
-class WallCreature:
-    """A creature in a square of GYGES' tube wall, as one heightfield in the picture's plane: the wall's top (the bone
-    eye's slab: its tubes' relief from the wall's shades, flat at the square's edges), the sprite's dark hollows sunk
-    into it (the wall's dark strands across them), the creature's shapes standing on it (cut down to the sprite's
-    outline, its dark lines creased, its fine shading as a little relief)."""
-
-    def __init__(self, pic, core, shapes, box=SQUARE, sink=0.8, detail=DETAIL):
-        self.pic, self.box, self.shapes, self.sink, self.detail = pic, box, shapes, sink, detail
-        dark = pic.any(0x00, 0x01)
-        self.core = core
-        self.full = core | (dark & dilate(core, 1))
-        h, w = self.full.shape
-        p = np.pad(self.full, 1, mode="edge")
-        surrounded = np.ones_like(self.full)
-        for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-            surrounded &= p[1 + dr:1 + dr + h, 1 + dc:1 + dc + w]
-        self.internal = dark & self.full & surrounded
-        p8 = np.pad(dark, 1)
-        neighbours = sum(p8[1 + dr:1 + dr + h, 1 + dc:1 + dc + w].astype(int) for dr in (-1, 0, 1) for dc in (-1, 0, 1)
-                         if dr or dc)
-        self.pit = dark & ~self.full & (neighbours >= 2)      # dark pixels in a group (not stray dots)
-        wall = (pic.ramp(6) | dark) & ~self.full
-        shade = pic.shade()
-        self.wall_raw = fill(shade, wall)
-        self.wall_soft = blur(self.wall_raw, 0.7)
-        self.crea_soft = blur(fill(shade, core), 0.6)
-        self.crea_broad = blur(fill(shade, core), 2.2)
-        self.region = Region(pic, self.full)
-        self.pit_soft = blur(self.pit.astype(float), 0.45)
-        self.crease = blur(self.internal.astype(float), 0.5)
-        # The big hollows (their dark pixels closed over the wall's strands between them) and those strands.
-        self.zone = erode(dilate(self.pit, 2), 2) & ~self.full
-        self.zone_soft = blur(self.zone.astype(float), 0.6)
-        self.strands = self.zone & pic.ramp(6)
-        self.strand_region = Region(pic, self.strands, sigma=0.45) if self.strands.any() else None
-
-    def edge(self, X, Y):
-        x0, x1, y0, y1 = self.box
-        return np.minimum(np.minimum(X - x0, x1 - X), np.minimum(Y - y0, y1 - Y))
-
-    def creature(self, X, Y):
-        """The creature's height over the wall's top."""
-        pic = self.pic
-        X, Y = np.asarray(X, float), np.asarray(Y, float)
-        hc = self.shapes(X, Y)
-        depth = self.region.depth(X, Y)
-        hc = hc * smoothstep(0.0, FALL, depth)
-        hc = hc - CREASE * pic.sample(self.crease, X, Y) * np.clip(hc / 3.0, 0.0, 1.0)
-        soft = pic.sample(self.crea_soft, X, Y)
-        fine = soft - pic.sample(self.crea_broad, X, Y)
-        hc = hc + np.clip(self.detail[0] * fine, -self.detail[1], self.detail[1]) * smoothstep(0.3, 1.5, hc)
-        hc = hc - self.sink * smoothstep(3.2, 0.8, soft) * np.clip(hc / 3.0, 0.0, 1.0)   # the darkest shading sunk
-        hc = hc * smoothstep(0.0, EDGE_IN, self.edge(X, Y))
-        return np.where(depth > 0, np.maximum(hc, 0.0), 0.0)
-
-    def wall_top(self, X, Y):
-        pic = self.pic
-        t = (pic.sample(self.wall_soft, X, Y) - 5.0) / 4.0
-        relief = np.clip(be.RELIEF * t, be.RELIEF_LIMITS[0], be.RELIEF_LIMITS[1])
-        relief = relief * smoothstep(0.0, be.EDGE_FADE, self.edge(X, Y))
-        relief = relief * (1.0 - smoothstep(0.15, 0.6, pic.sample(self.region.soft, X, Y)))
-        pit = smoothstep(0.3, 0.7, pic.sample(self.pit_soft, X, Y))
-        z = be.SLAB_TOP + relief * (1.0 - pit) - (be.SLAB_TOP - PIT_FLOOR) * pit
-        if self.strand_region is not None:
-            zone = smoothstep(0.3, 0.75, pic.sample(self.zone_soft, X, Y))
-            strand = STRAND_H * np.clip(self.strand_region.depth(X, Y) / 0.8, 0.0, 1.0) ** 0.5
-            z = z * (1.0 - zone) + (HOLLOW_FLOOR + strand) * zone
-        return z
-
-    def in_hollow(self, X, Y):
-        """0: the wall; 1: a hollow's floor; 2: a strand across a hollow."""
-        zone = self.pic.sample(self.zone_soft, X, Y) > 0.5
-        pit = self.pic.sample(self.pit_soft, X, Y) > 0.5
-        strand = self.strand_region.depth(X, Y) > 0.1 if self.strand_region is not None else np.zeros_like(zone)
-        return np.where(zone & strand, 2, np.where(zone | pit, 1, 0))
-
-    def heights(self, X, Y):
-        return self.wall_top(X, Y) + self.creature(X, Y)
-
-    def outline(self, X, Y):
-        """Positive inside the creature's outline (its region's), 0 along it: what Plate's outline takes."""
-        return self.pic.sample(self.region.soft, X, Y) - 0.5
-
-    def plate(self):
-        if GROUND:
-            return Plate(self.box, self.heights)
-        # The creature alone, its walls along its outline (the hollows beside it are the terrain's tile's).
-        return Plate(self.box, self.heights, outline=self.outline)
-
-
-class Ink:
-    """One of a creature's colours: the pixels it is drawn in (mask), their shades (filled across the rest, blurred) and
-    the materials it is painted with (palette indices of one ramp; glows: indices that glow, with their strengths)."""
-
-    def __init__(self, pic, mask, prefix, shades, finish, sigma=0.85, glows=None):
-        self.mask, self.shades = mask, list(shades)
-        self.soft = blur(fill(pic.shade(), mask), sigma)
-        self.weight = blur(mask.astype(float), 0.6)
-        glows = glows or {}
-        self.mats = {s: pal(prefix, s, finish[0], finish[1], glows.get(s, 0.0)) for s in self.shades}
-
-
-class Look:
-    """How a frame paints its creature: by the ink drawn nearest each face (the sprite's shades blurred a little,
-    lifted, lighter where the game's sun lights the face less), the sprite's dark lines dark; where the frame lights a
-    part (lit, a mask of pixels), in glowing shades."""
-
-    def __init__(self, obj, pic, inks, dark, lift=LIFT, comp=COMP, lit=None, glows=(), glow_prefix=None,
-                 finish=(0.25, 0.24)):
-        self.obj, self.pic, self.inks, self.dark, self.lift, self.comp = obj, pic, inks, dark, lift, comp
-        self.core = obj.core | lit if lit is not None else obj.core
-        self.lit = blur(lit.astype(float), 0.5) if lit is not None else None
-        self.glows = list(glows)
-        self.mats = {}
-        for ink in inks:
-            self.mats.update(ink.mats)
-        self.mats[dark[0]] = dark[1]
-        for s, strength in self.glows:
-            self.mats[("glow", s)] = pal(glow_prefix, s, finish[0], finish[1], glow=strength)
-
-    def key(self, X, Y, hc, on_core, lit_by):
-        """The material keys of creature faces at X, Y (hc their height over the wall; on_core: whether the frame draws
-        its creature in the pixel under them; lit_by: how much the game's sun lights them)."""
-        pic = self.pic
-        weights = np.stack([pic.sample(ink.weight, X, Y) for ink in self.inks], 0)
-        which = weights.argmax(0)
-        crease = pic.sample(self.obj.crease, X, Y)
-        lit = pic.sample(self.lit, X, Y) if self.lit is not None else np.zeros(len(X))
-        out = []
-        per_ink = []
-        for ink in self.inks:
-            raw = pic.sample(ink.soft, X, Y)
-            s = raw + self.lift + self.comp * (LIT_MEAN - lit_by)
-            per_ink.append((raw, nearest(s, ink.shades)))
-        cut = (self.glows[0][0] & 15) - 2.5 if self.glows else 99.0
-        for i in range(len(X)):
-            raw, keys = per_ink[which[i]]
-            if lit[i] > 0.5 and raw[i] + GLOW_LIFT >= cut:
-                # where the frame lights the head: glowing, by the frame's own shade (it lights itself)
-                out.append(("glow", min(self.glows, key=lambda g: abs((g[0] & 15) - raw[i] - GLOW_LIFT))[0]))
-            elif (hc[i] < 0.25 and not on_core[i]) or crease[i] > 0.5:
-                out.append(self.dark[0])
-            else:
-                out.append(int(keys[i]))
-        return out
-
-
-def hollow_materials(prefix):
-    """The dark hollows' floor and the dull strands across them."""
-    return {"pit": pal(prefix + "_hollow", 0x60, 0.1, 0.6), "strand": pal(prefix + "_strand", 0x62, 0.1, 0.55)}
-
+# --- Pieces ---------------------------------------------------------------------------------------------------------
 
 def face_data(mesh_obj):
     mesh = mesh_obj.data
@@ -1077,56 +905,6 @@ def sun_on(normals):
     world[:, 2] += TAN_T * world[:, 1]
     world /= np.maximum(1e-9, np.linalg.norm(world, axis=1))[:, None]
     return np.clip(world @ np.array(SUN), 0.0, 1.0)
-
-
-def set_materials(mesh_obj, keys, mats):
-    """Gives the faces the materials of their keys (only those used, in a fixed order)."""
-    mesh = mesh_obj.data
-    order = sorted(set(keys), key=lambda key: "%s" % (key,))
-    mesh.materials.clear()
-    for key in order:
-        mesh.materials.append(mats[key])
-    slot = {key: i for i, key in enumerate(order)}
-    mesh.polygons.foreach_set("material_index", [slot[key] for key in keys])
-    mesh.update()
-
-
-def paint_square(obj, look, mesh_obj, kinds, wall_z, wall_mats, extra):
-    """Every face of a square's heightfield its material: the creature's by its look, the hollows dark, the wall by its
-    shades (polish_gyges_bone_eye's slab's way: the nearest of its shades to the pixel's); its walls (seen only where a
-    neighbour is gone) as the wall going on or the creature's dark inside."""
-    centres, normals = face_data(mesh_obj)
-    X, Y = centres[:, 0], centres[:, 1]
-    pic = obj.pic
-    hc = obj.creature(X, Y)
-    inside = obj.region.inside(X, Y)
-    hollow = obj.in_hollow(X, Y)
-    pr = np.clip(np.floor(pic.top - Y).astype(int), 0, pic.h - 1)
-    pc = np.clip(np.floor(X - pic.left).astype(int), 0, pic.w - 1)
-    on_core = look.core[pr, pc]
-    wall_keys = nearest(pic.sample(obj.wall_raw, X, Y) + 0.4, be.WALL_SHADES)
-    strand_keys = ["strand" if v > 2.5 else "pit" for v in pic.sample(obj.wall_raw, X, Y)]
-    crea_keys = look.key(X, Y, hc, on_core, sun_on(normals))
-    mats = dict(wall_mats)
-    mats.update(look.mats)
-    mats.update(extra)
-    keys = []
-    for i in range(len(X)):
-        if not GROUND and not (kinds[i] == 0 and inside[i] and (hc[i] > 0.05 or on_core[i])):
-            keys.append(look.dark[0])     # (no wall: the creature's walls along its outline, and its rim, are its dark)
-        elif kinds[i] == 2:
-            keys.append(be.WALL_SHADES[1])
-        elif kinds[i] == 1:
-            keys.append(look.dark[0] if wall_z[i] > be.SLAB_TOP + 0.6 else be.WALL_SHADES[1])
-        elif inside[i] and (hc[i] > 0.05 or on_core[i]):
-            keys.append(crea_keys[i])
-        elif hollow[i] == 1:
-            keys.append("pit")
-        elif hollow[i] == 2:
-            keys.append(strand_keys[i])
-        else:
-            keys.append(int(wall_keys[i]))
-    set_materials(mesh_obj, keys, mats)
 
 
 def piece_owner(box):
@@ -1166,12 +944,53 @@ def own_coverage(covered_fn, w, h, left, top):
     return covered
 
 
-def own_check(label, covered_fn, pic, mask):
-    """The creature's own pixels as the camera sees them (where it stands over the wall) against the sprite's."""
-    return mk.compare(label, own_coverage(covered_fn, pic.w, pic.h, pic.left, pic.top), mask.tolist())
+def own_check(label, solids, pic, mask):
+    """Sculpted solids (flesh_sculpt.Flesh) as the camera sees them against the sprite's own pixels."""
+    seen = [f.coverage(pic.w, pic.h, pic.left, pic.top) for f in solids]
+    return mk.compare(label, np.any(seen, 0).tolist(), mask.tolist())
 
 
-# --- The lurker ------------------------------------------------------------------------------------------------------
+# --- The creatures, sculpted (flesh_sculpt.Flesh) --------------------------------------------------------------------
+
+CREATURE_TRIS = 6400              # a whole creature's triangles before its shades' borders are cut into it
+CUT = 0x72                        # inside, where a neighbour is shot away: raw flesh, as the tile under it draws it
+BLUE = (0.25, 0.3)                # the lurker's and the brood's finish (metallic, roughness): wet skin
+SKIN = [0x32, 0x34, 0x35, 0x36, 0x37, 0x38, 0x3a, 0x3c]   # ramp 3: the folds' blue to the wet crests
+SPRITE_SHARE = 0.62               # how much of the tone the sprite's own shading gives (blurred), the rest the shape
+
+
+def broad_shade(pic, mask, sigma):
+    """The sprite's shading of a creature, blurred: its light and dark parts without its pixels."""
+    return blur(fill(pic.shade(), mask), sigma)
+
+
+def flesh_tone(pic, soft, middle, spread=1.0, lift=0.0):
+    """A Flesh.paint tone: the sprite's blurred shade round `middle`, darker in the folds and on the flanks."""
+    def tone(ink, P, N, folds):
+        drawn = pic.sample(soft, P[:, 0], P[:, 1]) - middle
+        return (middle + lift + SPRITE_SHARE * drawn +
+                spread * (4.6 * (folds - 0.72) + 1.6 * (np.clip(N[:, 2], 0, 1) - 0.6)))
+    return tone
+
+
+def quarter_planes(box):
+    """The planes of a piece's edges inside its creature (the squares' outer edges cut nothing)."""
+    x0, x1, y0, y1 = box
+    return fs.box_planes(x0 if x0 > -23.9 else None, x1 if x1 < 23.9 else None,
+                         y0 if y0 > -27.9 else None, y1 if y1 < 27.9 else None)
+
+
+LURKER_PIECES = [("gyges_lurker_tl", 5, (-24.0, 0.0, 0.0, 28.0)), ("gyges_lurker_tr", 7, (0.0, 24.0, 0.0, 28.0)),
+                 ("gyges_lurker_bl", 43, (-24.0, 0.0, -28.0, 0.0)), ("gyges_lurker_br", 45, (0.0, 24.0, -28.0, 0.0))]
+# The frames of the top left piece (H 5, 9, 13): model, its picture's patch (None: the base), the eye's (palette index,
+# emission) ball and pupil, the head's shades and their emission.
+LURKER_FRAMES = [
+    ("gyges_lurker_tl", None, ((0x73, 0.35), (0x77, 0.7)), {}),
+    ("gyges_lurker_tl_9", "LURKER_9", ((0x77, 0.5), (0x7e, 0.8)), {0x35: 0.03, 0x37: 0.07, 0x38: 0.1, 0x39: 0.14, 0x3b: 0.2}),
+    ("gyges_lurker_tl_13", "LURKER_13", ((0x7b, 0.6), (0x7f, 0.9)), {0x36: 0.07, 0x38: 0.13, 0x39: 0.18, 0x3a: 0.24, 0x3c: 0.32}),
+]
+EYE = (21.9, 15.0)                # the eye's middle (column, row)
+
 
 def lit_pic(base_text, lit_text):
     rows = parse(base_text)
@@ -1180,377 +999,381 @@ def lit_pic(base_text, lit_text):
     return Pic(rows, -24.0, 28.0)
 
 
-EYE = (21.9, 15.0)                # the eye's middle (column, row)
-EYE_RADII = (2.5, 1.7, 0.95)
-EYE_SOCKET = 0.9
-
-
-def lurker_shapes(pic):
-    P = pic.P
-    domes = [  # middle (column, row), radii, height, angle, power
-        (P(20.6, 15.0), (7.8, 6.0), 7.2, 0.0, 0.5),       # the head
-        (P(20.3, 20.3), (7.4, 4.4), 5.6, 0.0, 0.5),       # its face and jaw
-        (P(18.2, 26.2), (6.0, 5.2), 5.2, 0.0, 0.5),       # the chest
-        (P(31.8, 31.2), (10.2, 8.8), 8.4, -35.0, 0.5),    # the round back
-        (P(23.6, 35.4), (10.6, 4.9), 4.8, 0.0, 0.5),      # the belly
-        (P(16.2, 35.0), (3.8, 4.6), 5.0, 0.0, 0.5),       # the hip
-    ]
-
+def lurker_flesh(pic):
+    """The head on its ringed neck (one solid: the top left piece's, whose frames light it) and the body."""
     def T(points):
-        return [(*P(c, r), w, h) for c, r, w, h in points]
-    tubes = [
-        T([(12.6, 26.6, 1.8, 2.4), (8.5, 26.5, 1.6, 2.2), (5.2, 27.4, 1.3, 1.8), (3.6, 29.0, 1.0, 1.3)]),  # left arm
-        T([(3.4, 29.0, 0.9, 1.2), (3.1, 31.0, 0.85, 1.0), (3.0, 33.0, 0.7, 0.8)]),                     # its finger
-        T([(10.8, 28.8, 2.5, 3.4), (10.2, 32.0, 2.6, 3.2), (9.6, 35.5, 2.2, 2.6), (8.6, 38.4, 1.5, 1.6)]),  # forearm
-        T([(13.6, 38.6, 1.0, 1.4), (13.4, 42.0, 0.9, 1.1), (13.3, 45.6, 0.8, 0.8)]),                   # left leg
-        T([(29.4, 25.8, 1.6, 3.6), (31.2, 23.4, 1.4, 3.2), (33.8, 22.3, 1.2, 2.6), (36.4, 22.6, 1.0, 2.0)]),  # arm
-        T([(37.0, 22.9, 0.8, 1.6), (37.3, 24.4, 0.75, 1.3), (37.4, 25.9, 0.6, 0.9)]),                  # its claw
-        T([(37.6, 33.2, 1.7, 2.8), (40.0, 35.6, 1.4, 2.0), (42.2, 37.8, 1.2, 1.5), (43.8, 40.6, 1.0, 1.1)]),  # leg
-    ]
-    eye = P(*EYE)
+        return [(*pic.P(c, r), z, w) for c, r, z, w in points]
 
-    def shapes(X, Y):
-        out = np.zeros_like(np.asarray(X, float))
-        for centre, radii, height, angle, power in domes:
-            out = smax(out, dome(X, Y, centre, radii, height, angle, power), 1.2)
-        for t in tubes:
-            out = smax(out, tube(X, Y, t), 0.8)
-        return out - EYE_SOCKET * dome(X, Y, eye, (EYE_RADII[0] + 0.3, EYE_RADII[1] + 0.3), 1.0)
-    return shapes, domes
+    def B(flesh, c, r, z, radii, angle=0.0, blend=1.4, **more):
+        flesh.ball((*pic.P(c, r), z), radii, angle, blend=blend, **more)
+    head = fs.Flesh()
+    B(head, 20.4, 15.4, 6.4, (7.7, 5.7, 5.2), -6.0)
+    head.limb(T([(17.0, 32.5, 2.2, 4.0), (16.6, 28.6, 4.2, 4.1), (17.0, 24.6, 5.4, 4.0), (18.4, 20.6, 6.2, 4.4),
+                 (19.6, 17.4, 6.2, 4.6)]), blend=2.0, rings=(3.0, 1.5, 0.05, 0.8))     # the neck, ringed with folds
+    B(head, 24.4, 19.6, 6.4, (3.6, 2.7, 3.2), 20.0, 1.2)                               # the snout
+    B(head, 21.6, 22.0, 5.2, (4.4, 2.2, 2.8), 8.0, 0.8)                                 # the jaw under it
+    head.groove(T([(18.6, 20.6, 9.4, 0.5), (21.0, 21.0, 8.9, 0.6), (24.0, 21.5, 8.3, 0.6), (27.6, 21.0, 7.0, 0.5)]), 0.5)
+    head.dent((*pic.P(*EYE), 11.6), (3.0, 2.3, 1.9), blend=0.8)                         # the eye's socket
+    head.limb(T([(18.2, 15.8, 9.9, 0.55), (19.3, 13.4, 11.0, 0.95), (22.0, 12.3, 11.2, 1.05), (24.8, 13.4, 10.5, 0.9),
+                 (26.0, 15.6, 9.4, 0.5)]), blend=0.7)                                   # its lids: the upper, heavy
+    head.limb(T([(18.4, 16.0, 9.9, 0.5), (20.0, 17.3, 10.5, 0.7), (22.4, 17.7, 10.5, 0.75), (24.6, 17.0, 10.0, 0.65),
+                 (25.9, 15.7, 9.4, 0.45)]), blend=0.6)                                  # the lower
+    for c, r, z, w in ((15.6, 11.8, 9.0, 1.1), (18.6, 10.6, 9.6, 0.9), (14.2, 14.6, 8.6, 1.0)):
+        head.ball((*pic.P(c, r), z), (w, w, w), blend=0.9)                              # warts on its crown
+
+    body = fs.Flesh()
+    B(body, 31.8, 31.2, 5.0, (10.0, 7.6, 6.7), -36.0)                                   # the round back
+    B(body, 22.4, 35.2, 2.4, (8.0, 3.7, 4.2), 0.0, 1.4)                                 # the belly
+    B(body, 16.8, 34.6, 3.2, (3.8, 3.8, 4.4), 0.0, 2.0)                                 # the hip
+    B(body, 17.6, 27.8, 3.0, (5.4, 5.4, 4.4), 0.0, 2.2)                                 # the chest
+    body.limb(T([(25.6, 26.6, 7.8, 0.9), (28.2, 26.4, 10.0, 1.25), (31.2, 28.0, 11.3, 1.35), (33.6, 30.6, 11.2, 1.35),
+                 (35.6, 33.4, 9.8, 1.2), (36.8, 36.0, 7.6, 0.8)]), blend=1.0, rings=(2.1, 0.5, 0.0, 1.0))  # its spine
+    body.groove(T([(23.2, 28.0, 6.4, 0.6), (24.6, 30.4, 8.0, 0.7), (26.4, 32.6, 8.8, 0.75), (28.6, 34.8, 8.4, 0.65),
+                   (30.4, 36.6, 6.8, 0.5)]), 1.1)                                       # the fold the sprite draws in it
+    body.limb(T([(29.0, 26.4, 6.6, 2.0), (30.4, 23.8, 7.8, 1.75), (32.8, 21.9, 8.3, 1.5), (35.4, 21.9, 7.2, 1.25),
+                 (37.3, 23.6, 5.2, 0.95), (37.2, 25.8, 3.6, 0.65), (35.8, 26.8, 3.0, 0.2)]), blend=1.6,
+              rings=(1.9, 0.22, 0.15, 0.9))                                             # the arm over its back, hooked
+    body.limb(T([(35.6, 31.0, 4.4, 2.5), (38.6, 32.8, 5.2, 1.95), (41.0, 35.4, 4.4, 1.6), (42.8, 38.0, 2.8, 1.25),
+                 (45.0, 39.8, 1.3, 0.85), (47.0, 39.4, 0.7, 0.25)]), blend=1.8, rings=(2.1, 0.25, 0.2, 0.9))  # a leg
+    body.limb(T([(14.0, 27.6, 4.0, 2.2), (10.4, 26.4, 5.4, 1.8), (6.8, 26.7, 4.6, 1.5), (4.2, 28.2, 3.0, 1.1),
+                 (3.3, 30.8, 1.6, 0.8), (3.8, 33.2, 0.7, 0.25)]), blend=1.4, rings=(1.9, 0.22, 0.2, 0.9))     # left arm
+    body.limb(T([(13.0, 27.4, 3.8, 2.3), (11.0, 30.2, 5.0, 2.55), (9.9, 33.6, 4.0, 2.15), (9.2, 36.8, 2.4, 1.5),
+                 (8.0, 39.2, 1.1, 0.8), (6.4, 39.8, 0.6, 0.25)]), blend=0.8, rings=(2.3, 0.3, 0.25, 0.9))     # forearm
+    body.limb(T([(17.0, 34.6, 4.2, 2.7), (14.9, 37.4, 4.2, 1.8), (13.6, 40.6, 3.0, 1.35), (13.2, 44.0, 1.7, 1.0),
+                 (14.0, 46.8, 0.9, 0.65), (15.8, 47.6, 0.6, 0.2)]), blend=1.6, rings=(2.0, 0.25, 0.2, 0.9))   # left leg
+    body.limb(T([(20.8, 36.6, 2.0, 1.6), (21.2, 40.0, 1.9, 1.15), (20.4, 43.0, 1.2, 0.8), (18.6, 44.6, 0.7, 0.2)]),
+              blend=1.2)                                                                # two short feelers under it
+    body.limb(T([(29.6, 37.6, 2.2, 1.7), (30.4, 41.2, 1.9, 1.2), (29.8, 44.4, 1.1, 0.8), (27.8, 45.8, 0.6, 0.2)]),
+              blend=1.2)
+    return head, body
 
 
-LURKER_SHADES = [0x31, 0x33, 0x35, 0x37, 0x39, 0x3c]
-# The frames of the top left piece (H 5, 9, 13): model, sprite, its picture's patch (None: the base), the eye's (palette
-# index, emission) body and core, the head's glowing shades and their strengths.
-LURKER_FRAMES = [
-    ("gyges_lurker_tl", 5, None, ((0x73, 0.3), (0x76, 0.45)), ()),
-    ("gyges_lurker_tl_9", 9, "LURKER_9", ((0x77, 0.38), (0x7e, 0.55)), ((0x3a, 0.16), (0x3d, 0.26))),
-    ("gyges_lurker_tl_13", 13, "LURKER_13", ((0x7b, 0.45), (0x7f, 0.62)), ((0x3b, 0.24), (0x3e, 0.38))),
-]
-LURKER_PIECES = [("gyges_lurker_tl", 5, (-24.0, 0.0, 0.0, 28.0)), ("gyges_lurker_tr", 7, (0.0, 24.0, 0.0, 28.0)),
-                 ("gyges_lurker_bl", 43, (-24.0, 0.0, -28.0, 0.0)), ("gyges_lurker_br", 45, (0.0, 24.0, -28.0, 0.0))]
-BLUE = (0.25, 0.24)               # the creatures' finish (metallic, roughness): glossy
-
-
-def lurker_eye(pic, obj, eye_mats):
+def lurker_eye(pic, mats):
     x, y = pic.P(*EYE)
-    z = float(obj.heights(np.array([x]), np.array([y]))[0])
-    rx, ry, rz = EYE_RADII
-    body = ellipsoid("eye", (x, y, z - 0.25), (rx, ry, rz), eye_mats[0], count=8, around=28)
-    core = ellipsoid("eye_core", (x + 0.15, y + 0.05, z + 0.45), (rx * 0.48, ry * 0.5, 0.35), eye_mats[1], count=6,
-                     around=20)
-    for o in (body, core):
+    ball = ellipsoid("eye", (x, y, 9.4), (2.65, 2.05, 1.9), mats[0], count=9, around=24)
+    pupil = ellipsoid("eye_core", (x + 0.3, y + 0.05, 10.75), (1.0, 0.95, 0.75), mats[1], count=6, around=16)
+    for o in (ball, pupil):
         k.smooth(o, 80)
-    return [body, core]
+    return [ball, pupil]
+
+
+def pick(options):
+    return set(options["only"].split(",")) if "only" in options else None
+
+
+def skin_mats(prefix, shades, finish, glows=None, ink="skin"):
+    glows = glows or {}
+    mats = {(ink, s): pal(prefix, s, finish[0], finish[1], glows.get(s, 0.0)) for s in shades}
+    mats["cut"] = pal("flesh_cut", CUT, 0.0, 0.5)
+    return mats
 
 
 def build_lurker(options, sheet):
     pic = Pic(parse(LURKER), -24.0, 28.0)
-    core = pic.ramp(3) | pic.ramp(7)
-    shapes, domes = lurker_shapes(pic)
-    obj = WallCreature(pic, core, shapes)
-    plate = obj.plate()
-
-    def in_head(cx, cy):
-        """The head (the head's and the face's domes): wholly the top left piece's, whose frames light it."""
-        inside = np.zeros_like(cx, dtype=bool)
-        for centre, radii, _, angle, _ in domes[:2]:
-            inside |= dome(cx, cy, centre, (radii[0] + 0.4, radii[1] + 0.4), 1.0, angle) > 0
-        return inside & (cy >= 0)
-    owners = {name: piece_owner(box) for name, _, box in LURKER_PIECES}
-    tl, tr = owners["gyges_lurker_tl"], owners["gyges_lurker_tr"]
-    owners["gyges_lurker_tl"] = lambda cx, cy: tl(cx, cy) | in_head(cx, cy)
-    owners["gyges_lurker_tr"] = lambda cx, cy: tr(cx, cy) & ~in_head(cx, cy)
-    out = mk.outdir(options)
-    only = set(options["only"].split(",")) if "only" in options else None
-    jobs = [("gyges_lurker_tl", LURKER_PIECES[0][2], f) for f in LURKER_FRAMES]
-    jobs += [(name, box, None) for name, _, box in LURKER_PIECES[1:]]
-    for name, box, frame in jobs:
-        model = frame[0] if frame else name
-        if only is not None and model not in only:
-            continue
-        k.reset()
-        dark = (0x31, pal("lurker", 0x31, *BLUE))
-        if frame and frame[2]:
-            fpic = lit_pic(LURKER, globals()[frame[2]])
-            lit = dilate(fpic.a != pic.a, 1) & (fpic.ramp(3) | pic.ramp(3))
-            inks = [Ink(fpic, (obj.core | lit) & fpic.ramp(3), "lurker", LURKER_SHADES, BLUE)]
-            look = Look(obj, fpic, inks, dark, lit=lit, glows=frame[4], glow_prefix="lurker_lit")
-        else:
-            look = Look(obj, pic, [Ink(pic, pic.ramp(3), "lurker", LURKER_SHADES, BLUE)], dark)
-        mesh_obj, kinds, wall_z = plate.mesh(model, owners[name])
-        paint_square(obj, look, mesh_obj, kinds, wall_z, materials_wall(), hollow_materials("lurker"))
-        parts = [mesh_obj]
-        if name == "gyges_lurker_tl":
-            (b, bg), (c, cg) = frame[3]
-            parts += lurker_eye(pic, obj, [pal("lurker_eye", b, 0.0, 0.18, bg), pal("lurker_eye", c, 0.0, 0.12, cg)])
-        finish_piece(model, parts, box, out, options)
-    if sheet and only is None:
-        own_check("lurker (its own pixels, the camera's view)", lambda X, Y: obj.creature(X, Y) > 0.15, pic, obj.full)
+    mask = pic.ramp(3) | pic.ramp(7)
+    out, only = mk.outdir(options), pick(options)
+    names = [n for n, _, _ in LURKER_PIECES] + [f[0] for f in LURKER_FRAMES[1:]]
+    if only is not None and not only & set(names):
+        return
+    head, body = lurker_flesh(pic)
+    if sheet:
+        own_check("lurker (the camera's view)", (head, body), pic, mask)
+    k.reset()
+    tone = flesh_tone(pic, broad_shade(pic, mask, 1.7), 6.0, lift=0.8)
+    trunk = body.sculpt(4000, tone, {"skin": SKIN}, (head,))
+    plain = head.sculpt(1900, tone, {"skin": SKIN}, (body,))
+    for name, _, box in LURKER_PIECES:
+        frames = LURKER_FRAMES if name == "gyges_lurker_tl" else [(name, None, None, {})]
+        for model, patch, eye, glows in frames:
+            if only is not None and model not in only:
+                continue
+            k.reset()
+            planes = quarter_planes(box)
+            skins = skin_mats("lurker", SKIN, BLUE)
+            parts = [body.finish(trunk, "body", skins, planes, "cut")]
+            if name in ("gyges_lurker_tl", "gyges_lurker_bl"):        # the head is the top left piece's, wholly
+                planes = fs.box_planes(y0=0.0) if name == "gyges_lurker_tl" else fs.box_planes(y1=0.0)
+                surface = plain
+                if patch:
+                    lit = lit_pic(LURKER, globals()[patch])
+                    glow = flesh_tone(lit, broad_shade(lit, lit.ramp(3) | lit.ramp(7), 1.8), 8.2)
+                    surface = head.sculpt(1900, glow, {"skin": sorted(glows)}, (body,))
+                    skins = skin_mats("lurker_lit", sorted(glows), BLUE, glows)
+                parts.append(head.finish(surface, "head", skins, planes, "cut"))
+            if eye is not None:
+                (b, bg), (c, cg) = eye
+                parts += lurker_eye(pic, [pal("lurker_eye", b, 0.0, 0.2, bg), pal("lurker_eye", c, 0.0, 0.15, cg)])
+            finish_piece(model, parts, box, out, options)
 
 
-# --- The brood -------------------------------------------------------------------------------------------------------
+# --- The brood ---------------------------------------------------------------------------------------------------------
 
-BROOD_SHADES = [0x31, 0x33, 0x35, 0x37, 0x39, 0x3c]
 BROOD_PIECES = [("gyges_brood_tl", 81, (-24.0, 0.0, 0.0, 28.0)), ("gyges_brood_tr", 83, (0.0, 24.0, 0.0, 28.0)),
                 ("gyges_brood_bl", 119, (-24.0, 0.0, -28.0, 0.0)), ("gyges_brood_br", 121, (0.0, 24.0, -28.0, 0.0))]
-SAC = (0.25, 0.2)                 # the brood's finish: glossier
-BROOD_SINK = 2.6                  # its darkest shading (the gaps between its sacs and veins) sunk this deep
-BROOD_DETAIL = (0.07, 0.35)       # and its fine shading as relief (it is speckled: little of it, or it looks wet)
 
 
-def brood_shapes(pic):
-    P = pic.P
-    sacs = [  # the glossy sacs: middle (column, row), radii, height, angle, power
-        (P(32.0, 4.6), (8.6, 6.2), 8.4, 0.0, 0.5),        # the big one at the top right
-        (P(20.6, 21.4), (7.8, 5.6), 8.2, 0.0, 0.5),       # the middle one
-        (P(11.2, 42.0), (6.2, 6.4), 7.8, 0.0, 0.5),       # the lower left one
-        (P(21.6, 14.8), (4.2, 2.8), 4.6, 0.0, 0.5),       # a small one over the middle one
-        (P(34.8, 28.2), (2.4, 1.9), 3.6, 0.0, 0.5),       # small swellings
-        (P(18.4, 36.4), (1.8, 1.5), 3.2, 0.0, 0.5),
-        (P(22.4, 37.2), (2.0, 1.5), 3.2, 0.0, 0.5),
-    ]
-    flesh = [  # the flesh they lie in
-        (P(21.0, 28.5), (15.5, 9.0), 3.6, 0.0, 0.6),
-        (P(23.0, 41.0), (11.5, 7.0), 3.4, 0.0, 0.6),
-        (P(28.5, 9.5), (8.5, 4.2), 3.4, 0.0, 0.6),
-        (P(9.0, 20.0), (5.0, 7.5), 3.4, 0.0, 0.6),
-    ]
-
+def brood_flesh(pic):
     def T(points):
-        return [(*P(c, r), w, h) for c, r, w, h in points]
-    veins = [
-        T([(31.5, 3.2, 1.6, 5.4), (25.0, 3.0, 1.5, 4.8), (19.5, 3.4, 1.5, 4.6), (16.5, 4.6, 1.5, 4.4),
-           (13.8, 6.6, 1.6, 4.2), (11.0, 9.0, 1.7, 4.1), (8.6, 11.6, 1.8, 4.1), (7.0, 14.0, 2.3, 4.8),
-           (6.4, 17.0, 2.2, 4.2), (6.6, 19.4, 2.3, 4.6), (6.0, 23.5, 2.0, 3.2)]),        # the vein round the left
-        T([(37.5, 10.5, 1.6, 4.2), (37.2, 14.5, 1.5, 3.4), (37.0, 18.5, 1.6, 3.2), (37.6, 22.5, 1.8, 3.6),
-           (36.2, 26.0, 1.7, 3.8), (34.6, 28.2, 1.7, 3.8), (32.6, 30.0, 1.6, 3.4)]),     # the vein down the right
-    ]
+        return [(*pic.P(c, r), z, w) for c, r, z, w in points]
+    f = fs.Flesh()
 
-    def shapes(X, Y):
-        out = np.zeros_like(np.asarray(X, float))
-        for centre, radii, height, angle, power in flesh:
-            out = smax(out, dome(X, Y, centre, radii, height, angle, power), 1.5)
-        for t in veins:
-            out = smax(out, tube(X, Y, t), 0.8)
-        for centre, radii, height, angle, power in sacs:
-            out = smax(out, dome(X, Y, centre, radii, height, angle, power), 1.0)
-        return out
-    return shapes
+    def B(c, r, z, radii, angle=0.0, blend=1.0):
+        f.ball((*pic.P(c, r), z), radii, angle, blend=blend)
+    # the flesh they lie in
+    B(20.5, 28.0, 1.2, (14.5, 6.6, 3.8), 0.0)
+    B(23.0, 41.0, 1.0, (10.5, 5.6, 3.4), 0.0, 2.0)
+    B(27.0, 14.5, 1.0, (8.0, 7.0, 3.6), -20.0, 2.0)
+    B(21.0, 34.6, 0.6, (11.0, 4.6, 3.0), 0.0, 2.0)
+    B(9.4, 18.0, 1.0, (4.6, 7.0, 3.6), 0.0, 2.0)
+    # the sacs
+    B(32.0, 5.2, 5.4, (8.2, 5.9, 5.9), 0.0, 0.9)
+    B(20.8, 21.6, 5.2, (8.6, 5.3, 5.6), 0.0, 0.9)
+    B(11.0, 42.0, 5.0, (6.1, 6.1, 5.6), 0.0, 0.9)
+    B(21.4, 14.8, 4.0, (3.6, 2.6, 2.9), 0.0, 0.7)
+    B(28.2, 17.4, 3.8, (3.0, 2.3, 2.5), 0.0, 0.7)
+    B(26.6, 11.6, 3.6, (2.6, 2.1, 2.4), 0.0, 0.7)
+    B(35.0, 15.0, 2.4, (2.6, 3.0, 2.4), 0.0, 0.9)
+    B(30.6, 22.6, 3.4, (3.4, 2.5, 2.8), -10.0, 0.8)
+    # the vein from the big sac round the left side, swollen where the sprite lights it
+    f.limb(T([(28.0, 3.6, 5.6, 1.9), (23.4, 3.0, 5.2, 1.6), (18.4, 3.6, 5.0, 1.6), (15.0, 6.0, 4.9, 1.7),
+              (12.2, 9.0, 4.9, 1.95), (10.0, 11.8, 4.7, 2.0)]), 1.0, rings=(2.2, 0.25, 0.0, 1.0))
+    B(8.0, 14.0, 4.6, (2.7, 2.5, 2.9), 30.0, 0.9)
+    B(7.4, 18.8, 4.4, (2.8, 2.2, 2.7), 0.0, 0.8)
+    f.limb(T([(7.0, 20.0, 3.8, 1.8), (6.0, 23.0, 3.0, 1.6), (7.4, 25.6, 2.8, 1.5), (11.0, 26.4, 3.0, 1.4),
+              (14.6, 27.4, 2.8, 1.1)]), 0.9, rings=(2.0, 0.2, 0.0, 1.0))
+    # the vein down the right side and the three coils of gut it runs into, winding over one another
+    f.limb(T([(37.6, 7.6, 3.6, 1.6), (38.6, 11.0, 3.6, 1.7), (37.0, 14.8, 3.2, 1.6), (36.4, 18.6, 3.4, 1.7),
+              (37.6, 22.4, 4.2, 1.9), (37.0, 26.2, 4.8, 2.1), (34.4, 29.4, 5.0, 2.2), (30.6, 31.4, 4.4, 2.1),
+              (26.6, 32.8, 3.6, 1.8), (22.6, 33.4, 2.8, 1.3), (19.4, 33.0, 2.2, 0.6)]), 0.6, rings=(2.3, 0.3, 0.1, 1.0))
+    f.limb(T([(15.0, 36.6, 3.2, 1.7), (19.0, 35.6, 4.6, 2.0), (23.4, 36.2, 5.2, 2.2), (27.8, 36.0, 4.4, 2.3),
+              (31.6, 37.0, 4.0, 2.3), (33.4, 39.8, 3.8, 2.2), (31.8, 42.8, 3.6, 2.0), (28.0, 44.4, 3.0, 1.7),
+              (23.8, 45.0, 2.2, 1.3), (20.4, 46.4, 1.2, 0.5)]), 0.5, rings=(2.3, 0.32, 0.05, 1.0))
+    f.limb(T([(16.0, 40.4, 3.4, 1.6), (19.6, 39.4, 4.0, 1.7), (23.2, 40.4, 3.8, 1.8), (26.6, 40.2, 4.6, 1.8),
+              (29.0, 40.4, 4.4, 1.4), (29.8, 41.4, 3.6, 0.5)]), 0.5, rings=(2.0, 0.28, 0.0, 1.0))
+    f.limb(T([(13.0, 47.4, 2.0, 1.3), (16.4, 47.6, 2.4, 1.2), (18.2, 44.6, 2.6, 1.0), (20.4, 42.8, 2.4, 0.5)]), 0.5)
+    # blisters between them
+    for c, r, z, w in ((18.4, 31.0, 3.6, 1.2), (23.6, 30.6, 3.9, 1.3), (13.6, 31.2, 3.2, 1.1), (28.2, 28.0, 4.0, 1.4),
+                       (25.6, 26.6, 4.2, 1.1), (12.6, 24.0, 4.2, 1.2), (31.0, 27.0, 3.6, 1.0), (17.4, 28.6, 3.9, 1.0)):
+        B(c, r, z, (w, w, w), 0.0, 0.6)
+    return f
 
 
 def build_brood(options, sheet):
     pic = Pic(parse(BROOD), -24.0, 28.0)
-    obj = WallCreature(pic, pic.ramp(3), brood_shapes(pic), sink=BROOD_SINK, detail=BROOD_DETAIL)
-    plate = obj.plate()
-    out = mk.outdir(options)
-    only = set(options["only"].split(",")) if "only" in options else None
-    for name, sprite, box in BROOD_PIECES:
+    out, only = mk.outdir(options), pick(options)
+    if only is not None and not any(n in only for n, _, _ in BROOD_PIECES):
+        return
+    flesh = brood_flesh(pic)
+    if sheet:
+        own_check("brood (the camera's view)", (flesh,), pic, pic.ramp(3))
+    k.reset()
+    whole = flesh.sculpt(CREATURE_TRIS, flesh_tone(pic, broad_shade(pic, pic.ramp(3), 1.5), 6.0, lift=0.7), {"skin": SKIN})
+    for name, _, box in BROOD_PIECES:
         if only is not None and name not in only:
             continue
         k.reset()
-        inks = [Ink(pic, pic.ramp(3), "brood", BROOD_SHADES, SAC)]
-        look = Look(obj, pic, inks, (0x31, pal("brood", 0x31, *SAC)))
-        mesh_obj, kinds, wall_z = plate.mesh(name, piece_owner(box))
-        paint_square(obj, look, mesh_obj, kinds, wall_z, materials_wall(), hollow_materials("brood"))
-        finish_piece(name, [mesh_obj], box, out, options)
-    if sheet and only is None:
-        own_check("brood (its own pixels, the camera's view)", lambda X, Y: obj.creature(X, Y) > 0.15, pic, obj.full)
+        obj = flesh.finish(whole, name, skin_mats("brood", SKIN, BLUE), quarter_planes(box), "cut")
+        finish_piece(name, [obj], box, out, options)
 
 
-# --- The stalk -------------------------------------------------------------------------------------------------------
+# --- The stalk -----------------------------------------------------------------------------------------------------------
 
 STALK_PIECES = [("gyges_stalk_cap", 79, (-12.0, 12.0, 28.0, 56.0)), ("gyges_stalk_tl", 85, (-24.0, 0.0, 0.0, 28.0)),
                 ("gyges_stalk_tr", 87, (0.0, 24.0, 0.0, 28.0)), ("gyges_stalk_bl", 123, (-24.0, 0.0, -28.0, 0.0)),
                 ("gyges_stalk_br", 125, (0.0, 24.0, -28.0, 0.0))]
 STALK_DAMAGED = ("gyges_stalk_cap_damaged", 41, (-12.0, 12.0, 28.0, 56.0))
-GREY_SHADES = [0x63, 0x65, 0x67, 0x69, 0x6b, 0x6e]
-PURPLE_SHADES = [0x53, 0x56, 0x5a]
-GREY = (0.25, 0.22)               # the stalk's finish: glossy grey
-PURPLE = (0.25, 0.26)
-# The stem: along it (rows of the stalk's picture, 0-83), its axis' column and height, its half-width and how high its
-# round top stands over the axis; under the cap at row 29, down into the root's bulb at row 51.
-STEM = [(29.0, 21.5, 7.0, 6.6, 3.0), (33.0, 21.0, 6.6, 7.0, 3.4), (40.0, 22.3, 6.0, 6.9, 3.6),
-        (46.0, 22.0, 5.4, 7.2, 3.6), (51.0, 21.0, 4.8, 7.6, 3.4)]
-STEM_UNDER = 0.5                  # its underside: this share of its top's height under the axis
-FINGER_H = (0.45, 0.3)            # the purple fingers on the stem: how far they stand out, and more per shade
-# The cap: its middle (column, row) and radii in the picture's plane, the height of its rim and of its dome over it.
-CAP = ((23.5, 23.1), (12.0, 7.6))
-CAP_BASE, CAP_H, CAP_POWER = 9.2, 6.0, 0.45
-CAP_UNDER = 1.2                   # its underside this far under its rim
-# The burst cap (H 41): its shards of shell (their height over the rim, from the left one's to the right one's) and its
-# crater's floor (under the rim), the red flesh in it bulging up.
-SHARD_H = (2.2, 5.0)
-CRATER = (-0.4, 0.8)
+GREY = [0x61, 0x63, 0x64, 0x65, 0x66, 0x67, 0x69]
+WEB = [0x61, 0x63, 0x64, 0x65, 0x67]                        # the web's down its shaded side
+PURPLE = [0x54, 0x57, 0x59]
+PURPLE_FINISH = (0.35, 0.38)
+CAP_SHADES = [0x64, 0x65, 0x66, 0x67, 0x69, 0x6b, 0x6d]
+# GYGES' night-blue hide (the stalk's here, the boss's and its pincers' in polish_gyges_maw.py). Ramp 6 is deep blue only
+# in its dark half and grey above it, and its dark blues shine grey under the game's light when they are glossy and not
+# metal: so the hide is metal, painted in the dark half but for its crests (night), and glows in ramp 3's blue of about
+# the same depth ({its shade: (the glow's shade, its strength)}; measured in the game's viewer against the sprites).
+HIDE_FINISH = (0.6, 0.4)
+HIDE_GLOW = {0x61: (0x32, 0.8), 0x62: (0x32, 0.8), 0x63: (0x33, 0.8), 0x64: (0x33, 0.8), 0x65: (0x34, 0.7), 0x66: (0x35, 0.6),
+             0x67: (0x35, 0.55), 0x69: (0x36, 0.45), 0x6a: (0x36, 0.4), 0x6b: (0x37, 0.3), 0x6c: (0x37, 0.3),
+             0x6d: (0x38, 0.25)}
+
+
+def night(tone, deep=2.0):
+    """A tone (a shade, 0-15) in the hide's dark half: `deep` shades down, the pale crests (10.5 and more) as they were."""
+    return tone - deep * smoothstep(10.5, 6.5, tone)
+
+
+def hide_mats(prefix, shades, ink="skin"):
+    mats = {}
+    for s in shades:
+        source, strength = HIDE_GLOW[s]
+        mats[(ink, s)] = k.material("%s_%x" % (prefix, s), palette=s, metallic=HIDE_FINISH[0], roughness=HIDE_FINISH[1],
+                                    emission=k.level_palette()[source], emission_strength=strength)
+    mats["cut"] = pal("flesh_cut", CUT, 0.0, 0.5)
+    return mats
 
 
 def stalk_pic():
     return Pic(parse(STALK), -24.0, 42.0)        # its rows 14-83: row r of the picture is the stalk's row r + 14
 
 
-def stalk_root_shapes(pic):
-    def F(c, r):
+def stalk_flesh(pic):
+    """The root with its stem (grey, purple folds and tips on them); the wall it is rooted in is the map's own."""
+    def P(c, r):
         return pic.P(c, r - 14)
-    domes = [  # middle (column, row of the stalk), radii, height, angle, power
-        (F(20.5, 55.0), (7.4, 6.8), 8.4, 0.0, 0.5),       # the bulb under the stem
-        (F(13.0, 64.6), (11.8, 8.4), 6.4, -28.0, 0.5),    # the left lobe
-        (F(32.4, 68.2), (11.2, 6.8), 6.0, 12.0, 0.5),     # the right lobe
-        (F(5.6, 57.2), (3.6, 3.2), 4.4, 0.0, 0.5),        # the left lobe's purple tip
-        (F(36.0, 69.2), (4.8, 3.4), 4.6, 0.0, 0.5),       # the right lobe's
-    ]
 
-    def shapes(X, Y):
-        out = np.zeros_like(np.asarray(X, float))
-        for centre, radii, height, angle, power in domes:
-            out = smax(out, dome(X, Y, centre, radii, height, angle, power), 1.4)
-        return out
-    return shapes, domes
+    def T(points):
+        return [(*P(c, r), z, w) for c, r, z, w in points]
+    f = fs.Flesh()
 
-
-def stem_section(pic, Y):
-    """The stem at heights Y of the plane: its axis' x and height, half-width, top's height over the axis (nan
-    outside it)."""
-    rows = 55.5 - np.asarray(Y, float)
-    r = np.array([s[0] for s in STEM])
-    out = [np.interp(rows, r, np.array([s[i] for s in STEM])) for i in range(1, 5)]
-    col, za, rx, rz = out
-    xa = pic.left + col + 0.5
-    return xa, za, rx, rz
-
-
-def stem_plate(pic):
-    purple = pic.ramp(5)
-    purple_soft = blur(purple.astype(float), 0.55)
-    purple_shade = blur(fill(pic.shade(), purple), 0.6)
-
-    def profile(X, Y):
-        xa, za, rx, rz = stem_section(pic, Y)
-        u = (X - xa) / rx
-        return za, rz, np.sqrt(np.clip(1.0 - u * u, 0.0, None)), u
-
-    def top(X, Y):
-        za, rz, s, _ = profile(X, Y)
-        p = pic.sample(purple_soft, X, Y)
-        finger = p * (FINGER_H[0] + FINGER_H[1] * (pic.sample(purple_shade, X, Y) - 6.0))
-        return za + rz * s + finger * s
-
-    def base(X, Y):
-        za, rz, s, _ = profile(X, Y)
-        return za - STEM_UNDER * rz * s
-
-    def cells(X, Y):
-        _, _, _, u = profile(X, Y)
-        rows = 55.5 - Y
-        return (np.abs(u) < 0.97) & (rows >= STEM[0][0]) & (rows <= STEM[-1][0])
-    return Plate((-11.0, 7.0, 4.0, 27.0), top, base, cells, bottom=False)
+    def B(c, r, z, radii, angle=0.0, blend=1.2, ink="skin"):
+        f.ball((*P(c, r), z), radii, angle, blend=blend, ink=ink)
+    # the stem, flaring down to the right into the root (the sprite's dark side of it)
+    f.limb(T([(22.0, 27.5, 6.4, 4.5), (21.3, 32.5, 6.8, 4.2), (21.5, 38.0, 6.9, 4.4), (21.2, 43.0, 6.6, 5.0),
+              (19.7, 47.6, 6.0, 5.9), (19.4, 52.0, 5.4, 5.2)]), rings=(3.1, 0.5, 0.05, 0.6))
+    # its shaded side: a web of flesh fanning out from it down to the right lobe, creased from top to bottom
+    f.limb(T([(25.0, 30.0, 4.6, 3.4), (25.8, 36.0, 4.4, 3.8), (26.2, 42.0, 4.0, 4.2), (26.6, 48.0, 3.6, 4.4),
+              (27.4, 54.0, 3.0, 4.4), (28.4, 60.0, 2.4, 4.0)]), 2.2, ink="web")
+    f.limb(T([(26.6, 34.0, 4.0, 2.6), (28.2, 40.0, 3.8, 3.2), (30.0, 46.0, 3.6, 3.7), (31.8, 52.0, 3.0, 4.0),
+              (33.0, 58.0, 2.6, 4.0), (34.0, 63.0, 2.6, 3.6)]), 2.2, ink="web")
+    for line in ([(24.8, 31.0, 0.3, 0.9), (25.7, 38.0, 1.0, 1.1), (25.6, 46.0, 1.0, 1.1), (25.4, 54.0, 0.6, 1.0)],
+                 [(27.4, 35.0, 0.2, 0.8), (29.0, 42.0, 1.1, 1.2), (30.0, 49.0, 1.2, 1.3), (30.8, 57.0, 0.7, 1.2)],
+                 [(31.2, 45.0, 0.2, 0.8), (33.2, 51.0, 1.0, 1.1), (34.8, 58.0, 0.8, 1.2)]):
+        f.ridge(T(line), 0.8, ink="web")                                                # its tendons
+    B(17.8, 54.8, 6.2, (6.4, 6.2, 6.0), 0.0, 1.0)                                      # the bulb
+    f.limb(T([(5.8, 57.6, 3.2, 3.2), (8.0, 61.6, 3.8, 4.8), (12.6, 65.4, 4.2, 6.2), (18.6, 66.8, 4.2, 6.2),
+              (24.4, 66.6, 3.8, 5.0), (28.0, 66.0, 3.0, 3.2)]), 0.7, rings=(4.4, 0.32, 0.08, 0.92))   # the left lobe
+    f.limb(T([(27.4, 69.4, 2.8, 3.0), (31.4, 66.2, 3.6, 4.4), (36.0, 65.4, 3.8, 4.9), (40.0, 67.0, 3.2, 4.1),
+              (42.4, 69.6, 2.2, 2.6)]), 0.5, rings=(3.8, 0.3, 0.1, 0.92))                             # the right one
+    # the root that ties the left one's tip to the bulb
+    f.limb(T([(6.6, 57.2, 3.0, 1.8), (9.4, 55.8, 3.4, 1.6), (13.0, 55.2, 4.2, 1.9)]), 0.9)
+    B(6.3, 55.3, 4.7, (3.8, 2.4, 2.8), 42.0, 0.7, "purple")                             # their purple tips
+    B(36.2, 68.6, 5.4, (4.2, 3.1, 4.0), 24.0, 0.7, "purple")
+    B(33.0, 70.4, 4.4, (1.6, 1.4, 1.8), 0.0, 0.7, "purple")
+    B(39.6, 66.0, 6.0, (1.5, 1.3, 1.6), 0.0, 0.7, "purple")
+    for c, r, z, w in ((21.4, 37.2, 10.7, 3.0), (21.2, 40.5, 10.7, 3.3), (21.0, 43.9, 10.7, 3.6), (22.0, 47.2, 10.3, 3.2)):
+        f.limb(T([(c - w, r + 0.7, z - 1.9, 0.9), (c - 0.4 * w, r + 0.1, z, 1.55), (c + 0.4 * w, r, z - 0.1, 1.6),
+                  (c + w, r + 0.9, z - 2.2, 0.9)]), 0.35, ink="purple")                 # the folds stacked up the stem
+    f.limb(T([(23.0, 48.0, 8.4, 1.5), (23.8, 50.8, 7.8, 1.6), (24.4, 54.0, 6.8, 1.4), (25.0, 57.0, 5.4, 0.6)]), 0.7,
+           ink="purple")
+    for line in ([(26.6, 34.0), (27.4, 42.0), (28.0, 49.0), (28.4, 57.0)], [(30.6, 46.0), (32.0, 52.0), (33.0, 59.0)]):
+        f.crack(T([(c, r, 0.8, 0.75) for c, r in line]), 0.7)                           # the web's creases, between them
+    for line in ([(18.9, 28.6, 0.5, 0.75), (18.5, 32.0, 0.9, 0.85), (18.9, 36.0, 0.9, 0.85), (17.7, 41.0, 0.8, 0.8),
+                  (16.4, 46.0, 0.6, 0.75), (15.0, 50.0, 0.2, 0.6)],
+                 [(18.6, 32.6, 0.7, 0.75), (20.4, 34.6, 0.8, 0.7), (21.2, 36.6, 0.3, 0.6)],
+                 [(22.4, 28.4, 0.5, 0.75), (21.9, 31.4, 0.8, 0.8), (23.2, 34.6, 0.8, 0.8), (24.4, 39.0, 0.7, 0.8), (24.2, 44.0, 0.3, 0.6)]):
+        f.ridge(T(line), 0.5)                                                           # veins down the stem
+    f.groove(T([(11.4, 52.0, 8.0, 0.5), (11.2, 56.4, 9.2, 0.65), (13.6, 60.0, 9.8, 0.7), (17.8, 61.4, 9.9, 0.7),
+                (21.8, 60.2, 9.4, 0.65), (24.2, 57.0, 8.0, 0.5)]), 0.8)                  # the crease under the bulb
+    return f
 
 
-def cap_dome(pic, X, Y):
-    (c, r), (a, b) = CAP
-    x0, y0 = pic.left + c + 0.5, 55.5 - r
-    return 1.0 - ((X - x0) / a) ** 2 - ((Y - y0) / b) ** 2
+def cap_flesh(pic):
+    """The cap: a full dome over a rolled rim, a dimple in it, a collar under it."""
+    x, y = pic.P(23.5, 23.0 - 14)
+
+    def oval(a, b, z, w, n=20):
+        return [(x + a * math.cos(2 * math.pi * i / n), y + b * math.sin(2 * math.pi * i / n), z, w) for i in range(n)]
+    f = fs.Flesh()
+    f.ball((x, y, 11.2), (11.4, 7.1, 6.8), blend=1.0)
+    f.limb(oval(10.8, 6.5, 9.6, 1.35), 0.35, closed=True)                                # the rolled rim
+    f.limb(oval(5.8, 3.8, 6.4, 1.4), 0.5, closed=True)                                  # the collar round the stem
+    f.dent((x + 7.6, y - 2.4, 17.4), (1.5, 2.0, 1.6), 30.0, blend=0.9)                   # a dimple by its bright edge
+    return f
 
 
-def cap_plate(pic):
-    def top(X, Y):
-        return CAP_BASE + CAP_H * np.clip(cap_dome(pic, X, Y), 0.0, None) ** CAP_POWER
-    return Plate((-12.5, 12.5, 23.0, 41.0), top, lambda X, Y: np.full_like(X, CAP_BASE - CAP_UNDER),
-                 lambda X, Y: cap_dome(pic, X, Y) > 0.0, bottom=False)
+def burst_flesh(pic):
+    """The cap burst open (H 41): two jagged shards of its shell left standing, the right one broad and the taller, a gap
+    between them where its top was, and in it a crater of raw flesh."""
+    def T(points):                                   # columns and rows of the cap's own picture
+        return [(*pic.P(c + 12.0, r - 14.0), z, w) for c, r, z, w in points]
+    f = fs.Flesh()
+
+    def B(c, r, z, radii, angle=0.0, blend=1.0, ink="skin"):
+        f.ball((*pic.P(c + 12.0, r - 14.0), z), radii, angle, blend=blend, ink=ink)
+    B(11.5, 26.6, 9.0, (10.9, 4.7, 4.6))                                                  # what is left of the dome
+    f.limb(T([(11.5 + 10.6 * math.cos(a), 26.6 - 4.5 * math.sin(a), 9.6, 1.35)
+              for a in (math.radians(172 + 196 * i / 14) for i in range(15))]), 0.4)      # its rolled rim, in front
+    f.limb([(*pic.P(23.5 + 5.8 * math.cos(math.pi * i / 10), 12.4 - 3.6 * math.sin(math.pi * i / 10)), 6.4, 1.4)
+            for i in range(20)], 0.5, closed=True)                                        # the collar round the stem
+    for shard in SHARDS:
+        f.limb(T(shard), 0.7, flat=0.8)
+    f.limb(T([(5.4, 24.6, 10.4, 1.2), (8.0, 23.2, 11.0, 1.25), (10.6, 23.6, 10.8, 1.1), (13.6, 23.0, 11.4, 1.3)]), 0.6)
+    x, y = pic.P(21.8, 12.0)
+    f.dent((x, y, 14.2), (5.7, 2.6, 6.2), -4.0, blend=0.6)
+    for dx, dy, z, r in ((-3.3, 0.2, 8.6, 2.7), (-0.2, -0.5, 8.2, 3.1), (2.9, 0.3, 8.8, 2.7), (0.8, 1.0, 8.8, 2.3),
+                         (-1.8, -1.0, 9.8, 1.1), (1.9, -0.9, 10.2, 1.0)):
+        f.ball((x + dx, y + dy, z), (r, 0.8 * r, r), blend=0.45, ink="flesh")
+    f.dent((x + 0.4, y + 0.2, 11.4), (1.3, 0.8, 1.7), 10.0, blend=0.5)                    # the hole down into the stem
+    for line in ([(18.9, 18.6), (19.6, 21.6), (19.0, 24.4), (20.2, 27.2)], [(2.0, 20.4), (3.2, 23.0), (2.6, 25.8)]):
+        f.crack([(*pic.P(c + 12.0, r - 14.0), 0.5, 0.5) for c, r in line], 0.4)           # cracks down the shards
+    return f
 
 
-def burst_plate(pic41):
-    """The burst cap (H 41, pic41: its rows 14-27, columns 12-35 of the stalk): its shards of shell standing round a
-    crater of dark flesh, red in its depths."""
-    shard = pic41.ramp(6)
-    crater = pic41.any(0x00, 0x01, 0x60) | pic41.ramp(7)
-    red_soft = blur(pic41.ramp(7).astype(float), 0.6)
-    shards = Region(pic41, shard, sigma=0.45)
-    whole = Region(pic41, shard | crater, sigma=0.5)
-
-    def top(X, Y):
-        h = SHARD_H[0] + (SHARD_H[1] - SHARD_H[0]) * smoothstep(-6.0, 6.0, X)
-        z_shard = h * np.clip(shards.depth(X, Y) / 1.3, 0.0, 1.0) ** 0.5
-        z_crater = CRATER[0] + CRATER[1] * pic41.sample(red_soft, X, Y)
-        w = smoothstep(-0.3, 0.4, shards.depth(X, Y))
-        return CAP_BASE + z_crater * (1.0 - w) + z_shard * w
-
-    return Plate((-12.0, 12.0, 28.0, 42.0), top, lambda X, Y: np.full_like(X, CAP_BASE - CAP_UNDER),
-                 lambda X, Y: whole.inside(X, Y), bottom=False)
-
-
-def paint_plate(plate_obj, kinds, pic, inks, dark_key, mats, lift=LIFT, comp=COMP):
-    """A plate's faces painted by the ink of the pixel under each (its shade blurred, lifted, lighter where the sun
-    lights it less), dark where the sprite draws its outline; its walls and bottom dark."""
-    centres, normals = face_data(plate_obj)
-    X, Y = centres[:, 0], centres[:, 1]
-    lit_by = sun_on(normals)
-    px = pic.pixel(X, Y)
-    weights = np.stack([pic.sample(ink.weight, X, Y) for ink in inks], 0)
-    which = weights.argmax(0)
-    per_ink = [nearest(pic.sample(ink.soft, X, Y) + lift + comp * (LIT_MEAN - lit_by), ink.shades) for ink in inks]
-    keys = []
-    for i in range(len(X)):
-        if kinds[i] != 0 or px[i] in (0x00, 0x01) or px[i] < 0:
-            keys.append(dark_key)
-        else:
-            keys.append(int(per_ink[which[i]][i]))
-    set_materials(plate_obj, keys, mats)
+# The shell's shards: columns and rows of the cap's own picture, heights, radii, from their roots to their points.
+SHARDS = [
+    [(3.9, 27.6, 9.4, 2.9), (3.1, 24.6, 12.0, 2.6), (2.3, 21.6, 14.2, 1.8), (1.6, 18.2, 16.0, 0.15)],
+    [(5.2, 26.4, 10.6, 1.8), (6.1, 24.0, 12.2, 1.2), (6.5, 21.9, 13.4, 0.15)],
+    [(18.4, 27.8, 9.4, 3.9), (18.9, 24.4, 12.6, 3.8), (18.7, 20.8, 15.4, 2.7), (18.0, 16.9, 17.6, 0.15)],
+    [(21.0, 27.0, 9.4, 2.7), (22.0, 23.8, 12.4, 2.0), (22.3, 20.0, 14.8, 0.15)],
+    [(16.0, 26.4, 10.4, 2.3), (15.0, 23.6, 12.6, 1.6), (14.2, 20.8, 14.4, 0.15)],
+]
+# The crater's flesh: its shades, from the hole's to the wet crests, and how they glow.
+RAW = {0x70: 0.0, 0x71: 0.1, 0x73: 0.2, 0x74: 0.32}
 
 
 def build_stalk(options, sheet):
     pic = stalk_pic()
-    shapes, domes = stalk_root_shapes(pic)
-    rows, cols = np.mgrid[0:pic.h, 0:pic.w]
-    X, Y = pic.left + cols + 0.5, pic.top - rows - 0.5
-    root = np.zeros(pic.a.shape, bool)           # the root: its domes' outlines (and its purple), under the stem
-    for centre, radii, _, angle, _ in domes:
-        root |= dome(X, Y, centre, (radii[0] + 0.3, radii[1] + 0.3), 1.0, angle) > 0
-    root = (root | pic.ramp(5)) & (rows + 14 >= 44)
-    obj = WallCreature(pic, root, shapes, box=SQUARE)
-    square = obj.plate()
-    stem = stem_plate(pic)
-    cap = cap_plate(pic)
-    pic41 = Pic(parse(STALK_41), -12.0, 42.0)
-    out = mk.outdir(options)
-    only = set(options["only"].split(",")) if "only" in options else None
-    grey_mask = pic.ramp(6)
-    for name, sprite, box in STALK_PIECES + [STALK_DAMAGED]:
+    out, only = mk.outdir(options), pick(options)
+    names = [n for n, _, _ in STALK_PIECES + [STALK_DAMAGED]]
+    if only is not None and not only & set(names):
+        return
+    k.reset()
+    root = stalk_flesh(pic)
+    cap = cap_flesh(pic)
+    grey = broad_shade(pic, pic.ramp(6), 1.6)
+    purple = broad_shade(pic, pic.ramp(5), 0.9)
+
+    def tone(ink, P, N, folds):
+        if ink == "purple":
+            return flesh_tone(pic, purple, 7.0, 0.8, 0.8)(ink, P, N, folds)
+        if ink == "web":
+            return 4.3 + 9.0 * (folds - 0.62) + 1.8 * (np.clip(N[:, 2], 0, 1) - 0.6)
+        return night(flesh_tone(pic, grey, 8.0, 1.0, 1.0)(ink, P, N, folds))
+
+    def cap_tone(ink, P, N, folds):
+        return night(flesh_tone(pic, grey, 9.6, 1.0, 1.0)(ink, P, N, folds), 1.4)
+    whole = root.sculpt(5600, tone, {"skin": GREY, "purple": PURPLE, "web": WEB}, (cap,))
+    dome_ = cap.sculpt(900, cap_tone, {"skin": CAP_SHADES}, (root,))
+    burst = burst_flesh(pic)
+
+    def burst_tone(ink, P, N, folds):
+        if ink == "flesh":
+            return 2.0 + 5.0 * (folds - 0.35) + 1.4 * (np.clip(N[:, 2], 0, 1) - 0.4)
+        return night(flesh_tone(pic, grey, 9.6, 1.0, 0.4)(ink, P, N, folds), 1.4)
+    open_ = burst.sculpt(1000, burst_tone, {"skin": CAP_SHADES[:5], "flesh": list(RAW)}, (root,))
+    for name, _, box in STALK_PIECES + [STALK_DAMAGED]:
         if only is not None and name not in only:
             continue
         k.reset()
-        hollow = hollow_materials("stalk")
-        inks = [Ink(pic, grey_mask & (obj.core | ~obj.full), "stalk", GREY_SHADES, GREY),
-                Ink(pic, pic.ramp(5), "stalk_purple", PURPLE_SHADES, PURPLE)]
-        mats = dict(materials_wall())
-        mats.update(hollow)
-        for ink in inks:
-            mats.update(ink.mats)
-        owns = piece_owner(box)
+        planes = quarter_planes(box)
         parts = []
         if name == STALK_DAMAGED[0]:
-            red = Ink(pic41, pic41.ramp(7), "stalk_flesh", [0x71, 0x73, 0x75], (0.0, 0.4),
-                      glows={0x71: 0.22, 0x73: 0.34, 0x75: 0.45})
-            grey41 = Ink(pic41, pic41.ramp(6), "stalk", GREY_SHADES, GREY)
-            mats.update(red.mats)
-            burst = burst_plate(pic41)
-            mesh_obj, kinds, _ = burst.mesh(name, owns)
-            paint_plate(mesh_obj, kinds, pic41, [grey41, red], "pit", mats)
-            parts.append(mesh_obj)
-        else:
-            look = Look(obj, pic, [inks[0], inks[1]], ("pit", hollow["pit"]))
-            mesh_obj, kinds, wall_z = square.mesh(name, owns)
-            if mesh_obj is not None:
-                paint_square(obj, look, mesh_obj, kinds, wall_z, materials_wall(), hollow)
-                parts.append(mesh_obj)
-            for plate in (stem, cap):
-                mesh_obj, kinds, _ = plate.mesh(name + "_part", owns)
-                if mesh_obj is not None:
-                    paint_plate(mesh_obj, kinds, pic, inks, "pit", mats)
-                    parts.append(mesh_obj)
-        finish_piece(name, parts, box, out, options)
-    if sheet and only is None:
-        own_check("stalk's root (its own pixels, the camera's view)", lambda X, Y: obj.creature(X, Y) > 0.15, pic,
-                  obj.full)
+            mats = hide_mats("stalk_cap", CAP_SHADES[:5])
+            mats.update(skin_mats("stalk_flesh", list(RAW), (0.0, 0.4), RAW, "flesh"))
+            parts = [burst.finish(open_, "cap", mats)]
+            planes = fs.box_planes(y0=28.0)
+        elif name == "gyges_stalk_cap":
+            parts = [cap.finish(dome_, "cap", hide_mats("stalk_cap", CAP_SHADES))]
+            planes = fs.box_planes(y0=28.0)
+        elif box[3] > 27.9:
+            planes += fs.box_planes(y1=28.0)
+        mats = hide_mats("stalk", GREY)
+        if box[3] > 28.0:                # under the cap one shade less: 15 materials at most
+            mats[("skin", 0x66)] = mats[("skin", 0x65)]
+        mats.update(skin_mats("stalk_purple", PURPLE, PURPLE_FINISH, ink="purple"))
+        mats.update({("web", shade): mats[("skin", shade)] for shade in WEB})
+        parts.append(root.finish(whole, "root", mats, planes, "cut"))
+        finish_piece(name, [p for p in parts if p is not None], box, out, options)
 
 
 def build():

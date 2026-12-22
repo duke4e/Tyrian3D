@@ -87,6 +87,21 @@ higher (pieces 161, 163); its models were not exported again (it still clears th
 models.cfg: unchanged (the model lines anchor_*, dread_shell_*, dread_shoulder_* ... origin; every sprite line of these
 with height=-4, as the head's: on the terrain, together).
 
+2026-12-22, the ratings' finding (the anchors marked 3.9-5.6: "blob", dark lumps without parts; the shell's 199 and 201 4.8:
+the knee a flat disc, the tail one smooth plate):
+- the anchors: a stepped, polished gun barrel with its bore and bright muzzle ring (A_GUN), an armour plate with rivets on the
+  body (A_PLATES, A_RIVETS), two lighter armour shells on each strut round its dark core (A_SHELLS), the feet bright with a
+  dark bore; and each of their pieces holds all that its own sprite shows (part_pieces whole=True: their sprites overlap,
+  and a piece alone was a stump);
+- the shell: the knees half-round bosses 5.4 high (S_KNEE) with the sprite's glint as a bright band across them (S_BAND), the
+  tail one smooth back falling 13 degrees from the knees to its lower edge (tail_plate, S_TILT) with two sunk seams across
+  it, the blades' edges two clean chamfers.
+
+2026-12-22, round 3, the critic's finding on the anchors ("blocky": a straight-walled box under good relief, all one grey):
+under its rounded top the body's wall, and the yoke's, steps in over a dark belt and runs in towards the ground (A_HULL,
+slanted), the lower hull darker than the body; the gun's barrel polished blue-grey steel, apart from the body's iron.
+The tops are where they were (the shell stands on them: not exported again).
+
 Replaces round 36's polish_dread_parts.py (this file, rewritten: nothing else to remove).
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's outline as the
@@ -97,6 +112,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
@@ -119,13 +135,18 @@ PLACES = {"anchor_l": (-10, 41), "anchor_r": (48, 41), "shell": (-12, 60), "shou
 AXES = {"anchor": -1.0, "shell": 0.5, "shoulder": -0.5}   # the mirror lines (model x)
 
 MATS = {   # palette index, metallic, roughness, emission (in its own colour)
-    "armour": (0x08, 0.3, 0.32, 0.0),     # the shoulders' and the shell's painted steel
-    "anchor": (0x07, 0.3, 0.55, 0.0),     # the anchors' dark iron, matt (2026-12-19; it was 0.35, 0.3: glossy)
+    "armour": (0x08, 0.3, 0.32, 0.0),     # the shoulders' painted steel
+    "anchor": (0x06, 0.35, 0.46, 0.0),    # the anchors' dark iron (2026-12-19 matt, 0.55: it was 0.35, 0.3, glossy)
+    "hull": (0x04, 0.3, 0.55, 0.0),       # their body's lower hull, darker
+    "plate": (0x09, 0.45, 0.4, 0.0),      # their armour: the plates on the body, the struts' shells
+    "barrel": (0x6b, 0.7, 0.2, 0.0),      # their guns' polished barrels
     "rim": (0x09, 0.3, 0.5, 0.0),         # their sockets' collars, the gun's mount, a bolt: the iron's lit edges
     "yoke": (0x05, 0.3, 0.6, 0.0),        # the dark yoke under the body's lower end, where the lower struts leave it
+    "shell": (0x09, 0.3, 0.38, 0.0),      # the shell's blades, knees and tail
     "dome": (0x09, 0.25, 0.2, 0.0),       # the shell's glossy domes
     "dark": (0x03, 0.3, 0.5, 0.0),        # sockets, bores; the cuts' insides
-    "steel": (0x0c, 0.5, 0.18, 0.0),      # the guns' bright muzzle rings
+    "band": (0x0e, 0.4, 0.34, 0.0),       # the bright bands across the shell's knees
+    "steel": (0x0d, 0.5, 0.24, 0.0),      # the guns' bright muzzle rings
     "bulb": (0x48, 0.05, 0.14, 0.16),     # the red glass bulbs
     "redcut": (0x43, 0.1, 0.4, 0.0),
     "lamp": (0x0e, 0.1, 0.15, 0.5),       # the shoulders' white lamps
@@ -137,9 +158,17 @@ A_BODY = [(19.4, 0.2), (21.2, 0.5), (21.6, 4.4), (22.8, 13.6), (22.9, 24.0), (21
                                   # the hooded body (its outline as drawn), notched where the left strut and the
                                   # lower left one enter it (their sockets' collars stand in the notches)
 A_BODY_Z = (2.6, 1.4, 1.0)        # its height over the highest floor under it, its rounding, its crown
-A_GUN = ((8.8, 16.6), [(0.0, 4.1), (9.7, 4.1), (9.8, 4.55), (12.5, 4.55), (13.0, 3.8), (13.1, 2.4)], 0.85, (9.8, 12.5))
-                                  # the gun: axis (row, from column), profile (t, radius), its section squashed, the
-                                  # bright ring's span (t)
+A_HULL = (1.4, 4.2, 0.55, 0.35)   # under its rounded top the body runs in: from this far under the top's edge, this much at the
+                                  # ground; the step in there and its height (a dark belt)
+A_GUN = ((8.8, 16.6), [(0.0, 4.2), (3.0, 4.2), (3.2, 3.55), (5.9, 3.55), (6.0, 4.1), (7.2, 4.1), (7.3, 3.55), (9.5, 3.55),
+                       (9.7, 4.6), (12.4, 4.6), (13.0, 4.1), (13.05, 2.9), (11.0, 2.6)], 0.88, (9.5, 13.1))
+                                  # the gun: axis (row, from column), profile (t, radius; its last points the bore), its
+                                  # section squashed, the bright muzzle ring's span (t)
+A_PLATES = [[(12.0, 18.7), (15.8, 18.2), (20.8, 17.6), (21.0, 23.0), (19.9, 24.8), (18.6, 24.9), (16.4, 21.4), (12.0, 21.3)]]
+A_PLATE_Z = (1.1, 0.7)            # the armour plate on the body (its outline), their height over it, their rounding
+A_RIVETS = [(12.9, 20.0), (16.2, 19.2), (20.0, 18.6), (20.2, 22.4), (18.9, 23.9), (19.7, 2.6), (15.4, 6.6)]
+A_SHELLS = ((0.1, 0.48, 1.13), (0.58, 0.93, 1.16), 0.84)   # a strut's two armour shells (from, to: shares of its way; their
+                                  # radius over the strut's) and the strut's own share between them: a dark joint
 A_MOUNT = ((0.5, 2.5, 4.8), [(16.9, 12.2), (19.4, 12.2), (19.4, 15.5), (16.9, 15.5)], 0.5)
                                   # the gun's mount: a collar round its breech (t from, to, radius) and under it a lug
                                   # on the body (its outline, its height over the body's top)
@@ -174,6 +203,19 @@ S_SEG = [(26.0, 35.0), (28.5, 31.0), (32.5, 28.4), (37.0, 27.8), (40.8, 29.6), (
          (43.5, 36.5), (39.0, 38.6), (34.5, 40.6), (29.5, 42.4), (26.2, 40.0)]
 S_TAIL = [(48.5, 57.0), (40.0, 57.0), (30.0, 54.0), (24.6, 48.6), (25.0, 44.6), (29.5, 42.4), (34.5, 40.6),
           (39.0, 38.6), (43.5, 36.5), (46.4, 34.2), (48.5, 33.4)]   # the tail's left half, from the axis round to it
+# ... and the plate on it (2026-12-22): one smooth back between two edges (left halves, from its side to the axis), its
+# rows across it: (share of the way from the upper edge to the lower one, pixels on from there, height: 1 its top, 0
+# its foot, less than 0 the dark floor of a seam), so that its edges and its two seams run clean.
+S_TAIL_EDGES = ([(30.2, 42.8), (34.0, 41.3), (39.0, 39.2), (43.0, 37.2), (45.6, 35.9), (48.5, 35.5)],
+                [(25.4, 48.6), (29.0, 51.7), (34.0, 54.0), (39.5, 55.5), (44.0, 56.2), (48.5, 56.3)])
+S_TAIL_ROWS = [(0.0, 0.0, 0.0), (0.0, 0.25, 0.7), (0.0, 0.9, 1.0), (0.2, 0.0, 1.0), (0.4, 0.0, 1.0), (0.6, -0.7, 1.0),
+               (0.6, -0.3, -1.0), (0.6, 0.3, -1.0), (0.6, 0.7, 1.0), (0.73, 0.0, 1.0), (0.86, -0.7, 1.0), (0.86, -0.3, -1.0),
+               (0.86, 0.3, -1.0), (0.86, 0.65, 0.95), (1.0, -0.5, 0.85), (1.0, -0.15, 0.55), (1.0, 0.0, 0.0)]
+S_SEAM_DEEP = 1.0                 # its seams: how deep
+S_TILT = (36.0, 55.0, 4.4)        # it falls from the knees to its lower edge (rows from, to; how much): 13 degrees
+S_KNEE = (5.4, 6.4)               # the knees: height, how far in they round up
+S_BAND = ([(35.4, 28.7), (37.2, 30.2), (38.0, 32.4), (39.4, 34.0), (40.6, 35.2), (39.4, 36.8), (37.4, 38.2), (35.0, 39.3)],
+          0.85)                   # the bright band across a knee (its path, its radius), where the sprite's glint runs
 S_BLADES = [   # (region, crest along its lit upper edge)
     ([(-2.0, 10.0), (10.0, 12.0), (24.0, 14.0), (36.0, 18.0), (42.0, 26.0), (40.0, 31.0), (33.0, 31.4), (24.0, 28.8),
       (16.0, 27.4), (10.0, 28.4), (6.2, 31.4), (3.6, 35.6), (-2.0, 36.0)],
@@ -189,7 +231,7 @@ S_BLADES = [   # (region, crest along its lit upper edge)
 S_DOME_H = (5.6, 8.0)             # the domes: height over their floor, how far in they round up
 S_BLADE = (1.0, 2.0, 4.0, 0.8)    # the blades: height at their lower edge, how much more at their crest, its fall
                                   # (pixels), their rounding
-S_PLATE = (2.4, 1.0)              # the plate's segments: height, rounding
+S_PLATE = (2.4, 0.9)              # the tail's plate: height, the chamfer at its sides
 S_BASE = 5.0                      # the shell stands at least this high (its tail lies over nothing)
 S_TAIL_CROWN = ((48.5, 46.5), (22.0, 9.0), 1.4)  # the tail's crown: middle, radii, height
 
@@ -584,6 +626,52 @@ def box_of(polys, margin=3.0):
 
 # --- The anchor -----------------------------------------------------------------------------------------------------------
 
+def along(pts, radii, t):
+    """The point a share t of the way along a path, and its radius there."""
+    far = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        far.append(far[-1] + math.dist(a, b))
+    at = min(max(t, 0.0), 1.0) * far[-1]
+    i = max(0, min(len(pts) - 2, max(j for j, f in enumerate(far) if f <= at)))
+    s = (at - far[i]) / max(far[i + 1] - far[i], 1e-9)
+    return tuple(p + (q - p) * s for p, q in zip(pts[i], pts[i + 1])), radii[i] + (radii[i + 1] - radii[i]) * s
+
+
+def slanted(obj, inside, z1, mat):
+    """The body's straight wall under z1 as a hull that runs in to the ground (A_HULL), a step and a dark belt between
+    the two (the critic's finding of 2026-12-22, "blocky": a straight-walled box under good relief)."""
+    _, deep, step, belt = A_HULL
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    for z in (z1, z1 - 0.02, z1 - belt):
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-4, plane_co=(0, 0, z), plane_no=(0, 0, 1))
+    slot = len(obj.data.materials)
+    obj.data.materials.append(mat)
+
+    def run_in(x, y, far, e=0.35):
+        """A point of the outline `far` pixels on towards the body's middle (and along it, at a narrow end)."""
+        while far > 0.0:
+            g = Vector((inside(x + e, y) - inside(x - e, y), inside(x, y + e) - inside(x, y - e)))
+            if g.length < 0.08:
+                break
+            g = g.normalized() * min(0.25, far)
+            x, y, far = x + g.x, y + g.y, far - 0.25
+        return x, y
+    # (Not its top, which at a narrow end lies lower than z1.)
+    bm.normal_update()
+    top = {f for f in bm.faces if abs(f.normal.z) > 0.25 and f.calc_center_median().z > 0.2}
+    low = [v for v in bm.verts if v.co.z < z1 - 0.01 and not top.intersection(v.link_faces)]
+    for f in bm.faces:
+        if f.calc_center_median().z < z1 - 0.005 and f not in top:
+            f.material_index = slot
+    for v in low:
+        t = max(0.0, (z1 - belt - v.co.z) / (z1 - belt))
+        v.co.xy = run_in(v.co.x, v.co.y, step + (deep - step) * t ** 1.3)
+    bm.to_mesh(obj.data)
+    bm.free()
+    return k.smooth(obj, 40)
+
+
 def anchor(m, under, part):
     """An anchor's solids (head model coordinates) over `under`: the left one's shapes, mirrored for the right one
     (its picture's columns u -> 32 - u), its outline its own pixels."""
@@ -603,22 +691,23 @@ def anchor(m, under, part):
     def body_top(x, y, d):
         # a block: as high everywhere as over its highest floor, its top crowned a little, its edge rounded
         return base + 0.3 + ((zb - 0.3) + crown * dk.sstep(rb, rb + 4.0, inside(x, y))) * dk.rounded(d, rb)
-    parts = [dk.plate(part + "_body", body, body_top, m["anchor"], bottom=0.0, spacing=0.4, band=2.5,
-                      smooth_angle=45.0)]
+    parts = [slanted(dk.plate(part + "_body", body, body_top, m["anchor"], bottom=0.0, spacing=0.75, band=2.4, smooth_angle=45.0),
+                     inside, base + zb - rb - A_HULL[0], m["hull"])]
     # the yoke: a lower, darker block under the body's lower end (the sprite's dark patch between the body and the
     # lower struts' roots)
     yoke_poly, yoke_z, yoke_r = A_YOKE
     yoke = dk.region_outlines(own, [[(U(c), r) for c, r in yoke_poly]], left, top, sigma=0.9)[0]
     yoke_top = min(max(floor(x, y) for poly in yoke for x, y in poly[::3]) + yoke_z, base + zb - rb)
-    parts.append(dk.plate(part + "_yoke", yoke, lambda x, y, d: yoke_top - yoke_r * (1.0 - dk.rounded(d, yoke_r)),
-                          m["yoke"], bottom=0.0, spacing=0.5, band=1.6, smooth_angle=45.0))
+    block = dk.plate(part + "_yoke", yoke, lambda x, y, d: yoke_top - yoke_r * (1.0 - dk.rounded(d, yoke_r)),
+                     m["yoke"], bottom=0.0, spacing=0.5, band=1.6, smooth_angle=45.0)
+    parts.append(slanted(block, dk.fw.InsideDistance(yoke, step=0.25, sigma=0.8), yoke_top - yoke_r - 0.6, m["dark"]))
     under_polys, under_z = A_UNDER
     for j, poly in enumerate(under_polys):
         loops = dk.region_outlines(own, [[(U(c), r) for c, r in poly]], left, top, sigma=0.9)[0]
         if loops:
             low = max(floor(x, y) for loop in loops for x, y in loop[::3]) + under_z
             parts.append(dk.plate("%s_under%d" % (part, j), loops, lambda x, y, d, low=low: low, m["yoke"],
-                                  bottom=0.0, spacing=0.6, smooth_angle=45.0))
+                                  bottom=low - 0.8, spacing=0.6, smooth_angle=45.0))
     # the gun: its axis as high as the floor under its whole length; it points in at the head
     (row, c0), profile, squash, (ring0, ring1) = A_GUN
     x0, y = PP(part, U(c0), row)
@@ -627,10 +716,10 @@ def anchor(m, under, part):
     rad = max(r for _, r in profile)
     samples = [floor(x0 + sign * t, y + dy) for t in np.linspace(0.0, length, 12) for dy in (-rad * 0.9, 0.0, rad * 0.9)]
     z = max(samples) - 0.2
-    gun = dk.turned(part + "_gun", profile, (x0, y, z), (sign, 0, 0), m["anchor"], segments=28, squash=squash)
-    k.smooth(gun, 45)
-    mk.paint(gun, lambda c, n: m["steel"] if ring0 + 0.05 < sign * (c.x - x0) < ring1 + 0.3 and abs(n.x) < 0.9 else
-             (m["dark"] if sign * (c.x - x0) > ring1 + 0.3 else None))
+    gun = dk.turned(part + "_gun", profile, (x0, y, z), (sign, 0, 0), m["barrel"], segments=24, squash=squash)
+    k.smooth(gun, 38)
+    mk.paint(gun, lambda c, n: m["dark"] if sign * (c.x - x0) > ring0 and math.hypot(c.y - y, (c.z - z) / squash) < 2.85
+             else m["steel"] if ring0 < sign * (c.x - x0) < ring1 + 0.3 else None)
     parts.append(gun)
     # its mount: a collar round its breech and a lug under it on the body
     (t0, t1, mount_r), lug_poly, lug_z = A_MOUNT
@@ -653,9 +742,28 @@ def anchor(m, under, part):
         for j, (c, r) in enumerate(dense):
             x, yy = PP(part, c, r)
             pts.append((x, yy, max(floor(x, yy) + 0.2, radii[j] * 0.85 + 0.1)))   # its underside on the ground at least
-        strut = dk.tube_path("%s_strut%d" % (part, i), pts, r0, m["anchor"], segments=16, radii=radii, squash=0.85)
+        core = [along(pts, radii, t) for t in np.linspace(0.0, 0.92, 9)]
+        strut = dk.tube_path("%s_strut%d" % (part, i), [p for p, _ in core], r0, m["yoke"], segments=12,
+                             radii=[q * A_SHELLS[2] for _, q in core], squash=0.85)
         k.smooth(strut, 50)
         parts.append(strut)
+        for j, (s0, s1, over) in enumerate(A_SHELLS[:2]):
+            path3, rads = [], []
+            for t, f in ((s0, 0.95), (s0 + 0.03, 1.0), ((s0 + s1) / 2, 1.0), (s1 - 0.03, 1.0), (s1, 0.95)):
+                p, q = along(pts, radii, t)
+                path3.append(p)
+                rads.append(q * over * f)
+            shell_ = dk.tube_path("%s_shell%d_%d" % (part, i, j), path3, r0, m["plate"], segments=14, radii=rads, squash=0.85)
+            parts.append(k.smooth(shell_, 40))
+        # its foot: a bright ring round a dark bore
+        end, back = Vector(pts[-1]), Vector(along(pts, radii, 0.94)[0])
+        axis = (end - back).normalized()
+        foot = dk.turned("%s_foot%d" % (part, i), [(-0.9, r1 * 0.95), (-0.7, r1 * 1.08), (0.2, r1 * 1.08), (0.45, r1 * 0.9),
+                                                   (0.45, r1 * 0.55), (-0.4, r1 * 0.5)], end, axis, m["steel"], segments=14,
+                         squash=0.85)
+        mk.paint(foot, lambda c, n, end=end, axis=axis, r1=r1: m["dark"] if ((c - end) - axis * (c - end).dot(axis)).length
+                 < r1 * 0.56 else None)
+        parts.append(k.smooth(foot, 40))
         tips.append((pts[-1], radii[-1]))
         if not socket:
             continue
@@ -670,6 +778,19 @@ def anchor(m, under, part):
         seam = dk.turned("%s_seam%d" % (part, i), [(-collar1 - 0.1, r0 + seam_r), (seam_out, r0 + seam_r)], o, d, m["dark"],
                          segments=20, squash=0.85)
         parts.append(k.smooth(seam, 40))
+    # the armour plates on the body and their rivets
+    (ph, pr) = A_PLATE_Z
+    for j, poly in enumerate(A_PLATES):
+        for loop in dk.region_outlines(own, [[(U(c), r) for c, r in poly]], left, top, sigma=0.6)[0]:
+            parts.append(dk.plate("%s_plate%d" % (part, j), [loop],
+                                  lambda x, yy, d: body_top(x, yy, inside(x, yy)) + 0.05 + ph * dk.rounded(d, pr), m["plate"],
+                                  bottom=base, spacing=1.0, band=1.0, smooth_angle=45.0))
+    for j, (c, r) in enumerate(A_RIVETS):
+        x, yy = PP(part, U(c), r)
+        z0 = body_top(x, yy, inside(x, yy)) + (ph if r > 10 else 0.05)
+        rivet = dk.turned("%s_rivet%d" % (part, j), [(-0.3, 0.5), (0.25, 0.5), (0.5, 0.28)], (x, yy, z0), (0, 0, 1),
+                          m["steel"], segments=8, up=(0.0, 1.0, 0.0))
+        parts.append(k.smooth(rivet, 50))
     # the bolt and the rivet hole on the body, the pin hole at the down strut's tip
     for j, ((c, r), radius, height, mat) in enumerate(A_BOLTS):
         x, yy = PP(part, U(c), r)
@@ -688,6 +809,52 @@ def anchor(m, under, part):
 
 # --- The shell ------------------------------------------------------------------------------------------------------------
 
+def tail_plate(edges, axis, top, floor, m, side):
+    """The tail's plate: a net between its two edges (the left halves, mirrored about x = axis), its rows S_TAIL_ROWS,
+    chamfered at its sides, walls down to the layer; its seams' floors dark."""
+    def at(path, t):
+        return Vector(along(path, [0.0] * len(path), t)[0])
+    half = [0.0, None, None] + [0.12, 0.25, 0.4, 0.55, 0.7, 0.85, 1.0]      # (None: S_PLATE's chamfer, in pixels)
+    span = (at(edges[0], 1.0) - at(edges[0], 0.0)).length
+    half[1], half[2] = 0.25 / span, side / span
+    columns = [(t, h, False) for t, h in zip(half, [0.0, 0.7] + [1.0] * 8)]
+    columns += [(t, h, True) for t, h, _f in reversed(columns[:-1])]
+    bm = bmesh.new()
+    grid = []
+    for t, hu, flip in columns:
+        a, b = at(edges[0], t), at(edges[1], t)
+        way = (b - a).length
+        column = []
+        for share, on, hv in S_TAIL_ROWS:
+            p = a.lerp(b, min(1.0, max(0.0, share + on / way)))
+            x = 2.0 * axis - p.x if flip else p.x
+            foot, crown = floor(x, p.y), top(x, p.y)
+            z = foot + (crown - foot) * hu * hv if hv >= 0.0 else foot + (crown - foot - S_SEAM_DEEP) * hu
+            column.append(bm.verts.new((x, p.y, z)))
+        grid.append(column)
+    n = len(S_TAIL_ROWS)
+    for i in range(len(grid) - 1):
+        for j in range(n - 1):
+            f = bm.faces.new([grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]])
+            f.material_index = 1 if S_TAIL_ROWS[j][2] < 0.0 and S_TAIL_ROWS[j + 1][2] < 0.0 else 0
+    ring = [c[0] for c in grid] + grid[-1][1:] + [c[-1] for c in reversed(grid[:-1])] + grid[0][-2:0:-1]
+    foot = [bm.verts.new((v.co.x, v.co.y, 0.0)) for v in ring]
+    for i in range(len(ring)):
+        j = (i + 1) % len(ring)
+        bm.faces.new([ring[i], foot[i], foot[j], ring[j]])
+    bm.faces.new(foot)
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    mesh = bpy.data.meshes.new("shell_tail")
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new("shell_tail", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    mesh.materials.append(m["shell"])
+    mesh.materials.append(m["dark"])
+    return k.smooth(obj, 32)
+
+
 def shell(m, under):
     part = "shell"
     left, top = frame(part)
@@ -701,6 +868,13 @@ def shell(m, under):
 
     def floor(x, y):
         return max(env(x, y), S_BASE)
+
+    def inset(r):          # a plate's edge: two flat chamfers, their borders cut into its top (a round one, sampled
+        return [(lambda x, y, d: d, r * 0.3), (lambda x, y, d: d, r)]      # on the grid, came out ragged)
+
+    def edge(d, r):
+        t = min(1.0, max(0.0, d / r))
+        return t / 0.3 * 0.7 if t < 0.3 else 0.7 + 0.3 * (t - 0.3) / 0.7
     half, whole = [], []
     dh_, dr_ = S_DOME_H
 
@@ -711,27 +885,48 @@ def shell(m, under):
         half.append(dk.plate("shell_dome%d" % i, [poly], dome_top, m["dome"], bottom=0.0, spacing=0.5, band=3.5,
                              smooth_angle=70.0))
     ph, pr = S_PLATE
-
     (tc, tr), (trx, tr_y), th = S_TAIL_CROWN
     tcx, tcy = PP(part, tc, tr)
+    r0, r1, drop = S_TILT
+    kh, kr = S_KNEE
 
-    def plate_top(x, y, d):
+    def knee_top(x, y, d):
+        t = min(1.0, d / kr)
+        return floor(x, y) + 0.3 + kh * math.sqrt(max(0.0, 1.0 - (1.0 - t) ** 2))
+
+    def tail_top(x, y):
         q = max(0.0, 1.0 - ((x - tcx) / trx) ** 2 - ((y - tcy) / tr_y) ** 2)
-        return floor(x, y) + 0.3 + (ph + th * math.sqrt(q)) * dk.rounded(d, pr)
-    for j, name, into in ((1, "seg", half), (2, "tail", whole)):
-        for i, poly in enumerate(outl[j]):
-            into.append(dk.plate("shell_%s%d" % (name, i), [poly], plate_top, m["armour"], bottom=0.0, spacing=0.45,
-                                 band=2.5, smooth_angle=45.0))
+        down = min(1.0, max(0.0, (top - y - r0) / (r1 - r0)))
+        return floor(x, y) + 0.3 + ph + th * math.sqrt(q) + drop * (1.0 - down)
+    for i, poly in enumerate(outl[1]):
+        knee = dk.plate("shell_seg%d" % i, [poly], knee_top, m["shell"], bottom=0.0, spacing=0.6, band=4.0,
+                        smooth_angle=70.0)
+        half.append(knee)
+        if i:
+            continue
+        bpy.context.view_layer.update()
+        hit = mk.surface([knee])
+        path, radius = S_BAND
+        pts = []
+        for x, y in mk.chaikin([PP(part, c, r) for c, r in path], 2, closed=False):
+            h = hit(x, y)
+            if h:
+                pts.append(h[0] + h[1] * 0.2)
+        pts = ([pts[0] + (pts[0] - pts[1]).normalized() * 0.6 - Vector((0.0, 0.0, 0.7))] + pts +
+               [pts[-1] + (pts[-1] - pts[-2]).normalized() * 0.6 - Vector((0.0, 0.0, 0.7))])
+        half.append(k.smooth(mk.tube("shell_band", pts, radius, m["band"], 10), 60))
+    whole.append(tail_plate([[PP(part, c, r) for c, r in e] for e in S_TAIL_EDGES], PP(part, 48.5, 0.0)[0], tail_top,
+                            floor, m, pr))
     low, crest_h, fall, rnd = S_BLADE
     for b, (_region, crest) in enumerate(S_BLADES):
         cd = poly_d([PP(part, c, r) for c, r in crest])
 
         def blade_top(x, y, d, cd=cd):
             h = low + crest_h * max(0.0, 1.0 - cd(x, y) / fall)
-            return floor(x, y) + 0.3 + h * dk.rounded(d, rnd)
+            return floor(x, y) + 0.3 + h * edge(d, rnd)
         for i, poly in enumerate(outl[3 + b]):
-            half.append(dk.plate("shell_blade%d_%d" % (b, i), [poly], blade_top, m["armour"], bottom=0.0,
-                                 spacing=0.4, band=2.0, smooth_angle=50.0))
+            half.append(dk.plate("shell_blade%d_%d" % (b, i), [poly], blade_top, m["shell"], bottom=0.0,
+                                 spacing=0.75, band=3.0, smooth_angle=50.0, borders=inset(rnd)))
     whole.append(dk.plate("shell_under", under_plate, lambda x, y, d: floor(x, y) + SEAM[1] * dk.rounded(d, 0.6),
                           m["dark"], bottom=0.0, spacing=0.8, band=1.0, smooth_angle=45.0))
     for obj in half + whole:
@@ -840,12 +1035,20 @@ SHELL_SPRITES = (159, 161, 163, 165, 197, 199, 201, 203)
 SHOULDER_SPRITES = {"shoulder_l": (77, 79, 115, 117), "shoulder_r": (81, 83, 119, 121)}
 
 
-def part_pieces(part, specs, picture):
+def part_pieces(part, specs, picture, whole=False):
     """[(name, own rects, origin, mask)] of a part's pieces: specs [(name, sprite, (c0, r0) in the part's picture)] in
-    drawing order."""
+    drawing order. whole: the sprites overlap, and each piece holds all that its own sprite shows (what two of them show
+    stands in both, at the same place)."""
     left, top = frame(part)
     boxes = {name: (left + c0, left + c0 + 24, top - r0 - 28, top - r0) for name, _s, (c0, r0) in specs}
-    rects = dk.own_rects(boxes, [name for name, _s, _p in specs])
+    if whole:
+        x0, x1 = min(b[0] for b in boxes.values()), max(b[1] for b in boxes.values())
+        y0, y1 = min(b[2] for b in boxes.values()), max(b[3] for b in boxes.values())
+        rects = {name: [(b[0] - (8.0 if b[0] == x0 else 0.0), b[1] + (8.0 if b[1] == x1 else 0.0),
+                         b[2] - (8.0 if b[2] == y0 else 0.0), b[3] + (8.0 if b[3] == y1 else 0.0))]
+                 for name, b in boxes.items()}
+    else:
+        rects = dk.own_rects(boxes, [name for name, _s, _p in specs])
     out = []
     for name, _sprite, (c0, r0) in specs:
         mask = np.zeros((28, 24), bool)
@@ -862,8 +1065,8 @@ def part_pieces(part, specs, picture):
 
 def pieces():
     out = {}
-    out["anchor_l"] = part_pieces("anchor_l", ANCHOR_PIECES["anchor_l"], art("ANCHOR_L_ART"))
-    out["anchor_r"] = part_pieces("anchor_r", ANCHOR_PIECES["anchor_r"], art("ANCHOR_R_ART"))
+    out["anchor_l"] = part_pieces("anchor_l", ANCHOR_PIECES["anchor_l"], art("ANCHOR_L_ART"), True)
+    out["anchor_r"] = part_pieces("anchor_r", ANCHOR_PIECES["anchor_r"], art("ANCHOR_R_ART"), True)
     out["shell"] = part_pieces("shell", [("dread_shell_%d" % s, s, (24 * (i % 4), 28 * (i // 4)))
                                          for i, s in enumerate(SHELL_SPRITES)], art("SHELL_ART"))
     for side, var in (("shoulder_l", "SHOULDER_L_ART"), ("shoulder_r", "SHOULDER_R_ART")):

@@ -54,6 +54,14 @@ and edged in lighter grey, its canopy a dark blue block"). Nothing moved; the sh
   0.15), matt (its top is a small flat face), standing 0.45 over the keel's crest and following it down.
 The prongs take the edges' material (0b for 09): 14 materials with the hatch open, 11 shut.
 
+2026-12-22, the model critic's mark (4.9: a flat relief of its sprite, the parts at one height): the ship has a boat's
+heights now. Its hull is one solid (hull(), polish_ring_machine.relief): the tray's rim a crest falling away outwards to a
+low edge, the panel sunk between, the lower hull a crown rising to the keel. On it cooling ribs, the hood as the highest
+mass with a deep socket, two round barrels out of its brow, the shoulder plates as slanting wings, the keel falling to its
+tip, a dome of dark blue glass in a frame with a bar over it, the red lamps as domes on pylons. So that parts at such
+heights stay where the sprite draws them, they are moved along the camera's sight (polish_fleet_walker.shear_to_camera)
+about PIVOT_Z.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; origin at the
 sprite's centre (pixel 12, 14): column c's left edge is x = c - 12, row r's top edge y = 14 - r.
 
@@ -70,6 +78,7 @@ import sys
 
 import bmesh
 import bpy
+from mathutils import Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -77,50 +86,56 @@ import polish_machine_kit as mk  # noqa: E402
 from polish_machine_kit import k  # noqa: E402
 from polish_orb_red import band_split  # noqa: E402
 from polish_k_pod import triangulate  # noqa: E402
+from polish_ring_machine import relief, round_edge  # noqa: E402
+from polish_fleet_walker import shear_to_camera, TAN_T  # noqa: E402
 
 # The hull's plan, its right half from the tip up (the left half is its mirror image): the outline's steps cut
 # through their middles; the notch at row 14; the ear at the top corner (columns 19-20 of row 1).
 HALF_PLAN = [(0.0, -13.95), (1.15, -13.75), (3.8, -10.3), (3.95, -7.35), (4.55, -6.95), (9.65, -1.85), (10.0, -1.3),
              (9.35, -0.5), (10.0, 0.3), (10.0, 11.45), (9.6, 12.35), (8.85, 12.95), (7.15, 12.95), (6.7, 12.05)]
-# Heights: the rim's top; the panel and the lower hull; the bevels.
-RIM_TOP, DECK = 3.4, 2.4
-HULL_BEVEL, EDGE_BEVEL = 0.55, 0.22
-# The tray's panel inside the rim (x half-width, its top edge, corner radius); the rim's sides end at FLARE[0], where
-# the cut widens to take the whole lower hull (at FLARE[1] it reaches the hull's sides).
+# Heights (2026-12-22: a boat's, see the docstring): the hull's edge all round; the tray's rim, its crest RIM_CREST wide
+# along the panel, sloping out and down from there to the edge; the panel's floor and how wide the wall down to it is;
+# the lower hull's crown, rising from the edge over CROWN_OVER pixels.
+EDGE_Z, RIM_TOP, RIM_CREST, DECK, WALL = 1.5, 5.0, 0.7, 2.9, 0.75
+CROWN_Z, CROWN_OVER = 3.4, 5.5
+EDGE_BEVEL = 0.22
+PIVOT_Z = 2.6                   # the height the camera sees where it stands (sheared: see build_frame())
+# The tray's panel inside the rim (x half-width, its top edge, corner radius); where the rim runs out (y from, to).
 PANEL = (6.85, 10.55, 1.3)
-PANEL_MIDDLE = 5.0              # y of the panel's middle (the rim's edges face it or face away from it)
-FLARE = (0.45, -0.55)
+RIM_ENDS = (-1.5, 1.0)
 LOWER_Y = -0.15                 # below this the deck is the lower hull's, darker
+# The cooling ribs on the panel either side of the hood: x from the middle (from, to), their rows' y, half their
+# thickness, how high they stand.
+RIBS = (3.95, 6.2, (3.7, 5.2, 6.7, 8.2), 0.34, 0.75)
 # The hood: plan (x0, x1, y0, y1, corner radius), top, bevel; the socket (x0, x1, y0, y1, radius) and its floor.
 HOOD = (-3.1, 3.1, 0.1, 6.85, 1.5)
-HOOD_TOP, HOOD_SLOPE, HOOD_BEVEL = 4.85, 0.14, 0.55     # its top falls by HOOD_SLOPE a pixel from the brow down
+HOOD_TOP, HOOD_SLOPE, HOOD_BEVEL = 7.3, 0.22, 0.9     # its top falls by HOOD_SLOPE a pixel from the brow down
 SOCKET = (-2.05, 2.05, 1.55, 5.35, 1.0)
-SOCKET_FLOOR = 2.75
-# The prongs (x of their middles; half-width; from y to y; top).
+SOCKET_FLOOR = 5.0
+# The prongs, two short barrels out of the brow (x of their middles; radius; from y to y; their axis' height).
 PRONGS = [-1.5, 1.5]
-PRONG_HALF, PRONG_Y, PRONG_TOP = 0.62, (6.2, 9.35), 4.05
+PRONG_R, PRONG_Y, PRONG_Z = 0.72, (5.6, 9.35), 5.5
 # The shoulder plates (the left one; mirrored): plan, the ridge's height and the outer tip's.
 PLATE = [(-3.6, 2.85), (-9.4, -0.5), (-4.15, -4.0)]
-PLATE_RIDGE, PLATE_TIP = 3.75, 2.75
+PLATE_RIDGE, PLATE_TIP = 5.5, 2.3
 # The keel (columns 9-14 of rows 15-26, a dark gap at row 14 between it and the hood): its half-width down the screen
 # ((y, half-width), from its rounded top end to the tip), its top there and at the tip.
 KEEL_WIDTH = [(-0.75, 0.9), (-0.95, 1.9), (-1.35, 2.6), (-2.1, 3.0), (-8.9, 3.05), (-10.2, 2.75), (-11.4, 2.1),
               (-12.4, 1.45), (-13.15, 0.8), (-13.4, 0.2)]
-KEEL_TOP, KEEL_TIP_TOP = 3.85, 3.0
-# The canopy (columns 10-13 of rows 19-24, the last row two pixels): a block, its plan (counter-clockwise, its lower
-# corners cut), how far it stands over the keel's crest, its bevel, its foot.
-CANOPY = [(-1.0, -10.9), (1.0, -10.9), (1.9, -10.0), (1.9, -4.9), (-1.9, -4.9), (-1.9, -10.0)]
-CANOPY_OVER, CANOPY_BEVEL, CANOPY_FOOT = 0.45, 0.3, 2.3
+KEEL_TOP, KEEL_TIP_TOP = 6.3, 2.7
+# The canopy (columns 10-13 of rows 19-24): a glass dome over a rounded rectangle, set into the keel's falling crest:
+# its middle (y), radii (across, along, up), how square its plan is, how deep its foot is sunk, its lean (degrees).
+CANOPY_Y, CANOPY_R, CANOPY_POWER, CANOPY_SINK, CANOPY_LEAN = -7.95, (1.95, 3.0, 1.75), 4.5, 0.25, 24.0
 # The red lights on the ears: centre (x, y), radius, height.
 LAMPS = [(-7.55, 11.55), (7.55, 11.55)]
-LAMP_R, LAMP_H = 1.0, 0.75
+LAMP_R, LAMP_H, PYLON = 1.0, 1.1, (1.45, 1.2, 5.2)   # (the pylon's radii below and above, its top)
 # The eye (131): centre, radii; its heat: the hottest point (x, y) and the bands (lowest heat, index, glow).
-EYE = ((0.0, 3.45, SOCKET_FLOOR + 0.35), (1.95, 1.8, 1.15))
+EYE = ((0.0, 3.45, SOCKET_FLOOR + 0.35), (1.95, 1.8, 1.45))
 EYE_HOT = (0.1, 3.6)
-EYE_BANDS = [(-9.0, 0x73, None), (0.35, 0x75, 0.35), (0.62, 0x77, 0.45), (0.8, 0x79, 0.5), (0.92, 0x7a, 0.55)]
+EYE_BANDS = [(-9.0, 0x73, None), (0.35, 0x75, 0.45), (0.62, 0x77, 0.6), (0.84, 0x7a, 0.75)]
 # (the outer band, None, is the lights' red glass)
 # The lids (93): their top, the seam between them (y), its width.
-LID_TOP, LID_SEAM, LID_GAP = 3.75, 3.45, 0.22
+LID_TOP, LID_SEAM, LID_GAP = 5.7, 3.45, 0.3
 
 # The frames: model, sprite, hatch open, the hood's and the keel's shades.
 FRAMES = [("hatch_ship", 93, False, 0x0c, 0x07), ("hatch_ship_131", 131, True, 0x0d, 0x08)]
@@ -150,16 +165,17 @@ def materials(frame):
                           emission_strength=strength)
     m = {
         "deck": mat("hatch_deck", 0x07),
-        "rim": mat("hatch_rim", 0x08, roughness=0.3),
-        "side": mat("hatch_side", 0x03, roughness=0.45),
+        "rim": mat("hatch_rim", 0x09, roughness=0.36),
+        "side": mat("hatch_side", 0x06, metallic=0.4, roughness=0.45),   # (matt: the game's light reads greys dark)
         "seam": mat("hatch_seam", 0x02, roughness=0.5),
         "hood": mat(f"hatch_hood_{hood:x}", hood, roughness=0.28),
         "edge": mat("hatch_edge", 0x0b, roughness=0.36),   # the prongs, and the rim's and the plates' rounded edges
-        "plate": mat("hatch_plate", 0x05),
-        "keel": mat(f"hatch_keel_{keel:x}", keel, metallic=0.25, roughness=0.5),   # matt: glossy, its crest read black
+        "plate": mat("hatch_plate", 0x0a, metallic=0.35, roughness=0.42),
+        "keel": mat(f"hatch_keel_{keel:x}", keel + 2, metallic=0.25, roughness=0.5),   # matt: glossy, its crest read black
         "socket": mat("hatch_socket", 0x01, metallic=0.3, roughness=0.6),
         "lamp": lit("hatch_lamp", 0x73, 0.35, 0.2, 0x75),
-        "canopy": lit("hatch_canopy", 0x93, 0.15, 0.5, 0x94),   # a dark blue block; matt: its top is a small flat face
+        "canopy": lit("hatch_canopy", 0x92, 0.12, 0.14, 0x93),   # dark blue glass, lighter on the sprite's lit side
+        "canopy_lit": lit("hatch_canopy_lit", 0x95, 0.22, 0.14, 0x95),
     }
     if open_:
         for _, index, strength in EYE_BANDS:
@@ -172,47 +188,59 @@ def materials(frame):
 # --- The hull -------------------------------------------------------------------------------------------------------
 
 def hull(m):
-    """The hull: a prism of its plan up to the rim's top; the panel and the lower hull cut down to the deck (the rim
-    along the top edge and the sides is what is left); its edges bevelled; the tops painted rim or deck, the walls
-    dark."""
-    body = mk.prism("hull", plan(), 0.0, RIM_TOP, m["side"])
-    mk.boolean(body, mk.prism("pocket", pocket_plan(), DECK, 20.0, m["deck"]), "DIFFERENCE")
-    mk.cleanup(body)
-    mk.bevel(body, HULL_BEVEL, 3, 30)
-    # The deck split where the panel ends and the darker lower hull begins (one flat face after the boolean).
-    bm = bmesh.new()
-    bm.from_mesh(body.data)
-    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5,
-                           plane_co=(0.0, LOWER_Y, 0.0), plane_no=(0.0, 1.0, 0.0))
-    bm.to_mesh(body.data)
-    bm.free()
-    mk.shade(body, 35)
+    """The hull: a solid over its plan (polish_ring_machine.relief): round the tray's panel a rim, its crest beside the
+    panel, falling away outwards to the hull's low edge; below the tray the lower hull, a crown rising from the edge to
+    the keel. Nothing of it stands up straight but the panel's walls and the edge itself."""
+    hw, top, r = PANEL
+
+    def panel(x, y):
+        """How far outside the panel (it runs on below the tray)."""
+        return mk.rounded_rect_distance(x, y - (top - 10.0), hw, 10.0, r)
+
+    def height(x, y, d):
+        crown = EDGE_Z + (CROWN_Z - EDGE_Z) * round_edge(d, CROWN_OVER)
+        p = panel(x, y)
+        if p < 0.0:
+            tray = DECK + (RIM_TOP - DECK) * mk.smoothstep(-WALL, 0.0, p)
+        else:
+            t = max(0.0, p - RIM_CREST) / max(p + d - RIM_CREST, 1e-3)
+            tray = EDGE_Z + 0.5 + (RIM_TOP - EDGE_Z - 0.5) * (1.0 - t ** 1.5)
+        return crown + (tray - crown) * mk.smoothstep(RIM_ENDS[0], RIM_ENDS[1], y)
+
+    def upper(field):
+        return lambda x, y, d: field(x, y) if y > -1.6 else -9.0
+    mats = {"top": m["deck"], "side": m["side"]}
+    body = relief("hull", [plan()], height, mats, side="side", bottom=0.0, spacing=1.2, smooth_angle=42.0, band=0.8,
+                  borders=[(upper(panel), -WALL), (upper(panel), 0.0), (upper(panel), RIM_CREST),
+                           (lambda x, y, d: d, 0.75), (lambda x, y, d: d, 1.6), (lambda x, y, d: y, LOWER_Y)])
+    # (the lines along the edge: without them its slope's triangles, up and down in turn, shone as a row of scallops)
 
     def pick(c, n):
-        if c.z > DECK + 0.4 and 0.3 < n.z < 0.985:
-            # The rim's rounded edges: round the panel lighter than its top, along the outside darker (the sprite's
-            # rim is two pixels wide: 05 outside, 08-09 inside).
-            return m["plate"] if n.x * c.x + n.y * (c.y - PANEL_MIDDLE) > 0 else m["edge"]
-        if n.z > 0.7:
-            if c.z > DECK + 0.4:
-                return m["rim"]
-            return m["side"] if c.y < LOWER_Y else m["deck"]  # the lower hull as dark as the walls
-        return m["side"]
+        p = panel(c.x, c.y)
+        if n.z < 0.1:
+            return m["side"]
+        if c.y < LOWER_Y:
+            return m["seam"] if n.z < 0.3 else m["side"] if p > 0 or n.x > 0.12 else m["plate"]
+        if p > RIM_CREST:
+            return m["plate"]
+        if p > -0.02:
+            return m["edge"]
+        return m["deck"] if p < -WALL else m["side"]
     mk.paint(body, pick)
     return body
 
 
-def pocket_plan(segments=8):
-    """What is cut down to the deck, counter-clockwise: the panel inside the rim (its top corners rounded), widening
-    below FLARE[0] to the whole lower hull."""
-    hw, y1, r = PANEL
-    fy0, fy1 = FLARE
-    out = [(14.0, -20.0), (14.0, fy1), (hw, fy0)]
-    for cx, a0 in ((hw - r, 0.0), (-hw + r, 90.0)):
-        for i in range(segments + 1):
-            a = math.radians(a0 + 90.0 * i / segments)
-            out.append((cx + r * math.cos(a), y1 - r + r * math.sin(a)))
-    return out + [(-hw, fy0), (-14.0, fy1), (-14.0, -20.0)]
+def ribs(m):
+    """Cooling ribs on the panel either side of the hood."""
+    x0, x1, rows, half, up = RIBS
+    out = []
+    for side in (-1, 1):
+        for i, y in enumerate(rows):
+            a, b = sorted((side * x0, side * x1))
+            rib = mk.box(f"rib{side}{i}", a, b, y - half, y + half, DECK - 0.2, DECK + up, m["rim"])
+            mk.bevel(rib, 0.2, 1, 30)
+            out.append(mk.shade(rib, 40))
+    return out
 
 
 def half_rrect(x0, x1, y0, y1, r, keep_below, cut, segments=10):
@@ -239,7 +267,7 @@ def hood(m):
     x0, x1, y0, y1, r = HOOD
     body = mk.wedge("hood", rrect(x0, x1, y0, y1, r), DECK - 0.5, lambda x, y: HOOD_TOP - HOOD_SLOPE * (y1 - y),
                     m["hood"])
-    mk.bevel(body, HOOD_BEVEL, 3, 30)
+    mk.bevel(body, HOOD_BEVEL, 2, 30)
     sx0, sx1, sy0, sy1, sr = SOCKET
     mk.boolean(body, mk.prism("socket_cut", rrect(sx0, sx1, sy0, sy1, sr), SOCKET_FLOOR, 20.0, m["socket"]),
                "DIFFERENCE")
@@ -268,11 +296,12 @@ def hood(m):
     mk.paint(body, pick)
     parts = [body]
     for i, x in enumerate(PRONGS):
-        prong = mk.prism(f"prong{i}", rrect(x - PRONG_HALF, x + PRONG_HALF, PRONG_Y[0], PRONG_Y[1], PRONG_HALF * 0.95),
-                         DECK - 0.3, PRONG_TOP, m["edge"])
-        mk.bevel(prong, 0.42, 3, 30)
-        mk.shade(prong, 40)
-        parts.append(prong)
+        (y0, y1), z = PRONG_Y, PRONG_Z
+        barrel = mk.tube(f"prong{i}", [(x, y0, z), (x, y1 - 0.2, z), (x, y1, z)], PRONG_R, m["edge"], 12,
+                         radii=[PRONG_R, PRONG_R, PRONG_R * 0.75])
+        k.smooth(barrel, 45)
+        bore = mk.tube(f"bore{i}", [(x, y1 - 0.3, z), (x, y1 + 0.03, z)], PRONG_R * 0.5, m["socket"], 8)
+        parts += [barrel, bore]
     return parts
 
 
@@ -294,7 +323,7 @@ def lids(m):
 def eye(m):
     """The hatch open: a red glass ball in the socket, its heat in bands round its hot middle."""
     (cx, cy, cz), radii = EYE
-    ball = mk.ball("eye", (cx, cy, cz), radii, m[("eye", EYE_BANDS[0][1])], 32, 16)
+    ball = mk.ball("eye", (cx, cy, cz), radii, m[("eye", EYE_BANDS[0][1])], 24, 10)
     hx, hy = EYE_HOT
 
     def heat(p):
@@ -322,11 +351,13 @@ def shoulders(m):
         if side > 0:
             outline = outline[::-1]
         plate = mk.wedge(f"plate{side}", outline, DECK - 0.5, lambda x, y, s=side: plate_top(x, y, s), m["plate"])
-        mk.bevel(plate, 0.4, 3, 25)
+        mk.bevel(plate, 0.45, 2, 25)
         mk.shade(plate, 35)
         # Its top in the plate's grey, its rounded edges lighter (the ridge along its inner edge most of all, the
         # highest), its walls dark.
-        mk.paint(plate, lambda c, n: None if n.z > 0.95 else m["edge"] if n.z > 0.3 else m["side"])
+        slope = math.cos(math.atan2(PLATE_RIDGE - PLATE_TIP, abs(PLATE[1][0]) - abs(PLATE[0][0])))
+        mk.paint(plate, lambda c, n: None if n.z > slope - 0.02 and n.x * side > 0.2 else m["edge"] if n.z > 0.3
+                 else m["side"])
         out.append(plate)
     return out
 
@@ -344,28 +375,46 @@ def keel_width(y):
 def keel(m):
     """The keel: lofted down the screen, its cross-section a rounded crest on a flat foot sunk into the deck, its
     top lowering towards the tip; the canopy a dark blue block set into it, its top following the crest."""
-    base = DECK - 0.5
+    base = DECK - 0.9
     rings = []
     y = KEEL_WIDTH[0][0]
     while y > KEEL_WIDTH[-1][0] - 1e-6:
         top = KEEL_TOP + (KEEL_TIP_TOP - KEEL_TOP) * mk.smoothstep(-4.0, -13.4, y)
         end = mk.smoothstep(KEEL_WIDTH[0][0], KEEL_WIDTH[3][0], y)  # its top end rounded down to the gap
-        rings.append(k.ring(y, keel_width(y), (top - base) * (0.55 + 0.45 * math.sqrt(end)), 24, z=base,
+        rings.append(k.ring(y, keel_width(y), (top - base) * (0.55 + 0.45 * math.sqrt(end)), 18, z=base,
                             bottom=0.12, power=2.6))
-        y -= 0.35
+        y -= 0.5
     body = k.loft("keel", rings, m["keel"])
     k.smooth(body, 50)
-    canopy = mk.wedge("canopy", CANOPY, CANOPY_FOOT, lambda x, y: KEEL_TOP + CANOPY_OVER +
-                      (KEEL_TIP_TOP - KEEL_TOP) * mk.smoothstep(-4.0, -13.4, y), m["canopy"])
-    mk.bevel(canopy, CANOPY_BEVEL, 3, 30)
-    mk.shade(canopy, 35)
-    return [body, canopy]
+    # The canopy: a dome of glass leaning with the crest, a light frame round its foot.
+    rx, ry, rz = CANOPY_R
+    crest = KEEL_TOP + (KEEL_TIP_TOP - KEEL_TOP) * mk.smoothstep(-4.0, -13.4, CANOPY_Y)
+    canopy = mk.dome("canopy", (0.0, 0.0), (rx, ry, rz), 0.0, m["canopy"], 24, 6, power=CANOPY_POWER)
+    frame = mk.tube("canopy_frame", [(rx * 1.04 * u, ry * 1.03 * v, 0.28) for u, v in
+                                     (mk.superellipse_point(2 * math.pi * j / 24, CANOPY_POWER) for j in range(25))],
+                    0.34, m["rim"], 6, cap=False)
+    k.smooth(frame, 60)
+    mk.paint(canopy, lambda c, n: m["canopy_lit"] if c.x > 0.45 * rx else None)
+    hoops = []                  # (a bar over the glass, following it)
+    for i, v in enumerate((0.3,)):
+        path = [(rx * 1.02 * math.copysign(abs(math.cos(a)) ** (2 / CANOPY_POWER), math.cos(a)), ry * v,
+                 rz * 1.02 * abs(math.sin(a)) ** (2 / CANOPY_POWER)) for a in (math.pi * j / 12 for j in range(13))]
+        hoops.append(k.smooth(mk.tube(f"canopy_hoop{i}", path, 0.26, m["rim"], 6), 60))
+    place = (Matrix.Translation((0.0, CANOPY_Y, crest - CANOPY_SINK)) @
+             Matrix.Rotation(math.radians(CANOPY_LEAN), 4, "X"))
+    for obj in [canopy, frame] + hoops:
+        obj.data.transform(place)
+    return [body, canopy, frame] + hoops
 
 
 def lamps(m):
+    """The red lights: glass domes on short pylons at the back corners."""
     out = []
+    low, high, z = PYLON
     for i, (x, y) in enumerate(LAMPS):
-        out.append(mk.dome(f"lamp{i}", (x, y), (LAMP_R, LAMP_R, LAMP_H), RIM_TOP - 0.25, m["lamp"], 24, 6))
+        pylon = mk.lathe(f"pylon{i}", [(low, EDGE_Z), (low, z - 1.2), (high, z - 0.25), (high - 0.2, z)], (x, y), m["rim"], 16)
+        out.append(k.smooth(pylon, 40))
+        out.append(mk.dome(f"lamp{i}", (x, y), (LAMP_R, LAMP_R, LAMP_H), z - 0.1, m["lamp"], 16, 5))
     return out
 
 
@@ -375,7 +424,11 @@ def build_frame(frame, options):
     name, sprite, open_, _, _ = frame
     k.reset()
     m = materials(frame)
-    parts = [hull(m)] + hood(m) + shoulders(m) + keel(m) + lamps(m) + (eye(m) if open_ else lids(m))
+    parts = [hull(m)] + ribs(m) + hood(m) + shoulders(m) + keel(m) + lamps(m) + (eye(m) if open_ else lids(m))
+    for obj in parts:
+        mk.apply(obj)
+    shear_to_camera(parts)      # (the camera, 20 degrees from straight above, sees every part where the sprite has it)
+    mk.transform(parts, Matrix.Translation((0.0, PIVOT_Z * TAN_T, 0.0)))
     parts = triangulate(parts)
     bpy.context.view_layer.update()
     if "check" in options:

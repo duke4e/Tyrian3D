@@ -40,18 +40,15 @@ Each boulder is the convex hull of points placed where the camera sees them (Bou
 picture, each moved TILT z down the screen, so that the game's camera, 20 degrees from straight down, sees every
 point where the sprite draws it; a roof plane through three points gives the big block's two flat roof planes), the
 tops on the hidden back getting feet under them (upright walls, BACK_LEAN back), a few seeded chips off their corners,
-its edges chamfered (CHAMFER), standing on FOOT a little under the ground; the boulders' fronts run down onto the
-pit's floor (feet at rows 31-36), so the heap lies in the pit, and the stones in front are low rounded cobbles (COBBLES,
-INTACT_PEBBLES: hulls of rings of points on a squashed dome, 0.8-2 high) lying on the floor, no upright slabs (an
-in-game check of the first version, TYRIAN round frame 1520, found its front teeth reading as legs over the dark
-crater). Each face painted one grey (boulder_value): the median of the sprite's shades where the camera sees that face
-(rays along its line of sight through the pixels), up to LIFT lighter (none at the floor, the full lift from LIFT_FULL
-up: the game's light reads palette greys darker), and ORIENT shades per unit lighter or darker as the face looks up
+its edges chamfered (CHAMFER), standing on FOOT a little under the ground, their feet where the map's pit floor begins
+(rows 28 to 32). Each face painted one grey (boulder_value): the median of the sprite's shades where the camera sees
+that face (rays along its line of sight through the pixels), up to LIFT lighter (LIFT_FOOT of it at the floor, all of it
+from LIFT_FULL up: the game's light reads palette greys darker), and ORIENT shades per unit lighter or darker as the face looks up
 more or less than UP_REF (the game's light shades the faces evenly: lit tops, darker sides, fronts and lower faces, as
 the sprite draws them); chamfers facing the sun a highlight. Then weathered (polish_asteroids.roughen: the faces the
 camera sees retriangulated evenly and moved along their normals by smooth noise), darker where boulders meet (CREVICE:
 the faces cut along contours of the distance to the other boulders) and at the foot (GROUNDED). The big block's top
-12.8 high, the middle boulder 9, the left 7.4, the dark stones at its right foot 3-3.6, the cobbles 1-2.
+12.8 high, the middle boulder 9, the left 7.4, the two at its right foot 5-6.
 
 WEATHERED (2026-12-19, the QA report on HOLES, episode 1 section 28: in the game the boulders stood as clean
 flat-shaded grey faces, like plastic, on finely detailed brown terrain: "grey rock with plain faces"; their shape
@@ -67,25 +64,64 @@ were. Their hulls, their faces' greys from the sprite and its lit and dark faces
 - darker crevices: within 0.7 of another boulder three shades darker, within 1.5 two, within 2.4 one (0.6: three, 1.3:
   one before), and at their feet under 0.5 two shades, under 1.3 one (0.6: one);
 - matt: roughness 0.92 (0.62).
-The heap is 28 900 triangles for it (13 400), the patches' borders being cuts. Checked in the game's own view (tools/
+The heap was 28 900 triangles for it (13 400), the patches' borders being cuts. Checked in the game's own view (tools/
 shot.py, HOLES frame 922, export/critic/fixes/rocks/holes_f922.png) and on the board (page 753): two rounds, the first
-with roughen 0.27 and broad 0.3, whose relief the game's light barely showed.
+with roughen 0.27 and broad 0.3, whose relief the game's light barely showed. (The cobbles and pebbles are gone since.)
+
+BROKEN UP (2026-12-22, the model critic's round 2: the front pieces bl, bm and br 2.9 to 3.9 of 10, "nearly black", "a
+straight beam", loose stones "floating"; the back ones 5.9). The big block, the middle and the left boulder are parted
+along the creases the sprite draws (split, boulder_blocks(): each block a little higher or lower, its
+top tilted its own way). Greys: the lift no longer fades to nothing at the floor (LIFT_FOOT), nothing starts from a
+darker shade than DARKEST, and the crevices' and feet's darkening is narrower. The patches are larger and the relief's
+points further apart (the triangles).
+
+THE OBJECT ALONE (2026-12-22, the user: never a piece of the map's own ground in a model). Compared pixel by pixel with
+TYRIAN's map where the pit lies, the sprites' dirt, the pit's dark floor, the stones along its front (the "teeth" of rows
+28-43), the pebbles and the rubble round its rim are the map's. So the intact look has the boulders only (the dark
+stones at the middle and left boulders' feet, the cobbles and the pebbles are gone, the boulders' feet end where the
+map's floor begins), and the damaged look lost its teeth and clods of dirt. (The grey stones and pebbles both looks have
+since are the two rounds' below.)
+
+WHOLE STONES IN FRONT (2026-12-22, the model critic's round 3: bl and br 5 and 4 of 10, "loose splinters", "dark, sharp
+wedges held by a thin bar"). The lower three pieces held only what the cut at row 28 left of the boulders' feet. Now
+the boulders stay whole in the upper three pieces, running out over their lower edge (the six stand and fall together,
+one link), and the lower three hold seven rounded stones of their own, nestled against the heap's foot where the
+sprites draw their light greys (STONES): the heap's middle grey, the facets towards the light lighter (stone_value).
+(Plain polyhedra then; cracked and bevelled in the next round.)
+Tried first and dropped: boulders ending over row 28 and the stones below it: in play a straight edge with a row of
+pebbles before it.
+
+CRACKED, WITH PEBBLES (2026-12-22, the model critic's next round: bl and br 4 of 10, "two bare polyhedra": cracks, chipped
+ledges, bevelled edges, pebbles, light tops and dark feet asked for). As polish_sky_rocks.py's rock_a does it, few large
+rounded blocks parted by dark cracks:
+- cracked() breaks a convex solid round given points into blocks, each with its own ledge, CRACK_GAP and CRACK_BEVEL
+  making a V about 0.8 wide between them, over a dark core CORE (1 pixel) deep that closes it: no ground shows through
+  any more. The seven stones (STONES: three blocks the big ones, a broken-off corner the small) and the split boulders
+  of the upper three pieces go through it;
+- bevelled() gives every edge a true bevel 0.6 to 0.85 wide (Blender's bevel stopped at the shortest edge);
+- PEBBLES: four a lower piece, 2 to 3 pixels wide, where the sprites scatter their grey bits (the grey stones alone: the
+  dirt and the pit's dark floor stay the map's);
+- the tops lighter, the feet darker (STONE_GROUNDED, GROUNDED); the boulders' lighter patches are gone (they read as
+  camouflage), the darker ones in the hollows stay;
+- the damaged look keeps the same stones and pebbles in the same places, with RUBBLE round the pool's far side where its
+  sprites have grey bits: what is left of the boulders.
+
+A BOWL (2026-12-22, the model critic's round 4: the damaged look 4 to 5 of 10, "a 2 px plate with blue rings painted on
+it", its lower pieces' blue "a loose sliver"). The pool's water now falls three pixels from its rim to its middle, a
+bowl with a whirl's low arms (RIPPLE), its blues in six softer steps, inside a closed ring of broken stones 3 to 6 high,
+what is left of the boulders (rim_stones(), one against the next along the outline, lower in front of the water).
 
 THE PIT (E 7 9 11 above 45 47 49)
 
 The boulders gone, in the pit (the map's) a pool of glowing blue water (ramp 9, its rim dark purple ramp 5), a whirl
-of brighter crescents round a darker middle (the brightest at its upper left and down its right); in front of it the
-teeth the boulders hid (lit at their tops, 0x05-0x06); rubble (grey, 0x02-0x09) and clods of dirt (dark brown, ramp 10)
-round its back and sides; the pebbles as before. The pool: rings from its middle out to its outline (traced from the
+of brighter crescents round a darker middle (the brightest at its upper left and down its right); the teeth in front of
+it, the rubble and the clods round it are the map's. The pool: rings from its middle out to its outline (traced from the
 sprite's blue and purple pixels, rays from its middle, no further down the screen than POOL_ELLIPSE), the water rising
-from POOL_Z's middle to its rim (a shallow whirl), a wall down to the feet; painted by the sprite's blues (blurred)
-along smooth contours (polish_orb_red.band_split) in POOL_BANDS (0x91 to 0x9e, glowing 0.1 to 0.6). The stones are
-the boulders' machinery (PIT_STONES, painted from the damaged sprite's greys by rock_value: LIFT lighter, less so low
-down, and lighter still by COMPENSATE shades per unit of the sun a face gets less than one looking up), the clods small
-hulls (0xa3).
+from POOL_Z's middle to its rim (a bowl), a wall down to the feet; painted by the sprite's blues (blurred)
+along smooth contours (polish_orb_red.band_split) in POOL_BANDS (0x91 to 0x9d, glowing 0.1 to 0.56).
 
 Each look is built whole and cut along the planes the camera sees as the sprites' edges (polish_stone_face.view_cut:
-x = -12 and 12 upright, y = 0 leaning back up the screen; the caps 0x04, the uncut rock's shading), each piece moved so
+x = -12 and 12 upright, the pool also at y = 0 leaning back up the screen; the caps 0x04, the uncut rock's shading), each piece moved so
 that its sprite's centre is its origin, every mesh triangulated (polish_k_pod.triangulate).
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the ground; the whole's origin
@@ -206,87 +242,7 @@ ROCKS_ART = [
 ] + ["." * 72] * 10
 
 
-# The damaged look's pixels: its greys (the stones), the dark browns (clods of dirt) and the pool (ramp 9; its rim's
-# dark purples, ramp 5, as 0).
-PIT_ART = [
-    "........................................................................",
-    "........................................................................",
-    "........................................................................",
-    "........................................................................",
-    "........................................................................",
-    "........................................................................",
-    "........................................................................",
-    "........................................................................",
-    "........................................................................",
-    "..................................................43....................",
-    ".................................................4532...................",
-    "...............23.................................2322..................",
-    "...............34.............................232.......................",
-    "................2............................6843..22...22..............",
-    "....................33..................3453..4552.392...24.............",
-    "...................322..................3664...2...453...274............",
-    ".................5..2..............................243....653...........",
-    "............54.2..........................................444...........",
-    ".......54..332.............................................22...........",
-    "......594...............................................................",
-    "......342...............................................................",
-    "........................................................................",
-    ".............................................................2..........",
-    "....2.63.....................................................24.........",
-    "......53.....................................................3432.......",
-    ".............................................................2333.......",
-    ".......54...............................................................",
-    ".......32.....................................................2.........",
-    "...33.2....22........553................................................",
-    "...222.4..3442......35643......................................2........",
-    "......22.34332...3..244452.............................32......2........",
-    ".........422........244363...352.................53...3332.....2........",
-    ".........322.........44353...3552..364.........2543..332.......2........",
-    ".....................33353...3554.35552........4542..2.........2........",
-    "........22...........22343...3555365555........4433.....................",
-    ".......22222..22.....222232..34543655552.......33332....................",
-    ".........22..3222......2222..24422655552.......33332....................",
-    ".............3...2.......22..342..555542...2...3332..........22.........",
-    "..................2.......2..322..54553....2...332...........222........",
-    "..................................54542.......222.......................",
-    "..................................54422.......22........................",
-    "...................2.....232......4332..................................",
-    "...................2....2332......2322.......2332.......................",
-    "..................22.3...2222......22.......222.........................",
-    ".................2...32...232..............2222..243....................",
-    "...........................................222...232....................",
-] + ["." * 72] * 10
-CLOD_ART = [
-    "........................................................................",
-    "........................................................................",
-    "........................................................................",
-    "..............................3.........................................",
-    ".............................1...22.....................................",
-    "..................................0.....................................",
-    ".....................................2....0.............................",
-    "..................................0........02...........................",
-    "...........................1......1122.0....000.........................",
-    "..................................2..2..................................",
-    ".................................1122..0................................",
-    "........................................................................",
-    "........................................................................",
-    "........................................................................",
-    ".............................22.....00..................................",
-    "..................................32....................................",
-    "........................................................................",
-    "........................................................1...............",
-    ".......................................................00...............",
-    ".........2.................................................0............",
-    "...........................................................0............",
-    "..............................................................0.........",
-    "...............................................................1........",
-    "...............................................................31.......",
-    "........................................................................",
-    "........................................................................",
-    "...............................................................13.......",
-    "................................................................3..2....",
-    "...............................................................1..100...",
-] + ["." * 72] * 27
+# The damaged look's pool (ramp 9; its rim's dark purple as 0 and 1).
 POOL_ART = ["." * 72] * 16 + [
     "......................00000111111111111111111...........................",
     "................000003333223444455544443346777643..00...................",
@@ -315,10 +271,12 @@ class Boulder:
     """A boulder: the convex hull of points given as the camera sees them ((column, row, height) of the picture; a
     height given as the name of one of its roofs takes that roof's height there: a roof is a plane through three
     such points), its tops marked "b" getting a foot under them on the hidden back (an upright wall, BACK_LEAN back),
-    a few chips off its corners (random planes, seed)."""
+    a few chips off its corners (random planes, seed). split: the boulder broken into blocks round seeds (column, row,
+    how much higher the block sits), a crack apart (cracked())."""
 
-    def __init__(self, name, points, chips=3, seed=0, roofs=None):
+    def __init__(self, name, points, chips=3, seed=0, roofs=None, split=None):
         self.name = name
+        self.split = split
         self.chips = chips
         self.seed = seed
         planes = {}
@@ -342,162 +300,215 @@ BOULDERS = [
     Boulder("big", [
         (28.6, 5.2, "L", "b"), (36.0, 2.2, "L", "b"), (46.0, 0.7, 12.6, "b"), (56.0, 3.4, "R", "b"),
         (64.6, 7.2, "R", "b"), (43.4, 16.2, 12.8), (40.4, 15.8, "L"), (63.8, 13.4, "R"), (65.9, 11.0, 2.0, "b"),
-        (65.8, 17.0, 0.0), (62.6, 25.8, 0.0), (55.0, 30.4, 0.0), (47.6, 31.6, 0.0), (43.6, 24.0, 0.0),
+        (65.8, 17.0, 0.0), (62.6, 25.8, 0.0), (55.0, 29.4, 0.0), (47.6, 30.0, 0.0), (43.6, 24.0, 0.0),
         (27.5, 13.0, 0.0)],
         roofs={"L": ((46.0, 0.7, 12.6), (43.4, 16.2, 12.8), (28.6, 5.2, 11.2)),
-               "R": ((46.0, 0.7, 12.6), (43.4, 16.2, 12.8), (64.6, 7.2, 9.8))}, chips=0, seed=1),
+               "R": ((46.0, 0.7, 12.6), (43.4, 16.2, 12.8), (64.6, 7.2, 9.8))}, chips=0, seed=1,
+        split=[(34.4, 9.6, 0.2), (43.8, 3.4, -0.9), (53.6, 9.0, 0.5), (49.6, 19.4, -0.5), (61.0, 20.6, -1.3)]),
     # In front of the big block's steep face: a boulder in its shadow, a lit edge down its front, its front face running
     # down to the floor.
     Boulder("under", [
         (30.6, 18.4, 5.6, "b"), (43.0, 22.2, 6.2, "b"), (37.0, 24.4, 6.6),
-        (29.4, 22.4, 0.0), (29.0, 31.6, 0.0), (36.6, 34.6, 0.0), (44.0, 33.6, 0.0), (46.2, 28.6, 0.0)],
+        (29.4, 22.4, 0.0), (29.0, 30.4, 0.0), (36.6, 32.4, 0.0), (44.0, 31.4, 0.0), (46.2, 28.6, 0.0)],
         chips=1, seed=2),
     # The middle boulder: its top, a broad face down its front, its right face in shade.
     Boulder("mid", [
         (13.6, 13.2, 7.0, "b"), (19.0, 11.6, 8.0, "b"), (27.4, 13.6, 7.6, "b"), (30.4, 17.6, 5.8, "b"),
         (15.6, 19.4, 8.8), (25.2, 19.8, 9.0),
-        (12.4, 15.6, 0.0), (12.6, 21.4, 0.0), (14.8, 32.4, 0.0), (24.6, 34.2, 0.0), (29.8, 33.6, 0.0),
-        (31.8, 23.6, 0.0)], chips=1, seed=3),
+        (12.4, 15.6, 0.0), (12.6, 21.4, 0.0), (14.8, 30.6, 0.0), (24.6, 32.4, 0.0), (29.8, 31.6, 0.0),
+        (31.8, 23.6, 0.0)], chips=1, seed=3, split=[(18.0, 14.6, -0.3), (27.2, 16.2, -0.7), (20.6, 23.6, 0.3), (28.6, 27.4, -0.4)]),
     # The left boulder: lit along its left and on a face at its right, dark below.
     Boulder("left", [
         (10.6, 14.2, 6.2, "b"), (15.6, 13.4, 6.4, "b"), (3.2, 17.8, 5.4, "b"), (9.2, 20.6, 7.4), (14.2, 21.2, 7.2),
-        (0.6, 21.6, 0.0), (0.8, 30.6, 0.0), (4.0, 34.4, 0.0), (10.0, 35.4, 0.0), (14.6, 33.4, 0.0),
-        (16.0, 24.4, 0.0), (16.2, 17.6, 0.0)], chips=1, seed=4),
-    # Dark stones at the big block's right foot, lying on the floor.
+        (0.6, 21.6, 0.0), (0.8, 28.6, 0.0), (4.0, 31.0, 0.0), (10.0, 32.0, 0.0), (14.6, 30.6, 0.0),
+        (16.0, 24.4, 0.0), (16.2, 17.6, 0.0)], chips=1, seed=4, split=[(9.0, 16.2, 0.0), (4.6, 24.4, 0.3), (12.4, 23.6, -0.4)]),
+    # At the big block's right foot two smaller ones.
     Boulder("rs_a", [
-        (46.6, 23.4, 3.2, "b"), (51.6, 22.8, 3.4, "b"), (49.0, 27.0, 3.6),
-        (45.4, 27.0, 0.0), (46.4, 33.6, 0.0), (50.0, 36.4, 0.0), (53.8, 33.2, 0.0), (53.6, 25.0, 0.0)],
+        (43.8, 24.6, 5.2, "b"), (51.6, 22.8, 5.0, "b"), (47.0, 28.2, 4.6), (45.0, 29.8, 3.4),
+        (42.8, 28.0, 0.0), (42.6, 31.8, 0.0), (45.6, 32.6, 0.0), (50.6, 31.0, 0.0), (53.4, 25.0, 0.0)],
         chips=1, seed=7),
     Boulder("rs_b", [
-        (53.6, 22.0, 2.8, "b"), (58.6, 21.4, 3.0, "b"), (56.0, 26.0, 3.4),
-        (52.6, 26.0, 0.0), (53.2, 33.0, 0.0), (56.6, 35.4, 0.0), (60.6, 32.4, 0.0), (61.4, 25.0, 0.0)],
+        (54.6, 22.6, 5.6, "b"), (60.4, 19.8, 6.0, "b"), (55.8, 27.4, 5.6), (59.6, 25.6, 4.4),
+        (53.0, 27.0, 0.0), (53.2, 31.0, 0.0), (55.6, 31.6, 0.0), (60.2, 29.4, 0.0), (61.8, 24.0, 0.0)],
         chips=1, seed=8),
 ]
 
 
-# Low rounded stones lying on the pit's floor in front of the boulders (where the sprite draws dark stones):
-# (column, row, half-width, half-depth, height), each a hull of points on a squashed dome.
-COBBLES = [(19.4, 34.8, 5.6, 2.6, 1.6), (31.4, 36.2, 4.8, 2.8, 2.0), (38.8, 38.6, 3.8, 3.4, 1.9),
-           (47.2, 37.4, 3.4, 2.4, 1.4), (56.8, 36.2, 3.0, 1.8, 1.1)]
-
-
-def cobble(name, c, r, rx, ry, h, seed):
-    """A low rounded stone: rings of points on a squashed dome (jittered, seeded), its top a little to the upper left
-    (towards the light)."""
-    rng = random.Random(seed)
-    pts = []
-    for z_f, rad_f, count in ((0.0, 1.0, 12), (0.6, 0.88, 9), (0.9, 0.6, 6)):
-        for j in range(count):
-            a = 2 * math.pi * (j + rng.uniform(-0.2, 0.2) + 0.5 * (z_f > 0)) / count
-            f = rad_f * rng.uniform(0.9, 1.06)
-            pts.append((c + math.cos(a) * rx * f, r - math.sin(a) * ry * f, h * z_f * rng.uniform(0.92, 1.05)))
-    pts.append((c - 0.15 * rx, r - 0.15 * ry, h))
-    return Boulder(name, pts, chips=0, seed=seed)
-
-
-INTACT_PEBBLES = [(9.6, 36.8, 1.8, 0.8), (26.2, 42.4, 1.9, 0.9), (46.4, 43.0, 1.7, 0.8)]
-
-
-def intact_stones():
-    """The boulders and, in front of them, the cobbles and pebbles lying on the floor."""
-    out = list(BOULDERS)
-    for i, (c, r, rx, ry, h) in enumerate(COBBLES):
-        out.append(cobble("cobble%d" % i, c, r, rx, ry, h, 60 + i))
-    for i, (c, r, rad, h) in enumerate(INTACT_PEBBLES):
-        out.append(cobble("stone%d" % i, c, r, rad, rad * 0.75, h, 80 + i))
-    return out
-
-
-# Pebbles in the pit: (column, row, radius, height), each a little boulder.
-PEBBLES = [(9.6, 35.4, 1.9, 1.1), (15.0, 36.2, 1.5, 1.0), (25.8, 42.6, 1.9, 1.2), (20.0, 42.0, 1.0, 0.8),
-           (46.2, 42.9, 1.8, 1.1), (50.4, 44.6, 1.4, 0.9), (62.2, 37.8, 1.4, 0.9)]
-
-
-def pebbles():
-    """The pebbles as boulders: hulls of a few points round each (seeded)."""
-    out = []
-    for i, (c, r, rad, hgt) in enumerate(PEBBLES):
-        rng = random.Random(100 + i)
-        pts = []
-        for j in range(6):
-            a = 2 * math.pi * (j + rng.uniform(-0.25, 0.25)) / 6
-            f = rng.uniform(0.8, 1.1)
-            pts.append((c + math.cos(a) * rad * f, r - math.sin(a) * rad * f * 0.75, 0.0))
-        pts.append((c + rng.uniform(-0.3, 0.3) * rad, r - 0.2 * rad, hgt, "b"))
-        pts.append((c + rng.uniform(-0.3, 0.3) * rad, r + 0.3 * rad, hgt * 0.8))
-        out.append(Boulder("pebble%d" % i, pts, chips=0, seed=200 + i))
-    return out
-
-
-# The damaged look: the boulders blown away, in the pit (the map's) a pool of glowing blue water, a whirl (POOL_ART),
-# the stones that were under the boulders in front of it (the pit's teeth, lit where the boulders shaded them), rubble
-# and clods of dirt round its back.
-PIT_STONES = [
-    # the teeth in front of the pool
-    Boulder("tooth1", [(20.4, 28.6, 3.0, "b"), (24.2, 28.2, 3.2, "b"), (22.6, 29.6, 3.4),
-                       (19.8, 31.0, 0.0), (20.4, 35.6, 0.0), (23.0, 37.4, 0.0), (26.4, 36.4, 0.0), (26.6, 30.6, 0.0)],
-            chips=1, seed=31),
-    Boulder("tooth2", [(30.0, 31.2, 2.8, "b"), (32.6, 31.2, 3.0, "b"), (31.4, 32.4, 3.2),
-                       (29.6, 33.0, 0.0), (29.8, 37.6, 0.0), (31.4, 39.0, 0.0), (33.6, 37.0, 0.0), (34.6, 33.4, 0.0)],
-            chips=1, seed=32),
-    Boulder("tooth3", [(35.4, 32.2, 3.6, "b"), (38.6, 32.0, 3.8, "b"), (36.4, 33.6, 4.2),
-                       (34.0, 35.0, 0.0), (34.4, 40.6, 0.0), (36.2, 43.2, 0.0), (38.8, 41.0, 0.0), (40.8, 36.0, 0.0)],
-            chips=1, seed=33),
-    Boulder("tooth4", [(48.4, 31.6, 2.6, "b"), (51.4, 31.2, 2.6, "b"), (49.8, 32.6, 3.0),
-                       (47.6, 34.0, 0.0), (48.0, 38.6, 0.0), (50.0, 39.2, 0.0), (52.6, 36.0, 0.0), (52.4, 32.6, 0.0)],
-            chips=1, seed=34),
-    Boulder("tooth5", [(55.2, 30.4, 1.8, "b"), (57.8, 30.2, 1.8, "b"),
-                       (54.2, 32.0, 0.0), (54.6, 33.6, 0.0), (57.0, 32.8, 0.0), (58.6, 31.6, 0.0)], chips=0, seed=35),
-    # rubble round the pool's back and sides
-    Boulder("rub1", [(49.6, 9.4, 1.4, "b"), (52.4, 9.6, 1.2, "b"), (51.0, 10.6, 1.6),
-                     (49.0, 10.6, 0.0), (49.8, 12.0, 0.0), (52.6, 12.0, 0.0), (53.6, 11.0, 0.0)], chips=0, seed=41),
-    Boulder("rub2", [(15.4, 11.2, 1.0, "b"), (16.8, 11.4, 1.0, "b"),
-                     (15.0, 12.4, 0.0), (16.0, 13.6, 0.0), (17.2, 12.6, 0.0)], chips=0, seed=42),
-    Boulder("rub3", [(46.4, 12.6, 1.8, "b"), (49.2, 12.4, 1.6, "b"), (47.6, 13.6, 2.0),
-                     (45.8, 14.0, 0.0), (46.6, 15.2, 0.0), (49.0, 15.0, 0.0), (49.8, 13.6, 0.0)], chips=0, seed=43),
-    Boulder("rub4", [(40.4, 14.2, 1.6, "b"), (43.4, 14.2, 1.6, "b"), (41.8, 15.0, 2.0),
-                     (40.0, 15.4, 0.0), (40.8, 16.4, 0.0), (43.2, 16.2, 0.0), (44.0, 15.0, 0.0)], chips=0, seed=44),
-    Boulder("rub5", [(51.2, 13.4, 1.4, "b"), (54.4, 14.0, 1.4, "b"), (52.8, 14.8, 1.8),
-                     (51.0, 15.0, 0.0), (52.0, 17.2, 0.0), (54.4, 17.0, 0.0), (55.0, 15.0, 0.0)], chips=0, seed=45),
-    Boulder("rub6", [(56.8, 13.4, 1.4, "b"), (58.8, 13.6, 1.6, "b"), (59.6, 15.6, 2.0),
-                     (56.6, 15.0, 0.0), (57.8, 18.6, 0.0), (60.6, 18.6, 0.0), (61.0, 16.0, 0.0)], chips=0, seed=46),
-    Boulder("rub7", [(19.6, 14.2, 1.2, "b"), (21.6, 14.2, 1.2, "b"),
-                     (19.0, 15.4, 0.0), (20.4, 16.8, 0.0), (22.0, 15.6, 0.0)], chips=0, seed=47),
-    Boulder("rub8", [(11.8, 17.2, 1.2, "b"), (13.8, 17.2, 1.2, "b"),
-                     (11.0, 18.6, 0.0), (12.4, 19.2, 0.0), (14.2, 18.6, 0.0), (15.6, 17.8, 0.0)], chips=0, seed=48),
-    Boulder("rub9", [(6.4, 18.4, 1.6, "b"), (8.8, 18.2, 1.6, "b"), (7.2, 19.4, 2.0),
-                     (5.8, 19.6, 0.0), (6.4, 21.2, 0.0), (8.6, 21.0, 0.0), (9.4, 19.4, 0.0)], chips=0, seed=49),
-    Boulder("rub10", [(5.4, 23.2, 1.2, "b"), (7.8, 23.0, 1.2, "b"),
-                      (5.0, 24.2, 0.0), (6.0, 25.2, 0.0), (8.2, 24.6, 0.0)], chips=0, seed=50),
-    Boulder("rub11", [(7.2, 26.2, 1.0, "b"), (8.8, 26.2, 1.0, "b"),
-                      (7.0, 27.4, 0.0), (8.0, 28.2, 0.0), (9.2, 27.4, 0.0)], chips=0, seed=51),
-    Boulder("rub12", [(61.4, 22.6, 1.2, "b"), (64.4, 23.6, 1.2, "b"), (62.6, 24.2, 1.6),
-                      (61.0, 24.0, 0.0), (61.6, 26.2, 0.0), (64.4, 26.0, 0.0), (65.0, 24.6, 0.0)], chips=0, seed=52),
-    Boulder("rub13", [(10.6, 29.0, 1.8, "b"), (14.4, 28.6, 1.8, "b"), (12.4, 30.0, 2.2),
-                      (9.4, 30.6, 0.0), (9.6, 33.0, 0.0), (12.0, 32.8, 0.0), (15.0, 30.4, 0.0)], chips=0, seed=53),
-    Boulder("rub14", [(3.2, 28.2, 1.0, "b"), (6.6, 28.4, 1.0, "b"),
-                      (3.0, 29.6, 0.0), (4.4, 30.4, 0.0), (7.4, 30.8, 0.0), (7.8, 29.4, 0.0)], chips=0, seed=54),
+# The stones lying at the heap's foot (2026-12-22), each whole in one of the lower pieces: (the piece, their middle's
+# column and row on the ground, half width, half depth, height, how far turned (degrees), how many points, a seed, the
+# blocks it is cracked into: (where in it, -1..1 across and up the screen, how much lower that block's ledge lies)).
+BIG = [((-0.42, 0.10), 0.0), ((0.42, 0.42), 0.9), ((0.36, -0.50), 1.8)]
+BIG_B = [((0.10, 0.45), 0.0), ((-0.62, -0.25), 1.1), ((0.42, -0.45), 1.7)]
+SMALL = [((-0.26, 0.16), 0.0), ((0.62, -0.42), 1.1)]          # (a corner broken off, no slit down the middle)
+SMALL_B = [((0.28, 0.12), 0.0), ((-0.62, -0.30), 1.1)]
+SMALL_C = [((-0.22, -0.20), 0.0), ((0.52, 0.50), 1.0)]
+STONES = [
+    ("bl", 6.8, 32.8, 5.0, 3.5, 5.2, 10, 15, 1, BIG), ("bl", 15.2, 33.8, 3.2, 2.7, 3.6, -18, 14, 2, SMALL_B),
+    ("bm", 30.4, 35.2, 2.7, 2.3, 3.0, 14, 13, 3, SMALL), ("bm", 37.4, 34.2, 5.4, 4.2, 6.6, -8, 17, 4, BIG_B),
+    ("bm", 45.0, 32.7, 3.2, 2.6, 3.8, 20, 14, 5, SMALL_C),
+    ("br", 55.8, 33.0, 5.0, 3.5, 5.6, -12, 15, 6, BIG_B), ("br", 63.4, 31.0, 3.1, 2.6, 3.5, 24, 14, 7, SMALL),
 ]
+# The pebbles, where the sprites scatter their loose grey bits: (the piece, column, row, half width, half depth, height, a
+# seed); PEBBLES in both looks, RUBBLE round the pool, what is left of the boulders.
+PEBBLES = [
+    ("bl", 9.6, 38.4, 1.5, 1.1, 1.7, 1), ("bl", 14.0, 39.2, 1.1, 0.9, 1.3, 2), ("bl", 18.6, 42.0, 1.4, 1.1, 1.6, 3),
+    ("bl", 22.0, 38.4, 1.1, 1.0, 1.3, 4),
+    ("bm", 26.6, 42.6, 1.6, 1.2, 1.8, 5), ("bm", 32.0, 39.6, 1.0, 0.9, 1.2, 6), ("bm", 44.8, 43.0, 1.5, 1.3, 1.8, 7),
+    ("bm", 43.8, 37.6, 1.1, 0.9, 1.3, 8),
+    ("br", 51.0, 44.0, 1.4, 1.1, 1.6, 9), ("br", 50.4, 37.6, 1.1, 0.9, 1.3, 10), ("br", 62.0, 37.8, 1.6, 1.1, 1.7, 11),
+    ("br", 66.6, 34.4, 1.1, 1.0, 1.3, 12),
+]
+RUBBLE = [
+    ("tl", 15.6, 12.2, 1.5, 1.2, 1.9, 21), ("tl", 7.6, 19.4, 1.4, 1.2, 1.7, 22), ("tl", 12.0, 17.6, 1.0, 0.9, 1.3, 23),
+    ("tl", 6.8, 24.6, 1.1, 0.9, 1.3, 24),
+    ("tm", 29.0, 14.6, 1.2, 1.0, 1.4, 25), ("tm", 41.8, 14.8, 1.6, 1.2, 1.9, 26), ("tm", 46.8, 13.4, 1.4, 1.1, 1.8, 27),
+    ("tr", 51.0, 10.4, 1.3, 1.1, 1.7, 28), ("tr", 52.6, 15.2, 1.5, 1.3, 2.1, 29), ("tr", 59.2, 16.0, 1.6, 1.3, 2.0, 30),
+    ("tr", 63.0, 24.4, 1.3, 1.1, 1.6, 31),
+]
+CRACK_GAP = 0.13           # half a crack's width under its bevels
+CRACK_BEVEL = 0.26         # its edges' bevels (they reach as deep as the block's own are wide: a V)
+CORE = 1.0                 # how deep the cracks go: the dark core's distance under the surface
 
-# Clods of dirt thrown up round the pit's back rim and right side: (column, row, radius).
-CLODS = [(30.0, 3.6, 1.0), (34.6, 4.4, 1.1), (37.6, 6.4, 0.9), (43.6, 7.4, 1.0), (28.0, 8.2, 0.9), (36.2, 8.6, 1.3),
-         (45.6, 8.4, 1.2), (35.0, 10.2, 1.2), (39.8, 10.4, 0.9), (29.6, 14.4, 1.0), (35.2, 15.2, 1.0),
-         (37.0, 14.4, 0.9), (56.4, 17.8, 1.1), (59.8, 19.8, 0.9), (62.6, 21.4, 0.8), (63.8, 23.2, 1.0),
-         (63.8, 26.6, 1.0), (67.0, 27.4, 0.8), (65.6, 28.4, 1.0), (9.8, 19.2, 0.8)]
+
+def ball_points(rx, ry, h, turn, count, rng, rough=0.07):
+    """Points spread over a flattened ball standing on FOOT, a little uneven."""
+    a0 = math.radians(turn)
+    pts = []
+    for n in range(count):
+        up = 1.0 - 1.35 * (n + 0.5) / count          # from the top to a little under its middle
+        a = n * math.pi * (3.0 - math.sqrt(5.0)) + rng.uniform(-0.25, 0.25)
+        f = rng.uniform(1.0 - rough, 1.0 + 0.4 * rough)
+        ring = max(0.0, 1.0 - up * up) ** 0.42 * f
+        x, y = ring * math.cos(a) * rx, ring * math.sin(a) * ry
+        pts.append(Vector((x * math.cos(a0) - y * math.sin(a0), x * math.sin(a0) + y * math.cos(a0),
+                           FOOT + (h - FOOT) * (0.35 + 0.65 * up * f))))
+    return pts + [Vector((p.x, p.y, FOOT)) for p in pts if p.z < FOOT + 0.45 * (h - FOOT)]
 
 
-def clods():
-    out = []
-    for i, (c, r, rad) in enumerate(CLODS):
-        rng = random.Random(300 + i)
-        pts = []
-        for j in range(5):
-            a = 2 * math.pi * (j + rng.uniform(-0.25, 0.25)) / 5
-            f = rng.uniform(0.8, 1.15)
-            pts.append((c + math.cos(a) * rad * f, r - math.sin(a) * rad * f * 0.8, 0.0))
-        pts.append((c + rng.uniform(-0.3, 0.3) * rad, r, rad * rng.uniform(0.7, 1.0), "b"))
-        out.append(Boulder("clod%d" % i, pts, chips=0, seed=300 + i))
-    return out
+def bevelled(name, planes, mat, width, sharp=(), bottom=FOOT):
+    """The convex solid of the half-spaces (unit n, d) above z = bottom, its edges bevelled `width` wide (the solid sunk
+    that far, every corner pushed out again along each of its faces' normals, their hull), the bevels tagged "chamfer".
+    sharp: more half-spaces, whose edges are bevelled CRACK_BEVEL wide only. None if nothing is left."""
+    planes = [(n, d, width) for n, d in planes] + [(n, d, min(CRACK_BEVEL, width)) for n, d in sharp]
+    bm = None
+    for f_ in (1.0, 0.6, 0.3):
+        inner = solid(name, [(n, d - w * f_) for n, d, w in planes], mat, bottom + width * f_)
+        source = bmesh.new()
+        source.from_mesh(inner.data)
+        bpy.data.objects.remove(inner)
+        points = []
+        for v in source.verts:
+            for f in v.link_faces:
+                w = max(planes, key=lambda q: q[0].dot(f.normal))[2] if f.normal.z > -0.99 else width
+                points.append(v.co + f.normal * w * f_)
+        source.free()
+        if len(points) < 12:
+            continue
+        bm = bmesh.new()
+        for q in points:
+            bm.verts.new(q)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.02)
+        res = bmesh.ops.convex_hull(bm, input=bm.verts[:])
+        loose = {g for g in res["geom_interior"] + res["geom_unused"] if isinstance(g, bmesh.types.BMVert)}
+        if loose:
+            bmesh.ops.delete(bm, geom=list(loose), context="VERTS")
+        bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(1.0), verts=bm.verts[:], edges=bm.edges[:])
+        break
+    if bm is None:
+        return None
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    middle = sum((v.co for v in bm.verts), Vector()) / len(bm.verts)
+    turned = [f for f in bm.faces if f.normal.dot(f.calc_center_median() - middle) < 0.0]
+    if len(turned) > len(bm.faces) / 2:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    tag = bm.faces.layers.int.new("chamfer")
+    for f in bm.faces:
+        if f.normal.z > -0.9 and all(f.normal.dot(n) < 0.995 for n, _, _ in planes):
+            f[tag] = 1
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    mesh.materials.append(mat)
+    return obj
+
+
+def height_under(planes, x, y):
+    """How high the solid of the half-spaces is over a point of the ground."""
+    return min((d - n.x * x - n.y * y) / n.z for n, d in planes if n.z > 0.05)
+
+
+def cracked(name, planes, seeds, m, width, rng, slant=0.14, trim=None):
+    """A convex solid (its half-spaces) cracked into blocks round seeds [(point, how much lower its ledge lies)]: each
+    block the part nearest to its seed, CRACK_GAP back from the next (a little more at the top), its top a slanting
+    plane at its ledge, its edges bevelled (trim: the block keeps the solid's own top, sunk to its ledge, but for a slanting
+    plane that far under its highest point); and under them, CORE deep, a dark core that closes the cracks (its blocks run
+    into each other). Returns (blocks, cores)."""
+    blocks, cores = [], []
+    for i, (q, drop) in enumerate(seeds):
+        sides, inside = [], []
+        top = height_under(planes, q.x, q.y)
+        for j, (o, _) in enumerate(seeds):
+            if j != i:
+                n = (o - q).to_2d().normalized().to_3d()
+                lean = (n + Vector((0.0, 0.0, 0.06))).normalized()
+                mid = ((o + q) / 2).to_2d().to_3d() + Vector((0.0, 0.0, 0.6 * top))
+                sides.append((lean, lean.dot(mid) - CRACK_GAP))
+                inside.append((n, n.dot(mid) + 0.35))
+        tilt = Vector((rng.uniform(-slant, slant), rng.uniform(-slant, slant), 1.0)).normalized()
+        own = planes
+        if trim is None:
+            roof = [(tilt, tilt.dot(Vector((q.x, q.y, top - drop))))]
+        else:
+            own = [(n, d - n.z * drop) for n, d in planes]
+            shape = solid(name, own + sides, m[0x06])
+            reach = max([v.co.dot(tilt) for v in shape.data.vertices] or [0.0])
+            bpy.data.objects.remove(shape)
+            roof = [(tilt, reach - rng.uniform(*trim))]
+        block = bevelled("%s_%d" % (name, i), own + roof, m[0x06], width, sides)
+        if block is None:
+            continue
+        blocks.append(block)
+        core = solid("%s_core%d" % (name, i), [(n, d - CORE) for n, d in own + roof] + inside, m[0x02])
+        if core.data.polygons:
+            cores.append(core)
+        else:
+            bpy.data.objects.remove(core)
+    return blocks, cores
+
+
+def stone_objects(i, spec, m):
+    """A stone of STONES: a rounded ball of broad facets, cracked into two or three blocks with ledges between."""
+    part, c, r, rx, ry, h, turn, count, seed, split = spec
+    rng = random.Random(seed * 101 + 7)
+    base = P(c, r, 0.0)
+    planes = hull_planes([p + base for p in ball_points(rx, ry, h, turn, count, rng)])
+    a0 = math.radians(turn)
+    seeds = []
+    for (u, v), drop in split:
+        x, y = u * rx, v * ry
+        seeds.append((base + Vector((x * math.cos(a0) - y * math.sin(a0), x * math.sin(a0) + y * math.cos(a0), 0.0)),
+                      drop * h / 5.5))
+    return cracked("stone_%s_%d" % (part, i), planes, seeds, m, 0.85 if len(split) > 2 else 0.6, rng)
+
+
+def pebble_object(spec, m):
+    """A pebble: a chipped lump of a dozen facets, its edges bevelled."""
+    part, c, r, rx, ry, h, seed = spec
+    rng = random.Random(seed * 211 + 3)
+    base = P(c, r, 0.0)
+    planes = hull_planes([p + base for p in ball_points(rx, ry, h, rng.uniform(-40, 40), 9, rng, 0.18)])
+    return bevelled("stone_%s_p%d" % (part, seed), planes, m[0x06], 0.3)
+
+
+STONE_GREY, STONE_LIT, STONE_FOOT = 5.9, 4.8, 1.2
+
+
+def stone_value(shade, normal, chamfer_, z):
+    """The stones' greys: the heap's middle grey, the facets that look to the light lighter, the foot darker."""
+    return (STONE_GREY + STONE_LIT * max(0.0, normal.dot(LIGHT)) ** 1.5 - STONE_FOOT * (1.0 - mk.smoothstep(0.0, 1.6, z)) +
+            (0.8 if chamfer_ and normal.z > 0.3 else 0.0))
 
 
 def hull_points(b):
@@ -576,31 +587,29 @@ def solid(name, planes, mat, bottom=FOOT):
     return obj
 
 
-def chamfer(obj, width):
-    """The boulder's edges chamfered (its feet's edges kept), so that they catch the light."""
-    bm = bmesh.new()
-    bm.from_mesh(obj.data)
-    edges = [e for e in bm.edges if min(v.co.z for v in e.verts) > FOOT + 0.05 and e.calc_face_angle(0.0) > math.radians(20)]
-    tag = bm.faces.layers.int.new("chamfer")
-    if edges:
-        result = bmesh.ops.bevel(bm, geom=edges, offset=width, offset_type="OFFSET", segments=1, profile=0.5,
-                                 affect="EDGES", clamp_overlap=True)
-        for f in result["faces"]:
-            f[tag] = 1
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(obj.data)
-    bm.free()
-
-
 def boulder_object(b, mat):
     pts = hull_points(b)
     planes = hull_planes(pts) + chip_planes(b, pts)
-    obj = solid("rock_" + b.name, planes, mat)
-    chamfer(obj, CHAMFER)
-    return obj
+    return bevelled("rock_" + b.name, planes, mat, CHAMFER)
 
 
-CHAMFER = 0.35
+CHAMFER = 0.7               # (0.35 before 2026-12-22)
+
+
+def boulder_blocks(b, m):
+    """(the boulder's blocks, the dark cores under its cracks): cracked() round its seeds (b.split), each block's top a
+    little tilted and higher or lower than the next's."""
+    if not b.split:
+        return [boulder_object(b, m[0x06])], []
+    pts = hull_points(b)
+    high = max(p.z for p in pts)
+    planes = hull_planes(pts) + chip_planes(b, pts)
+    seeds = [Vector(P(c, r, 0.8 * high).to_2d()).to_3d() for c, r, _ in b.split]
+    rng = random.Random(b.seed * 31 + 5)
+    most = max(up for _, _, up in b.split)
+    return cracked("rock_" + b.name, [(n, d + n.z * most) for n, d in planes],
+                   [(q, most - up) for q, (_, _, up) in zip(seeds, b.split)], m, CHAMFER, rng, slant=0.2,
+                   trim=(0.25, 0.7))
 
 
 # --- Painting from the picture ---------------------------------------------------------------------------------------
@@ -662,38 +671,25 @@ def paint_faces(objects, art, m, value_of, greys=(0x02, 0x0b)):
         drop_unused([obj])
 
 
-def rock_value(shade, normal, chamfer, z):
-    """A rock face's grey from the picture's shade where the camera sees it: LIFT lighter (the game's light reads
-    palette greys darker than the sprite; less so low down, where the sprite's pit is dark: full from LIFT_FULL up),
-    lighter still by COMPENSATE shades per unit of the sun it gets less than a face looking straight up (the sprite
-    lights faces the game's sun turns from); chamfers facing the sun a highlight."""
-    lit = max(0.0, normal.dot(LIGHT))
-    lift = LIFT * (0.35 + 0.65 * mk.smoothstep(0.0, LIFT_FULL, z))
-    value = (4.5 if shade is None else shade) + lift + COMPENSATE * (LIGHT.z - lit)
-    if chamfer and lit > 0.6:
-        value += 1.8
-    return value
-
-
 LIFT = 2.1
 LIFT_FULL = 6.0
-COMPENSATE = 1.1
 
 
 def boulder_value(shade, normal, chamfer, z):
-    """The intact boulders' greys: the picture's shade where the camera sees the face, up to LIFT lighter (none at the
-    floor, the full lift from LIFT_FULL up: the stones lying on the floor stay as dark as the sprite's), and by ORIENT shades per unit how much more or less the face looks up than UP_REF (the game's
-    light shades its faces evenly: the tops lit, the sides and fronts and the lower faces darker, as the sprite draws
+    """The intact boulders' greys: the picture's shade where the camera sees the face, up to LIFT lighter
+    (LIFT_FOOT of it at the floor, all of it from LIFT_FULL up), and by ORIENT shades per unit how much more or less the
+    face looks up than UP_REF (the game's light shades its faces evenly: the tops lit, the sides and fronts and the lower faces darker, as the sprite draws
     them); chamfers facing the sun a highlight."""
     lit = max(0.0, normal.dot(LIGHT))
-    lift = LIFT * mk.smoothstep(0.0, LIFT_FULL, z) ** 0.8
-    value = (4.5 if shade is None else shade) + lift + ORIENT * (normal.z - UP_REF)
+    lift = LIFT * (LIFT_FOOT + (1.0 - LIFT_FOOT) * mk.smoothstep(0.0, LIFT_FULL, z))
+    value = max(DARKEST, 4.5 if shade is None else shade) + lift + ORIENT * (normal.z - UP_REF)
     if chamfer and lit > 0.6:
         value += 1.8
     return value
 
 
 ORIENT, UP_REF = 3.2, 0.72
+LIFT_FOOT, DARKEST = 0.75, 3.8     # (2026-12-22: 0 and 2 before: the front pieces came out nearly black)
 
 
 def darken(objects, m, rules, lowest=0x02):
@@ -744,26 +740,23 @@ def height_field(obj, bm):
     return {v: v.co.z for v in bm.verts}
 
 
-CREVICE = [(0.6, 3), (1.3, 1)]       # within this far of another boulder: this many shades darker
-GROUNDED = [(0.6, 1)]                # this low over the ground: darker (the pit's shadow)
-# The intact boulders' weathering (2026-12-19: plain flat-shaded faces in the game, "like plastic").
-WEATHER = (1.1, 0.42, 0.5)           # the boulders': roughen's spacing, amount, broad (0.08 before, no swells)
-WEATHER_SMALL = (1.0, 0.14, 0.0)     # the cobbles' and pebbles' (under SMALL high)
-SMALL = 4.5
-MOTTLE = {"bands": [(-9.0, -1), (-0.16, 0), (0.2, 1)], "scale": 0.36, "fine": 0.4, "cavity": 1.3}
-CREVICE_INTACT = [(0.7, 3), (1.5, 2), (2.4, 1)]
-GROUNDED_INTACT = [(0.5, 2), (1.3, 1)]
-ROUGHNESS = {False: 0.92, True: 0.62}    # the stone's, intact and damaged (0.62 both before)
+WEATHER = (3.0, 0.36, 0.45)           # the boulders': roughen's spacing, amount, broad (0.08 before, no swells)
+MOTTLE = {"bands": [(-9.0, -1), (-0.17, 0)], "scale": 0.27, "fine": 0.2, "cavity": 1.3}
+CREVICE = [(0.62, 3), (1.1, 1)]       # within this far of another boulder: this many shades darker
+GROUNDED = [(0.9, 2), (2.0, 1)]      # this low over the ground: darker
+ROUGHNESS = 0.92             # the stone's (0.62 before)
 
 
 # --- The pool ---------------------------------------------------------------------------------------------------
 
 POOL_CENTRE = (35.6, 23.4)     # where the camera sees the pool's middle (picture)
-POOL_Z = (0.25, 1.05)          # its water's height at the middle and at the rim: a shallow whirl
+POOL_Z = (0.3, 3.3)            # its water's height at the middle and at the rim: a bowl, a whirl's
+RIPPLE = 0.2                   # the whirl's arms, this high
 POOL_ELLIPSE = (25.6, 6.6)     # how far it reaches down the screen at most: an ellipse's half-axes
-POOL_RINGS, POOL_SEGMENTS = 16, 144
-POOL_BANDS = [(-99.0, 0x91, 0.1), (1.5, 0x93, 0.16), (4.0, 0x96, 0.24), (7.0, 0x99, 0.34), (10.0, 0x9c, 0.46),
-              (12.5, 0x9e, 0.6)]    # (lowest shade of POOL_ART, palette index, emission strength)
+POOL_RINGS, POOL_SEGMENTS = 16, 108
+POOL_BANDS = [(-99.0, 0x91, 0.1), (1.6, 0x93, 0.15), (3.4, 0x95, 0.21), (5.2, 0x97, 0.28), (7.4, 0x9a, 0.4),
+              (10.8, 0x9d, 0.56)]    # (lowest shade of POOL_ART, palette index, emission strength)
+RIM_STEP = 4.3                 # the broken stones round the pool: how far apart along its outline
 
 
 def pool_outline():
@@ -802,10 +795,10 @@ def pool_object(m):
     rings = []
     for kk in range(1, POOL_RINGS + 1):
         f = kk / POOL_RINGS
-        z = zc + (zr - zc) * f ** 2
         ring = []
         for j in range(POOL_SEGMENTS):
             a = 2 * math.pi * j / POOL_SEGMENTS
+            z = zc + (zr - zc) * f ** 1.6 + RIPPLE * math.sin(3 * a + 9.0 * f) * math.sin(math.pi * f)
             c, r = cx + math.cos(a) * reach[j] * f, cy - math.sin(a) * reach[j] * f
             ring.append(len(verts))
             verts.append(P(c, r, z))
@@ -820,13 +813,13 @@ def pool_object(m):
     for j in range(n):
         v = verts[rings[-1][j]]
         foot.append(len(verts))
-        verts.append(Vector((v.x, v.y + TILT * zr, FOOT)))
+        verts.append(Vector((v.x, v.y, FOOT)))
     for j in range(n):
         faces.append((rings[-1][j], foot[j], foot[(j + 1) % n], rings[-1][(j + 1) % n]))
     faces.append(tuple(reversed(foot)))
     obj = k.mesh_object("pool", verts, faces, m["pool"][0])
     k.recalc_normals(obj)
-    sample = blurred(load_art(POOL_ART), 0.7)
+    sample = blurred(load_art(POOL_ART), 1.1)
     values = []
     for v in obj.data.vertices:
         if v.co.z < zc - 0.05:
@@ -837,6 +830,36 @@ def pool_object(m):
         values.append(0.0 if sh is None else sh)
     band_split(obj, values, [(lo, mat) for (lo, _, _), mat in zip(POOL_BANDS, m["pool"])])
     return obj
+
+
+def rim_stones():
+    """The broken stones round the pool, what is left of the boulders, one against the next along its outline: specs of
+    STONES (the larger, cracked) and of PEBBLES (the smaller); lower in front of the water than behind it."""
+    reach = pool_outline()
+    cx, cy = POOL_CENTRE
+    rng = random.Random(77)
+    at = []
+    for j in range(POOL_SEGMENTS):
+        a = 2 * math.pi * j / POOL_SEGMENTS
+        at.append((cx + math.cos(a) * reach[j], cy - math.sin(a) * reach[j], a))
+    large, small, gone, step = [], [], 0.0, 0.0
+    for (c, r, a), (c1, r1, _) in zip(at, at[1:] + at[:1]):
+        gone += math.hypot(c1 - c, r1 - r)
+        if gone < step:
+            continue
+        gone, step = 0.0, RIM_STEP * rng.uniform(0.8, 1.2)
+        front = max(0.0, -math.sin(a))
+        big = rng.random() < 0.6
+        rx, ry = (rng.uniform(2.5, 3.4), rng.uniform(2.0, 2.7)) if big else (rng.uniform(1.7, 2.2), rng.uniform(1.5, 1.9))
+        h = (rng.uniform(4.6, 6.4) if big else rng.uniform(3.6, 4.4)) * (1.0 - 0.3 * front)
+        c, r = c + math.cos(a) * 0.45 * rx, r - math.sin(a) * 0.45 * ry
+        place = ("t" if r < H / 2 else "b") + ("l" if c < 24 else "m" if c < 48 else "r")
+        n = 100 + len(large) + len(small)
+        if big:
+            large.append((place, c, r, rx, ry, h, rng.uniform(-40, 40), 14, n, rng.choice([SMALL, SMALL_B, SMALL_C])))
+        else:
+            small.append((place, c, r, rx, ry, h, n))
+    return large, small
 
 
 def blurred(art, sigma):
@@ -872,47 +895,63 @@ def blurred(art, sigma):
 
 # --- Whole -------------------------------------------------------------------------------------------------------
 
-def materials(damaged=True):
+def materials():
     def grey(i):
-        return k.material("pit_rock", palette=i, metallic=0.0, roughness=ROUGHNESS[damaged])
+        return k.material("pit_rock", palette=i, metallic=0.0, roughness=ROUGHNESS)
     m = {i: grey(i) for i in range(0x02, 0x0c)}
     m["cap"] = k.material("pit_rock_inside", palette=0x04, metallic=0.0, roughness=0.7)
-    m["clod"] = k.material("pit_clod", palette=0xa3, metallic=0.0, roughness=0.8)
     pal = k.level_palette()
     m["pool"] = [k.material("pit_pool", palette=i, metallic=0.0, roughness=0.12, emission=pal[i], emission_strength=e)
                  for _, i, e in POOL_BANDS]
     return m
 
 
+def weathered_stones(m, pebbles, more=(), shades=None):
+    """The stones and pebbles at the heap's foot (and more stones), painted and weathered: light tops, dark feet, dark
+    cracks; in shades, the lightest and darkest grey."""
+    lo, hi = shades or STONE_RANGE
+    blocks, cores = [], []
+    for i, spec in enumerate(list(STONES) + list(more)):
+        some, dark = stone_objects(i, spec, m)
+        blocks += some
+        cores += dark
+    small = [o for o in (pebble_object(spec, m) for spec in pebbles) if o is not None]
+    paint_faces(blocks + small, load_art(ROCKS_ART), m, stone_value, (lo, hi))
+    for i, obj in enumerate(blocks):
+        pa.roughen(obj, spacing=2.4, amount=0.14, seed=i + 1)
+    darken(blocks, m, [(height_field, STONE_GROUNDED)], lo)
+    return blocks + small + cores
+
+
+STONE_RANGE = (0x03, 0x0a)
+PIT_RANGE = (0x03, 0x09)                   # (the pool's six blues, these seven and the cut's: the game's 15 materials)
+STONE_GROUNDED = [(0.7, 3), (1.6, 1)]      # this low over the ground: this many shades darker
+
+
 def build_look(m, damaged):
-    """The whole of a look: its stones (painted from its picture), and when damaged the pool and the clods."""
-    if not damaged:
-        specs, art, greys, value = intact_stones(), load_art(ROCKS_ART), (0x02, 0x0b), boulder_value
-    else:
-        specs, art, greys, value = PIT_STONES + pebbles(), load_art(PIT_ART), (0x03, 0x09), rock_value
-    objs = [boulder_object(b, m[0x06]) for b in specs]
-    paint_faces(objs, art, m, value, greys)
+    """The whole of a look: its boulders, painted from the picture and weathered, the stones at their foot; damaged, the
+    pool, the same stones and the rubble round it."""
     if damaged:
-        for i, obj in enumerate(objs):
-            pa.roughen(obj, spacing=1.0, amount=0.08, seed=i + 1)
-        darken(objs, m, [(crevice_field(objs), CREVICE), (height_field, GROUNDED)], greys[0])
+        large, small = rim_stones()
+        objs = [pool_object(m)] + weathered_stones(m, PEBBLES + RUBBLE + small, large, PIT_RANGE)
     else:
-        # Weathered stone: the faces rough and uneven, mottled in three neighbouring greys (darker in their hollows),
+        lo, hi = 0x02, 0x0b
+        blocks, cores = [], []
+        for b in BOULDERS:
+            some, dark = boulder_blocks(b, m)
+            blocks += some
+            cores += dark
+        paint_faces(blocks, load_art(ROCKS_ART), m, boulder_value, (lo, hi))
+        # Weathered stone: the faces rough and uneven, mottled a shade darker in their hollows,
         # darker where the boulders meet and at their feet.
-        for i, obj in enumerate(objs):
-            high = max(v.co.z for v in obj.data.vertices)
-            spacing, amount, broad = WEATHER if high > SMALL else WEATHER_SMALL
+        for i, obj in enumerate(blocks):
+            spacing, amount, broad = WEATHER
             pa.roughen(obj, spacing=spacing, amount=amount, seed=i + 1, broad=broad)
-            pa.mottle(obj, lambda index: m[index], seed=i + 1, lowest=greys[0], highest=greys[1], **MOTTLE)
-        darken(objs, m, [(crevice_field(objs), CREVICE_INTACT), (height_field, GROUNDED_INTACT)], greys[0])
-    if damaged:
-        for b in clods():
-            obj = boulder_object(b, m["clod"])
-            pa.roughen(obj, spacing=1.0, amount=0.06, seed=7)
-            objs.append(obj)
-        objs.append(pool_object(m))
+            pa.mottle(obj, lambda index: m[index], seed=i + 1, lowest=lo, highest=hi, **MOTTLE)
+        darken(blocks, m, [(crevice_field(blocks), CREVICE), (height_field, GROUNDED)], lo)
+        objs = blocks + cores + weathered_stones(m, PEBBLES)
     for obj in objs:
-        k.smooth(obj, 25.0)
+        k.smooth(obj, 25.0 if obj.name.startswith(("rock_", "pool")) else 32.0)
     return objs
 
 
@@ -940,10 +979,10 @@ def build():
         k.reset()
         bpy.context.scene.view_settings.view_transform = "Standard"
         damaged = label == "damaged"
-        m = materials(damaged)
+        m = materials()
         objs = build_look(m, damaged)
         triangulate(objs)
-        arts = (load_art(PIT_ART), load_art(POOL_ART), load_art(CLOD_ART)) if damaged else (load_art(ROCKS_ART),)
+        arts = (load_art(POOL_ART if damaged else ROCKS_ART),)
         print("pit rocks %s whole: %d triangles" % (label, mk.triangles(objs)))
         if "check" in options:
             mk.compare("whole (%s) as the camera sees it" % label, view_coverage(objs, W, H), art_mask(*arts))
@@ -956,7 +995,21 @@ def build():
             if only and name not in only:
                 continue
             open_box = tuple(None if abs(v) > 30.0 else v for v in box)
-            parts = [p for p in (view_cut(o, open_box, m["cap"]) for o in objs) if p is not None]
+            place = name.replace("_damaged", "")[-2:]
+            parts = []
+            for o in objs:      # each stone whole in its piece; the pool cut into the six, the boulders into the upper three
+                if o.name.startswith("stone_"):
+                    if not o.name.startswith("stone_%s_" % place):
+                        continue
+                    part = view_cut(o, (None,) * 4, m["cap"])
+                elif damaged:
+                    part = view_cut(o, open_box, m["cap"])
+                else:
+                    part = view_cut(o, (*open_box[:2], None, None), m["cap"]) if place[0] == "t" else None
+                    if part is not None and min(part.dimensions) < 1.1:  # (a crumb)
+                        part = None
+                if part is not None:
+                    parts.append(part)
             centre = Vector(((box[0] + box[1]) / 2, (box[2] + box[3]) / 2, 0.0))
             mk.transform(parts, Matrix.Translation(-centre))
             bpy.context.view_layer.update()

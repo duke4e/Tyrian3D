@@ -63,6 +63,13 @@ along the cuts before the lean (presplit: its shape and shading kept), so that p
 leave the pieces' edges as they are; the mirror sets the corner normals again (mirrored()), so that the left pieces
 are shaded as the right ones.
 
+2026-12-22, the model critic's marks (deli_cannon_muzzle and _l_muzzle, 3.8: "a plain upright slab"). The muzzle
+housing was one bevelled box with its cap rounded; the sprite draws two glossy bulges, one over the other, with a dark
+waist between them. They are turned now: the upper bulge (MUZZLE, a ringed tube along the gun, open at its end: a bore
+with a red glow at its bottom), the lower one (JAW, a shorter barrel under its end with a bore of its own), the narrow
+dark waist between them (WAIST) and the block that holds the port (PORT_BLOCK); the port, its lens and the strip on its
+floor are where they were. polish_deli_cannon_dmg.py presses the new parts in as it did the housing.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the platform (z = 0); the
 whole's origin is the middle of the picture (column c is x = c + 0.5 - 42, row r is y = 13.5 - r).
 
@@ -162,14 +169,22 @@ COLLARS = [(9.4, 10.9, 3.0), (13.6, 17.1, 3.1), (23.3, 24.6, 2.8)]
 LOOP = (12.9, 20.6, 1.5, 7.3, 0.9, 1.1)
 LOOP_HOLE = (15.5, 19.5, 3.5, 6.4)
 SIDE_BLOCK = (19.9, 24.5, 0.7, 7.0, 2.6)
-# The muzzle housing: (x0, x1, h0, h1), its corners' radii (bottom left, bottom right, top right, top left), depth; the
-# port's outline (an L: under the upper jaw's left part and the lower jaw), how deep; the lens (x, h, radius) and the
-# strip along the port's floor (x0, x1, h0, h1).
-HOUSING = (24.0, 35.6, 2.0, 13.0)
-HOUSING_RADII = (0.5, 1.6, 3.0, 0.5)
-HOUSING_D = 3.4
+# The muzzle: the upper bulge (its axis's height; its profile along x: x, radius, the last points its bore), the lower
+# one's the same; the waist between them and the block round the port (x0, x1, h0, h1, depth); the bores' glow (x, h,
+# radius); the port's outline (an L: under the upper bulge's left part and in the block), its floor's depth (d); the
+# lens (x, h, radius) and the strip along the port's floor (x0, x1, h0, h1).
+MUZZLE_H = 10.1
+MUZZLE = [(23.6, 0.01), (23.62, 2.0), (23.95, 2.45), (25.35, 2.45), (25.5, 2.05), (26.1, 2.05), (26.25, 2.55), (26.9, 2.75),
+          (31.9, 2.8), (32.35, 2.65), (32.5, 2.25), (33.05, 2.25), (33.2, 2.75), (33.6, 2.98), (34.9, 2.98), (35.45, 2.75),
+          (35.75, 2.3), (35.75, 1.55), (35.5, 1.4), (33.7, 1.35), (33.7, 0.01)]
+JAW_H = 4.6
+JAW = [(29.9, 0.01), (29.92, 1.3), (30.2, 1.95), (30.7, 2.35), (31.4, 2.6), (32.6, 2.62), (32.75, 2.25), (33.25, 2.25),
+       (33.4, 2.6), (34.3, 2.45), (34.95, 2.05), (35.2, 1.6), (35.2, 1.05), (33.9, 0.95), (33.9, 0.01)]
+WAIST = (24.4, 34.2, 6.1, 8.4, 2.0)
+PORT_BLOCK = (23.9, 30.9, 2.0, 7.4, 3.0)
+BORE_GLOWS = [(33.85, MUZZLE_H, 1.2), (34.05, JAW_H, 0.85)]
 PORT = [(23.7, 2.95), (31.1, 2.95), (31.1, 4.15), (28.15, 4.15), (28.15, 6.4), (23.7, 6.4)]
-PORT_DEEP = 1.3
+PORT_FLOOR = -2.1
 LENS = (25.6, 4.55, 1.6)
 GLOW_STRIP = (26.6, 30.9, 3.05, 4.05)
 
@@ -458,32 +473,48 @@ def barrel(m):
 
 
 def housing(m):
-    """The muzzle housing: a prism of its side profile (the cap's end rounded), bevelled, painted lit along its top,
-    the upper jaw's lower part and the lower jaw darker; the port cut into its lower left, in it the glowing lens and
-    the strip along its floor."""
-    x0, x1, h0, h1 = HOUSING
-    d_front = -HOUSING_D
+    """The muzzle: two bulges turned about the gun's axis, one over the other, each open at its end (a dark bore, a red
+    glow at its bottom), a narrow dark waist between them, the block under the upper one's rear with the port cut into
+    it; in the port the glowing lens and the strip along its floor."""
+    def bulge(name, profile, ch, bore_x):
+        obj = lathe_x(name, profile, ch, m["ba"], 24, 2.1)
+        k.smooth(obj, 40)
+        rmax = max(r for _, r in profile)
 
-    def pick(c, n):
-        if n.z > 0.75:
-            return "bc"
-        if n.z > 0.3 and n.y < -0.2:
-            return "be"
-        if n.z < -0.55:
-            return "b4"
-        if c.x > 31.4 and c.z < 7.2:                   # the cap's bulge
-            return "ba" if n.z > -0.2 else "b6"
-        if c.z < 7.2:                                  # the lower jaw
-            return "b6"
-        if c.z < 9.3:                                  # the upper jaw's lower part
-            return "b6" if n.z < 0.2 else "b8"
-        return "ba"
-    port = cutter("port", PORT, d_front - 1.0, d_front + PORT_DEEP, m["seam"])
-    obj = solid("housing", rounded_outline(x0, x1, h0, h1, HOUSING_RADII), HOUSING_D, m, pick, 0.8, 3,
-                splits=[(lambda co: co.z, 9.3), (lambda co: co.z, 7.2), (lambda co: co.x, 31.4)], cuts=[port])
+        def pick(c, n):
+            r = math.hypot(c.y, c.z - ch)
+            if c.x > bore_x and n.x < 0.75 and (n.y * c.y + n.z * (c.z - ch)) < 0.0:       # the bore's wall
+                return "seam"
+            if r < 1.6 and c.x > bore_x - 0.05 and n.x > 0.8 and c.x < bore_x + 0.05:       # its bottom
+                return "seam"
+            if r < rmax * 0.87 and abs(n.x) < 0.5:                                          # the grooves
+                return "b4" if n.z < 0.3 else "b6"
+            if n.x > 0.75:
+                return "b8"
+            if n.z > 0.72:
+                return "be"
+            if n.z > 0.2:
+                return "bc"
+            if n.z > -0.35:
+                return "ba"
+            return "b6" if n.z > -0.75 else "b4"
+        return paint(obj, m, pick)
+    obj = bulge("housing", MUZZLE, MUZZLE_H, 33.7)
+    bulge("jaw", JAW, JAW_H, 33.9)
+    x0, x1, h0, h1, dd = WAIST
+    block("waist", x0, x1, h0, h1, dd, m, lambda c, n: "b4" if n.z > -0.3 else "b2", 0.4)
+    x0, x1, h0, h1, dd = PORT_BLOCK
+    port = cutter("port", PORT, -dd - 1.0, PORT_FLOOR, m["seam"])
+    block("port_block", x0, x1, h0, h1, dd, m, shaded(8, top=2, edge=4, bottom=-4, low=-2), 0.6, 3, cuts=[port])
+    # The glow at the bores' bottoms: a flat dome facing out of the muzzle.
+    for i, (x, h, r) in enumerate(BORE_GLOWS):
+        glow = lathe_x(f"bore_glow{i}", [(x - 0.3, 0.01), (x - 0.29, r), (x, r * 0.75), (x + 0.12, 0.01)], h, m["glow_rim"],
+                       14)
+        k.smooth(glow, 60)
+        paint(glow, m, lambda c, n, h=h, r=r: "glow_rim" if math.hypot(c.y, c.z - h) < 0.6 * r else "glow_tail")
     # The lens: a low dome facing the camera, set into the port's floor, hottest in its middle.
     lx, lh, lr = LENS
-    floor = d_front + PORT_DEEP
+    floor = PORT_FLOOR
     prof = [(lr, floor + 0.02), (lr * 0.92, floor - 0.25), (lr * 0.72, floor - 0.5), (lr * 0.42, floor - 0.66),
             (0.01, floor - 0.72)]
     lens = lathe_y("lens", prof, (lx, lh), m["glow_rim"], 24)

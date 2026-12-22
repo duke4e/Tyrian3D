@@ -60,6 +60,14 @@ dull greens 0x28-0x2b glowing 0.1-0.18, 237 and 275 bright greens 0xc5-0xcd 0.3-
 13.15, the bolts and the barrel 12.3, the carapace's ribs up to 10.4); on the top layer the player flies through the
 dome, as the 2D game draws the shell over the ship (round 36's dome reached 14). Deterministic: no random numbers, no booleans; every mesh triangulated before the export.
 
+2026-12-22 (the critic's marks: the middle's pieces 241 and 243 4.8, "flat": "bow the row of ribs over the hull, vary them as in
+the sprite, raise the grey round fitting as a lathed ring with a dark bore"): the shell is rounder (it rises over 17 pixels
+from its rim, was 12, with a crown of 3.0 across, was 1.4); the ribs are half round (2.1 over the shell, was 1.1), each
+right in its band with a dark groove 1.6 wide on its left, as the sprites draw them on both halves, and in three greens
+in strips along it (0x2a on the flank towards the light: the sprites' bright left edge; 0x28; 0x25 at its edges); the eye's ring
+stands 3 pixels over its housing on a turned collar with a dark bore, four bolts at the housing's corners. All 29
+models exported again. Heights now to 17.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera. The whole's origin
 is the picture's middle (its pixel edge 48, 56): column c's left edge is x = c - 48, row r's top edge y = 56 - r; a
 piece whose sprite's top left pixel is (c0, r0) has its origin at (c0 + 12 - 48, 42 - r0) (models.cfg origin).
@@ -199,6 +207,8 @@ def limit_materials(keys, limit=15):
 # key: (palette index, metallic, roughness, emission strength in its own colour)
 BASE_MATS = {
     "rib": (0x28, 0.3, 0.3, 0.0),          # the carapace's ribs: glossy green chitin
+    "rib_lit": (0x2a, 0.3, 0.32, 0.0),     # their flanks towards the light (the sprites' bright left edge of each rib)
+    "rib_dark": (0x25, 0.3, 0.36, 0.0),    # and away from it
     "hull": (0x22, 0.2, 0.5, 0.0),         # the shell under them, seen in the grooves and along the rim
     "cap_green": (0x23, 0.1, 0.6, 0.0),    # cut faces of green parts
     "steel": (0x09, 0.3, 0.32, 0.0),       # guns, arms, plates, neck, barrel
@@ -270,7 +280,7 @@ def outline_mask():
 
 # The shell's height over its outline (z 0 its underside): its rim Z_RIM high, rising over FALL pixels by RISE, a
 # crown across, and bulges: the cowl over the top, the side pods that carry the guns, the flanks beside the dome.
-Z_RIM, RISE, FALL, CROWN = 1.4, 5.0, 12.0, 1.4
+Z_RIM, RISE, FALL, CROWN = 1.0, 5.6, 17.0, 3.0   # (1.4, 5.0, 12.0, 1.4 until 2026-12-22: a flat bed with sheer sides)
 BULGES = [  # column, row, half-width, half-height (pixels), height, mirrored too
     (48.5, 9.5, 27.0, 11.5, 2.1, False),      # the cowl
     (8.5, 27.0, 8.0, 16.0, 1.6, True),        # the side pods
@@ -278,8 +288,10 @@ BULGES = [  # column, row, half-width, half-height (pixels), height, mirrored to
     (33.0, 92.0, 11.0, 11.0, 0.6, True),      # the lobes
 ]
 INSET = 0.75                      # the ribs this far inside the shell's outline (its rim shows dark round them)
-RIB_H, RIB_R = 1.1, 2.6           # the ribs' height over the shell, their rounded shoulders
-GAP = 0.75                        # the grooves between them
+RIB_H, RIB_R = 2.1, 2.35          # the ribs' height over the shell, their rounded shoulders (1.1, 2.6: hardly round)
+GAP_L, GAP_R = 1.3, 0.25          # the grooves between them: on each rib's left, on its right (the sprites' ribs lie so
+#                                   in their bands, both halves alike; 0.75 in all until 2026-12-22)
+RIB_BANDS = (0.13, 0.36, 0.84)    # the ribs' shades across them, from their left edge: dark, lit, green, dark again
 RIB_END = 1.8                     # their ends rounded with this radius where they meet the rim
 # The ribs' edges (column edges): the left half's, the middle rib's (only over the top: below it the dome, the neck,
 # the barrel and the eye's housing cover it, and the lobes part there), the right half's. The cuts between the pieces
@@ -378,7 +390,8 @@ def rib_bands():
     c0, c1, low = RIB_MIDDLE
     edges.append((c0, c1))
     for c0, c1 in edges:
-        x0, x1 = X(c0) + GAP / 2, X(c1) - GAP / 2
+        gl, gr = (GAP_L, GAP_R) if c1 - c0 > 4.0 else (0.4, 0.3)
+        x0, x1 = X(c0) + gl, X(c1) - gr
         top = 99.0
         bottom = -99.0 if (c0, c1) != RIB_MIDDLE[:2] else Y(RIB_MIDDLE[2])
         conduit = [cd for cd in CONDUITS if cd[0] == (c0, c1)]
@@ -454,8 +467,15 @@ def carapace(m, hull, occluders):
                 continue
             mat = m[key]
             lens = key in ("lamp", "lamp_top")
-            rib = relief("%s_%d" % (name, j), [poly], lens_height if lens else rib_height, {"top": mat, "side": mat},
-                         bottom=0.4, spacing=0.4 if lens else 0.6, band=1.3, smooth_angle=65.0)
+            look, extra = {"top": mat, "side": mat}, {}
+            if mat is m["rib"] and not lens:            # (the strips cut into its top along straight lines)
+                xs = [x0 + t * (x1 - x0) for t in RIB_BANDS]
+                look = {"rib": mat, "rib_lit": m["rib_lit"], "rib_dark": m["rib_dark"], "side": m["rib_dark"]}
+                extra = dict(borders=[(lambda x, y, d: x, xb) for xb in xs],
+                             paint=lambda x, y, d, xs=xs: ("rib_dark" if x < xs[0] or x > xs[2] else
+                                                           "rib_lit" if x < xs[1] else "rib"))
+            rib = relief("%s_%d" % (name, j), [poly], lens_height if lens else rib_height, look,
+                         bottom=0.4, spacing=0.4 if lens else 0.8, band=1.5, smooth_angle=65.0, **extra)
             parts.append(rib)
     return parts
 
@@ -622,6 +642,9 @@ NECK_Z = (0.0, 1.6)               # its outer and inner top (over its level)
 BARREL = (48.5, 0.0)              # its axis: column, height (over its level)
 EYE_BOX = (36.6, 60.2, 66.4, 83.8, 3.2)          # the eye's housing: columns, rows, corner radius
 EYE = ((48.8, 75.8), 5.3, 1.15)                  # the ring: middle, radius, tube
+EYE_UP = 3.0                      # the ring stands this high over the housing on a turned collar (0 until 2026-12-22)
+EYE_COLLAR = [(8.3, -0.4), (8.1, 0.35), (7.3, 0.75), (6.9, 1.7), (6.2, 2.6), (5.9, 3.1)]   # the collar: radius, height
+GEM_UP = 2.0                      # the open eye's gem stands this much over the socket's floor
 SOCKET_DEPTH = 1.9                # the socket's floor under the eye's housing's top
 
 
@@ -681,11 +704,21 @@ def eye(m, hull, look, lv):
     ring = []
     for i in range(48):
         a = 2 * math.pi * i / 48
-        ring.append((X(ec) + R * math.cos(a), Y(er) + R * math.sin(a), Z_EYE_BOX - 0.1))
+        ring.append((X(ec) + R * math.cos(a), Y(er) + R * math.sin(a), Z_EYE_BOX + EYE_UP - 0.1))
     hoop = mk.tube("eye_ring", ring + ring[:1], tube_r, m["steel"], 14, cap=False)
     k.smooth(hoop, 60)
     parts.append(hoop)
+    collar = mk.lathe("eye_collar", [(r, Z_EYE_BOX + z) for r, z in EYE_COLLAR] +
+                      [(R - 0.7, Z_EYE_BOX + EYE_UP), (R - 0.7, SOCKET_Z + 0.05)], (X(ec), Y(er)), m["socket"], 44)
+    k.recalc_normals(collar)
+    k.smooth(collar, 35)
+    mk.paint(collar, lambda c, n: m["black"] if math.hypot(c.x - X(ec), c.y - Y(er)) < R - 0.4 else None)
+    parts.append(collar)
+    for i, (bc, br) in enumerate(((39.0, 69.0), (57.8, 69.0), (39.0, 81.2), (57.8, 81.2))):     # the housing's bolts
+        parts.append(k.smooth(k.ellipsoid("eye_bolt%d" % i, (X(bc), Y(br), Z_EYE_BOX + 0.05), (1.05, 1.05, 0.75), m["steel"], 12,
+                                          6), 70))
     if look == "eye231":
+        SOCKET_Z += GEM_UP
         gem = mk.lathe("gem", [(0.01, SOCKET_Z), (3.7, SOCKET_Z + 0.2), (4.0, SOCKET_Z + 1.0), (2.5, SOCKET_Z + 2.6),
                                (0.01, SOCKET_Z + 2.9)], (X(ec) - 0.3, Y(er) + 0.2), m["gem_bands"][0][1], 8)
         zs = [v.co.z for v in gem.data.vertices]
@@ -693,7 +726,7 @@ def eye(m, hull, look, lv):
         k.smooth(gem, 20)
         parts.append(gem)
     else:
-        pupil = mk.dome("pupil", (X(ec), Y(er)), (R - 0.5, R - 0.5, 1.4), SOCKET_Z, m["pupil"], 40, 8)
+        pupil = mk.dome("pupil", (X(ec), Y(er)), (R - 0.7, R - 0.7, 1.8), SOCKET_Z + 0.6, m["pupil"], 32, 7)
         parts.append(pupil)
     return parts
 

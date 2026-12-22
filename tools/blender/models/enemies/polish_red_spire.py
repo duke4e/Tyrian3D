@@ -12,23 +12,23 @@ at x and 1149 (233) at x + 24 at the same time and height (y -29), so the rock i
 As the sprites and their 4x upscales draw it (columns and rows of the 48 x 28 picture; ramp 7's dark reds, 0x70-0x77,
 speckled with 0xf6): a pinnacle of rock rising from a broad foot along the picture's bottom edge (columns 12-33 of row
 27) to a blunt point at the top (columns 21-23 of row 0), seen from the front and above; its left flank smooth, sloping
-straight, in shade (0x70-0x73); its right flank lit (0x74-0x77), lumpy: a rounded lump bulging out at rows 9-16 (to column
-31), a second at rows 17-22 (to column 32), the foot's lit shoulder below a darker ledge (rows 21-22); dark creases
+straight, in shade (0x70-0x73); its right flank lit (0x74-0x77), lumpy: a rounded lump bulging out at rows 9-16 (to
+column 31), a second at rows 17-22 (to column 32), the foot's lit shoulder below a darker ledge (rows 21-22); dark creases
 between the lumps, a darker hollow low on the left (columns 15-21 of rows 18-21).
 
-Built as the rock the sprites lay out for the game's slanted camera: seen from straight above it covers their pixels;
-its height rises from its foot's front edge (row 27) to its point at the top of the picture (row 0, ZT pixels up), a
-rounded ridge down its middle and its flanks falling to the ground at the outline; the lumps bulge from its right flank
-where the sprites draw them, the creases and the hollow are cut in, the sprite's fine shading becomes relief (lumps
-where it is light, creases where it is dark), and smooth noise weathers it. It is a signed distance field on a grid H
-pixels apart (polish_rock_arch.py's method and its surface nets): the side (the distance to the plan's outline), the top
-(the height field), the underside SKIRT under the ground, met with rounded edges. Its colours are the sprite's own
-shades under each face: the broad shading the sprite paints (its light from the right) kept only in part (KEEP: the
-game's sun, from the upper left, shades it itself), its fine shading kept, grained a little; the speckles 0xf6; the
-undersides dark. The whole is cut along the sprites' edge (x = 0) into the two pieces, the cuts capped with the rock's
-dark inside (they show only through a gap: the pieces always stand together), each piece's triangles reduced with its
-cut's vertices kept where they are and its normals those of the dense whole, so the halves meet exactly and shade as one
-rock; each piece is moved so that its sprite's centre is its origin.
+What stands under it (the map): MINERS's tiles 468 469, always under the pair, paint the spire's lower half lying on the
+sand: angular slabs of hex rock, bright red, dark brown gaps between them (polish_red_mound.py tells of the same tiles).
+The map draws those; the model is the sprites' part alone and is made of the same slabs, so the two read as one rock.
+
+Built as a horn of rock leaning back, round all about: a dark core (CORE_OUT under the surface; it shows in the gaps)
+clad with facetted slabs, the cells of points shaken out of slanting rows (ROWS, seeds(), cell()): five to seven
+sided, uneven, each as wide at its top as at its middle (STEP), so that the next one stands a ledge further in; convex
+solids with chamfered edges, higher where the sprite draws its lumps (LUMPS); stones 3 pixels across are sunk into the
+flanks (KNOBS), a pointed cap stone at the top, a sunken dark slab where the sprites have their darkest pixels
+(HOLLOWS), and small brown ore crystals at their speckles (GLINTS, 0xf9 and 0xf7: the sprite's 0xf6 lighter, as the
+game's light darkens it; hardly glowing). Each slab has the sprite's shade under it (KEEP of the broad shading, the
+game's sun does the rest), its chamfers to the sun a shade lighter, those away darker, glowing a little (GLOW) as the
+game's light darkens reds. The whole is cut at x = 0 into the two pieces, the cuts closed.
 
 Where it stands: drawn at their origin (models.cfg origin), height=-4 sets the pieces on the terrain (as the other
 polished ground models do: the rock arch, the window block; the game keeps two pieces side by side moving alike at one
@@ -44,14 +44,18 @@ and the red_spire paragraph of its docstring; and wave3_z_art.py's SPIRE (only t
 hex_rock() and halves() stay (the mounds use them); wave3_ap_miners.py (kit.load) and wave3_at_misc.py (quiet_import)
 load wave3_z_rock for the tan dome creature only.
 
+2026-12-22, the model critic's marks. Round 2 (5.1, "broken": a half cone with a flat upright back): the heightfield
+became a horn leaning back, round all about. Round 3 (5, "bare": a smooth spike with blurred blotches): in play the
+smooth horn stood on the map's painted slabs with a hard seam; it was a signed distance field painted by the sprite's
+shades, and is built of slabs now, as above. The slabs of the foot reach up to 0.8 pixels over the seam, unevenly.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the whole's and each piece's
-silhouettes against enemy_L.png), --preview <prefix> (each piece's views), --whole <prefix> (the whole's), --only
-<name,...>.
+silhouettes against enemy_L.png), --only <name,...>.
 """
 import math
 import os
+import random
 import sys
-import time
 
 import bmesh
 import bpy
@@ -63,8 +67,6 @@ sys.path.insert(0, os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
-from polish_rock_arch import (surface_nets, finish_whole, mesh_object, noise3, smax, smoothstep, nearest,  # noqa: E402
-                              fill_outside, face_data, assign, decimate, shade_like)
 
 # The picture (231's columns 0-23, 233's 24-47): each pixel its shade of ramp 7 (palette index 0x70 + digit), b the
 # brown speckles (0xf6), d the darkest browns (0x42), '.' none (the lone pixel of 233 at its far right corner, 47 of row
@@ -103,36 +105,38 @@ ART = """
 PIECES = [("red_spire_l", 231, (-24.0, 0.0, -14.0, 14.0), (-12.0, 0.0)),
           ("red_spire_r", 233, (0.0, 24.0, -14.0, 14.0), (12.0, 0.0))]
 
-# The form: the point's height, the ground's edge (how high the rock's outline stands), how far it reaches under the
-# ground; the ridge's rise along the picture (a share of it rising fast at the foot, the rest steadily to the point);
-# the cross-section's shape (how full: the flanks' power and exponent); the edges' rounding.
+# The form: the point's height, the ground's edge, how far it reaches under the ground; the ridge's rise along the
+# picture (a share of it rising fast at the foot, the rest steadily to the point).
 ZT = 16.0
 FOOT = 0.5
 SKIRT = 1.0
 FOOT_RISE = (0.18, 0.14)
-ACROSS = (2.0, 0.55)
-K_SIDE, K_BOT = 1.0, 0.6
-# The lumps of the right flank and the creases and hollow (x, y, radius across, radius up the screen, height: negative
-# cuts in): the upper lump (rows 9-16), the lower one (rows 17-22), the foot's shoulder, a knob under the point; the
-# hollow low on the left, the ledge across below the lower lump, the crease between the lumps.
-LUMPS = [(4.6, 0.6, 2.8, 3.3, 2.1), (5.7, -5.5, 3.0, 2.8, 1.9), (6.3, -11.2, 3.4, 2.4, 1.1), (1.9, 7.2, 2.0, 2.6, 0.9),
-         (-4.2, -6.1, 3.0, 1.7, -1.1), (2.0, -8.4, 6.5, 0.85, -0.8), (5.2, -2.7, 2.6, 0.75, -0.6)]
-# The sprite's fine shading as relief (pixels of height per shade between the fine and the middle blur), the noise
-# ((amplitude, scale) of two octaves), the grid.
-RELIEF = 0.28
-NOISE = ((0.22, 2.6), (0.08, 1.05))
-H = 0.35
-X0, NX = -14.0, 78
-Y0, NY = -16.0, 93
-Z0, NZ = -2.0, 63
-XS = X0 + H * np.arange(NX)
-YS = Y0 + H * np.arange(NY)
-ZS = Z0 + H * np.arange(NZ)
-
-# The colours: the share of the sprite's broad shading kept (round MID), the fine shading's weight, the grain.
-MID, KEEP, DETAIL, DITHER = 4.0, 0.45, 1.0, 0.3
-CAP = 0x72
-TARGET = 3600               # triangles per piece
+# At its outline the horn stands this share of the crest's height over the ground (from y0 on to y1 up the picture; at
+# the foot it stands on the ground), its underside this share of its upper half's bulge below that.
+WAIST, WAIST_FROM, UNDER = 0.56, (-11.0, 6.0), 0.95
+# The rows of slabs (their middles, rows of the picture from the foot), how far a row slants across the horn (every
+# second one the other way), the slabs' size, how much of the width at its middle a slab keeps to its ends (a ledge
+# at its top), the gaps, the chamfers, how deep the core lies, the row where the cap stone begins.
+ROWS = [25.6, 21.0, 16.4, 12.2, 8.6, 5.4]
+SLANT = 1.1
+SEED = 5
+SLAB = 4.7
+STEP = 0.75
+GAP, CHAMFER = 0.15, 0.55
+CORE_OUT = -1.0
+TOP_ROW = 4.0
+# Where the slabs stand higher (x, y, radius across, radius up the screen, height).
+LUMPS = [(4.6, 0.6, 2.8, 3.3, 1.1), (5.7, -5.5, 3.0, 2.8, 1.1), (6.3, -11.2, 3.4, 2.4, 0.8), (1.9, 7.2, 2.0, 2.6, 0.5)]
+# The loose stones (column, row, radius), the crystals (column, row: the sprite's speckles), the hollows (column, row).
+KNOBS = [(29.6, 13.6, 1.75), (31.0, 19.4, 1.7), (31.4, 25.0, 1.6), (26.6, 6.6, 1.3), (17.0, 13.4, 1.4),
+         (14.8, 22.6, 1.6)]
+GLINTS = [(25.5, 2.6), (22.9, 4.6), (25.5, 7.2), (20.4, 9.4), (25.9, 10.8), (26.3, 13.3), (28.9, 16.4), (20.3, 15.2),
+          (22.4, 19.4), (17.6, 25.4), (23.6, 23.8), (21.4, 25.8)]
+HOLLOWS = [(18.2, 19.8)]
+LIGHT = Vector((-0.55, 0.45, 0.7)).normalized()
+# The colours: the slabs' middle shade, the share of the sprite's broad shading kept, how much they and the crystals
+# glow.
+MID, KEEP, GLOW, ORE_GLOW = 5.7, 0.9, 0.42, 0.5
 
 
 # --- The picture ------------------------------------------------------------------------------------------------------
@@ -155,61 +159,6 @@ def art():
     return shade, speckle, darkest
 
 
-def sample(a, x, y, pad=0.0):
-    """Bilinear sample of a pixel array a[row, column] (values at the pixels' centres) at whole coordinates."""
-    rows, cols = a.shape
-    u, v = x + 24.0 - 0.5, 13.5 - y
-    c0, r0 = np.floor(u).astype(int), np.floor(v).astype(int)
-    fu, fv = u - c0, v - r0
-
-    def at(r, c):
-        ok = (r >= 0) & (r < rows) & (c >= 0) & (c < cols)
-        return np.where(ok, a[np.clip(r, 0, rows - 1), np.clip(c, 0, cols - 1)], pad)
-    return ((1 - fu) * (1 - fv) * at(r0, c0) + fu * (1 - fv) * at(r0, c0 + 1) + (1 - fu) * fv * at(r0 + 1, c0) +
-            fu * fv * at(r0 + 1, c0 + 1))
-
-
-def blur(a, sigma):
-    """A Gaussian blur (sigma in pixels) of a field on the grid's x, y."""
-    s = sigma / H
-    r = int(math.ceil(3 * s))
-    kernel = np.exp(-0.5 * (np.arange(-r, r + 1) / s) ** 2)
-    kernel /= kernel.sum()
-    out = a
-    for axis in (0, 1):
-        pad = [(0, 0), (0, 0)]
-        pad[axis] = (r, r)
-        p = np.pad(out, pad, mode="edge")
-        acc = np.zeros_like(out)
-        for i, w in enumerate(kernel):
-            acc += w * (p[i:i + out.shape[0], :] if axis == 0 else p[:, i:i + out.shape[1]])
-        out = acc
-    return out
-
-
-def contour(f, level=0.5):
-    """Where a field on the grid's x, y crosses level: points (x, y)."""
-    pts = []
-    a, b = f[:-1, :], f[1:, :]
-    i, j = np.nonzero((a - level) * (b - level) < 0)
-    t = (level - a[i, j]) / (b[i, j] - a[i, j])
-    pts.append(np.stack([XS[i] + t * H, YS[j]], 1))
-    a, b = f[:, :-1], f[:, 1:]
-    i, j = np.nonzero((a - level) * (b - level) < 0)
-    t = (level - a[i, j]) / (b[i, j] - a[i, j])
-    pts.append(np.stack([XS[i], YS[j] + t * H], 1))
-    return np.concatenate(pts)
-
-
-def sample_grid(a, x, y):
-    u = np.clip((x - X0) / H, 0.0, NX - 1.001)
-    v = np.clip((y - Y0) / H, 0.0, NY - 1.001)
-    i, j = np.floor(u).astype(int), np.floor(v).astype(int)
-    fu, fv = u - i, v - j
-    return (a[i, j] * (1 - fu) * (1 - fv) + a[i + 1, j] * fu * (1 - fv) + a[i, j + 1] * (1 - fu) * fv +
-            a[i + 1, j + 1] * fu * fv)
-
-
 def extents(mask):
     """The outline's left and right edges at each row's middle (x), a little smoothed: (ys ascending, lefts, rights)."""
     ys, lefts, rights = [], [], []
@@ -225,130 +174,333 @@ def extents(mask):
     return ys, lefts, rights
 
 
-# --- The solid --------------------------------------------------------------------------------------------------------
-
-def fields():
-    t0 = time.time()
-    shade, speckle, darkest = art()
-    mask = ~np.isnan(shade)
-    gx, gy = np.meshgrid(XS, YS, indexing="ij")
-    mf = blur(sample(mask.astype(np.float64), gx, gy), 0.45)
-    pts = contour(mf)
-    (d,) = nearest(gx.ravel(), gy.ravel(), pts)
-    d = d.reshape(gx.shape).astype(np.float64)
-    side = np.where(mf >= 0.5, -d, d)
-    # The top: the ridge's height along the picture, the flanks falling to the outline across it.
-    ys, lefts, rights = extents(mask)
-    xl, xr = np.interp(gy, ys, lefts), np.interp(gy, ys, rights)
-    c, w = (xl + xr) / 2.0, np.maximum((xr - xl) / 2.0, 0.5)
-    u = np.clip(np.abs(gx - c) / w, 0.0, 1.0)
-    power, exponent = ACROSS
-    g = (1.0 - u ** power) ** exponent
-    t = np.clip((gy + 14.0) / 28.0, 0.0, 1.0)
-    fast, span = FOOT_RISE
-    crest = ZT * (fast * smoothstep(0.0, span, t) + (1.0 - fast) * t)
-    top = FOOT + crest * g
-    for x0, y0, rx, ry, amp in LUMPS:
-        top += amp * np.exp(-((gx - x0) / rx) ** 2 - ((gy - y0) / ry) ** 2) * g ** 0.35
-    filled = fill_outside(shade)
-    s_px = sample(filled, gx, gy)
-    fine, mid, broad = blur(s_px, 0.5), blur(s_px, 1.6), blur(s_px, 4.5)
-    top += RELIEF * (fine - mid) * np.clip(3.0 * g, 0.0, 1.0)
-    top = np.maximum(top, FOOT)
-    # The colours: the broad shading kept in part round MID, the fine kept (softened a little, so that the patches
-    # are round, not the pixels' squares); the speckles' and the darkest browns' spots, softened the same way.
-    paint = MID + (broad - MID) * KEEP + DETAIL * (blur(s_px, 0.6) - broad)
-    spots = blur(sample(speckle.astype(np.float64), gx, gy), 0.4)
-    brown = blur(sample(darkest.astype(np.float64), gx, gy), 0.4)
-    print("fields: %.1f s" % (time.time() - t0))
-    return {"side": side, "top": top, "paint": paint, "mask": mask, "spots": spots, "brown": brown}
+def px(c, r):
+    return c - 24.0, 14.0 - r
 
 
-def solid(fl):
-    t0 = time.time()
-    z = ZS.astype(np.float32)[None, None, :]
-    d = smax(fl["side"].astype(np.float32)[:, :, None], z - fl["top"].astype(np.float32)[:, :, None], K_SIDE)
-    d = smax(d, np.float32(-SKIRT) - z, K_BOT).astype(np.float32)
-    i, j, kz = np.nonzero(np.abs(d) < 2.0)
-    x, y, zz = XS[i], YS[j], ZS[kz]
-    detail = np.zeros(len(i))
-    for n, (amp, scale) in enumerate(NOISE):
-        detail += amp * noise3(x / scale, y / scale, zz / scale, 31 + n)
-    detail *= np.clip((zz - 0.1) / 0.8, 0.0, 1.0)          # (none under the ground)
-    d[i, j, kz] += detail.astype(np.float32)
-    for axis in range(3):                                    # smoothed a little: nothing finer than the grid
-        p = np.pad(d, [(1, 1) if ax == axis else (0, 0) for ax in range(3)], mode="edge")
-        d = 0.25 * np.take(p, range(0, d.shape[axis]), axis=axis) + 0.5 * d + \
-            0.25 * np.take(p, range(2, d.shape[axis] + 2), axis=axis)
-    print("solid: %.1f s" % (time.time() - t0))
-    return d.astype(np.float32)
+class Horn:
+    """The horn's surface: point(y, a, out) at y up the picture and the angle a round it (0 its right edge, 90 degrees
+    its crest), out pixels off it; tier: (its slab's middle, twice) gives it the ledge's shape (None: the smooth
+    horn)."""
+
+    def __init__(self):
+        self.shade, self.speckle, self.darkest = art()
+        self.mask = ~np.isnan(self.shade)
+        self.ys, self.lefts, self.rights = extents(self.mask)
+
+    def section(self, y):
+        xl, xr = np.interp(y, self.ys, self.lefts), np.interp(y, self.ys, self.rights)
+        t = min(max((y + 14.0) / 28.0, 0.0), 1.0)
+        fast, span = FOOT_RISE
+
+        def ease(a, b, v):
+            v = min(max((v - a) / (b - a), 0.0), 1.0)
+            return v * v * (3 - 2 * v)
+        crest = ZT * (fast * ease(0.0, span, t) + (1.0 - fast) * t)
+        waist = FOOT + WAIST * crest * ease(WAIST_FROM[0], WAIST_FROM[1], y)
+        up = max(crest + FOOT - waist, 0.8)
+        down = UNDER * up if y > WAIST_FROM[0] + 1.5 else waist + SKIRT
+        return (xl + xr) / 2.0, max((xr - xl) / 2.0, 0.7), waist, up, down
+
+    def raw(self, y, a, tier):
+        yy = y
+        if tier is not None:
+            low, high = tier
+            yy = y + STEP * ((low + high) / 2 - y)
+        _, w, waist, up, down = self.section(yy)
+        c = self.section(y)[0]
+        return Vector((c + w * math.cos(a), y, waist + (up if math.sin(a) >= 0 else down) * math.sin(a)))
+
+    def point(self, y, a, out=0.0, tier=None):
+        p = self.raw(y, a, tier)
+        da = self.raw(y, a + 0.05, tier) - self.raw(y, a - 0.05, tier)
+        dy = self.raw(y + 0.3, a, None) - self.raw(y - 0.3, a, None)
+        n = da.cross(dy)
+        n = -n if n.dot(Vector((math.cos(a), 0.0, math.sin(a)))) < 0 else n
+        if n.length < 1e-6:
+            n = Vector((math.cos(a), 0.0, math.sin(a)))
+        return p + n.normalized() * out
+
+    def angle(self, x, y):
+        """The angle of the point the camera sees at x, y (the upper side)."""
+        c, w = self.section(y)[:2]
+        return math.acos(min(max((x - c) / w, -0.96), 0.96))
+
+    def tone(self, x, y, reach=1.6):
+        """The sprite's shade about a point of the picture (its broad shading kept in part)."""
+        c0, r0 = x + 24.0 - 0.5, 13.5 - y
+        total = weight = 0.0
+        for r in range(28):
+            for c in range(10, 38):
+                if self.mask[r, c]:
+                    q = math.exp(-((c - c0) ** 2 + (r - r0) ** 2) / (2 * reach * reach))
+                    total, weight = total + q * self.shade[r, c], weight + q
+        return MID + KEEP * ((total / weight if weight > 1e-9 else 3.0) - 4.3)
 
 
-# --- Colours ------------------------------------------------------------------------------------------------------------
+# --- The parts --------------------------------------------------------------------------------------------------------
+
+def hull(name, points, mats, pick):
+    """The convex solid of points, its nearly flat faces joined, each face painted by pick(centre, normal)."""
+    bm = bmesh.new()
+    for p in points:
+        bm.verts.new(p)
+    res = bmesh.ops.convex_hull(bm, input=bm.verts[:])
+    inside = {v for v in res["geom_interior"] + res["geom_unused"] if isinstance(v, bmesh.types.BMVert)}
+    bmesh.ops.delete(bm, geom=list(inside), context="VERTS")
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.05)
+    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(9.0), use_dissolve_boundaries=False, verts=bm.verts,
+                             edges=bm.edges)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    keys = sorted(mats)
+    for f in bm.faces:
+        f.smooth = False
+        f.material_index = keys.index(pick(f.calc_center_median(), f.normal))
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    for key in keys:
+        mesh.materials.append(mats[key])
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+def paint(base):
+    """A stone's faces: its own shade on top, the facets to the sun lighter, those away from it darker."""
+    def pick(_, n):
+        d = n.dot(LIGHT)
+        s = base + (1.0 if d > 0.86 else 0.3 if d > 0.6 else -0.6 if d > 0.2 else -1.7)
+        return 0x70 + int(min(max(round(s), 2), 7))
+    return pick
+
+
+def core(horn, m):
+    """The dark rock under the slabs."""
+    rows = [27.9, 25.0, 22.0, 19.0, 16.0, 13.0, 10.0, 7.0, 4.5]
+    rings = [[horn.point(14.0 - r, 2 * math.pi * j / 18, CORE_OUT) for j in range(18)] for r in rows]
+    obj = k.loft("core", rings, m[0x42], cap_start=True, cap_end=True)
+    k.recalc_normals(obj)
+    k.smooth(obj, 40)
+    return obj
+
+
+def seeds(horn):
+    """The slabs' middles (y, angle): rows up the horn, staggered, every one shaken; the hollows' own; none under the
+    ground."""
+    out = [(px(c, r)[1], horn.angle(*px(c, r)), True) for c, r in HOLLOWS]
+    for t, row in enumerate(ROWS):
+        rng = random.Random(907 * t + SEED)
+        y = 14.0 - row
+        n = 180
+        angles = [2 * math.pi * i / n for i in range(n + 1)]
+        along = [0.0]
+        for a, b in zip(angles, angles[1:]):
+            along.append(along[-1] + (horn.raw(y, b, None) - horn.raw(y, a, None)).length)
+        count = max(4, int(round(along[-1] / (SLAB if t < 3 else SLAB * 0.88))))
+        for i in range(count):
+            q = (i + 0.5 * (t % 2) + rng.uniform(-0.27, 0.27)) / count % 1.0
+            a = float(np.interp(q * along[-1], along, angles))
+            yy = y + rng.uniform(-1.15, 1.15) + SLANT * math.cos(a) * (1 if t % 2 else -1)
+            if yy < -8.5 and math.sin(a) < -0.25:
+                continue
+            at = horn.raw(yy, a, None)
+            if any((at - horn.raw(o, b, None)).length < 1.9 for o, b, _ in out):
+                continue
+            out.append((yy, a, False))
+    return out
+
+
+def cell(horn, spots, i):
+    """The slab about spot i: its corners (y, angle), the part of the horn's surface nearer to it than to the others."""
+    y, a = spots[i][:2]
+    low = -14.0 - 0.8 * (0.5 + 0.5 * math.sin(7.3 * i)) if math.sin(a) > -0.25 else -10.5
+    poly = [(low, a - 1.5), (14.0 - TOP_ROW, a - 1.5), (14.0 - TOP_ROW, a + 1.5), (low, a + 1.5)]
+    for j, (yj, aj, _) in enumerate(spots):
+        if j == i:
+            continue
+        for turn in (-2 * math.pi, 0.0, 2 * math.pi):
+            b = aj + turn
+            if abs(b - a) > 3.1:
+                continue
+            am = (a + b) / 2
+            size = (horn.raw((y + yj) / 2, am + 0.1, None) - horn.raw((y + yj) / 2, am - 0.1, None)).length / 0.2
+
+            def side(q):
+                return ((q[0] - y) ** 2 + ((q[1] - a) * size) ** 2) - ((q[0] - yj) ** 2 + ((q[1] - b) * size) ** 2)
+            new = []
+            for p, q in zip(poly, poly[1:] + poly[:1]):
+                sp, sq = side(p), side(q)
+                if sp <= 0:
+                    new.append(p)
+                if (sp <= 0) != (sq <= 0):
+                    f = sp / (sp - sq)
+                    new.append((p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f))
+            poly = new
+            if len(poly) < 3:
+                return []
+    if y < -8.5:                                            # (nothing under the ground)
+        poly = [(yy, min(max(aa, -0.3), math.pi + 0.3)) for yy, aa in poly]
+    return poly
+
+
+def slabs(horn, m):
+    parts = []
+    spots = seeds(horn)
+    for i, (y, a, hollow) in enumerate(spots):
+        poly = cell(horn, spots, i)
+        if len(poly) < 3:
+            continue
+        rng = random.Random(53 * i + SEED)
+        tier = (y, y)
+        size = max((horn.raw(y, a + 0.1, None) - horn.raw(y, a - 0.1, None)).length / 0.2, 0.5)
+        cy, ca = sum(q[0] for q in poly) / len(poly), sum(q[1] for q in poly) / len(poly)
+        mid = horn.point(cy, ca)
+        out = rng.uniform(-0.3, 0.45)
+        if math.sin(ca) > -0.2:
+            out += sum(h * math.exp(-((mid.x - x) / rx) ** 2 - ((mid.y - yy) / ry) ** 2) for x, yy, rx, ry, h in LUMPS)
+
+        if hollow:
+            out = -0.7
+
+        def inset(q, by):
+            """The corner q moved by pixels towards the slab's middle."""
+            dy, da = cy - q[0], (ca - q[1]) * size
+            f = min(by / max(math.hypot(dy, da), 1e-6), 0.6)
+            return q[0] + dy * f, q[1] + da / size * f
+        points = []
+        chip = rng.uniform(0.75, 1.5)
+        tilt = rng.uniform(-0.3, 0.3)
+        for off, by in ((-1.7, GAP), (out - CHAMFER * chip, GAP), (out, GAP + CHAMFER * 1.25)):
+            for q in poly:
+                yy, aa = inset(q, by * 1.25)
+                lift = 0.0 if off == -1.7 else 0.12 * (yy - cy) + tilt * (aa - ca) * size * 0.25
+                rough = rng.uniform(-0.2, 0.2) if off == out else 0.0
+                points.append(horn.point(yy, aa, off + lift + rough, tier))
+        points.append(horn.point(cy, ca, out + 0.12, tier))
+        base = horn.tone(mid.x, mid.y) + rng.uniform(-0.5, 0.5)
+        if hollow:
+            base = 1.6
+        elif math.sin(ca) < -0.1:
+            base = 3.0 + rng.uniform(-0.4, 0.6)
+        parts.append(hull("slab%d" % i, points, m, paint(base)))
+    return parts
+
+
+def cap(horn, m):
+    """The pointed stone at the top."""
+    y0 = 14.0 - TOP_ROW
+    points = []
+    for i in range(7):
+        a = 2 * math.pi * (i + 0.3) / 7
+        points += [horn.point(y0 + 0.2, a, -0.5), horn.point(y0 + 0.7, a, 0.3 + 0.12 * (i % 3)),
+                   horn.point(y0 + 3.0, a, 0.1 + 0.15 * ((i + 1) % 2))]
+    top = horn.point(13.6, math.pi / 2, 0.0)
+    points += [top + Vector((-0.5, 0.35, 0.3)), top + Vector((0.35, 0.0, 0.0))]
+    return hull("cap", points, m, paint(horn.tone(-1.0, 11.0) + 0.6))
+
+
+def knobs(horn, m):
+    """The loose stones on the flanks: small facetted lumps, set into the slabs."""
+    parts = []
+    for i, (c, r, rad) in enumerate(KNOBS):
+        rng = random.Random(311 * i + 17)
+        x, y = px(c, r)
+        a = horn.angle(x, y)
+        lump = sum(h * math.exp(-((x - lx) / rx) ** 2 - ((y - ly) / ry) ** 2) for lx, ly, rx, ry, h in LUMPS)
+        at = horn.point(y, a, 0.1 + 0.6 * lump)
+        points = []
+        for ring_, (z, n) in enumerate(((-0.7, 5), (0.05, 7), (0.62, 6), (0.93, 3))):
+            for j in range(n):
+                t = 2 * math.pi * (j + 0.5 * ring_ + rng.uniform(-0.2, 0.2)) / n
+                q = math.sqrt(1.0 - z * z) * rng.uniform(0.85, 1.12)
+                points.append(at + Vector((math.cos(t) * q, math.sin(t) * q, z * 0.95)) * rad)
+        parts.append(hull("knob%d" % i, points, m, paint(horn.tone(x, y, 1.0) + 0.6)))
+    return parts
+
+
+def glints(horn, m, solid):
+    """Ore crystals at the sprite's speckles: little pointed prisms on the stones."""
+    parts = []
+    for i, (c, r) in enumerate(GLINTS):
+        rng = random.Random(77 * i + 3)
+        x, y = px(c, r)
+        hit = solid(x, y)
+        if hit is None:
+            continue
+        p, n = hit
+        n = (n + Vector((0.0, 0.0, 0.6))).normalized()
+        u = n.orthogonal().normalized()
+        v = n.cross(u)
+        rad = rng.uniform(0.5, 0.68)
+        points = [p + n * 0.62 + (u * rng.uniform(-0.15, 0.15) + v * rng.uniform(-0.15, 0.15))]
+        for j in range(5):
+            t = 2 * math.pi * (j + rng.uniform(-0.15, 0.15)) / 5
+            d = (u * math.cos(t) + v * math.sin(t)) * rad
+            points += [p - n * 0.5 + d, p + n * 0.12 + d * 0.95]
+        parts.append(hull("glint%d" % i, points, m, lambda _, nn: 0xf9 if nn.dot(LIGHT) > 0.3 else 0xf7))
+    return parts
+
 
 def materials():
-    m = {i: k.material("spire_rock", palette=i, metallic=0.0, roughness=0.85) for i in range(0x70, 0x78)}
-    m[0xf6] = k.material("spire_speckle", palette=0xf6, metallic=0.0, roughness=0.8)
-    m[0x42] = k.material("spire_brown", palette=0x42, metallic=0.0, roughness=0.9)
+    pal = k.level_palette()
+    m = {i: k.material("spire_rock", palette=i, metallic=0.0, roughness=0.6, emission=pal[i], emission_strength=GLOW)
+         for i in range(0x72, 0x78)}
+    m[0x42] = k.material("spire_gap", palette=0x42, metallic=0.0, roughness=0.9)
+    m[0xf7] = k.material("spire_ore_dark", palette=0xf7, metallic=0.2, roughness=0.45, emission=pal[0xf7],
+                         emission_strength=ORE_GLOW)
+    m[0xf9] = k.material("spire_ore", palette=0xf9, metallic=0.2, roughness=0.45, emission=pal[0xf9],
+                         emission_strength=ORE_GLOW)
     return m
-
-
-def shades(centres, normals, fl):
-    x, y, z = centres[:, 0], centres[:, 1], centres[:, 2]
-    s = sample_grid(fl["paint"], x, y)
-    s = s + DITHER * noise3(x / 1.2, y / 1.2, z / 1.2, 47)
-    s = np.where(normals[:, 2] < -0.3, np.minimum(s, 1.6), s)       # the undersides in shade
-    idx = 0x70 + np.clip(np.round(s), 1, 7).astype(int)
-    up = normals[:, 2] > 0.25
-    idx = np.where(up & (sample_grid(fl["spots"], x, y) > 0.42), 0xf6, idx)
-    idx = np.where(up & (sample_grid(fl["brown"], x, y) > 0.42), 0x42, idx)
-    return idx
 
 
 # --- Pieces -----------------------------------------------------------------------------------------------------------
 
-def cut_piece(whole, box, name, cap_mat):
-    """polish_rock_arch.py's cut_piece with this rock's materials: the part of the whole inside box (x0, x1, y0, y1),
-    its cuts closed (caps: material slot 1, facing out of the piece). Returns the object and its vertices on the
-    cuts."""
-    x0, x1, y0, y1 = box
-    obj = whole.copy()
-    obj.data = whole.data.copy()
-    obj.name = obj.data.name = name
-    bpy.context.scene.collection.objects.link(obj)
+def half(obj, side, m):
+    """A copy of obj's part on one side of x = 0 (side -1 or 1), the cut closed in the gaps' brown; None if nothing."""
     bm = bmesh.new()
     bm.from_mesh(obj.data)
-    for co, no in (((x0, 0, 0), (-1, 0, 0)), ((x1, 0, 0), (1, 0, 0)), ((0, y0, 0), (0, -1, 0)), ((0, y1, 0), (0, 1, 0))):
-        if not bm.faces:
-            break
-        res = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6, plane_co=co,
-                                     plane_no=no, clear_outer=True)
-        edges = [e for e in res["geom_cut"] if isinstance(e, bmesh.types.BMEdge) and e.is_valid]
-        open_edges = [e for e in edges if len(e.link_faces) == 1]
-        if open_edges:
-            filled = bmesh.ops.holes_fill(bm, edges=open_edges, sides=0)
-            if filled["faces"]:
-                for f in bmesh.ops.triangulate(bm, faces=filled["faces"])["faces"]:
-                    f.normal_update()
-                    if f.normal.dot(Vector(no)) < 0:
-                        f.normal_flip()
-
-    def on_plane(co):
-        return min(abs(co.x - x0), abs(co.x - x1), abs(co.y - y0), abs(co.y - y1)) < 1e-4
-    bm.normal_update()
-    bm.verts.index_update()
-    rim = {v.index for v in bm.verts if on_plane(v.co)}
-    for f in bm.faces:
-        cap = all(v.index in rim for v in f.verts) and (abs(f.normal.x) > 0.999 or abs(f.normal.y) > 0.999)
-        f.material_index = 1 if cap else 0
-        if cap:
-            f.smooth = False
-    bm.to_mesh(obj.data)
+    if all(v.co.x * side <= 1e-5 for v in bm.verts):
+        bm.free()
+        return None
+    slot = len(obj.data.materials)
+    if any(v.co.x * side < -1e-5 for v in bm.verts):
+        res = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6, plane_co=(0, 0, 0),
+                                     plane_no=(-side, 0, 0), clear_outer=True)
+        edges = [e for e in res["geom_cut"] if isinstance(e, bmesh.types.BMEdge) and e.is_valid and e.is_boundary]
+        if edges:
+            for f in bmesh.ops.holes_fill(bm, edges=edges, sides=0)["faces"]:
+                f.material_index = slot
+                f.smooth = False
+                f.normal_update()
+                if f.normal.x * side > 0:
+                    f.normal_flip()
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    out = obj.copy()
+    out.data = obj.data.copy()
+    bm.to_mesh(out.data)
     bm.free()
-    obj.data.materials.clear()
-    obj.data.materials.append(cap_mat)
-    obj.data.materials.append(cap_mat)
-    return obj, rim
+    out.data.materials.append(m[0x42])
+    bpy.context.scene.collection.objects.link(out)
+    return out
+
+
+def join(objs, name):
+    """One object of the parts (their unused materials dropped)."""
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        used = sorted({p.material_index for p in o.data.polygons})
+        mats = [o.data.materials[i] for i in used]
+        slots = [used.index(p.material_index) for p in o.data.polygons]
+        o.data.materials.clear()
+        for mt in mats:
+            o.data.materials.append(mt)
+        o.data.polygons.foreach_set("material_index", slots)
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.join()
+    objs[0].name = objs[0].data.name = name
+    return objs[0]
 
 
 def piece_mask(sheet, sprite):
@@ -365,50 +517,39 @@ def build():
     sheet = os.path.join(options["check"], "enemy_L.png") if "check" in options else None
     k.reset()
     bpy.context.scene.view_settings.view_transform = "Standard"
-    mats = materials()
-    fl = fields()
-    d = solid(fl)
-    verts, quads = surface_nets(d, (X0, Y0, Z0), H)
-    whole = finish_whole(mesh_object("spire_whole", verts, quads))
-    print("whole: %d vertices, %d triangles" % (len(whole.data.vertices), len(whole.data.polygons)))
-    shading = mk.NormalSource(whole)
-    if "whole" in options or sheet:
-        preview = whole.copy()
-        preview.data = whole.data.copy()
-        bpy.context.scene.collection.objects.link(preview)
-        centres, normals = face_data(preview)
-        assign(preview, shades(centres, normals, fl), mats)
-        whole.hide_render = True
-        if sheet:
-            mk.compare("whole (L 231 + 233)", mk.coverage([preview], 48, 28), fl["mask"].tolist())
-        if "whole" in options:
-            mk.preview(options["whole"] + "red_spire_whole", [preview], size=(48, 28), scale=12, distance=1.2)
-        bpy.data.objects.remove(preview)
-        whole.hide_render = False
+    m = materials()
+    horn = Horn()
+    parts = [core(horn, m)] + slabs(horn, m) + [cap(horn, m)] + knobs(horn, m)
+    bpy.context.view_layer.update()
+    ray = Vector((0.0, 0.0, -1.0))
+
+    def solid(x, y):
+        best = None
+        for o in parts:
+            hit, p, n, _ = o.ray_cast(Vector((x, y, 60.0)), ray)
+            if hit and (best is None or p.z > best[0].z):
+                best = (p.copy(), n.copy())
+        return best
+    parts += glints(horn, m, solid)
+    if sheet:
+        mk.compare("whole (L 231 + 233)", mk.coverage(parts, 48, 28), horn.mask.tolist())
+    for o in parts:
+        o.hide_render = True
     for name, sprite, box, (ox, oy) in PIECES:
         if only and name not in only:
             continue
-        obj, rim = cut_piece(whole, box, name, mats[CAP])
-        whole.hide_render = True
-        decimate(obj, rim, TARGET)
-        shade_like(obj, shading)
-        centres, normals = face_data(obj)
-        indices = shades(centres, normals, fl)
-        flags = np.empty(len(obj.data.polygons), np.int64)
-        obj.data.polygons.foreach_get("material_index", flags)
-        indices[flags == 1] = CAP
-        assign(obj, indices, mats)
+        side = -1 if ox < 0 else 1
+        halves = [h for h in (half(o, side, m) for o in parts) if h]
+        for h in halves:
+            h.hide_render = False
+        obj = join(halves, name)
         obj.data.transform(Matrix.Translation((-ox, -oy, 0.0)))
         obj.data.validate()
-        mk.apply(obj)
         bpy.context.view_layer.update()
         if sheet:
             mk.compare("%s (L %d)" % (name, sprite), mk.coverage([obj], 24, 28), piece_mask(sheet, sprite))
         mk.report(name, [obj], os.path.join(out, name + ".glb"))
-        if "preview" in options:
-            mk.preview(options["preview"] + name, [obj])
         bpy.data.objects.remove(obj)
-        whole.hide_render = False
 
 
 if __name__ == "__main__":

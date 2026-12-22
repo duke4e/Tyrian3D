@@ -66,6 +66,11 @@ sides in the dark red: the teeth), the lit ones in a lighter red (0x4b); the chi
 two sides stay as seams between the first and the third rib, two more above the first (BEAK_SEAMS). Only
 redwing_278 changes; the other six pieces were not exported again.
 
+2026-12-22, the model critic's mark (redwing_237 and _243, 5.1: a flat plate with stripes painted on it): the wing is thick
+under the red panel and thins to the duct and to its rounded tip (wing_thick()), its steel lighter; the vents and the lamps
+lie sunk in frames standing round them (coaming()), the slats and the lamps are round glowing bars. 237 to 243 were
+exported again (they share the wing), the other three were not.
+
 Replaces wave3_k.py (redwing_whole and its helpers, REDWING_PIECES, OBJECTS; nothing else is left in it).
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the
@@ -108,8 +113,10 @@ def materials():
         "red": mat("red", 0x48, 0.2, 0.36),             # shoulders, pods, caps, slats
         "red_dark": mat("red_dark", 0x43, 0.25, 0.42),  # grooves, the beak's seams, its ribs' ends
         "rib": mat("rib", 0x4b, 0.25, 0.36),            # the beak's lit ribs
-        "panel": mat("panel", 0x44, 0.2, 0.38),         # the wings' red panels
+        "panel": mat("panel", 0x46, 0.2, 0.38),         # the wings' red panels
         "steel": mat("steel", 0x07, 0.5, 0.34),         # wings, nacelles, tailplane, the middle fin
+        "wing": mat("wing", 0x09, 0.4, 0.4),            # the wings (lighter than the rest: broad, they read dark)
+        "coaming": mat("coaming", 0x0b, 0.4, 0.36),     # the frames round their vents
         "duct": mat("duct", 0x04, 0.5, 0.34),           # the ducts, the tip fins, the fuselage's grey flanks
         "spine": mat("spine", 0x08, 0.5, 0.3),          # the spine, the H's bar, the middle fin's top edge
         "tail": mat("tail", 0x03, 0.5, 0.36),           # the tail cone
@@ -117,7 +124,8 @@ def materials():
         "dark": mat("dark", 0x02, 0.4, 0.5),            # vents, mouths, sills, chines, pylons, the roots' fillets
         "glass": mat("glass", 0x02, 0.2, 0.18),         # canopies, the dome
         "glint": mat("glint", 0x0c, 0.0, 0.3),          # their glints
-        "lamp": mat("lamp", 0x48, 0.0, 0.3, emission=pal[0x4a], emission_strength=0.35),
+        "lamp": mat("lamp", 0x4a, 0.0, 0.3, emission=pal[0x4b], emission_strength=0.6),
+        "slat": mat("slat", 0x4a, 0.1, 0.34, emission=pal[0x48], emission_strength=0.3),   # the wings' vents
         "exhaust": mat("exhaust", 0x4a, 0.0, 0.4, emission=pal[0x4c], emission_strength=0.3),
     }
 
@@ -534,6 +542,36 @@ def bar_on(name, x, y0, y1, surf, mat, hw=0.42, height=0.32, sink=0.35, steps=6,
     return k.smooth(k.loft(name, rings, mat), 55)
 
 
+COAMING = (0.95, 0.8)        # a coaming's width and height
+
+
+def coaming(name, x0, x1, y0, y1, surf, mat):
+    """A frame standing round the rectangle (outside it) on the surface z = surf(x, y): what lies in it reads sunk."""
+    wide, high = COAMING
+    loop = []
+    for (xa, ya), (xb, yb), count in (((x0, y0), (x1, y0), 4), ((x1, y0), (x1, y1), 3), ((x1, y1), (x0, y1), 4),
+                                      ((x0, y1), (x0, y0), 3)):
+        loop += [(xa + (xb - xa) * i / count, ya + (yb - ya) * i / count) for i in range(count)]
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    verts, faces = [], []
+    section = [(0.0, -0.25), (0.0, high * 0.85), (wide * 0.22, high), (wide * 0.62, high * 0.88), (wide, -0.25)]
+    n, m = len(loop), len(section)
+    for x, y in loop:
+        for out, up in section:
+            px = x + (out if x >= x1 - 1e-6 else -out if x <= x0 + 1e-6 else 0.0)
+            py = y + (out if y >= y1 - 1e-6 else -out if y <= y0 + 1e-6 else 0.0)
+            verts.append((px, py, surf(px, py) + up))
+    for i in range(n):
+        for j in range(m - 1):
+            a, b = i * m + j, ((i + 1) % n) * m + j
+            faces.append((a, b, b + 1, a + 1))
+    obj = k.mesh_object(name, verts, faces, mat)
+    k.recalc_normals(obj)
+    if sum(p.normal.z * p.area for p in obj.data.polygons) < 0:
+        obj.data.flip_normals()
+    return k.smooth(obj, 35)
+
+
 def seam_on(name, points, surf, mat, radius=0.17, sink=0.07, count=10):
     """A groove (a thin dark tube sunk into the surface) along a polyline [(x, y)] on z = surf(x, y)."""
     pts = []
@@ -565,8 +603,10 @@ def wing_mid(u):
 
 
 def wing_thick(u):
-    """Thin, a little fuller at the rounded tip (its lit edge, columns 2-3)."""
-    return 0.85 - 0.3 * smoothstep(-12.0, -46.0, u) + 0.26 * smoothstep(-41.5, -46.2, u)
+    """A real wing (2026-12-22; it was 0.85 at its root and 0.55 at its tip, a plate): thin where it runs into the duct,
+    swelling to a thick inner wing under the red panel, falling from there to the outer wing and to the rounded tip."""
+    return (0.85 + 2.75 * smoothstep(-15.6, -21.5, u) - 1.35 * smoothstep(-28.5, -33.0, u) -
+            1.35 * smoothstep(-39.5, -46.3, u))
 
 
 WING_UNDER = 0.55
@@ -575,7 +615,7 @@ wing_top = surface_height(WING, wing_mid, wing_thick, under=WING_UNDER)
 
 def wing_parts(m):
     """The left wing and what lies on it (mirrored for the right)."""
-    parts = [lifting_surface("wing_l", WING_US, WING, wing_mid, wing_thick, m["steel"], under=WING_UNDER,
+    parts = [lifting_surface("wing_l", WING_US, WING, wing_mid, wing_thick, m["wing"], under=WING_UNDER,
                              tip=WING.tip)]
 
     def surf(x, y):
@@ -584,15 +624,21 @@ def wing_parts(m):
     def const(v):
         return lambda x: v
     # The vent grille near the tip: four red slats in a dark frame (columns 8-15 of rows 30-35).
-    parts.append(plate("grille_l", -40.65, -31.35, const(6.05), const(12.45), surf, 0.14, m["dark"], rim=0.2,
-                       nx=6, ny=4))
+    parts.append(plate("grille_l", -40.65, -31.35, const(6.05), const(12.45), surf, 0.1, m["dark"], rim=0.2,
+                       nx=4, ny=3))
+    parts.append(coaming("grille_frame_l", -40.75, -31.25, 5.95, 12.4, surf, m["coaming"]))
     for i, x in enumerate((-39.0, -37.0, -35.0, -33.0)):
-        parts.append(bar_on("grille_slat%d_l" % i, x, 6.55, 12.15, surf, m["red"], hw=0.5, height=0.36))
+        parts.append(bar_on("grille_slat%d_l" % i, x, 6.6, 11.75, surf, m["slat"], hw=0.56, height=0.72, steps=5,
+                            segments=8))
     # The dark box by the leading edge with two small red lamps (columns 10 and 14 of rows 38-40).
-    parts.append(plate("lamp_box_l", -40.5, -32.5, const(0.95), const(4.95), surf, 0.12, m["dark"], rim=0.2,
-                       nx=6, ny=4))
+    parts.append(plate("lamp_box_l", -40.5, -32.5, const(1.05), const(4.75), surf, 0.2, m["dark"], rim=0.2,
+                       nx=5, ny=4))
+    parts.append(coaming("lamp_frame_l", -40.6, -31.25, 1.0, 4.8, surf, m["coaming"]))
     for i, x in enumerate((-38.0, -34.0)):
-        parts.append(bar_on("lamp%d_l" % i, x, 1.2, 3.85, surf, m["lamp"], hw=0.44, height=0.42, steps=5))
+        parts.append(bar_on("lamp%d_l" % i, x, 1.5, 4.25, surf, m["lamp"], hw=0.6, height=0.75, steps=5, segments=8))
+    # (between the lamps the sprite's grey stud, column 12)
+    parts.append(k.smooth(k.ellipsoid("lamp_stud_l", (-36.0, 2.9, surf(-36.0, 2.9) + 0.1), (0.6, 0.6, 0.55), m["spine"],
+                                      8, 5), 60))
     # The red panel (columns 19-27), from the trailing edge to the glove's leading edge; its back part a grille
     # of three slats (grooves at columns 19, 21, 23 and 25, rows 30-35) and a groove across under it (row 35).
     le_glove = Curve([(-31.3, -0.62), (-14.75, -9.05)])
@@ -600,11 +646,11 @@ def wing_parts(m):
     def panel_front(x):
         return le_glove(x) + 0.95
 
-    parts.append(plate("panel_l", -29.6, -20.45, panel_front, const(12.5), surf, 0.3, m["panel"], rim=0.35,
-                       nx=8, ny=10))
+    parts.append(plate("panel_l", -29.6, -20.45, panel_front, const(12.5), surf, 0.45, m["panel"], rim=0.5,
+                       nx=7, ny=8))
 
     def panel_top(x, y):
-        return surf(x, y) + 0.3
+        return surf(x, y) + 0.45
     for i, x in enumerate((-29.0, -27.0, -25.0, -23.0)):
         parts.append(seam_on("panel_slot%d_l" % i, [(x, 7.0), (x, 12.2)], panel_top, m["red_dark"], radius=0.2,
                              sink=0.08, count=6))

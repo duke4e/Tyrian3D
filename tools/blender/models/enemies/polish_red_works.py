@@ -58,6 +58,13 @@ models.cfg: the lines stay as they are (model red_works_tl ... origin; sprite 2 
 glow=9:0.25:123:4.5:2.5, the grilles' middle 4.5 right of 15's centre and 2.5 down; sprite 2 17, 53, 55 yaw=0
 height=-6). The old code (wave3_p_ground.py, wave3_p_art.py's WORKS) went with round 37.
 
+The model critic's finding (2026-12-22, marks 5.1: "flat", "dull", the bare square slab): the deck keeps close to the
+machines (DECK_OUTLINE), so the rocks show beside them; the red tanks are round tanks lying on feet, the grey twins half
+round, the tan block a slanted hip under a pyramid 6.6 high, the red wedge 5.2 with rounded slants; the pipe is thicker,
+on feet 3.5 up with flanges, round the pit now sunk to the deck with steps down it; the red bar half round with flanges, its
+valve the dark grating with a brown lamp; tan, rods and brass in the sprite's gold (ramp 1), the steels less metal. The
+tan box is a plain solid with a socket ring (the relief's edge round its button was jagged).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's outline against
 its sprite's own pixels, the works' (the cobbles left out)), --preview <prefix>, --only <name,...>.
 """
@@ -83,7 +90,12 @@ from polish_ring_machine import relief, Region, round_edge, resample  # noqa: E4
 OUTLINE = [(4.5, 1.0), (14.0, 1.0), (14.0, 2.5), (30.0, 2.5), (30.0, 0.5), (35.0, 0.5), (35.0, 3.5), (38.5, 3.5),
            (38.5, 50.0), (5.0, 50.0), (5.0, 35.0), (0.5, 35.0), (0.5, 29.5), (0.0, 29.5), (0.0, 15.5), (3.0, 15.5),
            (3.0, 7.0), (4.5, 7.0)]
-DECK_TOP, DECK_BEVEL = 1.2, 0.45
+# The deck's own outline: close round the machines (no bare slab beside them: the rocks show there).
+DECK_OUTLINE = [(4.5, 1.0), (14.0, 1.0), (14.0, 2.5), (30.0, 2.5), (30.0, 0.8), (34.8, 0.8), (34.8, 6.3), (33.3, 7.6), (33.3, 14.8),
+                (35.8, 15.8), (35.8, 21.2), (38.2, 21.2), (38.2, 35.0), (35.0, 35.4), (35.0, 48.8), (28.6, 48.8), (27.0, 46.7),
+                (20.8, 46.7), (18.6, 48.4), (6.2, 48.4), (5.4, 35.2), (0.5, 35.0), (0.5, 29.5), (0.0, 29.5), (0.0, 15.5),
+                (3.0, 15.5), (3.0, 7.0), (4.5, 7.0)]
+DECK_TOP, DECK_BEVEL = 1.2, 0.8
 PIECES = [("red_works_tl", 15, (-60.0, 0.0, 0.0, 60.0), (-12.0, 14.0), (0, 0)),
           ("red_works_tr", 17, (0.0, 60.0, 0.0, 60.0), (12.0, 14.0), (24, 0)),
           ("red_works_bl", 53, (-60.0, 0.0, -60.0, 0.0), (-12.0, -14.0), (0, 28)),
@@ -104,16 +116,16 @@ def materials():
     return {
         "deck": m("deck", 0x03, 0.35, 0.55),
         "dark": m("dark", 0x01, 0.2, 0.7),
-        "steel_dark": m("steel_dark", 0x04, 0.45, 0.42),
-        "steel": m("steel", 0x06, 0.45, 0.38),
-        "steel_light": m("steel_light", 0x08, 0.45, 0.32),
-        "knob": m("knob", 0x0a, 0.3, 0.3),
-        "red": m("red", 0x48, 0.25, 0.42),
+        "steel_dark": m("steel_dark", 0x04, 0.25, 0.5),
+        "steel": m("steel", 0x07, 0.25, 0.46),
+        "steel_light": m("steel_light", 0x09, 0.25, 0.44),
+        "knob": m("knob", 0x0a, 0.2, 0.42),
+        "red": m("red", 0x48, 0.1, 0.46),
         "button": m("button", 0x4a, 0.2, 0.25, 0.12),
-        "tan": m("tan", 0xa8, 0.2, 0.5),
-        "tan_dark": m("tan_dark", 0xa5, 0.2, 0.6),
-        "rod": m("rod", 0xab, 0.45, 0.32),
-        "brass": m("brass", 0x18, 0.5, 0.35),
+        "tan": m("tan", 0x17, 0.15, 0.5),
+        "tan_dark": m("tan_dark", 0x14, 0.1, 0.6),
+        "rod": m("rod", 0x1a, 0.25, 0.44),
+        "brass": m("brass", 0x19, 0.3, 0.42),
         "glow_edge": m("glow_edge", 0x77, 0.0, 0.3, 0.4),
         "glow": m("glow", 0x7a, 0.0, 0.25, 0.5),
         "glow_core": m("glow_core", 0x7d, 0.0, 0.2, 0.6),
@@ -151,7 +163,7 @@ def sloped(name, pts, z0, top, mat, bevel=0.35, segments=2):
     return finish(obj, bevel, segments)
 
 
-def lathe_x(name, profile, r_mid, z_axis, mat, segments=24, smooth_angle=50.0):
+def lathe_x(name, profile, r_mid, z_axis, mat, segments=20, smooth_angle=50.0):
     """A round part lying across (its axis along x at row r_mid, height z_axis): profile [(column, radius), ...]."""
     y = px(0, r_mid)[1]
     pts = [(c - 24.0, rad) for c, rad in profile]
@@ -201,7 +213,7 @@ def fillet(points, radius, steps=6):
     return out
 
 
-def pipe(name, path_cr, z_axis, radius, mat, segments=16):
+def pipe(name, path_cr, z_axis, radius, mat, segments=12):
     """A tube along a path of pixel corners (column, row) at height z_axis, its bends rounded, its ends capped."""
     pts = [(*px(c, r), z_axis) for c, r in path_cr]
     dense = fillet(pts, radius * 1.6, 8)
@@ -263,7 +275,7 @@ def ellipse(cc, rr, rc, rrad, n=40):
 # --- The parts ---------------------------------------------------------------------------------------------------------
 
 def deck(m):
-    poly = [px(c, r) for c, r in OUTLINE]
+    poly = [px(c, r) for c, r in DECK_OUTLINE]
     obj = mk.prism("deck", ccw(poly), -0.4, DECK_TOP, m["deck"])
     return finish(obj, DECK_BEVEL, 2)
 
@@ -272,11 +284,11 @@ def drum(m):
     """The grey drum lying across the top left, its red end caps, two grooves round it."""
     z = 2.55
     body = lathe_x("drum", [(6.2, 0.01), (6.25, 2.3), (6.6, 2.55), (8.9, 2.55), (9.15, 2.3), (9.55, 2.3), (9.8, 2.55),
-                            (12.3, 2.55), (12.7, 2.3), (12.75, 0.01)], 3.9, z, m["steel_light"], 22)
+                            (12.3, 2.55), (12.7, 2.3), (12.75, 0.01)], 3.9, z, m["steel_light"], 18)
     caps = []
     for name, c0, c1 in (("drum_cap_l", 4.9, 6.6), ("drum_cap_r", 12.4, 13.9)):
         caps.append(lathe_x(name, [(c0, 0.01), (c0 + 0.02, 2.1), (c0 + 0.35, 2.7), (c1 - 0.35, 2.7), (c1 - 0.02, 2.1),
-                                   (c1, 0.01)], 3.9, z, m["red"], 22))
+                                   (c1, 0.01)], 3.9, z, m["red"], 18))
     cradle = block("drum_cradle", 5.6, 1.6, 13.4, 6.4, 0.6, 1.9, m["steel_dark"], 0.3)
     return [body, cradle] + caps
 
@@ -301,17 +313,26 @@ def knob(m):
     return [foot, post]
 
 
+def tank(a, b, radius, steps=4):
+    """The profile of a round tank from a to b along its axis, its ends domed."""
+    end = radius * 0.62
+    low = [(a + end * (1 - math.cos(math.pi / 2 * i / steps)), max(0.01, radius * math.sin(math.pi / 2 * i / steps))) for i in range(steps + 1)]
+    return low + [(a + b - c, r) for c, r in reversed(low)]
+
+
 def red_blocks(m):
     """The big red block bent down at the left (its upper arm and the part under it), the red block at the upper
     right (two layers), the small red block at the left, the red blocks under the grilles."""
     arm = rect(3.2, 7.2, 16.6, 11.6, (2.8, 0.6, 0.6, 0.5), 8)
-    out = [prism("red_arm", arm, 0.6, 5.4, m["red"], 0.9)]
-    out.append(block("red_arm_low", 3.2, 11.2, 9.7, 16.1, 0.6, 4.5, m["red"], 0.85))
-    out.append(block("red_ur_top", 22.0, 7.3, 28.7, 11.5, 0.6, 5.2, m["red"], 0.85))
-    out.append(block("red_ur_low", 22.0, 11.3, 28.7, 15.5, 0.6, 4.6, m["red"], 0.85))
-    out.append(block("red_small", 3.0, 29.4, 6.9, 33.9, 0.0, 3.0, m["red"], 0.7))
-    out.append(block("red_under_l", 11.0, 21.2, 14.8, 28.7, 0.6, 4.6, m["red"], 0.75))
-    out.append(block("red_under_r", 14.9, 21.2, 18.9, 28.7, 0.6, 4.4, m["red"], 0.75))
+    out = [prism("red_arm", arm, 0.6, 5.9, m["red"], 1.5, 4)]
+    out.append(block("red_arm_low", 3.2, 11.2, 9.7, 16.1, 0.6, 4.6, m["red"], 1.3, 4))
+    for name, r in (("red_ur_top", 9.4), ("red_ur_low", 13.4)):       # two round tanks lying across
+        out.append(lathe_x(name, tank(21.9, 28.7, 2.15), r, 3.7, m["red"], 20, 60.0))
+        out.append(block(name + "_foot", 22.8, r - 1.3, 27.8, r + 1.3, 0.6, 2.4, m["steel_dark"], 0.2, 1))
+    out.append(block("red_small", 3.0, 29.4, 6.9, 33.9, 0.0, 3.4, m["red"], 1.1, 4))
+    for name, c in (("red_under_l", 12.9), ("red_under_r", 16.9)):    # two round tanks lying down the screen
+        out.append(lathe_y(name, tank(21.2, 28.8, 1.98), c, 3.1, m["red"], 20, 60.0))
+        out.append(lathe_y(name + "_band", [(27.3, 0.01), (27.29, 2.2), (26.5, 2.2), (26.49, 0.01)], c, 3.1, m["steel_dark"], 20))
     return out
 
 
@@ -320,8 +341,8 @@ def grey_blocks(m):
     out.append(block("grey_under", 10.0, 17.5, 13.4, 21.2, 0.6, 3.6, m["steel"], 0.35))
     out.append(block("grey_ur", 28.7, 7.4, 30.8, 15.4, 0.6, 2.5, m["steel_dark"], 0.3))
     out.append(block("grey_box_left", 19.4, 17.8, 22.5, 27.4, 0.6, 3.0, m["steel"], 0.3))
-    out.append(block("grey_low_a", 12.4, 33.0, 15.4, 39.5, 0.6, 3.6, m["steel_light"], 0.35))
-    out.append(block("grey_low_b", 15.6, 33.0, 18.6, 39.5, 0.6, 3.6, m["steel_light"], 0.35))
+    for name, c in (("grey_low_a", 13.95), ("grey_low_b", 17.1)):     # twin grey tanks, half round
+        out.append(lathe_y(name, tank(32.8, 39.9, 1.55), c, 2.4, m["steel_light"], 16, 60.0))
     out.append(block("slat_low_a", 29.3, 29.4, 31.3, 32.9, 0.6, 3.0, m["steel_light"], 0.3))
     out.append(block("slat_low_b", 31.5, 29.4, 33.5, 32.9, 0.6, 3.0, m["steel_light"], 0.3))
     return out
@@ -333,7 +354,7 @@ def grilles(m):
     for i, (r0, r1) in enumerate(((11.0, 15.4), (17.4, 21.5))):
         out.append(plate_relief("grille_box_%d" % i, rect(13.1, r0, 19.5, r1, 0.5),
                                 [rect(13.55, r0 + 0.45, 19.05, r1 - 0.45, 0.3)], 5.0, 0.4, m, "steel_dark",
-                                "steel_dark", bottom=0.6, spacing=0.42, hole_floor=3.9, hole_rim=0.3, band=0.8))
+                                "steel_dark", bottom=0.6, spacing=0.62, hole_floor=3.9, hole_rim=0.3, band=0.8))
         cr0, cr1 = r0 + 0.5, r1 - 0.5
         cc0, cc1 = 13.6, 19.0
         poly = [px(c, r) for c, r in rect(cc0, cr0, cc1, cr1, 0.3)]
@@ -344,7 +365,7 @@ def grilles(m):
         def paint(x, y, d):
             return "glow_edge" if d < 0.3 else "glow" if d < 0.8 else "glow_core"
         out.append(relief("grille_%d" % i, [ccw(poly)], h, m, paint=paint, side="glow_edge", bottom=3.0,
-                          spacing=0.34, borders=[(lambda x, y, d: d, 0.3), (lambda x, y, d: d, 0.8)],
+                          spacing=0.48, borders=[(lambda x, y, d: d, 0.3), (lambda x, y, d: d, 0.8)],
                           smooth_angle=60.0, band=1.2))
         r = (cr0 + cr1) / 2
         out.append(lathe_x("grille_bar_%d" % i, [(13.5, 0.01), (13.55, 0.18), (19.05, 0.18), (19.1, 0.01)], r, 4.95,
@@ -352,15 +373,26 @@ def grilles(m):
     return out
 
 
+def flange(at, radius):
+    return [(at - 0.42, 0.01), (at - 0.4, radius - 0.12), (at - 0.28, radius), (at + 0.28, radius), (at + 0.4, radius - 0.12), (at + 0.42, 0.01)]
+
+
 def pipes(m):
     """The red pipe: from left of the grilles along rows 16-17 to column 34.4, down the right side into the red bar,
     and its branch back along row 28 to column 21; flanges at its ends."""
-    z, rad = 2.3, 0.98
+    z, rad = 3.5, 1.15
     out = [pipe("pipe_main", [(10.4, 16.6), (34.4, 16.6), (34.4, 33.6)], z, rad, m["red"]),
            pipe("pipe_branch", [(20.8, 28.3), (34.2, 28.3)], z, rad * 0.95, m["red"])]
-    out.append(lathe_x("pipe_flange", [(10.0, 0.01), (10.05, 1.25), (10.95, 1.25), (11.0, 0.01)], 16.6, z, m["red"],
+    out.append(lathe_x("pipe_flange", [(10.0, 0.01), (10.05, 1.55), (10.95, 1.55), (11.0, 0.01)], 16.6, z, m["red"],
                        18))
-    out.append(lathe_x("pipe_flange_b", [(20.4, 0.01), (20.45, 1.2), (21.25, 1.2), (21.3, 0.01)], 28.3, z,
+    for i, c in enumerate((22.6, 28.4)):
+        out.append(lathe_x("pipe_band%d" % i, flange(c, 1.5), 16.6, z, m["red"], 14))
+    for i, r in enumerate((21.4, 26.0, 31.4)):
+        out.append(lathe_y("pipe_band_r%d" % i, flange(r, 1.5), 34.4, z, m["red"], 14))
+    out.append(lathe_x("pipe_band_b", flange(27.6, 1.42), 28.3, z, m["red"], 14))
+    for i, (c, r) in enumerate(((25.5, 16.6), (31.4, 16.6), (34.4, 23.8), (24.4, 28.3), (31.0, 28.3))):
+        out.append(block("pipe_foot%d" % i, c - 0.8, r - 0.8, c + 0.8, r + 0.8, 0.6, 2.9, m["steel_dark"], 0.2, 1))
+    out.append(lathe_x("pipe_flange_b", [(20.4, 0.01), (20.45, 1.5), (21.25, 1.5), (21.3, 0.01)], 28.3, z,
                        m["steel_light"], 18))
     return out
 
@@ -368,14 +400,14 @@ def pipes(m):
 def tan_box(m):
     """The tan box at the left: a slab with a round socket sunk in it (a red button in it), a brass strip down its
     left side and a brass rail along its foot."""
-    socket = ellipse(5.25, 23.2, 3.55, 3.5, 44)
-    out = [plate_relief("tan_box", rect(0.75, 15.6, 10.35, 27.2, 0.8), [socket], 4.3, 1.0, m, "tan", "tan",
-                        bottom=0.0, spacing=0.5, hole_floor=2.6, hole_rim=0.45, band=1.1)]
-    floor = mk.prism("tan_socket", ccw([px(c, r) for c, r in ellipse(5.25, 23.2, 3.7, 3.65, 44)]), 0.4, 2.65,
-                     m["dark"])
-    out.append(mk.shade(floor, 40, False))
+    out = [block("tan_box", 0.75, 15.6, 10.35, 27.2, 0.0, 4.3, m["tan"], 1.1, 3)]
+    # (its face lit at the upper left, a shade down at the lower right, as drawn)
+    mk.paint(out[0], lambda c, n: m["rod"] if n.z > 0.3 and (n.x < -0.3 or n.y > 0.3) else m["tan_dark"] if n.x > 0.5 or n.y < -0.5 else None)
+    out.append(upright("tan_socket", [(3.75, 3.9), (3.75, 4.6), (3.5, 4.95), (3.05, 4.95), (2.8, 4.6), (2.75, 4.35), (0.01, 4.3)],
+                       5.25, 23.0, m["dark"], 28))
+    mk.paint(out[1], lambda c, n: m["brass"] if n.z > 0.2 and c.z > 4.7 else None)
     x, y = px(5.2, 23.0)
-    out.append(mk.dome("button", (x, y), (2.45, 2.4, 2.4), 2.55, m["button"], 22, 7, power=2.2))
+    out.append(mk.dome("button", (x, y), (2.45, 2.4, 2.4), 4.3, m["button"], 22, 7, power=2.2))
     out.append(block("brass_strip", 0.0, 15.4, 0.95, 29.4, 0.0, 4.0, m["brass"], 0.35))
     out.append(lathe_x("brass_rail", [(0.0, 0.01), (0.05, 0.7), (10.3, 0.7), (10.35, 0.01)], 27.9, 1.1, m["brass"],
                        14))
@@ -385,36 +417,41 @@ def tan_box(m):
 def dark_box(m):
     """The dark box in the pipe's frame: a slab with the tan panel sunk in it, its grey lid with a knob on it and its
     grey slats."""
-    out = [plate_relief("dark_box", rect(22.4, 17.8, 33.6, 27.6, 0.4), [rect(23.1, 21.0, 29.5, 27.0, 0.25)], 2.9,
-                        0.4, m, "steel_dark", "steel_dark", bottom=0.6, spacing=0.45, hole_floor=2.0, hole_rim=0.3,
+    out = [plate_relief("dark_box", rect(22.4, 17.8, 33.6, 27.6, 0.4), [rect(23.1, 21.0, 29.5, 27.0, 0.25)], 3.0,
+                        0.4, m, "steel_dark", "steel_dark", bottom=0.6, spacing=0.45, hole_floor=1.25, hole_rim=0.3,
                         band=0.8)]
-    out.append(block("tan_panel", 23.0, 20.9, 29.6, 27.1, 0.6, 2.05, m["tan_dark"], 0.2, 2))
+    out.append(block("tan_panel", 23.0, 20.9, 29.6, 27.1, 0.6, 1.3, m["tan_dark"], 0.1, 1))
     out.append(block("lid", 22.7, 18.2, 29.4, 20.7, 2.5, 3.4, m["steel_light"], 0.3))
     out.append(lathe_x("lid_knob", [(24.2, 0.01), (24.25, 0.65), (27.6, 0.65), (27.65, 0.01)], 19.4, 3.55,
                        m["steel_dark"], 14))
     for i, r in enumerate((20.4, 22.1, 23.8, 25.5)):
-        out.append(block("slat_%d" % i, 29.8, r, 33.3, r + 1.25, 2.4, 3.3, m["steel_light"], 0.22, 2))
+        out.append(block("slat_%d" % i, 29.8, r, 33.3, r + 1.35, 1.2, 3.6 - 0.6 * i, m["steel_light"], 0.25, 2))
     return out
 
 
 def rods(m):
-    out = [lathe_y("rod_ur", [(15.6, 0.01), (15.55, 0.8), (6.65, 0.8), (6.6, 0.01)], 31.8, 1.95, m["rod"], 16)]
-    out.append(lathe_y("rod_right", [(34.4, 0.01), (34.35, 0.78), (21.85, 0.78), (21.8, 0.01)], 36.8, 1.85, m["rod"],
+    out = [lathe_y("rod_ur", [(15.6, 0.01), (15.55, 0.95), (6.65, 0.95), (6.6, 0.01)], 31.8, 2.3, m["rod"], 16)]
+    out.append(lathe_y("rod_right", [(34.4, 0.01), (34.35, 0.95), (21.85, 0.95), (21.8, 0.01)], 36.8, 2.2, m["rod"],
                        16))
     for name, r in (("rod_ur_clip_a", 8.4), ("rod_ur_clip_b", 13.6)):
-        out.append(block(name, 30.9, r - 0.5, 32.7, r + 0.5, 0.6, 2.2, m["steel_dark"], 0.2, 2))
+        out.append(block(name, 30.6, r - 0.5, 33.0, r + 0.5, 0.6, 3.5, m["steel_dark"], 0.35, 2))
+    for name, r in (("rod_right_clip_a", 23.8), ("rod_right_clip_b", 32.4)):
+        out.append(block(name, 35.6, r - 0.5, 38.0, r + 0.5, 0.6, 3.4, m["steel_dark"], 0.35, 2))
     return out
 
 
 def lower_left(m):
     """The tall tan block (its top sloping down to the front), the red wedge beside it, the small red valve."""
-    out = [block("tan_tall", 6.6, 33.1, 12.3, 40.9, 0.6, 4.6, m["tan"], 0.7)]
-    out.append(pyramid("tan_tall_front", 6.6, 40.6, 12.3, 47.4, 0.6, 2.1, 4.1, m["tan"]))
+    out = [frustum("tan_tall", 6.4, 33.0, 12.4, 41.0, 0.6, 2.4, 5.6, 1.5, m["tan"])]
+    out.append(pyramid("tan_tall_front", 6.4, 40.6, 12.4, 47.6, 0.6, 2.2, 6.6, m["tan"]))
+    for obj in out:   # (lit at the upper left, dark at the lower right)
+        mk.paint(obj, lambda c, n: m["rod"] if n.z > 0.2 and (n.x < -0.35 or n.y > 0.35) else
+                 m["tan_dark"] if n.x > 0.35 or n.y < -0.6 else None)
 
     def red_top(c, r):
-        return 4.4 if r < 42.2 else 4.4 - (r - 42.2) * (4.4 - 1.7) / (47.5 - 42.2)
+        return 5.2 if r < 42.2 else 5.2 - (r - 42.2) * (5.2 - 2.2) / (47.5 - 42.2)
     out.append(sloped("red_wedge", [(12.4, 39.7), (19.5, 39.7), (19.5, 44.6), (18.0, 47.5), (13.9, 47.5),
-                                    (12.4, 44.6)], 0.6, red_top, m["red"], 0.4))
+                                    (12.4, 44.6)], 0.6, red_top, m["red"], 1.1, 3))
     out.append(upright("red_valve", [(0.75, 0.6), (0.75, 2.2), (0.55, 2.6), (0.01, 2.7)], 20.0, 44.9, m["red"]))
     # The brass bar under the red blocks (row 30), the tan rod across to the red bar (row 45), the grey ledge at the
     # lower left (rows 33-35).
@@ -423,6 +460,14 @@ def lower_left(m):
     out.append(lathe_x("rod_low", [(20.9, 0.01), (20.95, 0.5), (29.1, 0.5), (29.15, 0.01)], 45.4, 1.75, m["rod"], 14))
     out.append(block("ledge", 0.7, 33.5, 6.5, 35.0, 0.0, 1.7, m["steel"], 0.3))
     return out
+
+
+def frustum(name, c0, r0, c1, r1, z0, z1, z2, inset, mat, bevel=0.35):
+    """A block over the pixel corners (c0, r0) - (c1, r1), upright from z0 to z1, its sides slanting in by `inset` up to z2."""
+    (x0, y1), (x1, y0) = px(c0, r0), px(c1, r1)
+    rings = [[Vector((xa, ya, z)) for xa, ya in ((x0 + i, y0 + i), (x1 - i, y0 + i), (x1 - i, y1 - i), (x0 + i, y1 - i))]
+             for z, i in ((z0, 0.0), (z1, 0.0), (z2, inset))]
+    return finish(k.loft(name, rings, mat), bevel, 2, angle=20.0)
 
 
 def pyramid(name, c0, r0, c1, r1, z0, z1, apex, mat, bevel=0.3):
@@ -452,19 +497,22 @@ def pyramid(name, c0, r0, c1, r1, z0, z1, apex, mat, bevel=0.3):
 
 def floor_plates(m):
     """Low steel plates on the deck's empty middle (the sprite's slightly lighter panels there)."""
-    return [block("floor_plate", 22.4, 33.4, 28.3, 44.0, 0.6, 1.65, m["steel_dark"], 0.35, 2),
+    ribs = [block("floor_plate_rib%d" % i, 22.9, 34.4 + 1.9 * i, 27.8, 35.3 + 1.9 * i, 1.5, 2.2, m["steel_dark"], 0.2, 1) for i in range(5)]
+    return ribs + [block("floor_plate", 22.4, 33.4, 28.3, 44.0, 0.6, 1.65, m["dark"], 0.35, 2),
             block("floor_plate_b", 7.2, 29.4, 10.6, 32.6, 0.6, 1.6, m["steel_dark"], 0.3, 2)]
 
 
 def red_bar(m):
     """The red bar at the lower right: a slab with a slot sunk down it (a grey bar in it) and a tan valve on it."""
-    slot = rect(31.45, 34.8, 33.35, 41.1, 0.25)
-    out = [plate_relief("red_bar", rect(29.0, 33.0, 33.7, 48.4, 0.7), [slot], 4.2, 0.8, m, "red", "red", bottom=0.6,
-                        spacing=0.4, hole_floor=1.9, hole_rim=0.3, band=0.9)]
-    out.append(block("red_bar_slot", 31.3, 34.65, 33.5, 41.25, 0.6, 1.95, m["dark"], 0.1, 1))
-    out.append(block("red_bar_rod", 31.95, 35.3, 32.85, 40.5, 1.5, 3.2, m["steel_light"], 0.25, 2))
-    out.append(upright("valve", [(1.25, 3.9), (1.25, 4.6), (1.05, 4.95), (0.5, 5.15), (0.01, 5.2)], 31.7, 45.1,
-                       m["rod"]))
+    out = [block("red_bar", 29.0, 33.0, 33.7, 48.4, 0.6, 4.9, m["red"], 1.55, 4)]
+    out.append(block("red_bar_slot", 31.2, 34.8, 33.3, 41.1, 3.9, 5.05, m["dark"], 0.15, 1))
+    out.append(block("red_bar_rod", 31.85, 35.4, 32.7, 40.5, 4.8, 5.5, m["steel_light"], 0.25, 2))
+    for i, r in enumerate((33.6, 42.6)):     # flanges across it
+        out.append(block("red_bar_band%d" % i, 28.7, r - 0.45, 34.0, r + 0.45, 0.6, 5.25, m["red"], 0.45, 2))
+    # the dark grating in its lower end, a brown lamp in it
+    out.append(block("valve_box", 29.9, 43.9, 33.1, 47.4, 3.6, 5.35, m["steel_dark"], 0.3, 2))
+    out.append(block("valve_pit", 30.3, 44.3, 32.7, 47.0, 5.0, 5.42, m["dark"], 0.05, 1))
+    out.append(upright("valve", [(0.95, 5.2), (0.95, 5.8), (0.7, 6.15), (0.01, 6.3)], 31.5, 45.65, m["rod"], 16))
     return out
 
 

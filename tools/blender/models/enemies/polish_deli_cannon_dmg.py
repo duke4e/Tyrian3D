@@ -40,6 +40,9 @@ grooves along the cracks, pits at the holes and the cracks' ends, the burns crum
 glowing strips laid on the parts along the camera's view (0x74 glowing 0.35, 0x76 0.5 and wider where they cross),
 the dying ember 0x72 0.15. Materials: polish_deli_cannon.py's (the port's glows gone) and the damage's, 15 at most.
 
+2026-12-22: built again on polish_deli_cannon.py's new muzzle (two turned bulges over the port's block): the bulges, the
+waist and the block are pressed in as the housing was, the glow at the bores' bottoms is dead.
+
 Coordinates as in polish_deli_cannon.py: the upright frame's x along the gun, h up (the picture's y: column c is x =
 c + 0.5 - 42, row r is h = 13.5 - r), d back; leaned by that script's LEAN.
 
@@ -139,8 +142,8 @@ FINE = 0.8
 EMBER_HEART = 0.38
 # The parts pressed in (the others are only repainted); the parts left as they are.
 PRESSED = {"breech", "handle", "fin_block", "lower_box", "sight", "hull", "lower_block", "trunnion", "barrel",
-           "housing", "base_strip", "collar1", "side_block", "rear_block", "small_box"}
-UNTOUCHED = {"lens", "glow_strip", "core"}
+           "housing", "jaw", "waist", "port_block", "base_strip", "collar1", "side_block", "rear_block", "small_box"}
+UNTOUCHED = {"lens", "glow_strip", "core", "bore_glow0", "bore_glow1"}
 
 
 def materials():
@@ -450,7 +453,7 @@ def dead_port(m):
         base = obj.name.split(".")[0]
         if base == "lens":
             cn.paint(obj, m, lambda c, n: "ember_dim" if math.hypot(c.x - lx, c.z - lh) < EMBER_HEART * lr else "char")
-        elif base == "glow_strip":
+        elif base == "glow_strip" or base.startswith("bore_glow"):
             cn.paint(obj, m, lambda c, n: "seam")
 
 

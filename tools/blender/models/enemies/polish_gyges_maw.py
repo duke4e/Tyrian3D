@@ -38,15 +38,15 @@ walled where cut (dark, seen only when a neighbour is missing). Its heights: smo
 mirrored about the axis), joined by a smooth maximum, falling to its outline over FALL; the sprite's dark lines
 creased, its fine shading a little relief; the spine's bulbs higher, their warts raised by the sprite's light; the
 spiracles and the gaps by the bulbs sunk into dark pits; the maw a ring of lips (a bead over the mouth's outline,
-creased between its lumps) round a throat falling deep under the top lip, its rings raised where the sprite draws
-them light. Separate solids: the eyes (lenses glowing red in sockets), the fangs (curved cones from the lips' inner
-edge leaning into the throat), the tendrils' drops. Painted by the sprite's shades (blurred, LIFT lighter, lighter
-where the game's sun lights a face less: COMP, polish_gyges_wall's way), at most 15 materials a piece (the rarest
+creased between its lumps) round a gullet sinking in folds to a hole under the top lip (class Gullet, a solid of its
+own; the note of 2026-12-22 below). Separate solids: the eyes (lenses glowing red in sockets), the fangs (curved cones
+from the lips' inner edge leaning into the throat), the tendrils' drops. Painted by the sprite's shades (blurred, LIFT
+lighter, lighter where the game's sun lights a face less: COMP, polish_gyges_wall's way), at most 15 materials a piece (the rarest
 merged into their neighbours). Heights: z 0 (its underside, the sky's plane) to about 14 (the spine's bulbs, the
-lips), the throat's floor at 1: under background 3's plane but for the highest tops (CAMANIS' boss reaches 12.6; the
+lips), the gullet's hole at -10.5: under background 3's plane but for the highest tops (CAMANIS' boss reaches 12.6; the
 old maw 31.4, through the player's plane).
 
-The maw's frames (frame models of the four middle pieces): the throat darkens, a fireball swells in it (lumpy, glowing
+The maw's frames (frame models of the four middle pieces): a fireball swells in the gullet (lumpy, glowing
 red to white-hot: 229 a spark, 241 filling the throat's middle) and the top lip's two long fangs fold back (shorter
 in each frame); the pieces round them don't change (the frames change only columns 48-95 of rows 93-139, inside the
 four), so they meet as the first frame's do.
@@ -69,25 +69,13 @@ fixed finger, broad and curving down into a hooked point, the small movable fing
 beside it. Their animation (animate 1, for ever) opens the small finger: 163 203 203 203 207 207 207 203 203 203 then
 163 ten frames (201 205 245; 11 9 1; 49 47 39): frame models gyges_pincer_203 205 207 245 (left) and 9 47 1 39
 (right), the finger turned out about its joint as each frame draws it. Round 35 built them as solids (lofted shells
-and tubes), painted by how they faced the game's sun; they are reliefs of their pictures now (below).
+and tubes), then they were reliefs of their pictures; they are sculpted bodies now (the note of 2026-12-22 below).
 
 The pincers, 2026-12-19 (the critic's finding on rules 1305 and 1307, gyges_pincer_163 and _11: two smooth featureless
 grey slabs one over the other, a straight plain stick for the small finger and a small matt faceted ball between
 them; the sprite is an armoured hand: a spike at its top, plates with bright edges, a dark ball joint with a
-light-blue glint, a small finger that curves in to a hook). Each frame (CLAW_163, CLAW_203, CLAW_207; the right
-pincer its picture mirrored about column 11) is now a relief of its picture on polish_gyges_wall's Plate, as the beast
-is (Claw): its outline the mask's Contour (PINCER_OUTLINE 0.7 pixels, so that the spike and the hook, two pixels
-wide, stay) given to the Plate (outline=), every part rounded up from that outline (PINCER_RISE), the broad hand and
-big finger higher (PINCER_BULK), the plates' bright edges raised and their dark lines sunk by how much lighter or
-darker the sprite is there than round about (PINCER_RIDGE), the black lines between the hand, the small finger and the
-joint creased (PINCER_SEAM). Painted by the sprite's shades at the middle of each face's cell (the steel 0x61-0x6b,
-PINCER_LIFT lighter and made up for the game's sun by PINCER_COMP; the dark blue plate beside the joint 0x31-0x35;
-the sprite's black outline and lines the dark 0x60), so the small finger is the sprite's own curve and hook in every
-frame. The joint is a smooth ball (16 x 40 faces, smooth shaded, 0x35, metallic 0.3, roughness 0.12) in a socket of
-the relief where the sprite draws its glint, with that glint towards the game's sun (0x88 glowing 0.5 in a ring of
-0x3c, 0.3). The silhouette as the camera sees it: 0.984-0.994 for the top pieces (the solids: 0.81-0.89), 0.93-0.96
-for the bottom ones, which hold only the fingers' tips (0.87-0.96); 15 materials a piece at most. Every pincer model
-is made again: gyges_pincer_163 201 11 49 203 205 9 47 207 245 1 39.
+light-blue glint, a small finger that curves in to a hook) made each frame a relief of its picture; the sculpted body
+of 2026-12-22 (below) took its place and keeps what that finding asked for.
 
 2026-12-19, the critic's finding (rules 1269, 1278, 1282, 1284: sprites 7, 115, 123, 155; the cut edges stair-stepped,
 a ragged red fringe round the eye, stepped borders round the lilac and red patches). The beast is one heightfield, so
@@ -103,6 +91,33 @@ every piece of it is made again (intact, damaged, the maw's frames):
   seam between the patches, as the sprite's dark lines between its parts, not a stepped edge;
 - the maw's inks (the throat's red, the lips' salmon) are painted only in and by the maw: the eyes' red pixels painted
   the body round each lens, a ragged fringe (the lenses themselves and their glow are as they were).
+
+2026-12-22 (the critic's findings on the boss's outer pieces and on the pincers: flat reliefs of their sprites):
+- the boss keeps its heightfield, and what the sprite draws standing off it is solid now, in flesh_sculpt.py's shapes
+  (Trim, trim_part): the claws hanging from the face's sides (TENDRILS; the relief leaves TENDRIL_ZONE to them), the
+  muscle folds over the shoulders with their spine (FOLDS, SPINE_OUT), the ringed purple horns by the jaw (HORNS,
+  HORN_RINGS), the jaw's hide and the drip under the chin (CHIN_DRIP). They are cut along the same
+  planes as the pieces, and are the same in the intact and the damaged look;
+- each pincer (Claw) is one sculpted body in place of the relief: the armoured hand of overlapping plates with its spike
+  (PINCER_HAND), the big finger with its keel, collar and grooves, the arm out to the ball joint, and the small finger,
+  one shape in every frame, turned about the joint (PINCER_JOINT, PINCER_SMALL_TURN).
+The same day, a second look (the critic's findings on 153, 161, 193, 197 and the pincers' points 201 and 49: pale grey
+where the sprites are deep blue, faceted claws, the jaw's scales plain grey plates):
+- the hide is night blue in every piece, frame and look: metal, painted in ramp 6's dark half but for its crests, glowing
+  a little in ramp 3 (polish_gyges_wall's HIDE_FINISH, HIDE_GLOW and night, measured in the game's viewer). It was a
+  glossy half-metal in the ramp's middle shades, which are grey and which the game's light made paler still;
+- the jaw is warty hide in place of the rows of scales: warts of every size grown together (WARTS_JAW), folds of skin
+  between them (FOLDS_JAW), one glint on the biggest. The claws beside the face have rings round their waists, one white
+  glint on the bulb, as the sprite draws it, and points that bend; the horns by the jaw have veins and a rolled lip;
+- the pincers' fingers have growth rings, a saw along the big one's inner edge, and points worn pale; the lower pieces, which
+  show only the points, are cut from a finer mesh (PINCER_TIP_TRIANGLES).
+The same day, the throat (its red rings lay flat on the relief's grid, with the pixels' stairs for edges): a gullet of
+its own (class Gullet): six closed folds of wet flesh, lofted one inside the other where the sprite draws its arcs
+(GULLET_FOLDS), sinking step by step from under the lips to a hole 10 below the relief's underside, bright red low in
+front as in the sprite, near black inwards. One shape in every look, so that the pieces meet whichever sprites they
+show; the damaged look paints it darker, unevenly. It sinks further where the fangs hang low (drop), so that none is
+buried. The relief leaves it the maw's inside (in_gullet) and its lips run down through it; the fangs hang where they
+hung (heights' floor_too); the fireball sits by the hole. Its shades are never merged away (limit_materials).
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera. The boss's whole
 has its origin at the picture's middle (60, 84): column c is x = c + 0.5 - 60, row r is y = 83.5 - r; a piece whose
@@ -124,6 +139,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector, kdtree
@@ -134,6 +150,7 @@ sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
 import polish_gyges_wall as gw  # noqa: E402  (the picture-plane heightfield, its painting, the camera's shear)
+import flesh_sculpt as fs  # noqa: E402
 from polish_gyges_wall import Pic, parse, blur, fill, dilate, erode, smoothstep, smax, dome, tube  # noqa: E402
 
 TAN_T = gw.TAN_T
@@ -250,6 +267,10 @@ def body_mask(pic):
     for cc, rc, rad in BACK_CORNERS:
         corner = ((cols - cc) * np.sign(cc - AXC) > 0) & (rows < rc)
         body &= ~(corner & (np.hypot(cols - cc, rows - rc) > rad))
+    # The claws hanging from its face's sides are solids of their own (TENDRILS).
+    left = np.minimum(cols, 2 * AXC - cols)
+    for c1, r0 in TENDRIL_ZONE:
+        body &= ~((left <= c1) & (rows >= r0))
     return body
 
 
@@ -361,10 +382,26 @@ MOUTH_W = {91: 10, 92: 11, 93: 12, 94: 12, 95: 16, 96: 17, 97: 18.5, 98: 20, 99:
            138: 14, 139: 12, 140: 12, 141: 7}
 LIP_W = 5.2                       # the lips' ring: this wide inside the maw's outline
 LIP_H = (1.4, 3.0)                # its bead over the face round it: height, and more where the sprite draws it light
-THROAT = (1.0, 6.4)               # the throat's floor: at its deepest point, at the lips' inner edge
-DEEP = (63.0, 104.0)              # the deepest point, under the top lip
-RINGS = 0.9                       # the throat's rings: raised this much where the sprite draws them light
-RING_CUT = (1.15, 2.1, 3.0)       # and painted: black under the first, then 0x72, 0x74, 0x76 (the blurred red + 1)
+# The relief's own floor in the maw: what the lips run down to and the fangs hang over (the gullet lies in it): its height
+# at its deepest point and at the lips' inner edge, that point, and how much the sprite's light raises it.
+THROAT = (1.0, 6.4)
+DEEP = (63.0, 104.0)
+RINGS = 0.9
+# The gullet (class Gullet): folds of flesh, closed rings one inside the other, sinking step by step into the hole under the
+# top lip. The first two outlines follow the maw's own (so far inside it: the edge hidden under the lips, the first fold's
+# crest); then the crests of the other folds and the hole's edge, as the sprite draws their arcs: half-width, top row and
+# bottom row (all round column 63).
+GULLET_EDGE = (4.4, 7.0)
+GULLET_FOLDS = [(13.6, 101.0, 128.6), (11.4, 102.3, 124.4), (9.2, 103.4, 119.8), (6.9, 104.3, 115.2), (4.8, 105.1, 111.4),
+                (3.0, 105.8, 108.8)]
+GULLET_HIGH = (4.5, 1.8, 1.7)     # the first crest's height, how much lower each next one lies, how far a fold swells
+GULLET_HOLE = 4.0                 # the hole falls this much further
+GULLET_MESH = (42, 4)             # points round it, loops a fold
+GULLET_TONE = [1.6, 3.2, 5.8, 5.0, 3.6, 2.6, 1.3, 0.0]   # its crests' shade, from the edge to the hole (by the sprite's arcs)
+# The paint of a tone: (from this tone on, its key). The second is the lips' darkest, which their inner flank wears too.
+GULLET_PAINT = [(-9.0, "pit"), (0.65, ("lips", 0x43)), (2.1, ("throat", 0x73)), (4.0, ("throat", 0x75))]
+GULLET_WALL = -12.5               # a cut piece's wall goes down to here
+GULLET_UNDER = 0.3                # the relief under its edge
 
 # The purple horns either side of the jaw (the left one; mirrored), curving down and out to a point: points (column,
 # row, half-width, height).
@@ -387,6 +424,51 @@ TOOTH_AXIS = ((63.0, 100.4), (63.0, 105.4), 1.2, 2.0, 0.3)   # the small one und
 # The damaged look: the eye that still burns (the lowest right one), the fangs snapped (how much of each is left).
 LIT_WHEN_DAMAGED = (2, 1)
 BROKEN = {"tooth0_m": 0.28, "tooth_axis": 0.5, "tooth6_m": 0.55, "tooth7": 0.35, "tooth7_m": 0.5}
+
+# What grows out of the relief as solids of its own (2026-12-22, flesh_sculpt's shapes; the left ones, mirrored; all in
+# the picture's columns and rows).
+# The claws hanging from the face's sides: from their roots (column, row, how high, radius) over a knuckle, a waist and a
+# bulb to a bent point; the last three points of each are its claw. TENDRIL_ZONE: left of this column and below this row
+# the relief leaves the picture to them.
+TENDRILS = [[(20.0, 80.5, 5.6, 1.6), (16.4, 84.6, 5.4, 1.9), (13.4, 89.6, 4.8, 1.5), (11.0, 94.0, 4.2, 1.9), (9.0, 97.8, 3.4, 1.2),
+             (7.4, 100.6, 2.6, 0.15)],
+            [(21.5, 83.0, 6.0, 1.6), (18.6, 88.6, 5.8, 1.9), (15.6, 94.6, 5.2, 1.5), (13.2, 100.2, 4.6, 1.8), (11.4, 104.8, 3.8, 1.5),
+             (10.6, 109.0, 2.6, 0.15)],
+            [(24.6, 92.6, 6.4, 1.7), (22.4, 98.4, 6.0, 2.0), (19.6, 102.8, 5.2, 1.4), (16.9, 106.6, 4.6, 1.5), (16.1, 110.2, 3.8, 1.75),
+             (16.6, 112.9, 3.2, 1.15), (18.6, 115.2, 2.4, 0.15)],
+            [(28.6, 101.6, 6.6, 1.8), (27.0, 107.4, 6.2, 2.1), (23.8, 111.4, 5.4, 1.8), (21.1, 114.4, 4.8, 1.9), (20.9, 117.0, 4.4, 1.15),
+             (21.7, 120.0, 4.0, 2.0), (23.6, 124.4, 2.2, 0.15)]]
+TENDRIL_ZONE = [(11, 94), (19, 101), (23, 104), (25, 108)]
+TENDRIL_RINGS = (1.7, 0.7, 0.4, 0.84)   # rings cut round their waists (every, how deep, from, to)
+CLAW_PALE = 2.2                   # their points paler over this many pixels
+GLINT_AT = 1.5                    # one pale glint on each one's bulb, as the sprite draws it: this wide
+# The shoulder's edge: three muscle folds one over another with creases between them (column, row, height over the
+# relief, radius), the outermost ending in a spine.
+FOLDS = [[(33.0, 65.6, -0.6, 1.4), (26.0, 66.2, 0.2, 2.0), (19.6, 65.4, 0.8, 2.4), (15.6, 62.0, 1.2, 2.3), (14.6, 57.0, 1.2, 1.9)],
+         [(33.0, 60.0, -1.0, 1.2), (27.0, 61.6, 0.0, 1.8), (21.6, 60.6, 0.7, 2.1), (18.4, 57.0, 0.8, 1.9)],
+         [(27.0, 74.4, -1.0, 1.2), (22.6, 73.6, 0.6, 2.4), (18.6, 72.6, 1.0, 2.9), (15.8, 74.0, 0.6, 1.9)],
+         [(26.0, 80.0, -0.8, 1.2), (21.6, 78.6, 0.4, 1.7), (17.8, 78.4, 0.6, 1.6)]]
+SPINE_OUT = [(15.4, 62.4, 4.4, 1.7), (13.4, 65.6, 4.2, 1.2), (11.4, 69.6, 3.2, 0.15)]
+# The purple horns over the relief's (points as the claws'); how their rings are cut (every, how deep, from, to).
+HORNS = [(36.0, 118.4, 7.4, 1.6), (34.4, 121.4, 8.6, 2.9), (32.6, 124.6, 8.8, 3.5), (30.2, 128.0, 7.6, 2.8), (28.0, 131.0, 6.0, 1.6),
+         (26.0, 134.2, 4.2, 0.15)]
+HORN_RINGS = (3.2, 0.55, 0.08, 0.86)
+HORN_VEINS = (0.35, 0.42)         # three veins down each: how far they stand out, their radius
+# The jaw's hide (the left half; mirrored): warts of every size grown together, the biggest where the sprite's plates catch
+# the light beside the lips (column, row, how far they stand out of the relief, their two radii, the first one's
+# direction in degrees), and the folds of skin between them (column, row, how far out, radius).
+WARTS_JAW = [
+    (47.6, 141.0, 1.5, 4.0, 3.1, 25.0), (42.4, 128.2, 1.2, 2.1, 3.3, 8.0), (43.4, 134.6, 1.2, 2.5, 2.2, 40.0),
+    (42.0, 144.2, 1.1, 2.9, 2.3, -35.0), (39.4, 139.4, 1.0, 2.4, 1.9, 70.0), (53.6, 143.0, 1.0, 2.7, 1.9, -8.0),
+    (38.2, 134.8, 0.9, 1.8, 2.2, 0.0), (57.8, 145.4, 0.9, 2.6, 1.8, 4.0), (51.2, 145.8, 0.9, 2.1, 1.4, -8.0),
+    (38.8, 130.4, 0.8, 1.5, 1.9, 0.0), (46.8, 145.6, 0.8, 1.9, 1.3, -12.0), (60.4, 142.6, 0.8, 1.6, 1.4, 0.0),
+    (37.6, 138.4, 0.6, 1.3, 1.4, 0.0), (45.8, 137.2, 0.7, 1.4, 1.2, 0.0), (40.8, 132.0, 0.6, 1.2, 1.0, 0.0)]
+FOLDS_JAW = [[(36.4, 132.6, 0.0, 0.6), (40.6, 136.6, 0.45, 0.85), (44.6, 138.2, 0.4, 0.8), (46.0, 137.0, 0.0, 0.5)],
+             [(37.6, 141.6, 0.0, 0.6), (41.8, 141.4, 0.5, 0.9), (44.4, 144.4, 0.5, 0.9), (48.8, 145.4, 0.4, 0.8), (52.6, 144.8, 0.0, 0.5)],
+             [(50.4, 143.6, 0.0, 0.5), (55.4, 144.4, 0.45, 0.8), (60.0, 145.0, 0.4, 0.7), (63.0, 144.2, 0.0, 0.5)]]
+CHIN_DRIP = [(63.0, 142.4, 5.4, 2.4), (63.0, 145.4, 4.0, 1.4), (63.0, 147.4, 3.4, 1.7), (63.0, 150.6, 2.2, 0.15)]
+TRIM_SHADES = {"body": [0x61, 0x63, 0x64, 0x65, 0x67, 0x69, 0x6d], "purple": [0x52, 0x54, 0x56, 0x58, 0x5b]}
+TRIM_LIFT = 1.6
 
 # Eyes (the left ones; mirrored): middle (column, row), radii (columns, rows).
 EYES = [((37.6, 81.0), (2.3, 2.0)), ((32.6, 88.6), (2.3, 2.1)), ((30.0, 96.6), (2.0, 2.1))]
@@ -449,7 +531,8 @@ class Beast:
             out = smax(out, dome(xm, ym, (X(mc), Y(mr)), (rc, rr), hgt, 0.0, pw), 1.4)
         return out
 
-    def heights(self, Xa, Ya):
+    def heights(self, Xa, Ya, floor_too=False):
+        """The relief; floor_too: with the maw's own floor (what the fangs hang over), not dived away under the gullet."""
         ip = self.intact
         Xa, Ya = np.asarray(Xa, float), np.asarray(Ya, float)
         c, r = cols_rows(Xa, Ya)
@@ -488,12 +571,12 @@ class Beast:
         u = np.clip(md / LIP_W, 0.0, 1.0)
         lip = face + bead * np.sin(np.pi * np.clip(u * 0.85 + 0.075, 0.0, 1.0)) ** 0.7
         # The throat, falling towards its deepest point under the top lip.
-        sd = np.sqrt(((c - DEEP[0]) / 26.0) ** 2 + ((r - DEEP[1]) / np.where(r > DEEP[1], 34.0, 10.0)) ** 2)
-        floor = THROAT[0] + (THROAT[1] - THROAT[0]) * np.clip(sd, 0.0, 1.0) ** 1.4
-        floor = floor + RINGS * np.clip(ip.sample(self.throat_light, Xa, Ya) - 0.5, 0.0, 3.0) / 3.0
+        floor = self.maw_floor(Xa, Ya)
         t = smoothstep(LIP_W - 0.6, LIP_W + 1.2, md)
         mouth_h = lip * (1.0 - t) + floor * t
         h = np.where(md > 0.0, np.minimum(np.maximum(mouth_h, 0.0) + 0.0, np.maximum(lip, floor)), h)
+        if not floor_too:                # the lips' inner flank falls on through the gullet, which hides what is under it
+            h = h + (GULLET_UNDER - h) * smoothstep(LIP_W + 0.1, LIP_W + 1.2, md)
         # The fleshy nose hanging from the top lip.
         nose = tube(Xa, Ya, [(X(c_), Y(r_), w_, z_) for c_, r_, w_, z_ in NOSE])
         h = np.where(nose > 0.0, np.maximum(h, nose), h)
@@ -506,6 +589,210 @@ class Beast:
 
     def cells(self, Xa, Ya):
         return self.shape.inside(Xa, Ya)
+
+    def maw_floor(self, Xa, Ya):
+        """The floor the fangs hang over (the same in every look)."""
+        c, r = cols_rows(Xa, Ya)
+        sd = np.sqrt(((c - DEEP[0]) / 26.0) ** 2 + ((r - DEEP[1]) / np.where(r > DEEP[1], 34.0, 10.0)) ** 2)
+        floor = THROAT[0] + (THROAT[1] - THROAT[0]) * np.clip(sd, 0.0, 1.0) ** 1.4
+        return floor + RINGS * np.clip(self.intact.sample(self.throat_light, Xa, Ya) - 0.5, 0.0, 3.0) / 3.0
+
+    def in_gullet(self, Xa, Ya):
+        """The cells the relief leaves to the gullet: the maw's inside but for the nose that hangs over it."""
+        nose = tube(Xa, Ya, [(X(c), Y(r), w + 1.0, z) for c, r, w, z in NOSE])
+        return (self.mouth_shape.depth(Xa, Ya) > LIP_W + 0.7) & ~(nose > 0.0)
+
+
+# --- The gullet ------------------------------------------------------------------------------------------------------
+
+class Gullet:
+    """The throat: a funnel lofted from under the lips down to the hole, `at` (how many folds in, 0.5 at its edge, 1, 2 ...
+    their crests) by angle. The same shape in every look (its pieces meet whatever their neighbours show); torn: darker,
+    unevenly."""
+
+    def __init__(self, beast, torn=False):
+        self.torn = torn
+        n = 3 * GULLET_MESH[0]
+        angles = 2 * math.pi * np.arange(n) / n
+        far = np.arange(0.0, 36.0, 0.1)
+        C, A = np.meshgrid(far, angles)
+        depth = beast.mouth_shape.depth(X(AXC) + C * np.cos(A), Y(113.0) + C * np.sin(A))
+        self.lines = []
+        for inside in GULLET_EDGE:
+            radius = far[(depth < inside).argmax(1)]
+            wave = np.fft.rfft(radius)
+            wave[9:] = 0.0                                # round: no corner of the maw's outline is left in it
+            radius = np.fft.irfft(wave, n)
+            self.lines.append(np.stack([AXC + radius * np.cos(angles), 113.0 - radius * np.sin(angles)], 1))
+        for i, (half, top, low) in enumerate(GULLET_FOLDS):
+            swell = 1.0 + 0.02 * np.sin(3 * angles + 1.3 * i) + 0.012 * np.sin(5 * angles + 2.1 * i)
+            self.lines.append(np.stack([AXC + half * swell * np.cos(angles),
+                                        (top + low) / 2 - (low - top) / 2 * swell * np.sin(angles)], 1))
+        self.lines = np.array(self.lines)                 # at 0.5, 1, 2 ... 7
+        self.marks = np.array([0.5] + list(range(1, len(self.lines))), float)
+        self.angles = angles
+        self.drop = np.zeros(n)                           # by angle: sunk under the fangs, which hang over the maw's floor
+        over = np.zeros(n)
+        for at in (1.0, 1.5, 2.0, 2.5, 3.0):
+            P = self.points(at)
+            over = np.maximum(over, (P[:, 2] - beast.maw_floor(P[:, 0], P[:, 1])) / self.sinks(at))
+        over = np.max([np.roll(over, k) for k in range(-6, 7)], 0)
+        near = np.minimum(np.arange(n), n - np.arange(n))
+        soft = np.exp(-0.5 * (near / 5.0) ** 2)
+        self.drop = np.fft.irfft(np.fft.rfft(over) * np.fft.rfft(soft / soft.sum()), n)
+        print("gullet: sunk %.1f to %.1f under the fangs" % (self.drop.min(), self.drop.max()))
+        self.build()
+
+    @staticmethod
+    def sinks(at):
+        """How much of the drop a loop takes: the outer folds all of it, the inner ones (deep already) none."""
+        return float(np.clip((4.5 - at) / 3.5, 0.0, 1.0))
+
+    def plan(self, at):
+        """The outline at `at` (columns, rows), a Catmull-Rom curve through the folds' crests."""
+        i = int(np.clip(np.searchsorted(self.marks, at, "right") - 1, 0, len(self.marks) - 2))
+        a, b = self.marks[i], self.marks[i + 1]
+        u = (at - a) / (b - a)
+        p1, p2 = self.lines[i], self.lines[i + 1]
+        p0 = self.lines[i - 1] if i > 0 else 2 * p1 - p2
+        p3 = self.lines[i + 2] if i + 2 < len(self.lines) else 2 * p2 - p1
+        return p1 + 0.5 * u * (p2 - p0 + u * (2 * p0 - 5 * p1 + 4 * p2 - p3 + u * (3 * (p1 - p2) + p3 - p0)))
+
+    def fold(self, at):
+        return (0.5 + 0.5 * math.cos(2 * math.pi * at)) ** 0.6
+
+    def points(self, at):
+        """The loop at `at`: x, y, z by angle."""
+        high, step, swell = GULLET_HIGH
+        last = len(GULLET_FOLDS) + 0.5
+        wide = np.linalg.norm(self.plan(min(at + 0.5, last)) - self.plan(max(at - 0.5, 0.5)), axis=1)
+        lump = swell * np.clip(wide / 3.2, 0.3, 1.0) * (1.0 + 0.14 * np.sin(2 * self.angles + 1.7 * round(at)))
+        z = high - step * (min(at, last) - 1.0) + lump * (2 * self.fold(min(at, last)) - 1.0)
+        z = z - GULLET_HOLE * max(0.0, at - last) / 0.5 - self.drop * self.sinks(at)
+        plan = self.plan(at)
+        return np.stack([X(plan[:, 0]), Y(plan[:, 1]), z], 1)
+
+    def tones(self, at):
+        peak = float(np.interp(at, np.arange(len(GULLET_TONE)), GULLET_TONE))
+        up = np.clip((np.sin(self.angles) + 0.25) / 1.25, 0.0, 1.0)      # bright low in front, dark under the top lip
+        peak = np.minimum(peak, 2.6) + max(peak - 2.6, 0.0) * (1.0 - 0.75 * up)
+        t = peak * (0.1 + 0.9 * self.fold(min(at, len(GULLET_FOLDS) + 0.5)) ** 0.8)
+        if self.torn:
+            t = 0.8 * t + 0.45 * np.sin(2.0 * self.angles + 0.9 * at)    # slow: finer blotches broke up into triangles
+        return t
+
+    def build(self):
+        around, loops = GULLET_MESH
+        every = len(self.angles) // around
+        ats = [0.5 + i / loops for i in range(int(round((len(GULLET_FOLDS) + 0.5) * loops)) + 1)]
+        rows, normals, tones = [], [], []
+        for at in ats:
+            here = self.points(at)
+            along = self.points(min(at + 0.02, len(GULLET_FOLDS) + 1.0)) - self.points(max(at - 0.02, 0.5))
+            round_ = np.roll(here, -1, 0) - np.roll(here, 1, 0)
+            n = np.cross(round_, -along)
+            n = n * np.sign(n[:, 2:3] + 1e-12)
+            rows.append(here[::every])
+            normals.append((n / np.linalg.norm(n, axis=1)[:, None])[::every])
+            tones.append(self.tones(at)[::every])
+        bottom = np.array([X(AXC), Y(107.3), rows[-1][:, 2].mean() - 0.6])
+        P = np.vstack(rows + [bottom[None]])
+        N = np.vstack(normals + [np.array([[0.0, 0.0, 1.0]])])
+        T = np.concatenate(tones + [np.array([-1.0])])
+        self.normals = N
+        self.tree = kdtree.KDTree(len(P))
+        for i, p in enumerate(P):
+            self.tree.insert(p, i)
+        self.tree.balance()
+        bm = bmesh.new()
+        verts = [bm.verts.new(p) for p in P]
+        for i in range(len(ats) - 1):
+            for j in range(around):
+                a, b = i * around + j, i * around + (j + 1) % around
+                c, d = b + around, a + around
+                split = ((a, b, c), (a, c, d)) if (i + j) % 2 else ((a, b, d), (b, c, d))
+                for tri in split:
+                    bm.faces.new([verts[q] for q in tri])
+        for j in range(around):
+            a = (len(ats) - 1) * around
+            bm.faces.new([verts[a + j], verts[a + (j + 1) % around], verts[-1]])
+        values = dict(zip(verts, T.tolist()))
+        for border, _ in GULLET_PAINT[1:]:                 # each shade's border a smooth line across the mesh
+            fs.cut_along(bm, values, border, snap=0.35)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+        bm.verts.index_update()
+        self.verts = [tuple(v.co) for v in bm.verts]
+        self.faces = [([v.index for v in f.verts],
+                       sum(sum(values[v] for v in f.verts) / 3.0 > border for border, _ in GULLET_PAINT[1:]))
+                      for f in bm.faces]
+        bm.free()
+        self.lo, self.hi = P.min(0), P.max(0)
+        print("gullet: %d triangles, z %.1f to %.1f" % (len(self.faces), self.lo[2], self.hi[2]))
+
+    def normal(self, co):
+        """The surface's normal at a point of it, between those of its loops' nearest points (a cut's points get the same
+        on either side of it)."""
+        n = sum((self.normals[i] / (d * d + 1e-6) for _, i, d in self.tree.find_n(co, 3)), np.zeros(3))
+        return tuple(n / np.linalg.norm(n))
+
+    def height(self, x, y):
+        """Its height near a point (the nearest of its mesh's)."""
+        P = np.array(self.verts)
+        return float(P[np.hypot(P[:, 0] - x, P[:, 1] - y).argmin(), 2])
+
+    def piece(self, box):
+        """What a sprite's box holds of it: (object, its faces' paint keys), walled where it is cut; None: nothing."""
+        if self.hi[0] <= box[0] or self.lo[0] >= box[1] or self.hi[1] <= box[2] or self.lo[1] >= box[3]:
+            return None
+        bm = bmesh.new()
+        verts = [bm.verts.new(p) for p in self.verts]
+        for tri, shade in self.faces:
+            f = bm.faces.new([verts[i] for i in tri])
+            f.material_index = shade
+        cuts = []
+        for co, no in fs.box_planes(*box):
+            made = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=co,
+                                          plane_no=no, clear_outer=True)
+            cuts.append((no, [e for e in made["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]))
+        walls = {}
+        for no, edges in cuts:
+            for e in edges:
+                if not e.is_valid or len(e.link_faces) != 1:
+                    continue
+                a, b = e.verts
+                low = [bm.verts.new((v.co.x, v.co.y, GULLET_WALL)) for v in (a, b)]
+                f = bm.faces.new((a, b, low[1], low[0]))
+                f.normal_update()
+                if f.normal.dot(Vector(no)) < 0:
+                    f.normal_flip()
+                walls[f] = True
+        if not bm.faces:
+            bm.free()
+            return None
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if f not in walls and len(f.verts) > 3])
+        bm.normal_update()
+        bm.verts.index_update()
+        keys = ["dark" if f in walls else GULLET_PAINT[f.material_index][1] for f in bm.faces]
+        flat = [f in walls for f in bm.faces]
+        N = []
+        for v in bm.verts:                                 # never away from the faces it lies on (a fold's steep flank)
+            n = Vector(self.normal(v.co))
+            faces = [f.normal for f in v.link_faces if f not in walls]
+            if any(n.dot(f) < 0.05 for f in faces):
+                n = sum(faces, Vector()).normalized()
+            N.append(tuple(n))
+        for f in bm.faces:
+            f.material_index = 0
+        mesh = bpy.data.meshes.new("gullet")
+        bm.to_mesh(mesh)
+        bm.free()
+        mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
+        mesh.normals_split_custom_set([tuple(poly.normal) if wall else N[mesh.loops[li].vertex_index]
+                                       for poly, wall in zip(mesh.polygons, flat) for li in poly.loop_indices])
+        mesh.update()
+        obj = bpy.data.objects.new("gullet", mesh)
+        bpy.context.scene.collection.objects.link(obj)
+        return obj, keys
 
 
 # --- The damaged look: wounds --------------------------------------------------------------------------------------
@@ -608,11 +895,11 @@ def lumpy(name, centre, radii, seed, amount=0.22, count=10, around=24):
     return obj
 
 
-def fire_parts(beast, radius, heat):
+def fire_parts(gullet, radius, heat):
     """The fireball swelling in the throat: lumpy, red at its flanks, orange to white-hot over its crown and inside
     (heat 0-1 makes it hotter)."""
     x, y = X(FIRE[0]), Y(FIRE[1])
-    z = surface(beast, x, y) + radius * 0.55
+    z = gullet.height(x, y) + radius * 0.55
     parts = []
     ball = lumpy("fire", (x, y, z), (radius, radius * 0.92, radius * 0.75), 7, amount=0.24)
     centres, normals = gw.face_data(ball)
@@ -632,16 +919,16 @@ def fire_parts(beast, radius, heat):
 # The beast's colours: per ink (a ramp of the sprite), the shades it is painted in, its finish (metallic, roughness)
 # and glows (index: emission strength).
 INKS = {
-    "body": (6, [0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x69, 0x6b], (0.25, 0.3), {}),
-    "purple": (5, [0x52, 0x54, 0x56, 0x58, 0x5b], (0.2, 0.34), {}),
+    "body": (6, [0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x69, 0x6b, 0x6d], gw.HIDE_FINISH,
+             {s: (source, 0.7 * strength) for s, (source, strength) in gw.HIDE_GLOW.items()}),
+    "purple": (5, [0x52, 0x54, 0x56, 0x58, 0x5b], gw.PURPLE_FINISH, {}),
     "lips": (4, [0x43, 0x45, 0x47, 0x49, 0x4b], (0.05, 0.42), {}),
-    "throat": (7, [0x70, 0x72, 0x74, 0x76], (0.0, 0.85), {0x70: (0x74, 0.02), 0x72: (0x76, 0.22), 0x74: 0.3,
-                                                         0x76: 0.34}),
+    "throat": (7, [0x73, 0x75], (0.0, 0.3), {0x73: 0.08, 0x75: 0.24}),
     "flesh": (7, [0x71, 0x73, 0x75, 0x77], (0.0, 0.3), {0x71: (0x74, 0.12), 0x73: 0.2, 0x75: 0.28, 0x77: 0.34}),
     "bone": (10, [0xa4, 0xa7, 0xa9, 0xab, 0xad], (0.05, 0.32), {}),
 }
 DARK = 0x60
-LIFT = 1.2
+LIFT = 1.9
 INK_LIFT = {"bone": 1.6}           # the bare ribs a little paler still (they read brown from the game's camera)
 COMP = 2.0
 LIT_MEAN = 0.72
@@ -666,7 +953,9 @@ def pal(prefix, index, metallic, roughness, glow=0.0):
 def mat_of(key):
     """The material of a paint key: (ink, index), 'dark', ('glow', index, strength) ..."""
     if key == "dark":
-        return pal("maw", DARK, 0.2, 0.4)
+        return pal("maw", DARK, 0.4, 0.6, (0x31, 0.6))
+    if key == "pit":
+        return pal("maw_pit", 0x70, 0.0, 0.95, 0.0)        # the gullet's hole: matt, or the sky lies on it as a plate
     kind = key[0]
     if kind in INKS:
         _, _, (met, rough), glows = INKS[kind]
@@ -696,8 +985,6 @@ class Paint:
                 continue
             self.inks.append((name, shades, Fine(pic, mask, INK_BLUR), blur(fill(shade, mask), 0.8)))
         self.dark = Fine(pic, pic.any(0x00, 0x01) | (beast.body & (pic.a < 0)), 0.7)
-        # The throat's rings: the look's red there (its shade, 0 where it draws black), blurred.
-        self.rings = blur(np.where(pic.ramp(7) & beast.mouth, shade + 1.0, 0.0), 0.55)
         if beast.wounds is not None:
             mask = beast.wounds.torn & pic.ramp(7)
             self.inks.append(("flesh", INKS["flesh"][1], Fine(pic, mask * 1.2, INK_BLUR),
@@ -726,9 +1013,8 @@ class Paint:
         per = []
         for name, shades, _, soft in self.inks:
             s = pic.sample(soft, Xa, Ya) + LIFT + INK_LIFT.get(name, 0.0) + COMP * (LIT_MEAN - lit_by) - down
-            per.append(gw.nearest(s, shades))
+            per.append(gw.nearest(gw.night(s) if name == "body" else s, shades))
         md = self.beast.mouth_shape.depth(Xa, Ya)
-        in_throat = md > LIP_W - 0.4
         # The lips' outer edge (the maw's outline, where the paint changes to the maw's inks): the lips dark along it.
         lip_edge = BLEND[1] * (1.0 - smoothstep(0.6, 0.6 + MOUTH_RIM, md)) * (md > 0.6)
         names = [ink[0] for ink in self.inks]
@@ -743,17 +1029,13 @@ class Paint:
                     weights[j] = np.where(torn, -1.0, weights[j])
             which = weights.argmax(0)
         which_mouth = np.where(mouth_only[:, None], weights, -1.0).argmax(0)
-        rings = pic.sample(self.rings, Xa, Ya)
         out = []
         for i in range(len(Xa)):
             w = which_mouth[i] if md[i] > 0.6 else which[i]
-            if in_throat[i] and names[w] == "throat":
-                # the throat: black between its rings, the rings red (the brighter, the more the sprite lights them)
-                t = rings[i]
-                out.append(("throat", 0x70 if t < RING_CUT[0] else 0x72 if t < RING_CUT[1] else 0x74 if
-                            t < RING_CUT[2] else 0x76))
+            if md[i] > LIP_W - 1.6 and (names[w] == "throat" or dark[i] > 0.62 or weights[w, i] < 0.08):
+                out.append(("lips", INKS["lips"][1][0]))   # the lips' inner flank, falling into the gullet
             elif dark[i] > 0.62 or (md[i] > 0.6 and weights[w, i] < 0.08):
-                out.append(("throat", 0x70) if in_throat[i] else "dark")
+                out.append("dark")
             elif lip_edge[i] > 0.0 and names[w] == "lips":
                 shades = self.inks[w][1]
                 out.append((names[w], int(gw.nearest(np.array([(per[w][i] & 15) - lip_edge[i]]), shades)[0])))
@@ -762,9 +1044,15 @@ class Paint:
         return out
 
 
+# In a piece with a part of the gullet so many shades of these are the last to be merged (of any other ink 2): the fangs and
+# the lips keep theirs.
+KEEP = {"body": 3, "bone": 3, "lips": 3}
+
+
 def limit_materials(keys, limit=15):
     """Merges paint keys into their nearest shade of the same ink until at most `limit` are left: the rarest shade of
-    the ink that has the most shades first (so no ink loses all its middle shades)."""
+    the ink that has the most shades first (so no ink loses all its middle shades). The gullet's stay: a fold runs over
+    several pieces, and one that lost its shade would show the pieces' border."""
     keys = list(keys)
     while True:
         used = {}
@@ -774,9 +1062,12 @@ def limit_materials(keys, limit=15):
             return keys
         per_ink = {}
         for key in used:
-            if isinstance(key, tuple) and key[0] in INKS:
+            if isinstance(key, tuple) and key[0] in INKS and key not in [paint for _, paint in GULLET_PAINT]:
                 per_ink.setdefault(key[0], []).append(key)
-        ink = max(per_ink, key=lambda name: (len(per_ink[name]), name))
+        if any(isinstance(key, tuple) and key[0] == "throat" for key in used):
+            ink = max(per_ink, key=lambda name: (len(per_ink[name]) - KEEP.get(name, 2), len(per_ink[name]), name == "body"))
+        else:
+            ink = max(per_ink, key=lambda name: (len(per_ink[name]), name))
         rarest = min(per_ink[ink], key=lambda key: (used[key], str(key)))
         same = [o for o in per_ink[ink] if o != rarest]
         to = min(same, key=lambda o: (abs((o[1] & 15) - (rarest[1] & 15)), -used[o]))
@@ -818,7 +1109,7 @@ class Part:
 
 
 def surface(beast, x, y):
-    return float(beast.heights(np.array([x]), np.array([y]))[0])
+    return float(beast.heights(np.array([x]), np.array([y]), floor_too=True)[0])
 
 
 def eye_parts(beast, lit=None):
@@ -901,6 +1192,104 @@ def teeth_parts(beast, fold=1.0, broken=None):
     return parts
 
 
+class Trim:
+    """What grows out of the relief: its claws, folds, horns and the jaw's hide, sculpted (flesh_sculpt) in groups, each
+    cut along the pieces' edges."""
+
+    def __init__(self, beast):
+        self.beast = beast
+        pic = beast.pic
+        shade = np.where(pic.a >= 0, pic.a & 15, 0).astype(float)
+        self.soft = {name: blur(fill(shade, pic.ramp(ramp) & ~pic.any(DARK)), 0.9) for name, ramp in
+                     (("body", 6), ("purple", 5))}
+        self.groups = []
+        for side in (1, -1):
+            f = fs.Flesh()
+            pale, glints = [], []
+            for claw in TENDRILS:
+                line = self.line(claw, side)
+                f.limb(line, 0.25, rings=TENDRIL_RINGS, ink="body")
+                pale.append(line[-1])
+                bulb = max(line[-3:], key=lambda q: q[3])
+                glints.append((bulb[0] - 0.4, bulb[1] + 0.5))
+            self.add(f, 2600, pale, glints, 0.35)
+            f = fs.Flesh()
+            for fold in FOLDS:
+                f.limb([(x, y, max(surface(beast, x, y), 2.0) + z - 0.35 * w, w) for x, y, z, w in self.line(fold, side)],
+                       0.3, ink="body")
+            spine = self.line(SPINE_OUT, side)
+            f.limb(spine, 0.5, ink="body")
+            self.add(f, 1500, spine[-1:])
+            horn = self.line(HORNS, side)
+            f = fs.Flesh().limb(horn, rings=HORN_RINGS, ink="purple")
+            out, radius = HORN_VEINS
+            for share in (-0.55, 0.0, 0.5):
+                f.ridge([(x + share * w, y, out, radius) for x, y, _, w in horn[:-1]], 0.4, ink="purple")
+            f.ridge([(x + side * 0.85 * w, y, 0.5, 0.65) for x, y, _, w in horn[:-1]], 0.4, ink="purple")   # its lip
+            self.add(f, 600, horn[-1:])
+        f = fs.Flesh()
+        glints = []
+        for c, r, out, along, across, way in WARTS_JAW:
+            for side in (1, -1):
+                x, y = self.at(c, r, side)
+                z = max(surface(beast, x, y), 1.6)
+                f.ball((x, y, z + out - 0.55 * across), (along, across, 0.8 * min(along, across) + 0.4), -side * way,
+                       blend=0.3, ink="body")
+                if along * across > 8.0:
+                    glints.append((x - 0.3 * along, y + 0.35 * across))
+        for fold in FOLDS_JAW:
+            for side in (1, -1):
+                f.limb([(x, y, max(surface(beast, x, y), 1.6) + z, w) for x, y, z, w in self.line(fold, side)], 0.35, ink="body")
+        drip = self.line(CHIN_DRIP, 1)
+        f.limb(drip, 0.6, ink="body")
+        self.add(f, 2700, drip[-1:], glints + [(drip[2][0] - 0.3, drip[2][1] + 0.4)])
+
+    def at(self, c, r, side):
+        return X(c if side > 0 else 2 * AXC - c), Y(r)
+
+    def line(self, points, side):
+        return [(*self.at(p[0], p[1], side), *p[2:]) for p in points]
+
+    def add(self, flesh, triangles, pale, glints=(), step=0.5):
+        tips, spots = [np.array(p[:2]) for p in pale], [np.array(p) for p in glints]
+
+        def tone(ink, P, N, folds):
+            drawn = np.clip(self.beast.pic.sample(self.soft[ink], P[:, 0], P[:, 1]), 2.0, 9.0)
+            t = 5.0 + TRIM_LIFT + 0.6 * (drawn - 5.0) + 7.5 * (folds - 0.72) + 2.2 * (np.clip(N[:, 2], 0, 1) - 0.6)
+            for tip in tips:
+                near = np.hypot(P[:, 0] - tip[0], P[:, 1] - tip[1])
+                t = t + (4.0 if ink == "body" else 2.5) * smoothstep(CLAW_PALE, 0.8, near)
+            for spot in spots:
+                near = np.hypot(P[:, 0] - spot[0], P[:, 1] - spot[1])
+                t = t + 5.5 * smoothstep(GLINT_AT, 0.4, near) * (N[:, 2] > 0.2)
+            return gw.night(t) if ink == "body" else gw.night(t, 1.2)
+        lo, hi = flesh.box()
+        self.groups.append([flesh, triangles, tone, lo, hi, None, step])
+
+    def parts(self, box):
+        """The groups' pieces in a sprite's box: (object, its faces' paint keys)."""
+        out = []
+        for g in self.groups:
+            flesh, triangles, tone, lo, hi, data, step = g
+            if hi[0] <= box[0] or lo[0] >= box[1] or hi[1] <= box[2] or lo[1] >= box[3]:
+                continue
+            if data is None:
+                k.reset()
+                data = g[5] = flesh.sculpt(triangles, tone, {ink: TRIM_SHADES[ink] for ink in flesh.inks()}, h=step)
+            out.append((flesh, data))
+        return out
+
+
+def trim_part(flesh, data, planes):
+    mats = {(ink, s): mat_of((ink, s)) for ink in flesh.inks() for s in TRIM_SHADES[ink]}
+    mats["dark"] = mat_of("dark")
+    obj = flesh.finish(data, "trim", mats, planes, "dark")
+    if obj is None:
+        return None
+    order = list(mats)
+    return obj, [order[p.material_index] for p in obj.data.polygons]
+
+
 # --- Building --------------------------------------------------------------------------------------------------------
 
 def boss_check(beast):
@@ -925,6 +1314,8 @@ def build_look(look, options, only, out, check=None):
     beast = Beast(pic, intact_pic, wounded=look == "damaged")
     plate = gw.Plate((-60.0, 60.0, -84.0, 84.0), beast.heights, cells=beast.cells, outline=beast.shape.signed)
     paint = Paint(beast)
+    trim = Trim(beast)
+    gullet = Gullet(beast, torn=look == "damaged")
     fold = FRAMES[look][1] if look in FRAMES else 1.0
     lit = (lambda i, side: (i, side) == LIT_WHEN_DAMAGED) if look == "damaged" else None
     broken = BROKEN if look == "damaged" else None
@@ -939,51 +1330,76 @@ def build_look(look, options, only, out, check=None):
     for sprite, model in pieces:
         if only is not None and model not in only:
             continue
-        k.reset()
         box = box_of(sprite)
+        grown = trim.parts(box)
+        k.reset()
         owns = gw.piece_owner(box)
-        mesh_obj, kinds, wall_z = plate.mesh(model, owns)
+        mesh_obj, kinds, wall_z = plate.mesh(model, lambda x, y: owns(x, y) & ~beast.in_gullet(x, y))
         parts = []
         if mesh_obj is not None:
             parts.append((mesh_obj, plate_keys(mesh_obj, kinds, paint)))
-        extra = fire_parts(beast, FRAMES[look][2], FRAMES[look][3]) if look in FRAMES else []
+        extra = fire_parts(gullet, FRAMES[look][2], FRAMES[look][3]) if look in FRAMES else []
         for part in eye_parts(beast, lit) + teeth_parts(beast, fold, broken) + extra:
             if owns(np.array([part.anchor[0]]), np.array([part.anchor[1]]))[0]:
                 parts.append((part.obj, part.keys))
             else:
                 bpy.data.objects.remove(part.obj)
+        c0, r0 = CELLS[sprite]
+        # (open where the sprites cut nothing: the claws' points reach a little past the picture's sides)
+        planes = fs.box_planes(box[0] if c0 > 0 else None, box[1] if c0 < 96 else None, box[2] if r0 < 140 else None, box[3])
+        parts += [p for p in (trim_part(flesh, data, planes) for flesh, data in grown) if p is not None]
+        deep = gullet.piece(box)
+        if deep is not None:
+            parts.append(deep)
         assign(parts)
         gw.finish_piece(model, [p[0] for p in parts], box, out, options)
 
 
 # --- The pincers -----------------------------------------------------------------------------------------------------
-# The left pincer's picture (24 x 56: n 163 above 201): column c's left edge is x = c - 12, row r's top edge y = 28 - r.
-# Each frame a relief of its picture on polish_gyges_wall's Plate (2026-12-19: they were lofted shells and tubes, two
-# smooth slabs and a stick), its joint a ball on it; the right pincer the left one's picture mirrored about column 11.
+# The left pincer's picture (24 x 56: n 163 above 201): column c's left edge is x = c - 12, row r's top edge y = 28 - r;
+# the right one's the left one's mirrored about column 11. Sculpted of flesh_sculpt's shapes (2026-12-22; the docstring).
 
 # The models: (top sprite, bottom sprite) of the left pincer and of the right one, for each frame (its picture CLAW_n).
 PINCER_MODELS = {163: ((163, 201), (11, 49)), 203: ((203, 205), (9, 47)), 207: ((207, 245), (1, 39))}
-PINCER_OUTLINE = 0.7              # its outline: the mask's contour smoothed this much (less than the beast's 0.9: the
-                                  # spike and the small finger's hook are two pixels wide)
-PINCER_RISE = (2.0, 2.2)          # every part rounded up to this height over this far in from its outline
-PINCER_BULK = (2.4, 2.6)          # the broad parts this much higher (where the mask smoothed over 2.6 pixels is full)
-PINCER_RIDGE = 0.45               # the plates' bright edges raised, their dark lines sunk: this much a shade that the
-                                  # sprite is lighter or darker there than round about (RIDGE_NEAR against RIDGE_FAR)
-RIDGE_NEAR, RIDGE_FAR = 0.5, 2.0
-PINCER_SEAM = 0.7                 # the black lines inside it (between the hand and the small finger, round the
-                                  # joint) creased this deep
-PINCER_SHADES = [0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6a, 0x6b]
-PINCER_BLUES = [0x31, 0x33, 0x35]  # the dark blue plate beside the joint
-PINCER_FINISH = (0.3, 0.3)
-PINCER_LIFT, PINCER_COMP = 2.4, 2.0
-PINCER_RIM = (0.2, 0.5, 1.5)      # beside the black (from this much of it up to where it is painted) the steel runs
-                                  # down this many shades
-PINCER_BALL = (0.5, 0.5, 2.1, 0.75)   # the ball joint: its middle this far right of and below its glint's pixels'
-                                  # middle, its radius; its middle this much of its radius above the socket's floor
-BALL_SOCKET = 1.1                 # the relief under the ball sunk to this height (its socket)
-BALL_GLINT = ((0x88, 0.5, 0.955), (0x3c, 0.3, 0.87))   # its glint towards the game's sun: (index, glow, the cosine
-                                  # from which it is painted); the rest of it 0x35, glossy
-SUN3 = np.array([-0.6, 0.6, 1.0]) / np.linalg.norm([-0.6, 0.6, 1.0])
+PINCER_SHADES = [0x61, 0x62, 0x64, 0x65, 0x66, 0x67, 0x69, 0x6b]
+PINCER_BLUES = [0x31, 0x34]                    # the darker plate inside the claw, beside the joint
+PINCER_TRIANGLES = 2300
+PINCER_TIP_TRIANGLES = 9000                    # the whole claw's, for the pieces that show only its points
+PINCER_RINGS = (2.1, 0.5, 0.5, 0.97)           # the growth rings of its fingers (every, how deep, from, to)
+PINCER_SMALL_RINGS = (1.9, 0.38, 0.42, 0.95)
+PINCER_TIP_PALE = (4.2, 3.4)                   # the points' bone: over how many pixels, how much paler
+# The saw along the big finger's inner edge: (column, row) of each tooth's root and point, its radius.
+PINCER_TEETH = [((8.0, 24.2), (9.7, 25.2), 0.75), ((7.8, 26.6), (9.4, 27.6), 0.7), ((8.4, 28.8), (9.9, 29.4), 0.6),
+                ((9.6, 30.6), (10.7, 31.0), 0.45)]
+# The hand (middle column and row, height, radii, angle, blend): the wrist, the boulder over the claw's root.
+PINCER_HAND = [((7.2, 3.6), 2.8, (2.9, 4.2, 2.9), 20.0, 0.0), ((9.4, 7.4), 3.2, (4.2, 3.5, 3.4), -20.0, 1.2),
+               ((6.6, 10.8), 3.6, (4.6, 4.4, 3.9), 0.0, 1.2)]
+# The big finger: (column, row, height, radius) down to its hooked point; how flat; the keel along its back: (column,
+# row, how far it stands out, radius); its cross grooves: where along it (shares of its length), how deep, how wide.
+PINCER_CLAW = [(5.9, 17.4, 2.8, 5.1), (5.6, 20.4, 2.9, 4.6), (5.3, 23.6, 2.9, 3.55), (5.7, 26.6, 2.8, 2.65),
+               (6.9, 29.4, 2.6, 1.85), (8.8, 31.6, 2.3, 1.05), (11.2, 32.9, 1.9, 0.2)]
+PINCER_FLAT = 0.86
+GROOVE = (0.95, 0.55)                          # its grooves and cracks: how deep, their radius
+# The hand's crests along the sprite's light lines (as the keel) and the cracks between its plates.
+PINCER_CRESTS = [[(6.0, 1.4, 0.2, 0.7), (7.6, 3.4, 0.9, 1.1), (9.0, 5.2, 0.9, 1.1), (11.6, 5.9, 0.6, 0.9), (12.8, 7.2, 0.2, 0.7)],
+                 [(5.6, 7.2, 0.3, 0.8), (4.6, 9.4, 1.0, 1.2), (4.9, 11.8, 1.0, 1.2), (7.0, 13.0, 0.7, 1.0), (9.2, 12.4, 0.2, 0.7)]]
+PINCER_CRACKS = [[(3.6, 7.6), (5.6, 6.4), (7.6, 7.6), (9.4, 9.6), (12.0, 10.2)], [(6.0, 4.6), (5.0, 3.4), (4.4, 2.0)]]
+PINCER_KEEL = [(4.6, 16.6, 0.4, 0.9), (4.7, 19.6, 1.2, 1.25), (4.6, 23.0, 1.3, 1.2), (5.2, 26.2, 1.1, 1.0),
+               (6.7, 29.2, 0.7, 0.7), (8.5, 31.2, 0.3, 0.4)]
+PINCER_COLLAR = [(0.9, 18.2, 0.45, 0.8), (2.4, 16.6, 0.6, 1.0), (5.6, 15.9, 0.7, 1.1), (8.8, 16.3, 0.6, 1.0),
+                 (10.8, 17.6, 0.4, 0.8)]          # the shell's lip over the hand
+PINCER_GROOVES = [[(0.9, 22.6), (3.0, 21.0), (5.4, 20.6), (7.8, 21.2), (9.6, 22.8)],
+                  [(2.4, 27.2), (4.0, 25.8), (5.8, 25.4), (7.6, 26.0), (8.8, 27.2)]]
+PINCER_INNER = ((9.6, 18.6), 3.0, (2.2, 4.6, 3.0), 8.0, 0.5)      # the dark blue plate inside
+# The ball joint by frame: its middle (column, row); the small finger's points from it (column, row, height, radius) for
+# the first frame, its turn about the joint for the others (degrees, and moved by the joint's own step).
+PINCER_JOINT = {163: (14.3, 14.2), 203: (16.2, 11.4), 207: (18.2, 9.6)}
+PINCER_BALL = 2.15
+PINCER_SMALL = [(14.4, 16.6, 2.6, 1.3), (14.7, 19.2, 3.0, 1.8), (14.6, 22.0, 3.2, 2.05), (16.0, 24.4, 3.0, 1.45),
+                (16.7, 26.8, 2.7, 1.2), (16.1, 29.0, 2.4, 0.85), (13.6, 31.4, 2.0, 0.15)]
+PINCER_SMALL_TURN = {163: 0.0, 203: 7.0, 207: 9.0}
+PINCER_ARM = [(9.6, 12.6, 2.6, 2.0), (12.0, 13.2, 2.6, 1.7)]     # the arm out to the joint (its end follows the joint)
+GLINT = {0x35: 0.1, 0x37: 0.16, 0x3a: 0.3, 0x3d: 0.5}            # the ball: its shades and glows
 
 
 def claw_rows(frame, right):
@@ -995,130 +1411,85 @@ def claw_rows(frame, right):
 
 
 class Claw:
-    """A pincer of one frame: its picture, its outline a smooth curve, its heights and its paint."""
+    """A pincer of one frame as flesh_sculpt's shapes, and how it is painted."""
 
-    def __init__(self, rows):
-        pic = self.pic = Pic(rows, -12.0, 28.0)
-        a = pic.a
-        self.mask = a >= 0
-        self.shape = Outline(pic, self.mask, PINCER_OUTLINE)
-        self.black = self.mask & ((a >> 4 == 0) | (a == DARK))
-        blue = pic.ramp(3, 8)
-        steel = pic.ramp(6) & ~self.black
-        shade = pic.shade()
-        self.bulk = Fine(pic, self.mask.astype(float), PINCER_BULK[1])
-        flat = fill(shade, steel | blue)
-        self.ridge = Fine(pic, np.where(self.mask, blur(flat, RIDGE_NEAR) - blur(flat, RIDGE_FAR), 0.0), 0.3)
-        self.seam = Fine(pic, (self.black & erode(self.mask, 1)).astype(float), 0.5)
-        # The ball joint: at the glint the sprite draws on it.
-        gr, gc = np.nonzero(np.isin(a, [0x88, 0x3c]))
-        dx, dy, self.ball_r, up = PINCER_BALL
-        self.ball_at = (pic.left + gc.mean() + 0.5 + dx, pic.top - gr.mean() - 0.5 - dy)
-        self.ball_z = BALL_SOCKET + up * self.ball_r
-        # The paint's fields.
-        self.w_black = Fine(pic, self.black.astype(float), 0.5)
-        self.w_blue = Fine(pic, blue.astype(float), 0.5)
-        self.s_steel = Fine(pic, fill(shade, steel), 0.6)
-        self.s_blue = Fine(pic, fill(shade, pic.ramp(3)), 0.6)
+    def __init__(self, frame, right):
+        self.frame, self.right = frame, right
+        pic = self.pic = Pic(claw_rows(frame, right), -12.0, 28.0)
+        lit = (pic.a >> 4 == 6) & (pic.a != DARK)
+        self.soft = blur(fill(pic.shade(), lit), 1.1)
+        self.joint = PINCER_JOINT[frame]
+        self.shell = self.sculpture()
+        x, y = self.at(*self.joint)
+        self.ball = fs.Flesh().ball((x, y, 3.4), (PINCER_BALL,) * 3)
 
-    def heights(self, X, Y):
-        X, Y = np.asarray(X, float), np.asarray(Y, float)
-        d = np.maximum(self.shape.depth(X, Y), 0.0)
-        z = PINCER_RISE[0] * np.sqrt(np.clip(1.0 - (1.0 - np.minimum(d / PINCER_RISE[1], 1.0)) ** 2, 0.0, 1.0))
-        z = z + PINCER_BULK[0] * smoothstep(0.6, 1.0, self.bulk(X, Y))
-        z = z + PINCER_RIDGE * np.clip(self.ridge(X, Y), -1.5, 2.5) * smoothstep(0.0, 1.0, d)
-        z = z - PINCER_SEAM * np.clip(self.seam(X, Y) * 1.3, 0.0, 1.0)
-        # The ball's socket: a dish under it.
-        bx, by = self.ball_at
-        near = 1.0 - smoothstep(self.ball_r * 0.7, self.ball_r * 1.25, np.hypot(X - bx, Y - by))
-        z = z + (np.minimum(z, BALL_SOCKET) - z) * near
-        return np.where(d > 0.0, np.maximum(z, 0.15), 0.0)
+    def at(self, c, r):
+        return (11.0 - c if self.right else c - 12.0), 28.0 - r
 
-    def keys(self, Xa, Ya, normals):
-        lit = gw.sun_on(normals)
-        black, blue = self.w_black(Xa, Ya), self.w_blue(Xa, Ya)
-        shift = PINCER_LIFT + PINCER_COMP * (LIT_MEAN - lit) - PINCER_RIM[2] * smoothstep(PINCER_RIM[0], PINCER_RIM[1],
-                                                                                       black)
-        steel = gw.nearest(self.s_steel(Xa, Ya) + shift, PINCER_SHADES)
-        plate = gw.nearest(self.s_blue(Xa, Ya) + shift, PINCER_BLUES)
-        return [("dark", 0) if black[i] > PINCER_RIM[1] else ("plate", int(plate[i])) if blue[i] > 0.5 else
-                ("pincer", int(steel[i])) for i in range(len(Xa))]
+    def line(self, points):
+        return [(*self.at(p[0], p[1]), *p[2:]) for p in points]
 
+    def small(self):
+        """The small finger's points in this frame: turned about the joint, moved with it."""
+        a = math.radians(PINCER_SMALL_TURN[self.frame])
+        (c0, r0), (c1, r1) = PINCER_JOINT[163], self.joint
+        out = []
+        for c, r, z, w in PINCER_SMALL:
+            dc, dr = c - c0, r - r0
+            out.append((c1 + dc * math.cos(a) + dr * math.sin(a), r1 - dc * math.sin(a) + dr * math.cos(a), z, w))
+        return out
 
-def claw_keys(obj, kinds, claw):
-    """The relief's faces: its top read at the middle of each face's cell with the cell's mean normal (a cell's two
-    triangles one colour), its sides dark."""
-    centres, normals = gw.face_data(obj)
-    ci = np.floor(centres[:, 0] / gw.STEP).astype(int)
-    cj = np.floor(centres[:, 1] / gw.STEP).astype(int)
-    mean = normals.copy()
-    cells = {}
-    for i in np.nonzero(np.asarray(kinds) == 0)[0]:
-        cells.setdefault((ci[i], cj[i]), []).append(i)
-    for idx in cells.values():
-        n = normals[idx].mean(0)
-        mean[idx] = n / max(1e-9, float(np.linalg.norm(n)))
-    top = claw.keys((ci + 0.5) * gw.STEP, (cj + 0.5) * gw.STEP, mean)
-    return [top[i] if kinds[i] == 0 else ("dark", 0) for i in range(len(kinds))]
+    def sculpture(self):
+        f = fs.Flesh()
+        side = -1.0 if self.right else 1.0
+        for (c, r), z, radii, angle, blend in PINCER_HAND:
+            f.ball((*self.at(c, r), z), radii, side * angle, blend=blend)
+        end = (self.joint[0] - 1.6, self.joint[1] + 0.1, 2.6, 1.5)
+        f.limb(self.line(PINCER_ARM[:1] + [((PINCER_ARM[0][0] + end[0]) / 2, (PINCER_ARM[0][1] + end[1]) / 2, 2.7, 1.7),
+                                           end]), 1.0)
+        for crest in PINCER_CRESTS:
+            f.ridge(self.line(crest), 1.0)
+        for crack in PINCER_CRACKS:
+            f.crack(self.line([(c, r, *GROOVE) for c, r in crack]), 0.6)
+        f.limb(self.line(PINCER_CLAW), 0.5, flat=PINCER_FLAT, rings=PINCER_RINGS)
+        for (c0, r0), (c1, r1), w in PINCER_TEETH:
+            f.limb(self.line([(c0, r0, 2.5, w), (c1, r1, 2.3, 0.12)]), 0.35)
+        (c, r), z, radii, angle, blend = PINCER_INNER
+        f.ball((*self.at(c, r), z), radii, side * angle, blend=blend, ink="plate")
+        f.ridge(self.line(PINCER_COLLAR), 0.5)
+        f.ridge(self.line(PINCER_KEEL), 1.0)
+        for groove in PINCER_GROOVES:
+            f.crack(self.line([(c, r, *GROOVE) for c, r in groove]), 0.4)
+        small = self.small()
+        f.limb(self.line(small), 0.4, rings=PINCER_SMALL_RINGS)
+        f.ridge(self.line([(c + 0.3, r, 0.35, max(0.3, 0.45 * w)) for c, r, _, w in small[1:-1]]), 0.6)
+        (c, r) = self.joint
+        x, y = self.at(c, r)
+        f.dent((x, y, 3.5), (PINCER_BALL + 0.25,) * 3, blend=0.4)                      # the ball's cup and its lip
+        ring = [(x + 2.35 * math.cos(a), y + 2.35 * math.sin(a), 2.7, 0.6) for a in
+                (2 * math.pi * i / 12 for i in range(12))]
+        f.limb(ring, 0.4, closed=True)
+        self.points = [np.array(self.at(*p[:2])) for p in (PINCER_CLAW[-1], small[-1])]
+        return f
 
+    def tone(self, ink, P, N, folds):
+        drawn = np.clip(self.pic.sample(self.soft, P[:, 0], P[:, 1]), 2.5, 9.0)
+        t = 7.4 + 0.9 * (drawn - 6.0) + 6.0 * (folds - 0.72) + 2.4 * (np.clip(N[:, 2], 0, 1) - 0.55)
+        if ink == "plate":
+            return t - 1.8
+        t = gw.night(t)
+        for x, y in self.points:             # the points worn pale
+            wide, much = PINCER_TIP_PALE
+            t = t + much * smoothstep(wide, 0.5, np.hypot(P[:, 0] - x, P[:, 1] - y))
+        return t
 
-def ball_part(claw):
-    """The joint: a smooth glossy blue ball, its glint towards the game's sun."""
-    (bx, by), r = claw.ball_at, claw.ball_r
-    ball = gw.ellipsoid("pincer_knob", (bx, by, claw.ball_z), (r, r, r), None, count=16, around=40)
-    k.smooth(ball, 180)
-    _, normals = gw.face_data(ball)
-    lit = normals @ SUN3
-    keys = []
-    for lv in lit:
-        for index, glow, least in BALL_GLINT:
-            if lv > least:
-                keys.append(("knob", index, glow))
-                break
-        else:
-            keys.append(("knob", 0x35, 0.14))
-    return ball, keys
+    def ball_tone(self, ink, P, N, folds):
+        """Its glint towards the game's sun, a paler rim opposite."""
+        lit = N @ SUN3
+        return 5.0 + 9.0 * smoothstep(0.72, 0.97, lit) + 2.4 * smoothstep(-0.05, -0.5, lit)
 
 
-def pincer_mat(key):
-    kind, index = key[0], key[1]
-    if kind == "pincer":
-        return pal("pincer", index, *PINCER_FINISH)
-    if kind == "plate":
-        return pal("pincer_plate", index, 0.3, 0.3)
-    if kind == "knob":
-        return pal("pincer_knob", index, 0.3, 0.12, key[2])
-    return pal("pincer", DARK, 0.2, 0.4)
-
-
-def pincer_limit(keys, limit=15):
-    """The steel's rarest shade merged into its nearest one until at most `limit` materials are left."""
-    keys = list(keys)
-    while True:
-        used = {}
-        for key in keys:
-            used[key] = used.get(key, 0) + 1
-        steel = [key for key in used if key[0] == "pincer"]
-        if len(used) <= limit or len(steel) < 2:
-            return keys
-        rarest = min(steel, key=lambda key: (used[key], key[1]))
-        to = min((o for o in steel if o != rarest), key=lambda o: (abs(o[1] - rarest[1]), -used[o]))
-        keys = [to if key == rarest else key for key in keys]
-
-
-def pincer_assign(parts):
-    """A piece's parts (object, its faces' paint keys) given their materials: at most 15 in all, in a fixed order."""
-    flat = pincer_limit([key for _, keys in parts for key in keys])
-    order = sorted(set(flat), key=str)
-    mats = [pincer_mat(key) for key in order]
-    i = 0
-    for obj, keys in parts:
-        obj.data.materials.clear()
-        for m in mats:
-            obj.data.materials.append(m)
-        obj.data.polygons.foreach_set("material_index", [order.index(key) for key in flat[i:i + len(keys)]])
-        obj.data.update()
-        i += len(keys)
+SUN3 = np.array([-0.6, 0.6, 1.0]) / np.linalg.norm([-0.6, 0.6, 1.0])
 
 
 def build_pincers(options, only, out, check=None):
@@ -1127,25 +1498,28 @@ def build_pincers(options, only, out, check=None):
             names = ["gyges_pincer_%d" % top, "gyges_pincer_%d" % bottom]
             if only is not None and not set(names) & only:
                 continue
-            claw = Claw(claw_rows(frame, right))
-            plate = gw.Plate((-12.0, 12.0, -28.0, 28.0), claw.heights, outline=claw.shape.signed)
-            covered = gw.own_coverage(claw.shape.inside, 24, 56, -12.0, 28.0) if check else None
-            for name, sprite, box in ((names[0], top, (-12.0, 12.0, 0.0, 28.0)),
-                                      (names[1], bottom, (-12.0, 12.0, -28.0, 0.0))):
+            k.reset()
+            claw = Claw(frame, right)
+            shell = claw.shell.sculpt(PINCER_TRIANGLES, claw.tone, {"skin": PINCER_SHADES, "plate": PINCER_BLUES},
+                                      (claw.ball,), h=0.4)
+            ball = claw.ball.sculpt(420, claw.ball_tone, {"skin": list(GLINT)}, h=0.4)
+            for name, box in ((names[0], (-12.0, 12.0, 0.0, 28.0)), (names[1], (-12.0, 12.0, -28.0, 0.0))):
                 if only is not None and name not in only:
                     continue
                 k.reset()
-                owns = gw.piece_owner(box)
-                mesh_obj, kinds, _ = plate.mesh(name, owns)
-                parts = [(mesh_obj, claw_keys(mesh_obj, kinds, claw))]
-                bx, by = claw.ball_at
-                if owns(np.array([bx]), np.array([by]))[0]:
-                    parts.append(ball_part(claw))
-                pincer_assign(parts)
-                if check:
-                    rows = covered[:28] if box[2] >= 0 else covered[28:]
-                    mk.compare("%s (n %d)" % (name, sprite), rows, k.sprite_mask(check, sprite))
-                gw.finish_piece(name, [p[0] for p in parts], box, out, options)
+                cut = pal("pincer_cut", 0x62, 0.2, 0.5)
+                mats = gw.hide_mats("pincer", PINCER_SHADES)
+                mats.update({("plate", s): pal("pincer_plate", s, *gw.HIDE_FINISH) for s in PINCER_BLUES})
+                knob = {("skin", s): pal("pincer_knob", s, 0.0, 0.1, glow) for s, glow in GLINT.items()}
+                mats["cut"] = knob["cut"] = cut
+                planes = fs.box_planes(None, None, 0.0 if box[2] >= 0 else None, None if box[2] >= 0 else 0.0)
+                skin = shell
+                if box[2] < 0:               # only the points: round ones
+                    skin = claw.shell.sculpt(PINCER_TIP_TRIANGLES, claw.tone, {"skin": PINCER_SHADES, "plate": PINCER_BLUES},
+                                             (claw.ball,), h=0.28)
+                parts = [claw.shell.finish(skin, "claw", mats, planes, "cut"),
+                         claw.ball.finish(ball, "knob", knob, planes, "cut")]
+                gw.finish_piece(name, [p for p in parts if p is not None], box, out, options)
 
 
 def build():

@@ -17,27 +17,41 @@ blaze of flames licking up the screen, its middle (columns 24-60) the tallest, t
 streaking up the middle of each tongue, orange round them, dark red at its edges and in the gaps between the tongues;
 at its feet two dark loops, see-through (columns 15-23 and 61-70 of rows 63-82), and a ragged base (rows 80-97).
 
-Built for the game's camera as the round 35 bosses are: one heightfield of the whole blaze in the picture's plane on a
-grid STEP (1 pixel) apart whose lines are the sprites' edges and the overlaps' middles, sheared along the camera's line
-of sight (polish_gyges_wall's Plate and shear_to_camera); each piece the cells of the part of the picture it keeps
-(PIECES: the overlaps split in their middles, at column 42 and rows 63 and 77, as wave3_n_fire.py split them), so drawn
-together the blaze is there once. Its heights: a floor rising from the outline over FALL, the fire's broad heat (the
-shades blurred) as its body (hotter, thicker: up to 8.8 pixels in the middle), the shades' fine streaks laid on as
-relief (the tongues' bright cores ridges, the gaps between them furrows), the loops open. Painted in bands of the fire
-ramp's own palette indices by the heat under each point (smooth contours: polish_orb_red.band_split), the top TOP_HEAT
-shades hotter than drawn, each band glowing in its own colour, more the hotter: polish_fire_wall.py's bands (FLEET's
-and LAVA RUN's fire: one family), its dark red ones glowing a little more (0.2 for 0x72 up to 0.65 for the white-hot
-0x7f: a molten mass, not flames over the ground), matte; its normals the heightfield's. The fire is a top enemy (38 +
-the terrain's headroom): its base on that layer, its top far under the player's plane.
+Built for the game's camera as the round 35 bosses are: designed in the picture's plane (where the camera sees each
+point) and sheared along the camera's line of sight (polish_gyges_wall.shear_to_camera). The blaze is one field: a low
+rolling body of embers inside the sprites' outline (Fire.body), and out of it the sprites' own streaks as separate
+strands of flame (STRANDS: each a spine down the picture from its thin tip to its hot, thick, round foot, with its
+half-width and its height at each point): the four tall tongues round cones that stand clear of the outline, the hanging
+drops of the middle pears with thin tails, the loops round tubes, the foot three rolling curls. Strands are joined
+softly, so each keeps its own round back with a dark crease beside it; at the foot softer still (JOIN_FOOT), so the
+curls melt into each other. The heat is the sprites' shades, hotter on the strands' crests, cooler in the creases and at
+the foot; cut into bands of the fire ramp's own palette indices along smooth contours (polish_orb_red.band_split), each
+glowing in its own colour, matte.
+
+The pieces (as polish_fire_wall.py's): each is the surface of the one field over the part of the picture it keeps
+(PIECES: the overlaps split in their middles, at column 42 and rows 63 and 77); beyond that part it sinks, raggedly,
+under its neighbours' surface (sunk): drawn together the blaze is there once and shows no seam, and a piece alone ends
+as fire does, not in a cut block. The six pieces of its foot (WHOLE) show their whole sprites, where a neighbour keeps
+the part too just under its surface (UNDER), and sink only beyond their sprites, their upper ends round. The fire is a
+top enemy (38 + the terrain's headroom): its base on that layer, its top far under the player's plane.
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera. The whole has its
-origin at the picture's middle (42, 49): column c is x = c + 0.5 - 42, row r is y = 48.5 - r; a piece whose sprite's
+origin at the picture's middle (42, 49): column edge c is x = c - 42, row edge r is y = 49 - r; a piece whose sprite's
 top left corner is the picture's (c0, r0) has its origin at its sprite's centre (c0 + 12 - 42, 49 - r0 - 14)
 (models.cfg origin).
 
 models.cfg: the model and sprite lines of core_fire_* stay as they are (origin; yaw=0).
 
-Replaces wave3_n_fire.py (all of it: delete it) and wave3_n_art.py's FIRE (only wave3_n_fire.py reads it).
+Earlier rounds:
+- 2026-10-22: it replaced wave3_n_fire.py (an outline inflated into a molten pillow that glowed up to 2.2): one
+  heightfield, the pixels' blurred shades as its heights, on the pixels' own grid.
+- 2026-12-22, the model critic's finding (rules 451-464, overall 4 to 5 of 10: "blocky", "a slab", "target rings"): the
+  grid's cells were the outline's stairs, the straight cuts the slabs, and a relief of blurred shades had no flame of
+  its own in it: broad humps with nested contours. The field of strands above replaces it.
+- 2026-12-22, round 3, the critic's finding (core_fire_118, 5 of 10: "a red coral with knobs"): the foot's lumps were
+  separate bulbs with dark creases round them; they are the crests of three rolling curls now. The piece showed less
+  than half its sprite (its yellow corners lay in the overlap it had left to its neighbours) under a row of thin
+  points: 96, 98, 99, 101, 117 and 118 show their whole sprites, with round upper ends.
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's silhouette as the
 camera sees it against the part of its sprite it keeps), --only <model,...>, --preview <prefix> (each piece's top and
@@ -47,22 +61,20 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
-import polish_gyges_wall as gw  # noqa: E402
-from polish_gyges_wall import Pic, parse, blur, Plate, shear_to_camera  # noqa: E402
-from polish_ixm_boss import chamfer  # noqa: E402  (its build() runs only as a script)
+from polish_gyges_wall import Pic, parse, blur, shear_to_camera  # noqa: E402
+from polish_fire_wall import surface_net  # noqa: E402
 from polish_orb_red import band_split  # noqa: E402
-from polish_k_pod import triangulate  # noqa: E402
 
-STEP = 1.0                        # the fire's grid (pixels): coarser than the bosses' (its bands' contours are smooth)
 W, H = 84, 98
 LEFT, TOP = -42.0, 49.0
 
@@ -178,123 +190,405 @@ PIECES = [(39, (0, 14), (0, 24, 14, 42)), (77, (0, 42), (0, 24, 42, 63)), (96, (
           (98, (24, 56), (24, 42, 56, 77)), (99, (36, 56), (42, 60, 56, 77)),
           (117, (24, 70), (24, 42, 77, 98)), (118, (36, 70), (42, 60, 77, 98)),
           (44, (60, 14), (60, 84, 14, 42)), (82, (60, 42), (60, 84, 42, 63)), (101, (60, 56), (60, 84, 63, 84))]
+# The pieces of the blaze's foot show their whole sprites: over the part a neighbour keeps too, there just under its
+# surface (UNDER), in the same colours and the same shading.
+WHOLE = (96, 98, 99, 101, 117, 118)
+UNDER = 0.35
 
-# Heights: the floor at the outline and its rise over FALL; the body: per shade of the broad heat; the fine streaks.
-FLOOR, RISE, FALL = 0.5, 1.6, 1.6
-BODY = 0.5                        # per shade of the heat blurred over BROAD pixels
-BROAD, FINE = 2.2, 0.55
-STREAK = 0.38                     # per shade of the fine heat over the broad
-TOP_HEAT = 1.8                    # the top this many shades hotter than drawn (the camera sees mostly the top)
 
+# --- The strands ------------------------------------------------------------------------------------------------------
+# The sprites' streaks, each from its tip down to its foot: (column edge, row edge, half-width, height over the body[,
+# how many shades hotter than the sprites draw it: their dull red lumps, which the camera sees from above, lit]).
+STRANDS = [
+    # The four tall tongues.
+    [(34.6, -1.5, 0.25, 0.7), (34.6, 5, 0.9, 1.9), (34.5, 12, 1.5, 3.0), (34.3, 19, 2.0, 4.0), (33.7, 26, 2.4, 4.4),
+     (32.5, 33, 2.4, 4.2), (31.6, 40, 2.1, 3.4), (31.2, 46, 1.4, 1.6)],
+    [(50.4, -1.5, 0.25, 0.7), (50.4, 5, 0.9, 1.9), (51.0, 12, 1.6, 3.2), (52.0, 19, 2.0, 4.2), (52.8, 26, 2.2, 4.4),
+     (53.2, 33, 2.0, 3.4), (52.6, 40, 1.4, 1.6)],
+    [(6.5, 17.5, 0.25, 0.7), (7.0, 23, 0.9, 1.8), (7.4, 29, 1.5, 3.0), (7.7, 35, 2.2, 4.0), (7.4, 41, 2.7, 4.6),
+     (7.1, 43.5, 2.5, 4.2)],
+    [(78.5, 17.5, 0.25, 0.7, 1.4), (77.9, 24, 1.0, 1.9, 1.4), (76.9, 31, 1.7, 3.2, 1.4), (75.4, 38, 2.3, 4.0, 1.4),
+     (73.6, 44, 2.4, 3.8, 1.4),
+     (71.6, 50, 2.0, 3.2, 1.4), (70.2, 56, 1.5, 1.6, 1.4)],
+    # Licks on the left tongue's shoulders.
+    [(32.0, 5.5, 0.25, 0.6), (31.9, 11, 0.9, 1.6), (31.2, 18, 1.5, 2.8), (29.6, 25, 2.2, 4.0), (28.7, 31, 2.7, 4.8),
+     (28.7, 34, 2.4, 4.2)],
+    [(28.4, 14.5, 0.25, 0.6), (27.6, 20, 1.0, 1.8), (26.4, 26, 1.5, 2.6), (25.2, 33, 1.7, 3.0), (24.4, 40, 1.8, 3.2),
+     (23.4, 47, 1.9, 3.4), (22.8, 53, 1.9, 3.0)],
+    [(23.6, 28.5, 0.25, 0.5), (23.4, 33, 0.9, 1.6), (22.6, 39, 1.1, 1.6), (21.8, 45, 1.0, 1.0)],
+    [(36.9, 17.5, 0.25, 0.6), (37.6, 23, 1.1, 2.0), (38.2, 29, 1.6, 2.8), (38.0, 36, 1.5, 2.4), (37.4, 42, 1.1, 1.2)],
+    # Between the tall ones.
+    [(42.4, 21.5, 0.25, 0.6), (42.5, 26, 1.0, 1.8), (42.3, 32, 1.5, 2.6), (41.4, 38, 1.4, 2.2)],
+    [(46.4, 18.5, 0.25, 0.6), (46.5, 23, 0.9, 1.8), (46.4, 28, 1.4, 2.8), (46.3, 32.5, 2.0, 3.8), (46.3, 34, 1.8, 3.4)],
+    [(49.4, 26, 0.3, 0.8), (49.4, 32, 1.3, 2.4), (49.8, 38, 1.7, 3.2), (50.3, 45, 1.7, 3.0), (50.4, 52, 1.3, 1.6)],
+    # The arrow's hot spot.
+    [(38.9, 37, 0.4, 0.6), (39.7, 41, 1.0, 1.8), (41.2, 45, 1.5, 3.2), (43.6, 48.2, 1.9, 4.6), (44.8, 48.8, 1.8, 4.6)],
+    [(44.3, 38, 0.4, 0.8), (45.4, 41.5, 1.4, 3.0), (46.3, 45.2, 1.9, 5.0), (45.4, 48.2, 1.7, 4.8)],
+    # The right tongue's shoulder.
+    [(55.2, 12.5, 0.25, 0.6), (56.2, 18, 1.1, 1.8), (57.4, 25, 1.6, 2.6), (58.0, 32, 1.7, 2.8), (58.6, 39, 1.7, 3.0),
+     (58.8, 46, 1.6, 3.0), (58.8, 50, 1.3, 2.0)],
+    [(58.8, 18.5, 0.25, 0.6), (60.0, 24, 1.0, 1.7), (61.0, 31, 1.4, 2.2), (61.3, 38, 1.3, 1.8)],
+    [(54.6, 34, 0.4, 0.6), (55.0, 40, 1.2, 1.8), (54.8, 45, 1.5, 2.4), (54.4, 52, 1.0, 0.8)],
+    # The left side.
+    [(3.8, 38, 0.3, 0.6), (3.5, 43, 1.1, 1.8), (3.6, 49, 1.6, 2.6), (4.0, 56, 1.7, 2.6), (4.2, 62, 1.5, 1.8)],
+    [(9.6, 33, 0.3, 0.7), (10.4, 38, 1.0, 2.0), (11.2, 43, 1.6, 3.2), (11.4, 48, 2.0, 4.6), (11.4, 49.5, 1.7, 4.0)],
+    [(9.9, 47, 0.4, 0.8), (9.8, 52, 1.3, 3.2), (9.2, 57, 2.0, 4.8), (8.0, 61, 2.6, 5.4), (7.7, 63, 2.3, 4.8)],
+    [(12.9, 49, 0.4, 0.8), (12.8, 55, 1.2, 2.4), (12.6, 61, 1.5, 3.0), (13.4, 66, 1.3, 1.8)],
+    [(15.4, 37.5, 0.25, 0.6), (15.4, 43, 1.0, 2.0), (15.1, 49, 1.5, 3.2), (14.7, 53.5, 2.0, 4.4), (14.7, 55, 1.7, 3.8)],
+    [(18.2, 38.5, 0.25, 0.5), (18.0, 44, 1.0, 1.8), (17.8, 50, 1.2, 2.0), (17.2, 55, 1.2, 1.4)],
+    [(20.6, 37.5, 0.25, 0.6), (20.6, 43, 1.2, 2.4), (20.2, 50, 1.6, 3.4), (19.2, 56, 2.4, 4.6), (19.3, 60, 2.2, 4.0)],
+    [(25.6, 54, 0.4, 0.8), (24.6, 57.5, 1.1, 2.0), (22.8, 59.5, 1.3, 2.2)],
+    [(10.6, 63, 0.5, 1.0), (10.6, 67, 1.6, 3.0), (10.7, 70.5, 1.6, 3.0)],
+    [(5.4, 65, 0.8, 1.2), (5.8, 69, 1.8, 2.4), (6.6, 71.5, 1.5, 1.6)],
+    # The middle's drops.
+    [(26.8, 36, 0.4, 0.8), (27.4, 42, 1.1, 2.2), (27.9, 48, 1.7, 3.6), (28.1, 54, 2.4, 5.4), (28.1, 56, 2.0, 4.6)],
+    [(30.6, 46, 0.4, 0.8), (30.5, 52, 1.2, 2.6), (30.9, 57, 1.9, 4.4), (31.2, 60, 2.2, 5.2), (31.2, 61.5, 1.8, 4.4)],
+    [(35.4, 42, 0.4, 0.9), (35.5, 49, 1.3, 2.8), (35.6, 56, 1.8, 4.4), (35.5, 62, 2.3, 5.4), (35.5, 66, 2.9, 6.0),
+     (35.6, 67.5, 2.5, 5.4)],
+    [(38.6, 42, 0.4, 0.8), (38.8, 48, 1.2, 2.2), (38.8, 53, 1.7, 3.4), (37.8, 57, 1.6, 4.0)],
+    [(43.6, 49.5, 0.4, 1.0), (43.6, 54, 1.4, 3.0), (43.6, 57, 2.0, 4.2), (43.6, 58.5, 1.7, 3.6)],
+    [(23.7, 58, 0.8, 1.0), (23.7, 65, 1.0, 1.3), (23.7, 72, 0.8, 1.0)],            # the left loop's inner rim
+    [(25.3, 58, 0.7, 1.2), (25.3, 62, 1.0, 1.9), (25.4, 66, 1.3, 2.8), (25.4, 71, 1.8, 4.0),
+     (25.5, 78, 1.2, 2.2), (25.4, 81, 0.9, 1.2)],
+    [(29.6, 60, 0.4, 0.9), (29.4, 65, 1.4, 3.0), (29.4, 70, 2.0, 4.6), (29.5, 72, 1.7, 4.0)],
+    [(29.6, 73, 0.5, 1.0), (30.2, 78, 1.4, 2.6), (30.7, 83, 1.8, 3.2), (30.8, 85, 1.4, 2.4)],
+    [(32.6, 60, 0.4, 0.8), (32.5, 66, 1.0, 1.8), (32.7, 72, 1.0, 1.6)],
+    [(40.4, 58, 0.4, 0.9), (40.4, 64, 1.3, 2.8), (40.5, 70, 2.1, 4.6), (40.9, 74, 2.8, 5.4), (41.0, 75, 2.6, 5.0)],
+    [(47.7, 58, 0.4, 1.0), (47.6, 63, 1.8, 3.6), (47.5, 68, 2.7, 5.2), (47.5, 70.5, 2.5, 4.8)],
+    [(51.8, 52, 0.4, 0.6), (51.8, 59, 1.0, 1.4), (51.8, 65, 1.0, 1.2)],
+    # The crescent under them, the lumps beside it, the foot's bulbs.
+    [(32.6, 73, 0.6, 1.0), (33.2, 77, 1.7, 3.0), (35.6, 80.6, 2.4, 4.2), (39.0, 81.6, 2.5, 4.4), (42.6, 80.2, 2.2, 3.8),
+     (44.8, 76.6, 1.5, 2.6), (45.2, 73, 0.8, 1.2)],
+    [(52.6, 69, 0.6, 1.0, 1.8), (52.2, 73, 1.9, 3.0, 1.8), (50.2, 76.4, 2.5, 3.8, 1.8), (48.8, 77.2, 2.0, 3.0, 1.8)],
+    # The foot: three curls of fire rolling out of the streaks above them, each round its own hot crest (the sprites'
+    # lumps at columns 34, 46 and 52), thinning out where they turn up again.
+    [(29.6, 74.5, 0.8, 1.4), (30.2, 79.5, 1.5, 2.8, 0.6), (30.9, 83.4, 2.1, 4.0, 1.4), (33.6, 86.3, 2.7, 4.8, 2.6),
+     (36.8, 87.0, 2.5, 4.0, 1.2), (39.8, 85.8, 2.0, 3.2, 1.0), (41.4, 83.6, 1.2, 2.0, 1.0)],
+    [(44.4, 74.0, 0.8, 1.4), (44.2, 78.6, 1.4, 2.6, 0.8), (43.4, 82.6, 1.9, 3.4, 1.4), (44.8, 86.0, 2.5, 4.2, 2.4),
+     (47.6, 87.4, 2.3, 3.8, 2.4), (50.6, 88.2, 1.7, 2.6, 1.8), (53.4, 88.0, 1.0, 1.4, 1.2)],
+    [(57.0, 80.6, 1.0, 1.8, 1.0), (56.8, 83.4, 1.7, 3.0, 1.8), (54.4, 85.4, 2.4, 4.2, 2.4), (51.2, 85.0, 2.7, 4.9, 2.6),
+     (49.2, 82.8, 2.1, 4.0, 2.2), (50.2, 80.8, 1.3, 2.4, 1.6), (52.2, 80.4, 0.8, 1.4, 1.2)],
+    [(25.6, 80.6, 0.8, 1.2, 1.2), (27.2, 83.2, 1.4, 2.0, 1.8), (29.4, 85.4, 1.4, 2.0, 1.8)],
+    # The loops at its feet: round tubes of flame.
+    [(13.2, 72.4, 1.7, 3.0), (15.2, 74.8, 1.9, 3.8), (17.6, 77.0, 2.0, 4.0), (20.6, 78.8, 2.0, 4.0),
+     (23.8, 79.3, 1.9, 3.4)],
+    [(18.0, 64.4, 0.9, 1.2), (17.3, 68, 1.0, 1.4), (17.0, 72, 1.0, 1.4), (17.6, 75, 0.9, 1.0)],
+    [(56.0, 67, 0.4, 0.8), (56.3, 72, 1.5, 3.0, 0.8), (56.9, 75.8, 1.7, 3.6, 1.2), (58.4, 79.2, 1.9, 4.0, 2.0)],
+    [(58.4, 79.6, 1.8, 3.2), (61.6, 79.2, 2.0, 4.0), (64.8, 77.2, 2.0, 4.0), (67.4, 74.6, 1.9, 3.8),
+     (69.4, 71.6, 1.7, 3.2), (69.9, 67.6, 1.4, 2.2), (69.6, 64, 1.0, 1.2)],
+    # The right side's comb of drops.
+    [(58.6, 50, 0.4, 0.8), (58.6, 55, 1.3, 2.8), (58.6, 60, 1.9, 4.2), (58.7, 62, 1.6, 3.6)],
+    [(62.5, 47.5, 0.4, 0.8), (62.5, 53, 1.2, 2.6), (62.5, 58, 1.7, 3.8), (62.5, 61.5, 2.1, 4.6), (62.5, 63, 1.7, 3.8)],
+    [(65.6, 47, 0.4, 0.8), (65.8, 52, 1.1, 2.4), (66.2, 57, 1.6, 3.6), (66.4, 59.5, 1.7, 3.6)],
+    [(68.6, 45, 0.4, 0.8), (68.6, 50, 1.2, 2.4), (68.6, 55, 1.5, 3.0), (68.6, 58, 1.2, 2.2)],
+    [(65.6, 37.5, 0.25, 0.6), (65.6, 42, 0.9, 1.6), (65.2, 47, 1.0, 1.2)],
+    [(62.8, 39, 0.25, 0.6), (62.6, 43, 0.9, 1.6), (62.4, 47, 0.9, 1.0)],
+    [(71.8, 38, 0.25, 0.6), (71.0, 42, 1.0, 1.8), (69.8, 46, 1.1, 1.4)],
+    [(80.2, 38, 0.3, 0.6, 1.4), (79.8, 43, 1.2, 1.8, 1.4), (78.6, 49, 1.7, 2.4, 1.4), (76.8, 55, 1.7, 2.2, 1.4),
+     (75.6, 59, 1.1, 1.0, 1.4)],
+    [(71.6, 57, 0.4, 0.8, 1.4), (71.6, 62, 1.3, 2.4, 1.4), (71.6, 66, 1.6, 3.0, 1.4), (71.6, 67.5, 1.3, 2.4, 1.4)],
+    [(75.8, 57, 0.4, 0.8, 1.4), (75.7, 62, 1.2, 2.4, 1.4), (75.5, 67, 1.6, 3.2, 1.4), (75.5, 70, 1.8, 3.4, 1.4),
+     (75.5, 71.5, 1.4, 2.6, 1.4)],
+    [(79.4, 60, 0.4, 0.8, 1.4), (79.5, 64, 1.2, 2.2, 1.4), (79.5, 67.6, 1.7, 3.0, 1.4), (79.5, 69, 1.4, 2.4, 1.4)],
+    # Low dark red ones between them, and the small licks along the top.
+    [(33.4, 47, 0.4, 0.6), (33.2, 53, 1.2, 1.6), (33.2, 59, 1.3, 1.8)],
+    [(41.2, 49, 0.4, 0.6), (41.2, 55, 1.3, 1.8), (41.4, 60, 1.2, 1.6)],
+    [(47.4, 49, 0.4, 0.6), (47.4, 54, 1.4, 1.9), (47.0, 59, 1.0, 1.2)],
+    [(53.6, 50, 0.4, 0.6, 1.4), (54.0, 57, 1.5, 1.9, 1.4), (54.2, 64, 1.8, 2.2, 1.4), (54.0, 70, 1.5, 1.8, 1.4)],
+    [(56.4, 48, 0.4, 0.6), (56.2, 54, 1.2, 1.7), (56.0, 61, 1.3, 1.8)],
+    [(38.0, 59, 0.4, 0.6), (37.9, 65, 1.2, 1.8), (37.6, 71, 1.4, 2.2), (37.0, 75, 1.1, 1.6)],
+    [(44.2, 60, 0.4, 0.6), (44.2, 66, 1.2, 1.8), (44.4, 71, 1.1, 1.5)],
+    [(39.9, 20.5, 0.25, 0.5), (40.2, 26, 1.0, 1.6), (40.0, 33, 1.3, 2.0), (39.6, 39, 1.0, 1.0)],
+    [(44.4, 21, 0.25, 0.5), (44.4, 26, 0.9, 1.5), (44.2, 33, 1.2, 1.9), (43.6, 39, 0.9, 1.0)],
+    [(48.3, 20, 0.25, 0.5), (48.3, 26, 0.9, 1.5), (47.9, 33, 1.0, 1.4)],
+    [(12.9, 34, 0.25, 0.5), (13.1, 39, 0.9, 1.6), (13.2, 45, 1.2, 1.9), (13.0, 50, 0.9, 1.0)],
+    [(16.8, 37.5, 0.25, 0.4), (16.8, 42, 0.8, 1.3), (16.4, 48, 0.9, 1.0)],
+    [(64.2, 37, 0.25, 0.5), (64.1, 42, 0.9, 1.4), (64.0, 48, 1.1, 1.6), (64.2, 54, 1.0, 1.2)],
+    [(67.4, 37.5, 0.25, 0.5), (67.4, 42, 0.9, 1.5), (67.2, 49, 1.0, 1.4)],
+    [(60.7, 44, 0.3, 0.5), (60.6, 50, 1.1, 1.6), (60.5, 57, 1.2, 1.7), (60.6, 63, 1.0, 1.2)],
+    [(73.8, 50, 0.4, 0.6), (73.6, 57, 1.3, 1.8), (73.6, 64, 1.3, 1.8), (73.2, 70, 1.1, 1.4)],
+    [(77.6, 55, 0.4, 0.6), (77.5, 62, 1.2, 1.7), (77.6, 69, 1.2, 1.7)],
+    [(5.9, 45, 0.4, 0.6), (5.9, 51, 1.3, 1.9), (5.6, 57, 1.3, 1.8)],
+    [(15.6, 57, 0.4, 0.6), (15.5, 62, 1.2, 1.8), (15.2, 68, 1.2, 1.7)],
+    [(8.2, 64, 0.4, 0.6), (8.3, 68, 1.2, 1.8), (8.6, 71.5, 1.2, 1.8)],
+    [(27.4, 60, 0.4, 0.6), (27.4, 67, 1.0, 1.4), (27.6, 76, 1.1, 1.5), (27.8, 81, 1.0, 1.4)],
+]
+WIDER = 1.18                     # all of them this much wider than listed (the streaks' dark sides are theirs too)
+SWAY = 0.6                       # how far a strand swings to and fro on its way (each in its own time)
+
+# The body of embers under them: how far inside the sprites' outline it begins (at the top farther: the licks end it),
+# over how many pixels it rolls up, its height, how much a shade of the broad heat adds to it, and the streaks running
+# up it (their height).
+BODY_INSET, BODY_INSET_TOP, BODY_ROLL, BODY_HEIGHT, BODY_HEAT, BODY_STREAKS = 0.9, 3.4, 7.0, 2.6, 0.18, 0.35
+JOIN, JOIN_FOOT = 2.1, 1.25      # how softly the strands grow together (per pixel: higher is sharper), and at the foot,
+FOOT_ROWS = (75.0, 81.0)         # whose curls melt into each other, from these rows on
+CREASE = 1.5                     # how far a crease's shade reaches
 
 # The heat bands: (lowest heat, palette index, emission strength in the palette colour): polish_fire_wall.py's bands
 # (heat as the sprites' shades of the fire ramp, 7), the low ones glowing a little more (this is a molten mass, its
 # dark red body glowing, not flames over the ground), all well under 1: the game's bloom brightens them further.
-BANDS = [(-99.0, 0x72, 0.2), (3.5, 0x74, 0.24), (5.0, 0x75, 0.27), (6.0, 0x76, 0.3), (7.0, 0x77, 0.33),
-         (8.0, 0x78, 0.36), (9.0, 0x79, 0.4), (10.0, 0x7a, 0.43), (11.0, 0x7b, 0.47), (12.0, 0x7c, 0.5),
-         (13.0, 0x7d, 0.55), (14.0, 0x7e, 0.6), (14.8, 0x7f, 0.65)]
+BANDS = [(-99.0, 0x72, 0.2), (3.0, 0x73, 0.22), (4.2, 0x74, 0.24), (5.2, 0x75, 0.27), (6.2, 0x76, 0.3),
+         (7.2, 0x77, 0.33), (8.1, 0x78, 0.36), (9.0, 0x79, 0.38), (9.9, 0x7a, 0.4), (10.8, 0x7b, 0.42),
+         (11.8, 0x7c, 0.44), (12.8, 0x7d, 0.47), (13.8, 0x7e, 0.5), (14.8, 0x7f, 0.55)]
 
 
 def materials():
     """The bands' materials: (lowest heat, material). Fire has no gloss to speak of."""
     pal = k.level_palette()
-    return [(lowest, k.material("core_fire_%02x" % index, palette=index, metallic=0.0, roughness=0.85,
+    return [(lowest, k.material("core_fire_%02x" % index, palette=index, metallic=0.0, roughness=0.9,
                                 emission=pal[index], emission_strength=glow))
             for lowest, index, glow in BANDS]
 
 
-def grid(left, top, w, h, offset=0.0):
-    nx, ny = int(round(w / STEP)), int(round(h / STEP))
-    count = (nx + 1, ny + 1) if offset == 0.0 else (nx, ny)
-    xs = left + offset + STEP * np.arange(count[0])
-    ys = top - h + offset + STEP * np.arange(count[1])
-    return np.meshgrid(xs, ys)
+def smoothstep(a, b, x):
+    t = np.clip((np.asarray(x, float) - a) / (b - a), 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
+
+# --- The field --------------------------------------------------------------------------------------------------------
+
+FINE = 0.25                      # the survey's raster
+ROOM = 8.0                       # how far it reaches round the picture
+
+
+def distance_inside(inside, step):
+    """How far each point of a raster lies from the nearest point outside (exact, in two passes)."""
+    big = 1e6
+    h, w = inside.shape
+    g = np.where(inside, big, 0.0)
+    for axis in (0, 1):
+        n = g.shape[axis]
+        offsets = (np.arange(n)[:, None] - np.arange(n)[None, :]) ** 2
+        moved = np.moveaxis(g, axis, 0)
+        out = np.empty_like(moved)
+        for i in range(n):
+            out[i] = (moved + offsets[i][:, None]).min(0)
+        g = np.moveaxis(out, 0, axis)
+    return np.sqrt(np.minimum(g, big)) * step
+
+
+def spine(points, phase):
+    """A strand's points as a smooth curve (Catmull-Rom), swaying: arrays x, y, half-width, height, added heat, a point
+    every third of a pixel."""
+    p = np.array([tuple(q) + (0.0,) * (5 - len(q)) for q in points], float)
+    p = np.concatenate([[2 * p[0] - p[1]], p, [2 * p[-1] - p[-2]]])
+    out = []
+    for i in range(1, len(p) - 2):
+        n = max(2, int(math.hypot(*(p[i + 1, :2] - p[i, :2])) * 3))
+        t = np.arange(n)[:, None] / n
+        a, b, c, d = p[i - 1], p[i], p[i + 1], p[i + 2]
+        out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    q = np.concatenate(out + [p[-2:-1]])
+    long = math.hypot(*(p[-2, :2] - p[1, :2]))
+    swing = SWAY * min(1.0, long / 14.0) * np.sin(2 * math.pi * q[:, 1] / 15.0 + phase)
+    q[:, 0] += swing
+    return q[:, 0] + LEFT, TOP - q[:, 1], np.maximum(q[:, 2], 0.2) * WIDER, np.maximum(q[:, 3], 0.2), q[:, 4]
 
 
 class Fire:
+    """The blaze in the picture's plane: on a fine raster its top, how much hotter a strand's crest makes it, the shade of
+    the creases, the sprites' shades and its slope."""
+
     def __init__(self):
         rows = parse(FIRE_ART)
-        self.pic = Pic([row + [None] * (W - len(row)) for row in rows], LEFT, TOP)
-        a = self.pic.a
-        mask = (a >= 0).astype(float)
-        shade = np.where(a >= 0, a & 15, 0).astype(float)
-        self.soft = blur(mask, 0.6)
-        den_b, den_f = np.maximum(blur(mask, BROAD), 1e-6), np.maximum(blur(mask, FINE), 1e-6)
-        self.broad = blur(shade, BROAD) / den_b
-        self.fine = blur(shade, FINE) / den_f
-        self.X, self.Y = grid(LEFT, TOP, W, H)
-        inside = self.pic.sample(self.soft, self.X, self.Y) > 0.5
-        t = np.clip(chamfer(inside, STEP) / FALL, 0.0, 1.0)
-        edge = np.sqrt(t * (2.0 - t))
-        b = self.pic.sample(self.broad, self.X, self.Y)
-        f = self.pic.sample(self.fine, self.X, self.Y)
-        self.Z = FLOOR + RISE * edge + edge * (BODY * b + STREAK * (f - b))
-        self.Z = np.maximum(self.Z, 0.3)
-        gy, gx = np.gradient(self.Z, STEP)
-        n = np.stack([-gx, -gy, np.ones_like(gx)], -1)
-        self.N = n / np.linalg.norm(n, axis=-1)[..., None]
-        CX, CY = grid(LEFT, TOP, W, H, STEP / 2)
-        self.cell_in = self.pic.sample(self.soft, CX, CY) > 0.5
-        self.box = (LEFT, LEFT + W, TOP - H, TOP)
+        self.pic = pic = Pic([row + [None] * (W - len(row)) for row in rows], LEFT, TOP)
+        mask = (pic.a >= 0).astype(float)
+        shade = np.where(pic.a >= 0, pic.a & 15, 0).astype(float)
+        fine = blur(shade, 0.62) / np.maximum(blur(mask, 0.62), 0.12)
+        broad = blur(shade, 2.4) / np.maximum(blur(mask, 2.4), 0.12)
+        nx, ny = int((W + 2 * ROOM) / FINE) + 1, int((H + 2 * ROOM) / FINE) + 1
+        self.x0, self.y0 = LEFT - ROOM, TOP - H - ROOM
+        X, Y = np.meshgrid(self.x0 + FINE * np.arange(nx), self.y0 + FINE * np.arange(ny))
+        # The outline: the pixels' steps blurred away.
+        soft = blur(np.pad(mask, 12), 1.15)
+        padded = Pic([[0]], LEFT - 12, TOP + 12)
+        padded.a, padded.h, padded.w = soft, soft.shape[0], soft.shape[1]
+        within = padded.sample(soft, X, Y) > 0.5
+        depth = distance_inside(within, FINE) - distance_inside(~within, FINE)
+        # The body: rolled up from inside the outline as a quarter of an ellipse, thicker where the fire is hotter.
+        depth = depth - (BODY_INSET + (BODY_INSET_TOP - BODY_INSET) * smoothstep(4.0, 14.0, Y - 1.5 * np.sin(0.9 * X)))
+        share = np.clip(depth / BODY_ROLL, 0.0, 1.0)
+        roll = np.sqrt(np.clip(1 - (1 - share) ** 2, 0.0, 1.0))
+        streaks = BODY_STREAKS * np.sin(2.1 * X + 1.1 * np.sin(0.42 * Y + 0.3 * X) + 0.12 * Y)
+        body = np.where(depth > 0, roll * (BODY_HEIGHT + BODY_HEAT * (pic.sample(broad, X, Y) - 5.0) + streaks),
+                        1.3 * depth)
+        body = np.maximum(body, -6.0)
+        join = JOIN + (JOIN_FOOT - JOIN) * smoothstep(FOOT_ROWS[0], FOOT_ROWS[1], TOP - Y)
+        # The strands.
+        total = np.ones_like(X)
+        crest = np.zeros_like(X)
+        for i, points in enumerate(STRANDS):
+            sx, sy, sw, sh, hot = spine(points, 2.4 * i)
+            reach = 2.6 * sw.max() + 1.0
+            box = np.s_[max(0, int((sy.min() - reach - self.y0) / FINE)):int((sy.max() + reach - self.y0) / FINE) + 2,
+                        max(0, int((sx.min() - reach - self.x0) / FINE)):int((sx.max() + reach - self.x0) / FINE) + 2]
+            bx, by = X[box], Y[box]
+            best, wide, high, at_x, at_y, warm = (np.full(bx.shape, v) for v in (1e9, 1.0, 0.0, 0.0, 0.0, 0.0))
+            for x, y, w, h, g in zip(sx, sy, sw, sh, hot):
+                d = ((bx - x) ** 2 + (by - y) ** 2) / (w * w)     # (the nearest by its own width: a round foot)
+                near = d < best
+                best, wide, high = np.where(near, d, best), np.where(near, w, wide), np.where(near, h, high)
+                at_x, at_y, warm = np.where(near, x, at_x), np.where(near, y, at_y), np.where(near, g, warm)
+            across = np.sqrt(best)
+            fi = np.clip((at_x - self.x0) / FINE, 0, nx - 1).astype(int)
+            fj = np.clip((at_y - self.y0) / FINE, 0, ny - 1).astype(int)
+            top = np.maximum(body[fj, fi], 0.0) + high
+            height = top - (high + 0.9) * across ** 1.9
+            weight = np.exp(join[box] * np.clip(height - body[box], -12.0, 16.0))
+            total[box] += weight
+            crest[box] += weight * (0.9 + warm) * (1 - np.minimum(across, 1.0) ** 1.6)
+        height = body + np.log(total) / join
+        around = np.zeros_like(height)
+        for i in range(8):
+            a = i * math.pi / 4
+            dx, dy = int(round(CREASE * math.cos(a) / FINE)), int(round(CREASE * math.sin(a) / FINE))
+            around += np.clip(np.roll(height, (dy, dx), (0, 1)) - height, 0.0, 4.0) / 8
+        gy, gx = np.gradient(height, FINE)
+        slope = np.sqrt(1 + np.minimum(gx ** 2 + gy ** 2, 16.0))
+        self.maps = np.stack([height, crest / total, around, pic.sample(fine, X, Y), slope, gx, gy], -1)
+        print("fire: %d strands, top %.2f" % (len(STRANDS), height.max()))
 
-    def plate(self):
-        gw.STEP = STEP  # Plate reads polish_gyges_wall's STEP: the fire's grid
-
-        def top(X, Y):
-            i = np.round((X - self.box[0]) / STEP).astype(int)
-            j = np.round((Y - self.box[2]) / STEP).astype(int)
-            return self.Z[j, i]
-
-        def cells(X, Y):
-            i = np.clip(np.floor((X - self.box[0]) / STEP).astype(int), 0, self.cell_in.shape[1] - 1)
-            j = np.clip(np.floor((Y - self.box[2]) / STEP).astype(int), 0, self.cell_in.shape[0] - 1)
-            return self.cell_in[j, i]
-        return Plate(self.box, top, cells=cells)
-
-    def heat(self, x, y, z, top):
-        h = float(self.pic.sample(self.fine, np.array([x]), np.array([y]))[0])
-        return h + (TOP_HEAT if top else -1.0)
-
-    def normal(self, x, y):
-        """The heightfield's normal at a point (bilinear between the grid's)."""
-        fi = min(max((x - self.box[0]) / STEP, 0.0), self.Z.shape[1] - 1.001)
-        fj = min(max((y - self.box[2]) / STEP, 0.0), self.Z.shape[0] - 1.001)
-        i, j = int(fi), int(fj)
-        ti, tj = fi - i, fj - j
-        n = (self.N[j, i] * (1 - ti) + self.N[j, i + 1] * ti) * (1 - tj) + \
-            (self.N[j + 1, i] * (1 - ti) + self.N[j + 1, i + 1] * ti) * tj
-        return Vector(tuple(n)).normalized()
+    def at(self, x, y):
+        """The survey at points: top, crest, around, shade, slope, its two slopes."""
+        m = self.maps
+        fx = np.clip((np.asarray(x) - self.x0) / FINE, 0, m.shape[1] - 1.001)
+        fy = np.clip((np.asarray(y) - self.y0) / FINE, 0, m.shape[0] - 1.001)
+        i, j = fx.astype(int), fy.astype(int)
+        u, v = (fx - i)[..., None], (fy - j)[..., None]
+        return np.moveaxis((m[j, i] * (1 - u) + m[j, i + 1] * u) * (1 - v) +
+                           (m[j + 1, i] * (1 - u) + m[j + 1, i + 1] * u) * v, -1, 0)
 
 
-def finish(fire, obj):
-    """The banded piece's normals: the heightfield's on its top, flat on its walls."""
+# --- The pieces -------------------------------------------------------------------------------------------------------
+
+STEP = 0.85                      # the grid's step
+MARGIN = 4.0                     # how far the grid reaches over the part a piece keeps
+FACES = 1650                     # a 24 x 28 piece's triangles before its bands are cut (they come out some 3.5 times that)
+FACES_WHOLE = 1050               # the same for a piece that shows its whole sprite
+
+
+def sunk(p, box):
+    """How deep a piece's surface lies under its neighbours' at points outside the part it keeps (box: that part, the
+    part it shows, whether its upper end is round): just under them where it still shows its sprite; beyond that it
+    sinks away, beside its strands in long waves, over their upper ends raggedly (points of flame, not a line; the
+    foot's pieces round: alone they are lumps, and points stood on them like thorns), under their feet round."""
+    (k0, k1, l0, l1), (x0, x1, y0, y1), rounded = box
+    x, y, z = p[:, 0], p[:, 1], p[:, 2]
+    other = np.maximum(np.maximum(x - k1, k0 - x), np.maximum(y - l1, l0 - y))
+    ex = np.maximum(np.maximum(x - x1, x0 - x), 0.0) * (1.05 + 0.25 * np.sin(0.38 * y + 0.2 * x0))
+    corner = np.clip(np.maximum(x - x1, x0 - x) + 1.5, 0.0, 2.0)                 # (no lone wisps at the upper corners)
+    if rounded:
+        ragged = 1.25 + 0.15 * np.sin(0.7 * x + 1.0) + 0.2 * np.clip(z - 1.0, 0.0, 6.0)
+    else:
+        ragged = 0.75 + 0.4 * np.sin(1.3 * x + 0.3 * z) + 0.2 * np.sin(2.3 * x + 1.9)
+        ragged = np.clip(ragged, 0.35 + 0.35 * corner, 1.4)
+    lap = 1.6 if rounded and l1 == y1 else 0.0           # (no neighbour shows the rows under this edge: no groove)
+    up = np.maximum(y - y1 - lap, 0.0) * ragged
+    up = up * (1.0 + 0.16 * np.clip(z - 2.0, 0.0, 6.0))      # (a neighbour's high drop ends in a point, not in a stump)
+    down = np.maximum(y0 - y, 0.0) * (1.15 + 0.2 * np.sin(0.8 * x + 1.0))
+    under = UNDER * smoothstep(0.0, 1.2, other) if (k0, k1, l0, l1) != (x0, x1, y0, y1) else 0.0
+    return under + 1.1 * ex * ex + 0.7 * up * up + 1.1 * down * down + 1.2 * ex * up
+
+
+def piece_field(fire, p, box):
+    top, _, _, _, slope, _, _ = fire.at(p[:, 0], p[:, 1])
+    return np.maximum((p[:, 2] - top) / slope + sunk(p, box), -0.3 - p[:, 2])
+
+
+def heat_of(fire, p, box):
+    """The heat of points on the surface (the fire ramp's shades, 0-15): the sprites' own, hotter on the crests, cooler
+    in the creases, at the foot and where a piece ends."""
+    _, crest, around, shade, _, _, _ = fire.at(p[:, 0], p[:, 1])
+    foot = 2.6 * (1 - smoothstep(0.0, 1.7, p[:, 2]))
+    end = 1.5 * np.sqrt(np.clip(sunk(p, box) - 0.6 - UNDER * box[2], 0.0, 9.0))
+    return shade + 0.9 + crest - 1.1 * np.minimum(around, 1.6) - foot - end
+
+
+def shade_smoothly(fire, obj, box):
+    """The field's own normals (so that two pieces are shaded alike where they meet), where a piece sinks away those
+    of its own surface."""
     mesh = obj.data
-    normals = []
-    for poly in mesh.polygons:
-        flat = abs(poly.normal.z) < 0.35
-        for li in poly.loop_indices:
-            v = mesh.vertices[mesh.loops[li].vertex_index].co
-            normals.append(tuple(poly.normal) if flat or v.z < 0.05 else tuple(fire.normal(v.x, v.y)))
+    p = np.array([v.co for v in mesh.vertices], float)
+    gx, gy = fire.at(p[:, 0], p[:, 1])[5:7]
+    field = np.stack([-gx, -gy, np.ones(len(p))], 1)
+    field /= np.linalg.norm(field, axis=1)[:, None]
+    own = np.array([v.normal for v in mesh.vertices], float)
+    w = smoothstep(0.3, 2.0, sunk(p, box) - UNDER * box[2])[:, None]
+    n = field * (1 - w) + own * w
+    n /= np.maximum(np.linalg.norm(n, axis=1), 1e-6)[:, None]
     mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
-    mesh.normals_split_custom_set(normals)
-    mesh.update()
+    mesh.normals_split_custom_set([tuple(n[loop.vertex_index]) for loop in mesh.loops])
 
+
+def build_piece(name, fire, box, bands):
+    x0, x1, y0, y1 = box[1]
+    xs = np.arange(x0 - MARGIN, x1 + MARGIN + STEP, STEP)
+    ys = np.arange(y0 - MARGIN, y1 + MARGIN + STEP, STEP)
+    zs = np.arange(-1.6, 12.9, STEP)
+    grid = np.stack(np.meshgrid(xs, ys, zs, indexing="ij"), -1).reshape(-1, 3)
+    f = piece_field(fire, grid, box).reshape(len(xs), len(ys), len(zs))
+    for side in (np.s_[[0, -1], :, :], np.s_[:, [0, -1], :], np.s_[:, :, [0, -1]]):
+        f[side] = np.maximum(f[side], 0.01)
+    vertices, quads = surface_net(f, np.array([xs[0], ys[0], zs[0]]), STEP)
+    obj = k.mesh_object(name, vertices, quads.tolist())
+    # Fewer faces where it is smooth, then every vertex back on the surface.
+    modifier = obj.modifiers.new("fewer", "DECIMATE")
+    faces = FACES_WHOLE if box[2] else FACES * ((x1 - x0) * (y1 - y0) / 504.0) ** 1.3
+    modifier.ratio = min(0.45, faces / (2 * len(quads)))
+    mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    obj.modifiers.clear()
+    obj.data = mesh
+    p = np.array([v.co for v in mesh.vertices], float)
+    for _ in range(2):
+        e = 0.12
+        v = piece_field(fire, p, box)
+        g = np.stack([(piece_field(fire, p + d, box) - piece_field(fire, p - d, box)) / (2 * e)
+                      for d in np.eye(3) * e], 1)
+        p += g * np.clip(-v / np.maximum((g * g).sum(1), 0.25), -0.4, 0.4)[:, None] * 0.8
+    for v, co in zip(mesh.vertices, p):
+        v.co = co
+    # The flat underside goes (nothing sees it), and crumbs the grid leaves of the thinnest tips.
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.delete(bm, geom=[face for face in bm.faces if all(v.co.z < -0.15 for v in face.verts)], context="FACES")
+    seen, crumbs = set(), []
+    for start in bm.verts:
+        if start in seen:
+            continue
+        part, stack = [], [start]
+        seen.add(start)
+        while stack:
+            v = stack.pop()
+            part.append(v)
+            for edge in v.link_edges:
+                w = edge.other_vert(v)
+                if w not in seen:
+                    seen.add(w)
+                    stack.append(w)
+        if len(part) < 40:
+            crumbs += part
+    bmesh.ops.delete(bm, geom=crumbs, context="VERTS")
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if sum(face.normal.z * face.calc_area() for face in bm.faces) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    p = np.array([v.co for v in mesh.vertices], float)
+    band_split(obj, heat_of(fire, p, box).tolist(), bands)
+    shade_smoothly(fire, obj, box)
+    shear_to_camera([obj])
+    return obj
+
+
+# --- Checks, export ---------------------------------------------------------------------------------------------------
 
 def keep_coverage(fire, keep):
-    """Which pixels of the kept part the cells cover (in the picture's plane: as the camera sees it)."""
+    """Which pixels of the kept part the fire covers (in the picture's plane: as the camera sees it)."""
     c0, c1, r0, r1 = keep
     out = []
     for r in range(r0, r1):
-        row = []
-        for c in range(c0, c1):
-            n = 0
-            for dj in (0.25, 0.75):
-                for di in (0.25, 0.75):
-                    i = int(math.floor((c + di) / STEP))
-                    j = int(math.floor((H - r - dj) / STEP))
-                    n += bool(fire.cell_in[min(j, fire.cell_in.shape[0] - 1), min(i, fire.cell_in.shape[1] - 1)])
-            row.append(n >= 2)
-        out.append(row)
+        gx, gy = np.meshgrid(LEFT + np.arange(c0, c1) + 0.5, TOP - r - np.array([0.25, 0.75]))
+        out.append(list((fire.at(gx, gy)[0] > 0.0).sum(0) >= 1))
     return out
 
 
@@ -310,37 +604,27 @@ def build():
     k.reset()
     bpy.context.scene.view_settings.view_transform = "Standard"
     fire = Fire()
-    print("fire: z %.2f..%.2f" % (fire.Z.min(), fire.Z.max()))
-    plate = fire.plate()
     bands = materials()
     out = mk.outdir(options)
     only = options["only"].split(",") if "only" in options else None
     sheet = os.path.join(options["check"], "enemy_3.png") if "check" in options else None
     for sprite, at, keep in PIECES:
+        show = (at[0], at[0] + 24, at[1], at[1] + 28) if sprite in WHOLE else keep
         name = "core_fire_%d" % sprite
         if only and name not in only:
             continue
-        c0, c1, r0, r1 = keep
-        x0, x1, y0, y1 = LEFT + c0, LEFT + c1, TOP - r1, TOP - r0
-        e = 1e-6
-        obj, kinds, _ = plate.mesh(name, lambda X, Y: (X > x0 + e) & (X < x1 - e) & (Y > y0 + e) & (Y < y1 - e))
-        mesh = obj.data
-        values = [fire.heat(v.co.x, v.co.y, v.co.z, v.co.z > 0.05) for v in mesh.vertices]
-        band_split(obj, values, bands)
-        finish(fire, obj)
-        shear_to_camera([obj])
-        cx, cy = LEFT + at[0] + 12.0, TOP - at[1] - 14.0
-        obj.data.transform(Matrix.Translation((-cx, -cy, 0.0)))
-        parts = triangulate([obj])
+        kept, shown = ((LEFT + c0, LEFT + c1, TOP - r1, TOP - r0) for c0, c1, r0, r1 in (keep, show))
+        box = (kept, shown, sprite in WHOLE)
+        obj = build_piece(name, fire, box, bands)
+        obj.data.transform(Matrix.Translation((-(LEFT + at[0] + 12.0), -(TOP - at[1] - 14.0), 0.0)))
         bpy.context.view_layer.update()
         if sheet:
-            mk.compare("%s (3 %d, its part, as the camera sees it)" % (name, sprite), keep_coverage(fire, keep),
-                       keep_mask(sheet, sprite, at, keep))
-        mk.report(name, parts, os.path.join(out, name + ".glb"))
+            mk.compare("%s (3 %d, its part, as the camera sees it)" % (name, sprite), keep_coverage(fire, show),
+                       keep_mask(sheet, sprite, at, show))
+        mk.report(name, [obj], os.path.join(out, name + ".glb"))
         if "preview" in options:
-            mk.preview(options["preview"] + name, parts)
-        for o in parts:
-            bpy.data.objects.remove(o)
+            mk.preview(options["preview"] + name, [obj])
+        bpy.data.objects.remove(obj)
 
 
 if __name__ == "__main__":

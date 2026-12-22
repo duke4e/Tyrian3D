@@ -13,8 +13,11 @@ fixed: explicit RGB materials, not palette ones); lamps and energy chambers glow
 - store_gun_1 (51 x 46): Multi-Cannon (front), Guided Bombs, RetroBall, Dragon Frost/Flame, People Pretzels:
   a ribbed drum on a stem up front, four bores in its face, two sleeved barrels angled out to the sides, a
   chevron body and a rounded tail.
-- store_gun_2 (46 x 44): Mega Cannon, Banana Blast, Sonic Impulse: a grey frame round a big cut red crystal
-  with a glowing table, a glowing red rail across its front behind a grey lip, and a toothed jaw behind.
+- store_gun_2 (46 x 44): Mega Cannon, Banana Blast, Sonic Impulse: a steel ring round a molten core (a ribbed red
+  dome, an orange plug in its middle in a yellow lip, two glowing petals curling out below it), a glowing red bow
+  across its front behind a grey lip, a ribbed cylinder on each side, four rounded claws and the brass breech behind.
+  Until 2026-12-22 a square frame round a ten-sided disc over a row of spikes (the models' critic: "the heart of it is a
+  dull ten-sided disc in an empty window"); built again part by part from the picture.
 - store_gun_3 (32 x 27): Laser: twin barrels with blue glass chambers in grey cages, muzzle caps up front,
   a bridge between them and a body with side plates behind.
 - store_gun_4 (22 x 39): Zica Laser: a single barrel, its glowing orange chamber between grey rails, on a
@@ -423,35 +426,106 @@ def gun_1(m):
 # --- Gun 2: Mega Cannon (46 x 44) -----------------------------------------------------------------------------
 
 def gun_2(m):
-    # The frame: a pillar either side (a tall inner part and a lower outer step with grooves), a bar across.
-    for side in (-1, 1):
-        s = side
-        plate(f"pillar_{side}", [(s * 13.0, 15.6), (s * 19.4, 15.6), (s * 20.0, 14.6), (s * 20.0, -9.6),
-                                 (s * 19.0, -11.0), (s * 13.0, -11.0)], 0.0, 7.4, m["steel"], bevel=1.1)
-        plate(f"pillar_step_{side}", [(s * 18.0, 13.6), (s * 21.2, 13.6), (s * 22.8, 12.0), (s * 22.8, -8.0),
-                                      (s * 21.2, -9.6), (s * 18.0, -9.6)], 0.0, 4.8, m["mid"], bevel=0.8)
-        for gx in (20.4, 21.8):
-            rbox(f"pillar_groove_{side}_{gx}", s * gx - 0.3, -6.5, s * gx + 0.3, 10.5, 4.3, 5.0, m["black"], 0.1)
-        # The rail's collar where it enters the pillar.
-        lathe_axis(f"rail_collar_{side}", [(0.0, 3.9), (1.6, 3.9)], m["dark"], (s * 13.6, 15.5, 4.4),
-                   (-s, 0, 0), 20, squash=0.92)
-    rbox("bar", -21.0, 9.0, 21.0, 11.6, 0.0, 6.4, m["light"], 0.8)
-    # The glowing rail across the front, a hot line along its top, the grey lip in front of it.
-    lathe_axis("rail", [(0.0, 3.4), (30.0, 3.4)], m["red"], (-15.0, 15.5, 4.4), (1, 0, 0), 24, squash=0.92)
-    lathe_axis("rail_core", [(0.0, 0.7), (26.0, 0.7)], m["yellow"], (-13.0, 15.0, 7.25), (1, 0, 0), 10, squash=0.7)
-    rbox("lip", -11.5, 18.6, 12.0, 21.4, 0.0, 5.8, m["light"], 1.1)
-    rbox("nub", -3.6, 20.6, 5.6, 22.0, 0.6, 4.4, m["steel"], 0.5)
-    # The big red crystal in the frame, a hot core in it.
-    gem("crystal", (0.3, -0.8), [(0.0, 10.6, 8.0), (3.0, 12.8, 9.8), (5.6, 10.2, 7.8), (7.2, 6.4, 5.0)], m["red_deep"],
-        m["orange"])
-    # The toothed jaw behind.
-    jaw = [(-22.0, -10.6), (22.5, -10.6), (22.5, -13.6), (20.5, -16.6), (17.5, -19.6), (10.0, -21.6),
-           (-9.0, -21.6), (-16.5, -19.6), (-19.5, -16.6), (-22.0, -13.6)]
-    plate("jaw", jaw, 0.0, 3.6, m["steel"], bevel=0.9)
-    for x, tip in ((-18.0, (-21.0, -17.0)), (-11.0, (-13.0, -20.5)), (-4.0, (-4.5, -21.6)), (4.8, (5.3, -21.6)),
-                   (11.8, (13.8, -20.5)), (18.8, (21.6, -17.0))):
-        cone(f"tooth_{x}", (x, -11.0, 3.4), (tip[0], tip[1], 2.2), 3.4, m["light"], segments=4, tip_radius=0.15,
-             smooth_angle=0)
+    """The picture's parts (column c, row r: x = c - 22.5, y = 21.5 - r), round x = MID."""
+    mid = 0.8
+
+    def both(points):
+        """The points as drawn for the left side, and mirrored for the right."""
+        return [(s, [(mid + s * x, y, z) for x, y, z in points]) for s in (-1, 1)]
+    # The floor everything stands on, seen dark between the parts.
+    plate("floor", [(-15.0, 11.0), (16.6, 11.0), (19.5, 6.0), (19.5, -8.0), (15.0, -14.0), (-13.4, -14.0),
+                    (-17.9, -8.0), (-17.9, 6.0)], 0.0, 1.8, m["gunmetal"], bevel=0.6, segments=1)
+    # The steel ring round the core (rows 11-33): a bar across its top, its sides pinched in at rows 23-26.
+    ring = [(0.0, 10.0, 4.4), (6.0, 10.0, 4.4), (12.2, 9.4, 4.5), (15.0, 5.4, 4.6), (15.4, 0.8, 4.5), (13.0, -3.0, 4.4),
+            (15.2, -6.8, 4.3), (13.2, -10.6, 4.0), (7.0, -12.6, 3.7), (0.0, -13.0, 3.6)]
+    for s, pts in both(ring):
+        tube(f"ring_{s}", catmull(pts, 3.4), 2.15, m["light"], 9, squash=0.95)
+    # Its shoulders: white struts from its upper corners out and up to the side cylinders (rows 6-12).
+    for s, pts in both([(12.0, 8.6, 5.0), (15.6, 11.4, 5.6), (18.6, 14.6, 5.0), (19.6, 15.8, 4.2)]):
+        path = catmull(pts, 2.0)
+        tube(f"strut_{s}", path, [2.4 - 1.4 * (i / (len(path) - 1)) ** 2 for i in range(len(path))], m["light"], 8)
+    for s, pts in both([(13.2, -3.0, 5.4), (16.4, -4.0, 5.0)]):
+        tube(f"knuckle_{s}", pts, 2.0, m["steel"], 8)
+    # The side cylinders (columns 1-7 and 39-45, rows 7-28): faceted, banded, their ends rounded off.
+    for s in (-1, 1):
+        x = mid + s * 19.1
+        body, band = (m["steel"], m["mid"]) if s < 0 else (m["mid"], m["dark"])
+        lathe_axis(f"cylinder_{s}", [(0.0, 1.6), (0.7, 2.7), (2.0, 3.4), (19.4, 3.4), (20.6, 2.7), (21.2, 1.6)], body,
+                   (x, -7.2, 3.5), (0, 1, 0), 12, smooth_angle=20)
+        for y in (-4.4, 1.6, 7.6):
+            lathe_axis(f"cylinder_band_{s}_{y}", [(0.0, 3.3), (0.2, 3.85), (1.6, 3.85), (1.8, 3.3)], band, (x, y, 3.5),
+                       (0, 1, 0), 12, smooth_angle=20)
+    # The molten core (columns 10-37, rows 13-26): a six-sided dome of deep red with ribs over it from top to bottom.
+    shape = [(-7.6, 8.4), (7.6, 8.4), (13.2, 3.0), (13.4, -0.4), (9.6, -4.8), (-9.6, -4.8), (-13.4, -0.4), (-13.2, 3.0)]
+    levels = [(1.6, 1.0), (3.4, 0.98), (5.0, 0.87), (6.2, 0.68), (6.8, 0.42)]
+
+    def lava(x, y):
+        """The dome's height at a point."""
+        u = max(abs(x) / 13.4, abs(y - 1.8) / 6.6)
+        return 6.9 * math.sqrt(max(0.0, 1.0 - (u * 0.93) ** 2.6)) - 0.1
+    rings = [[Vector((mid + x * f, 1.8 + (y - 1.8) * f, z)) for x, y in reversed(shape)] for z, f in levels]
+    core = k.loft("core", rings, m["red_deep"], end_point=(mid, 1.8, 7.0))
+    k.recalc_normals(core)
+    k.smooth(core, 30)
+    for x, r in ((6.4, 1.0), (9.0, 0.95), (11.4, 0.75)):
+        for s in (-1, 1):
+            high, low = 8.0 - max(0.0, x - 7.0) * 1.0, -4.6 + max(0.0, x - 9.0) * 1.1
+            pts = [(mid + s * x, high + (low - high) * i / 6, 0.0) for i in range(7)]
+            tube(f"rib_{x}_{s}", [(px, y, max(2.4, lava(px - mid, y) - 0.2)) for px, y, _ in pts],
+                 [0.4 * r, 0.9 * r, r, r, r, 0.9 * r, 0.4 * r], m["red"], 6)
+    # The plug (columns 19-28, rows 15-25): an orange shield standing out of it, a yellow lip along its left and foot.
+    shield = [(-4.4, 6.6), (4.2, 6.6), (4.6, 5.8), (4.6, -1.2), (2.4, -3.6), (-1.6, -4.0), (-4.0, -2.0), (-4.6, 0.0),
+              (-4.6, 5.8)]
+    plate("plug", [(mid + x, y) for x, y in shield], 3.0, 8.4, m["orange"], bevel=1.5, segments=2, smooth_angle=60)
+    tube("plug_lip", catmull([(mid + 3.4, 6.0, 8.0), (mid - 3.2, 6.0, 8.2), (mid - 4.0, 4.6, 8.2), (mid - 4.0, 0.2, 8.2),
+                              (mid - 2.6, -2.4, 8.1), (mid + 0.8, -3.2, 7.9)], 1.4), 0.62, m["yellow"], 6)
+    plate("plug_well", [(mid + x * 0.5 + 0.5, 1.4 + (y - 1.4) * 0.52) for x, y in shield], 8.0, 8.65, m["red"], bevel=0.3,
+          segments=1)
+    # The stem under it and the two petals curling out to the ring (rows 26-33), orange at their tips.
+    tube("stem", [(mid, -4.0, 5.8), (mid, -7.0, 5.6), (mid + 0.2, -9.8, 4.6), (mid + 0.3, -12.0, 3.6)],
+         [1.7, 1.5, 1.6, 1.0], m["red"], 8)
+    for s, pts in both([(1.6, -5.4, 4.0), (5.0, -6.6, 4.6), (9.0, -6.4, 4.8), (12.4, -5.6, 4.0)]):
+        tube(f"petal_in_{s}", catmull(pts, 2.6), 2.1, m["red_deep"], 8)
+    for s, pts in both([(1.6, -11.2, 3.8), (5.2, -10.2, 5.0), (9.2, -8.8, 5.3), (12.4, -6.6, 4.4)]):
+        path = catmull(pts, 1.6)
+        tube(f"petal_{s}", path, [1.2 + 0.9 * math.sin(math.pi * i / (len(path) - 1)) for i in range(len(path))],
+             m["red"], 8)
+        tube(f"petal_edge_{s}", [(x, y - 0.7, z + 1.35) for x, y, z in path[len(path) // 2 - 1:]], 0.7, m["orange"], 6)
+    # The glowing bow across the front (rows 3-10): level in its middle, its ends turned up into horns; a hot line
+    # along its crest, dark collars where the sprite's break it; the grey lip in front of it.
+    bow = [(0.0, 14.4, 5.0), (6.0, 14.4, 5.0), (10.6, 14.6, 4.9), (13.6, 16.2, 4.6), (15.6, 18.6, 3.8)]
+    for s, pts in both(bow):
+        path = catmull(pts, 2.6)
+        n = len(path) - 1
+        tube(f"bow_{s}", path, [3.3 - 1.9 * max(0.0, i / n - 0.55) / 0.45 for i in range(n + 1)], m["red"], 12, squash=0.95)
+        hot = [(x, y + 0.2, z + 3.05 - 1.7 * max(0.0, i / n - 0.55) / 0.45) for i, (x, y, z) in enumerate(path)]
+        tube(f"bow_hot_{s}", hot, [0.95] * (n - 1) + [0.6, 0.3], m["orange"], 6, squash=0.6)
+        tube(f"bow_core_{s}", [(x, y, z + 0.35) for x, y, z in hot[:-1]], [0.42] * (n - 1) + [0.2], m["yellow"], 6)
+        lathe_axis(f"collar_{s}", [(0.0, 3.2), (0.2, 3.65), (1.1, 3.65), (1.3, 3.2)], m["dark"],
+                   (mid + s * 6.4, 14.4, 5.0), (s, 0, 0), 14, squash=0.95)
+    rbox("lip", mid - 10.4, 17.6, mid + 10.4, 20.9, 0.0, 6.2, m["light"], 1.3)
+    rbox("lip_slot", mid - 8.0, 18.7, mid + 8.0, 19.5, 5.9, 6.45, m["gunmetal"], 0.15, 1)
+    rbox("nub", mid - 3.8, 20.4, mid + 4.4, 22.0, 0.6, 4.6, m["steel"], 0.6)
+    # The four claws behind (rows 33-42), growing out of the ring's foot: the outer ones wide wedges hooked down and in,
+    # the inner ones broad blades; a ridge along each.
+    def picture(points):
+        return [(c - 22.5 - mid, 21.5 - r) for c, r in points]
+    outer = picture([(1.2, 35.0), (3.0, 33.0), (9.6, 32.6), (11.6, 35.6), (13.4, 40.6), (11.4, 42.2), (7.0, 41.4),
+                     (3.6, 38.8), (1.2, 36.8)])
+    inner = picture([(10.4, 32.0), (18.8, 32.0), (19.4, 35.4), (17.0, 39.4), (14.2, 42.0), (12.4, 41.0), (11.0, 36.4)])
+    for s in (-1, 1):
+        for name, poly, z1, mat in (("claw_out", outer, 4.8, m["steel"]), ("claw_in", inner, 6.0, m["light"])):
+            pts = [(mid - s * x, y) for x, y in poly]
+            plate(f"{name}_{s}", pts, 0.6, z1, mat, bevel=1.5, segments=2, smooth_angle=60)
+        ridge = picture([(3.4, 35.2), (8.0, 36.0), (11.0, 39.8)])
+        tube(f"claw_out_ridge_{s}", catmull([(mid - s * x, y, 4.7) for x, y in ridge], 2.4), 0.7, m["light"], 6)
+        groove = picture([(18.2, 34.2), (16.4, 38.0), (14.6, 40.4)])
+        tube(f"claw_in_groove_{s}", catmull([(mid - s * x, y, 5.7) for x, y in groove], 2.4), 0.6, m["mid"], 6)
+    # The breech between them (columns 20-26, row 43: brass).
+    lathe_axis("breech", [(0.0, 2.6), (0.6, 3.0), (6.6, 3.0), (7.4, 2.4)], m["mid"], (mid, -20.0, 3.0), (0, 1, 0), 14,
+               squash=0.9)
+    lathe_axis("breech_ring", [(0.0, 2.0), (0.3, 2.7), (1.6, 2.7), (2.0, 2.4)], m["brass"], (mid, -22.0, 3.0), (0, 1, 0),
+               14, squash=0.9)
 
 
 # --- Gun 3: Laser (32 x 27) -----------------------------------------------------------------------------------

@@ -49,6 +49,22 @@ so over the whole of this thin ring, brightest at its middle. The line (and spri
 look, which shows beetle_ring_209) has no glow= now; the frames' own materials glow (0-0.22 in 190 up to 0.06-0.42
 in 228). The models are as they were, not exported again.
 
+A thicker, brighter ring (2026-12-22, the critic's marks: 3.0, "dark", "a round-section frame 2 px thick in glowing rust
+red"; "the thin black claws are invisible at game size"): the band is a round tube 1.6 wide and 1.9 high (it was 1.12
+by 1.0; its outside stays the sprite's), the crescents are fat round pieces with stout necks, the dark tooth is gone, the
+paint is four shades from 0x43 up (the game's light had made 0x41-0x43 black) that glow 0.12-0.6 in 190 up to 0.26-1.0
+in 228. The middle stays open. About 1,500 triangles instead of 5,500. (The paragraphs above describe the paint in seven
+classes and the tooth as they were.)
+
+An octagon, no round ring (2026-12-22, the critic's second marks: 5, "the sprite is an eight-sided frame with straight
+sides", "pink"): the sprite as it is drawn smooth. All of the above about squircles, tubes, crescents and paint is the
+older models'. Now a frame of eight straight bars with flat faces (OUTER, CORNER_AT, SECTION: a side, a slanted outer
+bevel, a flat top, an inner bevel that glows), its four corners (the sprite's darkest pixels) held by dark clamps with a
+bolt each (CLAMP), and in it, a pixel lower, two flat three-cornered wedges in the upper right and lower left corner
+(WEDGES: the sprite's pixels, corner to corner with the frame), bevelled, a hot plate on each, the slot between them
+running from the upper left to the lower right. Rust brown (ramp 4 up to 0x46: from 0x48 up it is pink) that glows in
+orange (GLOW: ramp f and 7); the frames 209 and 228 as before a step brighter each, 228's lower wedge longer.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each frame's silhouette against
 enemy_V.png), --preview <prefix>, --only <name,...>.
 """
@@ -57,7 +73,7 @@ import os
 import sys
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
@@ -65,173 +81,134 @@ sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
 from polish_deli_boss import join  # noqa: E402
-from polish_orb_red import band_split  # noqa: E402
 from polish_k_pod import triangulate  # noqa: E402
-from polish_launched_flames import (check_frames, lit, revolve, smoothstep, superellipse, turn,  # noqa: E402
-                                    vertex_normals)
+from polish_launched_flames import check_frames, lit, turn  # noqa: E402
 
-# The plan: a squircle (|x|^p + |y|^p = r^p), as the sprite's octagon.
-PLAN_POWER = 2.5
-# The band: the middle of its section (radius, z), half-width and half-height, superellipse power; how much wider it is
-# on the diagonals (the octagon's corner pixels).
-BAND = (3.5, 0.0, 0.56, 0.5, 2.4)
-BAND_CORNER = 0.16
-# The crescents: per crescent its arc (degrees from +x, counter-clockwise; per frame where they differ: the ends run out
-# to points a little beyond the sprite's end pixels), its middle line's radius (on the inner squircle), its widest
-# (across, at its middle), its thickness, its paint (the peak, values over 1, and the share its inner edge keeps) and
-# the tooth on its inner edge at its middle (the upper one's, pointing in: the nub, column 6 of row 6; how far out its
-# middle is, its radii along and across the radius and its half-thickness) or None.
-CRESCENTS = {
-    "upper": dict(arc={None: (-44.0, 134.0)}, radius=1.8, width=1.3, height=0.8, peak=6.0, keep=0.15,
-                  tooth=(1.0, (0.72, 0.4, 0.3))),
-    "lower": dict(arc={None: (176.0, 274.0), 228: (132.0, 318.0)}, radius=1.8, width=0.92, height=0.66, peak=3.0,
-                  keep=0.25, tooth=None),
+# The frame's plan: half its width, and how far from the middle its corners are cut (the octagon's points are at
+# (OUTER, CORNER_AT) and so on); its section, bar by bar the same: (how far in from the outside, height), from the
+# underside round the outside; and which paint each of its faces has.
+OUTER, CORNER_AT = 4.0, 2.5
+SECTION = [(1.25, -0.85), (0.3, -0.85), (0.0, -0.5), (0.0, 0.3), (0.5, 0.95), (1.0, 0.95), (1.6, 0.25), (1.6, -0.5)]
+SECTION_PAINT = ["dark", "dark", "dark", "side", "top", "inner", "dark", "dark"]
+# The clamps over the cut corners: from, to (how far in), how far past the corner's points along the frame, their top;
+# their bolts' radius.
+CLAMP = (0.12, 1.42, 0.3, 1.22)
+CLAMP_BOLT = 0.3
+# The wedges (their corners, counter-clockwise, the right-angled one first; per frame where they differ), their top and
+# underside, the width of the bevel round it; the hot plate on each: how far in, how high over the top.
+WEDGES = {
+    "upper": {None: [(2.0, 2.0), (-1.15, 2.0), (2.0, -1.15)]},
+    "lower": {None: [(-2.0, -2.0), (0.25, -2.0), (-2.0, 0.25)], 228: [(-2.0, -2.0), (1.1, -2.0), (-2.0, 1.1)]},
 }
-CRESCENT_Z, CRESCENT_TILT = 0.08, 0.22   # the crescents' middle height; their outer side higher (a ledge)
-# The neck from each crescent's middle out to the band's inner side (the sprite's pixels touching corner to corner
-# there): its radius at the crescent and at the band.
-NECK = (0.2, 0.14)
-CRESCENT_FALL = 24.0          # the crescents' paint falls off from their middles over this many degrees
-RING_SEGMENTS, BAND_POINTS, CRESCENT_STEPS, CRESCENT_POINTS = 64, 12, 40, 12
-# The paint: the band's value at its middle line, brightest towards RING_PEAK; its outer edge darker by RING_EDGE (over
-# EDGE_RANGE of its half-width out from its middle line); undersides darker. The classes: 190's shades 0x41-0x47.
-RING_BASE, RING_SWING, RING_PEAK = 3.2, 1.5, 40.0
-RING_EDGE, EDGE_RANGE = 2.2, (0.2, 0.9)
-CLASS_BORDERS = [-99.0, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5]
-# Per frame: each class's (palette index, emission strength), and how much brighter the crescents are (values).
+WEDGE_TOP, WEDGE_LOW, WEDGE_BEVEL = 0.05, -0.75, 0.24
+HOT = {"upper": (0.5, 0.14), "lower": (0.42, 0.14)}
+# Per frame: each paint's (palette index, emission strength); GLOW: the colour it glows in (another index's: rust brown
+# lit orange, never the pink of ramp 4's upper half).
+GLOW = {"dark": 0x44, "side": 0xf6, "top": 0xf7, "inner": 0x78, "clamp": 0x44, "bolt": 0xf8, "wedge": 0xf7, "hot": 0x79,
+        "warm": 0x78}
+ROUGH = {"hot": 0.4, "warm": 0.4, "clamp": 0.5, "bolt": 0.4}
 RING_FRAMES = {
-    190: ([(0x41, 0.0), (0x42, 0.04), (0x43, 0.07), (0x44, 0.1), (0x45, 0.14), (0x46, 0.18), (0x47, 0.22)], 0.0),
-    209: ([(0x42, 0.03), (0x43, 0.07), (0x44, 0.11), (0x45, 0.15), (0x46, 0.19), (0x48, 0.24), (0x49, 0.3)], 0.3),
-    228: ([(0x43, 0.06), (0x45, 0.11), (0x46, 0.16), (0x47, 0.21), (0x48, 0.26), (0x4a, 0.33), (0x4b, 0.42)], 1.2),
+    190: {"dark": (0x43, 0.12), "side": (0x44, 0.2), "top": (0x45, 0.22), "inner": (0x46, 0.2), "clamp": (0x43, 0.1),
+          "bolt": (0x46, 0.3), "wedge": (0x45, 0.26), "hot": (0x46, 0.55), "warm": (0x45, 0.35)},
+    209: {"dark": (0x43, 0.2), "side": (0x45, 0.3), "top": (0x46, 0.42), "inner": (0x46, 0.55), "clamp": (0x44, 0.14),
+          "bolt": (0x46, 0.45), "wedge": (0x46, 0.4), "hot": (0x79, 0.8), "warm": (0x78, 0.45)},
+    228: {"dark": (0x44, 0.25), "side": (0x46, 0.4), "top": (0x46, 0.6), "inner": (0x78, 0.75), "clamp": (0x45, 0.2),
+          "bolt": (0x47, 0.6), "wedge": (0x46, 0.6), "hot": (0x7a, 1.05), "warm": (0x79, 0.8)},
 }
 
 
-def plan(phi):
-    """The squircle's radius at angle phi (radians) for a unit radius."""
-    c, s = abs(math.cos(phi)), abs(math.sin(phi))
-    return (c ** PLAN_POWER + s ** PLAN_POWER) ** (-1.0 / PLAN_POWER)
+def octagon(inset):
+    """The frame's eight corners, `inset` in from its outside all round, counter-clockwise from the right's lower."""
+    h, a = OUTER - inset, CORNER_AT - inset * math.tan(math.radians(22.5))
+    return [(h, -a), (h, a), (a, h), (-a, h), (-h, a), (-h, -a), (-a, -h), (a, -h)]
 
 
-def angle_off(a, b):
-    return (a - b + 180.0) % 360.0 - 180.0
+def faceted(name, verts, faces, bevel):
+    """A mesh of flat faces [(corners, material)], its edges cut by a fine bevel so that they catch the light."""
+    obj = k.mesh_object(name, verts, [f for f, _ in faces])
+    used = []
+    for _, mat in faces:
+        if mat not in used:
+            used.append(mat)
+    for mat in used:
+        obj.data.materials.append(mat)
+    for poly, (_, mat) in zip(obj.data.polygons, faces):
+        poly.material_index = used.index(mat)
+    k.recalc_normals(obj)
+    if bevel:
+        mk.bevel(obj, bevel, segments=1, angle=12.0)
+    return k.smooth(obj, 12)
 
 
-def arc_of(crescent, frame):
-    return crescent["arc"].get(frame, crescent["arc"][None])
+def frame_mesh(name, m):
+    rings = [octagon(inset) for inset, _ in SECTION]
+    n = len(SECTION)
+    verts = [(x, y, z) for ring, (_, z) in zip(rings, SECTION) for x, y in ring]
+    faces = []
+    for i in range(n):
+        for j in range(8):
+            a, b = i * 8 + j, i * 8 + (j + 1) % 8
+            c, d = ((i + 1) % n) * 8 + (j + 1) % 8, ((i + 1) % n) * 8 + j
+            faces.append(((a, b, c, d), m[SECTION_PAINT[i]]))
+    return faceted(name, verts, faces, 0.07)
 
 
-def crescent_shape(crescent, phi, arc):
-    """The crescent at angle phi (radians) of its arc: its middle line's radius, its half-width and half-thickness."""
-    a0, a1 = arc
-    t = (math.degrees(phi) - a0) / (a1 - a0)
-    sw = math.sin(math.pi * min(max(t, 0.0), 1.0))
-    return crescent["radius"] * plan(phi), crescent["width"] / 2 * sw ** 0.45, crescent["height"] / 2 * sw ** 0.4
+def slab(name, outline, top, low, bevel, side, face, fine=0.05):
+    """A flat piece with a slanted edge round its top: outline (counter-clockwise), its top `bevel` in from it."""
+    n = len(outline)
+    inner = inset_polygon(outline, bevel)
+    verts = [(x, y, low) for x, y in outline] + [(x, y, top - bevel) for x, y in outline] + [(x, y, top) for x, y in inner]
+    faces = [(tuple(range(n - 1, -1, -1)), side), (tuple(range(2 * n, 3 * n)), face)]
+    for j in range(n):
+        q = (j + 1) % n
+        faces.append(((j, q, n + q, n + j), side))
+        faces.append(((n + j, n + q, 2 * n + q, 2 * n + j), side))
+    return faceted(name, verts, faces, fine)
 
 
-def band_mesh(name):
-    phis = [2 * math.pi * i / RING_SEGMENTS for i in range(RING_SEGMENTS)]
-    cx, cz, hw, hh, power = BAND
-
-    def section(phi):
-        f = plan(phi)
-        w = hw * (1 + BAND_CORNER * math.sin(2 * phi) ** 2)
-        return [(r * f, z) for r, z in superellipse(cx + (w - hw) * 0.5, cz, w, hh, BAND_POINTS, power)]
-    return revolve(name, section, phis)
-
-
-def crescent_mesh(name, crescent, frame):
-    """A crescent: an arc of rings across it (ellipses in the radial-z plane, the outer side tilted up), running out to
-    points at its ends; and the neck from its middle out to the band."""
-    arc = arc_of(crescent, frame)
-    a0, a1 = arc
-    rings = []
-    for i in range(1, CRESCENT_STEPS):
-        phi = math.radians(a0 + (a1 - a0) * i / CRESCENT_STEPS)
-        rc, w, h = crescent_shape(crescent, phi, arc)
-        ux, uy = math.cos(phi), math.sin(phi)
-        ring = []
-        for j in range(CRESCENT_POINTS):
-            a = 2 * math.pi * j / CRESCENT_POINTS
-            r = rc + w * math.cos(a)
-            ring.append(Vector((r * ux, r * uy, CRESCENT_Z + h * math.sin(a) + CRESCENT_TILT * w * math.cos(a))))
-        rings.append(ring)
-    tips = []
-    for deg in (a0, a1):
-        phi = math.radians(deg)
-        rc = crescent["radius"] * plan(phi)
-        tips.append((rc * math.cos(phi), rc * math.sin(phi), CRESCENT_Z))
-    body = k.loft(name, rings, None, start_point=tips[0], end_point=tips[1])
-    middle = math.radians((a0 + a1) / 2)
-    rc, w, _ = crescent_shape(crescent, middle, arc)
-    ux, uy = math.cos(middle), math.sin(middle)
-    band_in = (BAND[0] - BAND[2] * 0.6) * plan(middle)
-    count = 6
-    path, radii = [], []
-    for i in range(count):
-        u = i / (count - 1)
-        r = rc + w * 0.6 + (band_in - rc - w * 0.6) * u
-        path.append((r * ux, r * uy, CRESCENT_Z + CRESCENT_TILT * w * 0.6 * (1 - u)))
-        radii.append(NECK[0] + (NECK[1] - NECK[0]) * u)
-    neck = mk.tube(name + "_neck", path, NECK[0], None, segments=10, radii=radii)
-    parts = [body, neck]
-    if crescent["tooth"] is not None:
-        r, (along, across, thick) = crescent["tooth"]
-        # an ellipsoid along y, turned to point along the crescent's middle
-        tooth = k.ellipsoid(name + "_tooth", (0.0, 0.0, 0.0), (across, along, thick), None, 16, 10)
-        mk.transform([tooth], Matrix.Translation((r * ux, r * uy, CRESCENT_Z - 0.05)) @
-                     Matrix.Rotation(middle - math.pi / 2, 4, "Z"))
-        parts.append(tooth)
-    return parts
+def inset_polygon(points, d):
+    """A convex counter-clockwise polygon moved in by d on every side."""
+    out = []
+    n = len(points)
+    for i in range(n):
+        a, b, c = (Vector(points[(i + q) % n]) for q in (-1, 0, 1))
+        u, v = (b - a).normalized(), (c - b).normalized()
+        na, nb = Vector((-u.y, u.x)), Vector((-v.y, v.x))
+        out.append(tuple(b + (na + nb) * (d / (1.0 + na.dot(nb)))))
+    return out
 
 
-def band_values(obj):
-    cx, _, hw, _, _ = BAND
-    values = []
-    for v, n in zip(obj.data.vertices, vertex_normals(obj)):
-        phi = math.atan2(v.co.y, v.co.x)
-        rp = math.hypot(v.co.x, v.co.y) / plan(phi)
-        value = RING_BASE + RING_SWING * math.cos(phi - math.radians(RING_PEAK))
-        value -= RING_EDGE * smoothstep(EDGE_RANGE[0], EDGE_RANGE[1], (rp - cx) / hw)
-        if n.z < 0.0:
-            value -= 2.5 * smoothstep(0.0, -0.6, n.z)
-        values.append(value)
-    return values
-
-
-def crescent_values(obj, crescent, frame, boost, neck=False, tooth=False):
-    arc = arc_of(crescent, frame)
-    middle = (arc[0] + arc[1]) / 2
-    values = []
-    for v, n in zip(obj.data.vertices, vertex_normals(obj)):
-        phi = math.atan2(v.co.y, v.co.x)
-        deg = middle + angle_off(math.degrees(phi), middle)
-        fall = math.exp(-(angle_off(deg, middle) / CRESCENT_FALL) ** 2)
-        if neck or tooth:
-            out = 1.0 if neck else 0.0
-        else:
-            rc, w, _ = crescent_shape(crescent, math.radians(deg), arc)
-            out = max(0.0, min(1.0, (math.hypot(v.co.x, v.co.y) - (rc - w)) / max(2 * w, 1e-3)))
-        value = 1.0 + crescent["peak"] * fall * (crescent["keep"] + (1 - crescent["keep"]) * out) + boost * fall
-        if n.z < 0.0:
-            value -= 2.5 * smoothstep(0.0, -0.6, n.z)
-        values.append(value)
-    return values
+def clamps(name, m):
+    out = []
+    t0, t1, past, top = CLAMP
+    for i in range(4):
+        q = 2 * i + 1                                      # the cut corner between the octagon's points q and q + 1
+        a0, b0, a1, b1 = (Vector(octagon(t)[w % 8]) for t in (t0, t1) for w in (q, q + 1))
+        before = (Vector(octagon(t0)[q]) - Vector(octagon(t0)[q - 1])).normalized()
+        after = (Vector(octagon(t0)[(q + 2) % 8]) - Vector(octagon(t0)[(q + 1) % 8])).normalized()
+        outline = [a0 - before * past, a0, b0, b0 + after * past, b1 + after * past, a1 - before * past]
+        out.append(slab(f"{name}_clamp{i}", [tuple(p) for p in outline], top, 0.2, 0.16, m["dark"], m["clamp"]))
+        mid = (a0 + b0 + a1 + b1) / 4
+        out.append(k.smooth(mk.dome(f"{name}_bolt{i}", tuple(mid), (CLAMP_BOLT, CLAMP_BOLT, 0.34), top - 0.12, m["bolt"],
+                                    segments=8, steps=3), 60))
+    return out
 
 
 def beetle_ring(name, frame):
-    classes, boost = RING_FRAMES[frame]
-    mats = [(lowest, lit(f"bring{frame}_{i}", index, glow, roughness=0.62 if i == 0 else 0.52 if i < 4 else 0.44))
-            for i, (lowest, (index, glow)) in enumerate(zip(CLASS_BORDERS, classes))]
-    band = band_mesh(f"{name}_band")
-    band_split(band, band_values(band), mats)
-    k.smooth(band, 70)
-    objects = [band]
-    for key, crescent in CRESCENTS.items():
-        parts = crescent_mesh(f"{name}_{key}", crescent, frame)
-        for i, obj in enumerate(parts):
-            band_split(obj, crescent_values(obj, crescent, frame, boost, neck=i == 1, tooth=i == 2), mats)
-            k.smooth(obj, 70)
-        objects += parts
+    m = {key: lit(f"bring{frame}_{key}", index, glow, roughness=ROUGH.get(key, 0.55), emission_index=GLOW[key])
+         for key, (index, glow) in RING_FRAMES[frame].items()}
+    objects = [frame_mesh(name + "_frame", m)] + clamps(name, m)
+    for key, outlines in WEDGES.items():
+        outline = outlines.get(frame, outlines[None])
+        objects.append(slab(f"{name}_{key}", outline, WEDGE_TOP, WEDGE_LOW, WEDGE_BEVEL, m["side"], m["wedge"]))
+        inset, up = HOT[key]
+        objects.append(slab(f"{name}_{key}_hot", inset_polygon(outline, inset), WEDGE_TOP + up, WEDGE_TOP - 0.2, 0.1,
+                            m["warm"], m["hot" if key == "upper" else "warm"]))
+        # the lug that holds it in the frame's corner
+        s = 1.0 if key == "upper" else -1.0
+        lug = [(1.45, 1.95), (1.95, 1.45), (2.65, 2.15), (2.15, 2.65)]
+        objects.append(slab(f"{name}_{key}_lug", [(s * x, s * y) for x, y in lug], 0.42, -0.6, 0.12, m["side"], m["top"],
+                            0))
     return [join(objects, name)]
 
 

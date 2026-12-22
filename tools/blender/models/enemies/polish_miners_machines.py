@@ -38,6 +38,17 @@ Each is cut at x = 0 (the sprites' edge: polish_stone_face.view_cut, an upright 
 closed in the part's inside colour, each piece moved so that its sprite's centre is its origin, triangulated
 (polish_k_pod.triangulate) and its parts joined (polish_deli_boss.join).
 
+2026-12-22, the model critic's marks (miners_tank_l and _r, 4.9: "two loose boxes", "a kitchen cupboard"). The body
+was a box with ten raised doors, two knobs on each, beside a separate rounded box. It is the sprite's one corner tank
+now: a wide duct with a rounded top comes down the screen at the left and runs into a slanted chute along the whole
+front (CHUTE: rows 17-22, its lit lip along row 17, bolts under it), one shape round the corner; the wall behind it is
+laid with three rows of seven bulging plates (PLATE_ROWS, PANEL_X), their heights and blues uneven as the sprite's,
+without knobs; the rail is a tan pipe two pixels thick in clamps that turns down the right end; that end is rounded;
+and the spout is a funnel hanging from the chute with a small blue light in its mouth. polish_miners_machines_wreck.py
+builds on it (the panels' and rail's names kept; every small fitting is called rivet..., which the wreck takes away).
+The paint is less metallic, and the chute, turned away from the sun, has lighter blues that glow a little (tank_chute:
+it was near black in the game).
+
 Coordinates: 1 unit = 1 game pixel; +X right, +Y up the screen, +Z up from the ground (z = 0); each whole's origin is
 its picture's middle (where the two sprites meet, half way down): the pixel corner (c, r) is (c - 24, 14 - r). The
 pieces' centres: (-12, 0) and (12, 0). Drawn at their origins (origin) on the ground layer: height=-4 sets them on the
@@ -235,81 +246,174 @@ def roller(m):
 
 
 # --- The tank ---------------------------------------------------------------------------------------------------------
-BODY = dict(x0=-12.0, x1=19.2, h=9.6)
+BODY = dict(x0=-12.0, x1=19.2, h=8.8)
 BODY_FRONT = ground_y(23.0)
 BODY_BACK = back_y(6.0, BODY["h"])
-BOLSTER = dict(x0=-20.0, x1=-11.6, h=11.4, r=3.6)
+# The chute along the front: its foot's height, how far back its top edge lies, how high over the body's top.
+CHUTE = dict(x0=-20.0, foot=1.9, run=3.4, h=9.3)
+BOLSTER = dict(x0=-20.0, x1=-12.4, h=11.8, r=3.8)
 BOLSTER_BACK = back_y(1.0, BOLSTER["h"])
-PANEL_SEAM_Y = back_y(12.5, BODY["h"] + 0.5)        # (the seam between the two rows of panels, drawn at row 12.5)
-PANEL_X = [-11.0, -4.6, 1.2, 7.2, 13.0, 18.2]        # the panels' ends along the body
+PANEL_X = [-11.4, -7.2, -3.0, 1.2, 5.4, 9.6, 13.8, 17.6]      # the plates' edges along the body
+_y0, _y1 = BODY_FRONT + CHUTE["run"] + 1.2, BODY_BACK - 2.3
+PLATE_ROWS = [(_y0 + (_y1 - _y0) * j / 3, _y0 + (_y1 - _y0) * (j + 1) / 3) for j in range(3)]      # from the front
 
 
 def tank_materials():
-    return {"blue": mat("tank_blue", 0x37, 0.35, 0.35), "blue_lit": mat("tank_blue_lit", 0x39, 0.35, 0.32),
+    return {"blue": mat("tank_blue", 0x38, 0.15, 0.4), "blue_lit": mat("tank_blue_lit", 0x3a, 0.15, 0.38),
             "blue_dark": mat("tank_blue_dark", 0x34, 0.35, 0.4), "black": mat("tank_black", 0x62, 0.35, 0.4),
-            "black_lit": mat("tank_black_lit", 0x65, 0.35, 0.38), "cyan": mat("tank_cyan", 0x82, 0.35, 0.3),
+            "black_lit": mat("tank_black_lit", 0x65, 0.35, 0.38), "cyan": mat("tank_cyan", 0x83, 0.15, 0.35),
             "seam": mat("tank_seam", 0x61, 0.3, 0.5), "rail": mat("tank_rail", 0xa6, 0.5, 0.3),
-            "rail_lit": mat("tank_rail_lit", 0xa9, 0.5, 0.28), "rivet": mat("tank_rivet", 0x84, 0.5, 0.3)}
+            "rail_lit": mat("tank_rail_lit", 0xa9, 0.5, 0.28), "rivet": mat("tank_rivet", 0x84, 0.5, 0.3),
+            # (the front faces away from the sun: lighter blues that glow a little, or it is black in the game)
+            "chute": k.material("tank_chute", palette=0x39, metallic=0.1, roughness=0.45,
+                                emission=k.level_palette()[0x36], emission_strength=0.3),
+            "chute_lit": k.material("tank_chute_lit", palette=0x3b, metallic=0.1, roughness=0.42,
+                                    emission=k.level_palette()[0x37], emission_strength=0.3),
+            "drip": k.material("tank_drip", palette=0x8b, metallic=0.0, roughness=0.3, emission=k.level_palette()[0x8b],
+                               emission_strength=0.5)}
+
+
+def chute(m):
+    """The slanted chute along the front: a prism of its profile (y, z) along x, its right end rounded with the
+    body's, lit where it slopes, its foot dark."""
+    c, y0 = CHUTE, BODY_FRONT
+    profile = [(y0, -0.6), (y0, c["foot"]), (y0 + c["run"], c["h"]), (y0 + c["run"] + 1.5, c["h"]),
+               (y0 + c["run"] + 1.5, -0.6)]
+    obj = mk.prism("tank_chute", profile, c["x0"], BODY["x1"], m["blue"], axis="x")
+    mk.bevel(obj, 0.55, 3, 30)
+    mk.shade(obj, 35)
+
+    def pick(p, n):
+        if n.z > 0.85:
+            return m["cyan"]
+        if n.z > 0.3:
+            return m["chute_lit"] if p.z > c["foot"] + 4.6 else m["chute"]
+        return m["black_lit"] if p.z > 1.2 else m["black"]
+    bm = bmesh.new()
+    mk.apply(obj)
+    bm.from_mesh(obj.data)
+    mk.split_along(bm, {v: v.co.z - (c["foot"] + 4.6) for v in bm.verts}, 0.0)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    bm.to_mesh(obj.data)
+    bm.free()
+    mk.paint(obj, pick)
+    mk.shade(obj, 35)
+    return obj
 
 
 def tank(m):
     b = BODY
-    body = rounded_box("tank_body", b["x0"], b["x1"], BODY_FRONT, BODY_BACK, -0.6, b["h"], m["blue"], 0.8)
-    paint_light(body, m["blue"], m["blue_lit"], m["blue_dark"], lit_at=0.66, dark_at=0.25)
-    mk.paint(body, lambda c, n: m["black"] if n.y < -0.7 and c.z < 2.0 else None)
-    parts = [body]
-    # The panels on its top: two rows, raised a little, their lit edges cyan.
-    rows = [(BODY_FRONT + 0.9, PANEL_SEAM_Y - 0.45), (PANEL_SEAM_Y + 0.45, BODY_BACK - 2.2)]
-    for j, (y0, y1) in enumerate(rows):
+    body = rounded_box("tank_body", b["x0"] - 1.0, b["x1"], BODY_FRONT + CHUTE["run"] + 0.5, BODY_BACK, -0.6, b["h"],
+                       m["blue_dark"], 1.7)
+    paint_light(body, m["blue_dark"], m["blue"], m["black_lit"], lit_at=0.9, dark_at=0.25)
+    parts = [body, chute(m)]
+    slope = Vector((0.0, -(CHUTE["h"] - CHUTE["foot"]), CHUTE["run"])).normalized()        # out of the chute's face
+    # The plates on its top: three rows of seven, bulging a little, uneven in height and blue.
+    tones = ("blue", "blue_lit", "blue", "cyan", "blue_dark", "blue_lit", "blue")
+    rises = (0.55, 0.9, 0.4, 0.75, 0.35, 1.05, 0.6)
+    for j, (y0, y1) in enumerate(PLATE_ROWS):
         for i in range(len(PANEL_X) - 1):
-            x0, x1 = PANEL_X[i] + 0.4, PANEL_X[i + 1] - 0.4
-            panel = rounded_box(f"panel{j}{i}", x0, x1, y0, y1, b["h"] - 0.3, b["h"] + 0.45, m["blue"], 0.35)
-            paint_light(panel, m["blue"], m["cyan"], m["blue_dark"], lit_at=0.8, dark_at=0.3)
+            pick_ = (i * 3 + j * 5) % 7
+            if j == 2 and tones[pick_] == "cyan":                  # (the row by the rail is the darkest)
+                pick_ = 0
+            x0, x1 = PANEL_X[i] + 0.22, PANEL_X[i + 1] - 0.22
+            top = b["h"] + rises[pick_]
+            panel = mk.box(f"panel{j}{i}", x0, x1, y0 + 0.22, y1 - 0.22, b["h"] - 0.5, top, m[tones[pick_]])
+            mk.bevel(panel, 0.62, 3, 35)
+            mk.shade(panel, 50)
+            base = tones[pick_]
+            paint_light(panel, m[base], m["cyan" if base != "blue_dark" else "blue"], m["blue_dark"], lit_at=0.9,
+                        dark_at=0.35)
             parts.append(panel)
-            for rx in (x0 + 0.9, x1 - 0.9):
-                rivet = mk.ball(f"rivet{j}{i}{rx:.0f}", (rx, (y0 + y1) / 2, b["h"] + 0.5), (0.45, 0.45, 0.3),
-                                m["rivet"], 10, 5)
-                parts.append(rivet)
-    # The front's panel line: a dark seam along the front, a cyan lip over it.
-    seam = mk.box("front_seam", b["x0"] + 1.0, b["x1"] - 1.0, BODY_FRONT - 0.15, BODY_FRONT + 0.3, 4.6, 5.3, m["seam"])
-    parts.append(seam)
-    # The rail along the back edge: a tan bar on posts.
-    ry = BODY_BACK - 1.1
-    rail = mk.tube("rail", [Vector((b["x0"] + 0.8, ry, b["h"] + 1.3)), Vector((b["x1"] - 0.8, ry, b["h"] + 1.3))], 0.65,
-                   m["rail"], 12)
-    k.smooth(rail, 50)
-    paint_light(rail, m["rail"], m["rail_lit"], m["rail"], lit_at=0.4)
-    parts.append(rail)
-    for i, x in enumerate((b["x0"] + 2.0, (b["x0"] + b["x1"]) / 2, b["x1"] - 2.0)):
-        post = mk.tube(f"post{i}", [Vector((x, ry, b["h"] - 0.2)), Vector((x, ry, b["h"] + 1.3))], 0.4, m["rail"], 8)
-        parts.append(post)
-    # The bolster at the left end: a beam along y, its top rounded across, reaching further back, its far end round.
+    # Bolts along the chute under its lip.
+    for i in range(9):
+        x = -10.4 + 3.5 * i
+        z = CHUTE["h"] - 1.6
+        y = BODY_FRONT + CHUTE["run"] * (z - CHUTE["foot"]) / (CHUTE["h"] - CHUTE["foot"])
+        at = Vector((x, y, z)) + slope * 0.05
+        parts.append(mk.ball(f"rivet{i}", at, (0.42, 0.42, 0.42), m["rivet"], 8, 5))
+    # The rim down the right end (the sprite's light column 41).
+    rim = rounded_box("tank_rim", b["x1"] - 1.75, b["x1"] - 0.75, BODY_FRONT + CHUTE["run"] + 0.6, BODY_BACK - 2.2,
+                      b["h"] - 0.5, b["h"] + 0.75, m["cyan"], 0.35)
+    parts.append(rim)
+    # The rail along the back edge and round the right end: a tan pipe in clamps.
+    ry, rz = BODY_BACK - 1.1, b["h"] + 1.0
+    rail = mk.tube("rail", [Vector((b["x0"] + 0.4, ry, rz)), Vector((b["x1"] - 0.6, ry, rz))], 0.95, m["rail"], 14)
+    bend = mk.smooth_tube("rail_end", [(b["x1"] - 1.4, ry, rz, 0.95), (b["x1"] - 0.1, ry - 0.1, rz, 0.95),
+                                       (b["x1"] + 0.35, ry - 1.4, rz - 0.3, 0.95), (b["x1"] + 0.4, ry - 4.6, rz - 0.9, 0.9),
+                                       (b["x1"] + 0.3, ry - 5.6, rz - 2.2, 0.85)], m["rail"], 12)
+    for obj in (rail, bend):
+        k.smooth(obj, 50)
+        paint_light(obj, m["rail"], m["rail_lit"], m["rail"], lit_at=0.75)
+        parts.append(obj)
+    for i, x in enumerate((b["x0"] + 1.6, -1.8, 7.6, b["x1"] - 2.4)):
+        clamp = rounded_box(f"rivet_clamp{i}", x - 0.6, x + 0.6, ry - 1.3, ry + 1.25, b["h"] - 0.4, rz + 1.15, m["blue_dark"],
+                            0.35)
+        parts.append(clamp)
+    # The duct at the left end: a beam along y, its top rounded across, reaching further back, its near end sloping down
+    # into the chute, its far end round.
     bo = BOLSTER
-    xs = [bo["x0"] + (bo["x1"] - bo["x0"]) * i / 16 for i in range(17)]
+    n = 18
     half = (bo["x1"] - bo["x0"]) / 2
     mid = (bo["x0"] + bo["x1"]) / 2
-    outline = [(x, bo["h"] - bo["r"] + math.sqrt(max(0.0, bo["r"] ** 2 - max(0.0, abs(x - mid) - (half - bo["r"])) ** 2)))
-               for x in xs]
-    profile = [(bo["x1"], -0.6)] + outline[::-1] + [(bo["x0"], -0.6)]
-    beam = mk.prism("bolster", [(x, z) for x, z in profile], BODY_FRONT, BOLSTER_BACK, m["blue"], axis="y")
-    mk.bevel(beam, 0.9, 3, 30)
-    mk.shade(beam, 35)
+    top_z = CHUTE["foot"] + 1.0
+    path = [(BODY_FRONT + 0.05, top_z), (BODY_FRONT + 0.35, top_z + 0.9),
+            (BODY_FRONT + CHUTE["run"] * 0.92, bo["h"] - 1.0), (BODY_FRONT + CHUTE["run"] + 0.9, bo["h"]),
+            (BOLSTER_BACK - 6.0, bo["h"]), (BOLSTER_BACK - 2.0, bo["h"]), (BOLSTER_BACK - 0.7, bo["h"] - 0.55),
+            (BOLSTER_BACK, bo["h"] - 2.0)]
+    rings = []
+    for y, h in path:
+        r = min(bo["r"], h + 0.4)
+        ring = [Vector((bo["x1"], y, -0.6))]
+        for i in range(n + 1):
+            x = bo["x1"] + (bo["x0"] - bo["x1"]) * i / n
+            d = max(0.0, abs(x - mid) - (half - bo["r"]))
+            drop = bo["r"] - math.sqrt(max(0.0, bo["r"] ** 2 - d * d))
+            ring.append(Vector((x, y, h - drop * r / bo["r"])))
+        ring.append(Vector((bo["x0"], y, -0.6)))
+        rings.append(ring)
+    beam = k.loft("bolster", rings, m["blue"])
+    k.recalc_normals(beam)
+    k.smooth(beam, 40)
 
-    def pick(c, n):
-        if n.z > 0.75:
-            return m["blue_lit"] if abs(c.x - mid) < 1.6 else m["blue"]
-        if n.z < -0.5:
+    def pick(c, nn):
+        if nn.y < -0.3 and nn.z > 0.1:                              # (its foot, turned to the front as the chute)
+            return m["chute_lit"] if abs(c.x - mid) < 1.5 else m["chute"]
+        if nn.z > 0.6:
+            return m["blue_lit"] if abs(c.x - mid) < 1.5 else m["blue"] if c.x > bo["x0"] + 1.2 else m["blue_dark"]
+        if nn.z < -0.5:
             return m["black"]
-        return m["black_lit"] if n.dot(LIGHT) > 0.5 else m["black"]
+        return m["black_lit"] if nn.dot(LIGHT) > 0.4 else m["black"]
     mk.paint(beam, pick)
     parts.append(beam)
-    # The spout under the body's right end, pointing down the screen.
+    for i, y in enumerate((BODY_FRONT + CHUTE["run"] + 2.4, (BODY_FRONT + BOLSTER_BACK) / 2 + 2.6, BOLSTER_BACK - 3.0)):
+        # hoops over the duct
+        ring = []
+        for yy, g in ((y - 0.55, 0.0), (y - 0.4, 0.42), (y + 0.4, 0.42), (y + 0.55, 0.0)):
+            pts = [Vector((bo["x1"] + g, yy, 0.0))]
+            for j in range(n + 1):
+                x = bo["x1"] + (bo["x0"] - bo["x1"]) * j / n
+                d = max(0.0, abs(x - mid) - (half - bo["r"]))
+                z = bo["h"] - bo["r"] + math.sqrt(max(0.0, bo["r"] ** 2 - d * d))
+                pts.append(Vector((mid + (x - mid) * (1 + g / half), yy, z + g)))
+            pts.append(Vector((bo["x0"] - g, yy, 0.0)))
+            ring.append(pts)
+        hoop = k.loft(f"rivet_hoop{i}", ring, m["blue_dark"])
+        k.recalc_normals(hoop)
+        k.smooth(hoop, 40)
+        paint_light(hoop, m["blue_dark"], m["blue"], m["black"], lit_at=0.85, dark_at=0.1)
+        parts.append(hoop)
+    # The spout: a funnel hanging from the chute's right part, pointing down the screen, a small light in its mouth.
     sx, _ = P(35.5, 0)
-    spout = mk.tube("spout", [Vector((sx, BODY_FRONT + 0.6, 1.6)), Vector((sx, BODY_FRONT - 1.4, 1.3)),
-                              Vector((sx, BODY_FRONT - 2.4, 0.9))], 1.2, m["blue"], 14, radii=[1.3, 1.0, 0.35])
+    collar = rounded_box("rivet_spout", sx - 2.1, sx + 2.1, BODY_FRONT + 0.3, BODY_FRONT + 3.0, 1.4, 5.0, m["blue_dark"], 0.5)
+    paint_light(collar, m["blue_dark"], m["cyan"], m["black_lit"], lit_at=0.75, dark_at=0.1)
+    spout = mk.tube("spout", [Vector((sx, BODY_FRONT + 1.4, 3.7)), Vector((sx, BODY_FRONT - 0.2, 3.3)),
+                              Vector((sx, BODY_FRONT - 1.5, 2.2)), Vector((sx, BODY_FRONT - 2.3, 1.1))], 1.2, m["blue"], 16,
+                    radii=[1.75, 1.6, 1.05, 0.7])
     k.smooth(spout, 50)
-    paint_light(spout, m["blue"], m["blue_lit"], m["blue_dark"])
-    parts.append(spout)
+    paint_light(spout, m["blue"], m["cyan"], m["blue_dark"], lit_at=0.6)
+    drip = mk.ball("rivet_drip", (sx, BODY_FRONT - 2.5, 0.85), (0.55, 0.55, 0.6), m["drip"], 10, 6)
+    parts += [collar, spout, drip]
     return parts
 
 

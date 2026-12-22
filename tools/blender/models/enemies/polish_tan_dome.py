@@ -62,6 +62,15 @@ Replaces wave3_z_rock.py (all of it: the creature was all it still built), wave3
 fire-ball frames were all it built) and wave3_ap_miners.py (all of it: the damaged look), and the pixels only they
 read: wave3_z_art.py's DOME (and DOME_FIRE, read by nothing), wave3_ap_art.py's TAN_DOME_DMG.
 
+2026-12-22, the model critic's marks (tan_dome_tl, _tr 5.1, "unlike": a smooth skin-coloured mound with a round red
+nub on its tip): the body is a shell of overlapping plates now (PLATES: the edge the sprites shade at row 28, and two
+under it; each plate stands out FLARE at its lower edge, a shadow under it: plate_radius(), shades()), the sprite's
+crack is cut into it with a branch (CRACKS), the arms are jointed (a groove round each length, a knuckle at the elbow,
+three toes at the paw), the skin harder (metallic 0.2, roughness 0.42), the shades end along smooth lines
+(split_shades(); they were patches of whole triangles) and are a little lighter (BRIGHTER), and the nub is a lamp: an
+eight-sided red glass in a stepped steel seat with bolts. Every piece, the frames' and the wreck's exported again.
+TARGET below about 2400 eats the arms and the foot (1700: broken spikes).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's silhouette as the
 camera sees it against its sprite's own pixels, the rock and the shadow they paint left out), --preview <prefix>,
 --whole <prefix> (the uncut creature and its fire-ball frames: views and GLBs), --only <name,...>.
@@ -154,6 +163,18 @@ COLLAR = (27.2, 2.3, 0.8)               # its dark collar: along the axis, its r
 ARM = [(-6.5, 0.6, 7.0, 2.3), (-10.5, 0.2, 7.6, 2.5), (-14.8, -2.0, 7.2, 2.7), (-16.9, -5.6, 5.6, 2.8),
        (-17.4, -10.0, 3.6, 2.7), (-17.5, -13.8, 2.2, 2.6)]
 PAW = ((-17.7, -16.6, 1.3), (3.2, 3.0, 1.7))
+# Its shell: plates one over the other, each standing out at its lower edge (along the axis: the plates' lower edges;
+# how far they stand out); the crack the sprites draw on its right (columns 26-29 of rows 34-41: x, y in the picture's
+# plane) and a branch of it, how deep and how wide.
+PLATES = [-3.0, 6.4, 13.0, 19.4]
+FLARE, SINK = 1.0, 0.25
+CRACKS = [[(6.4, -5.6), (5.0, -7.2), (4.1, -8.2), (3.9, -10.2), (2.9, -11.6), (3.1, -13.4)], [(4.1, -8.2), (2.4, -9.0)]]
+CRACK_DEEP, CRACK_WIDE = 1.1, 0.42
+# The arms: a knuckle at each elbow (x, y, z, radius), a groove round the middle of each length (deep, half its width),
+# three toes at each paw (to x, y, z).
+KNUCKLE = (-16.7, -4.9, 6.0, 3.25)
+GROOVE = (0.75, 0.5)
+TOES = [(-20.6, -18.9, 0.3), (-17.8, -20.2, 0.3), (-15.0, -18.9, 0.3)]
 SKIRT = 1.5
 NOISE = ((0.07, 3.0), (0.03, 1.2))
 RELIEF = 0.06
@@ -167,11 +188,14 @@ XS = X0 + H * np.arange(NX)
 YS = Y0 + H * np.arange(NY)
 ZS = Z0 + H * np.arange(NZ)
 
-MID, KEEP, DETAIL, DITHER = 9.6, 0.8, 0.5, 0.3
+MID, KEEP, DETAIL, DITHER = 9.6, 0.8, 0.3, 0.15
 LIFT = 1.4                               # (the game's light reads a shade or two darker than the flat sprite)
 CAP = 0xa5
 COLLAR_DARK = 0xa1
-TARGET = 4200
+TARGET = 2700
+JOIN = 13.0                  # degrees: faces of one colour flatter than this are joined again
+BRIGHTER = 0.7               # the whole creature this many shades lighter (the game reads the tans dark)
+SHADES = (3, 12)                          # (15 materials a piece, the frames' fire among them)
 
 
 def smoothstep(e0, e1, x):
@@ -267,7 +291,9 @@ def capsule(gx, gy, gz, a, b, ra, rb):
     px, py, pz = gx - a.x, gy - a.y, gz - a.z
     h = np.clip((px * ab.x + py * ab.y + pz * ab.z) / ab.length_squared, 0.0, 1.0)
     dx, dy, dz = px - h * ab.x, py - h * ab.y, pz - h * ab.z
-    return np.sqrt(dx * dx + dy * dy + dz * dz) - (ra + (rb - ra) * h)
+    length = ab.length
+    ring = GROOVE[0] * np.exp(-((h - 0.5) * length / GROOVE[1]) ** 2) if length > 2.5 else 0.0
+    return np.sqrt(dx * dx + dy * dy + dz * dz) - (ra + (rb - ra) * h - ring)
 
 
 def arms(gx, gy, gz):
@@ -281,7 +307,34 @@ def arms(gx, gy, gz):
         (px, py, pz), (rx, ry, rz) = PAW
         cx = X_AXIS + side * (px - X_AXIS)
         paw = (np.sqrt(((gx - cx) / rx) ** 2 + ((gy - py) / ry) ** 2 + ((gz - pz) / rz) ** 2) - 1.0) * rz
-        d = -smax(-d, -paw, 1.2)
+        d = -smax(-d, -paw, 0.8)
+        x, y, z, r = KNUCKLE
+        ball = np.sqrt((gx - X_AXIS - side * (x - X_AXIS)) ** 2 + (gy - y) ** 2 + (gz - z) ** 2) - r
+        d = -smax(-d, -ball, 0.4)
+        for x, y, z in TOES:
+            a = Vector((cx + side * (x - px) * 0.35, py + 0.35 * (y - py), pz))
+            toe = capsule(gx, gy, gz, a, Vector((X_AXIS + side * (x - X_AXIS), y, z)), 1.35, 0.6)
+            d = -smax(-d, -toe, 0.4)
+    return d
+
+
+def plate_radius(t):
+    """The body's radius at t along its axis: PROFILE in plates, each standing out at its lower edge."""
+    r = profile_radius(t)
+    edges = np.array(PLATES + [PROFILE[-1][0]])
+    i = np.clip(np.searchsorted(edges, t, side="right") - 1, 0, len(PLATES) - 1)
+    share = np.clip((t - edges[i]) / (edges[i + 1] - edges[i]), 0.0, 1.0)
+    return r - SINK + FLARE * (1.0 - share) ** 1.6 * smoothstep(0.0, 4.0, r)
+
+
+def crack_distance(x, y):
+    """How far a point of the picture's plane is from the cracks."""
+    d = None
+    for line in CRACKS:
+        for (x0, y0), (x1, y1) in zip(line, line[1:]):
+            h = np.clip(((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2), 0.0, 1.0)
+            e = np.hypot(x - x0 - h * (x1 - x0), y - y0 - h * (y1 - y0))
+            d = e if d is None else np.minimum(d, e)
     return d
 
 
@@ -290,13 +343,14 @@ def body_sdf(gx, gy, gz):
     t = dy * SA + dz * CA
     v = -dy * CA + dz * SA
     u = gx - X_AXIS
-    r = profile_radius(np.maximum(t, 0.0))
+    r = plate_radius(np.maximum(t, 0.0))
     body = np.sqrt(u * u + (v / DEPTH) ** 2) - r
+    body = body + np.where(v > 0, CRACK_DEEP * np.exp(-(crack_distance(gx, gy) / CRACK_WIDE) ** 2), 0.0)
     body = np.maximum(body, -t)
     # Under the foot ring: straight down to the ground.
     z_ring = -dy * SA / CA
     v_ring = -dy * CA + z_ring * SA
-    foot = np.maximum(np.sqrt(u * u + (v_ring / DEPTH) ** 2) - PROFILE[0][1], gz - z_ring)
+    foot = np.maximum(np.sqrt(u * u + (v_ring / DEPTH) ** 2) - plate_radius(np.zeros(1))[0], gz - z_ring)
     return np.minimum(body, foot)
 
 
@@ -327,7 +381,8 @@ def solid(fl):
 # --- Colours ----------------------------------------------------------------------------------------------------------
 
 def materials():
-    m = {i: k.material("tan_dome_skin", palette=i, metallic=0.05, roughness=0.5) for i in range(0xa1, 0xae)}
+    m = {i: k.material("tan_dome_skin", palette=i, metallic=0.2, roughness=0.42) for i in range(0xa1, 0xae)}
+    m["steel"] = k.material("tan_dome_steel", palette=0x04, metallic=0.5, roughness=0.35)
     return m
 
 
@@ -336,13 +391,82 @@ def glow_material(index, strength):
                       emission=k.level_palette()[index], emission_strength=strength)
 
 
+def base_shade(x, y, z, fl):
+    """The sprite's own shade at points, as the camera sees them."""
+    py = y + TILT * z
+    return sample_grid(fl["paint"], x, py) + BRIGHTER + DITHER * noise3(x / 2.6, py / 2.6, z / 2.6, 67)
+
+
+def split_shades(obj, fl):
+    """The faces cut along the plates' edges, the crack and the borders of the shades, so that every colour ends along a
+    smooth line and not along the triangles."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+
+    def values(of):
+        verts = list(bm.verts)
+        co = np.array([v.co[:] for v in verts])
+        return {v: float(q) for v, q in zip(verts, of(co[:, 0], co[:, 1], co[:, 2]))}
+    fields = []
+    for edge in PLATES[1:]:
+        fields += [(lambda x, y, z: (y + TILT * z - Y_FOOT) * SA + z * CA, edge + e) for e in (-0.9, -0.1)]
+    fields.append((lambda x, y, z: np.where(z > 2.0, crack_distance(x, y + TILT * z), 9.0), 0.4))
+    fields += [(lambda x, y, z: base_shade(x, y, z, fl), low + 1.0) for low in range(4, SHADES[1], 2)]
+    for of, threshold in fields:
+        mk.split_along(bm, values(of), threshold)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+
+
+def on_cut(co, box):
+    """Whether a point lies on one of a piece's cuts (cut_piece()'s planes)."""
+    x0, x1, y0, y1 = box
+    v = co.y + TILT * co.z
+    return min(abs(a - b) for a, b in ((co.x, x0), (co.x, x1), (v, y0), (v, y1)) if b is not None) < 1e-3
+
+
+def join_faces(obj, box):
+    """The faces of one colour that lie (nearly) in one plane joined again after split_shades(); nothing on the cuts
+    is touched, so that the pieces still meet."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    verts = [v for v in bm.verts if not on_cut(v.co, box)]
+    keep = set(verts)
+    edges = [e for e in bm.edges if e.verts[0] in keep and e.verts[1] in keep]
+    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(JOIN), use_dissolve_boundaries=False, verts=verts, edges=edges,
+                             delimit={"MATERIAL"})
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+
+
+def shade_painted(obj, box, source):
+    """shade_like() on a painted piece: it knows the cuts' faces, which stay flat, by the material slot 1."""
+    mesh = obj.data
+    index = np.empty(len(mesh.polygons), np.int32)
+    mesh.polygons.foreach_get("material_index", index)
+    caps = [int(all(on_cut(mesh.vertices[i].co, box) for i in p.vertices)) for p in mesh.polygons]
+    mesh.polygons.foreach_set("material_index", caps)
+    shade_like(obj, source)
+    mesh.polygons.foreach_set("material_index", index)
+    mesh.update()
+
+
 def shades(centres, normals, fl):
     x, y, z = centres[:, 0], centres[:, 1], centres[:, 2]
     py = y + TILT * z
-    s = sample_grid(fl["paint"], x, py)
-    s = s + DITHER * noise3(x / 1.0, py / 1.0, z / 1.0, 67)
+    s = np.clip(2.0 * np.round(base_shade(x, y, z, fl) / 2.0), 4.0, SHADES[1])     # (every second shade: broad, clean bands)
+    # The shadow under each plate (their edges catch the light by their shape), the dark crack (on the body, not on the arms).
+    t = (py - Y_FOOT) * SA + z * CA
+    on = np.abs(x - X_AXIS) < profile_radius(np.maximum(t, 0.0)) + 0.9
+    for edge in PLATES[1:]:
+        s = np.where(on & (t > edge - 0.9) & (t <= edge - 0.1), np.minimum(s - 3.0, 4.0), s)
+    s = np.where(on & (z > 2.0) & (crack_distance(x, py) < 0.4), 3.0, s)
     s = np.where(normals[:, 2] < -0.3, np.minimum(s, 3.5), s)
-    return 0xa0 + np.clip(np.round(s), 1, 13).astype(int)
+    return 0xa0 + np.clip(np.round(s), *SHADES).astype(int)
 
 
 # --- The nub, the fire, the shards -------------------------------------------------------------------------------------
@@ -352,16 +476,27 @@ def sheared(p):
 
 
 def nub_parts(m):
-    """The nub (a red ball glowing a little) and its dark collar, at the head's tip (already sheared)."""
+    """The nub, a red lamp (an eight-sided glass with a bevelled top, glowing a little), in a steel seat of two steps
+    with bolts round it, at the head's tip (already sheared)."""
     t, radius, index, strength = NUB
-    c = axis_point(t)
-    nub = mk.ball("nub", tuple(sheared(c)), (radius, radius, radius * 0.9), glow_material(index, strength), 20, 10)
     tc, rc, th = COLLAR
-    a = axis_point(tc - th / 2)
-    b = axis_point(tc + th / 2)
-    collar = mk.tube("collar", [sheared(a), sheared(b)], rc, m[COLLAR_DARK], 20, radii=[rc, rc * 0.85])
-    k.smooth(collar, 50)
-    return [nub, collar]
+
+    def turned(name, stops, mat, seg, angle):
+        obj = mk.tube(name, [sheared(axis_point(at)) for at, _ in stops], 1.0, mat, seg, radii=[r for _, r in stops])
+        k.recalc_normals(obj)
+        return k.smooth(obj, angle)
+    nub = turned("nub", [(tc, radius), (t + 0.9, radius), (t + 1.5, radius * 0.7), (t + 1.6, radius * 0.25)],
+                 glow_material(index, strength), 8, 25)
+    parts = [nub, turned("collar", [(tc - th - 1.6, rc + 1.1), (tc - th - 0.4, rc + 1.1), (tc - th, rc + 0.7), (tc - th, rc + 0.1),
+                                    (tc + 0.6, rc + 0.1), (tc + 0.9, rc - 0.25), (tc + 0.9, radius)], m["steel"], 20, 35)]
+    for i in range(6):
+        a = 2 * math.pi * (i + 0.5) / 6
+        c = axis_point(tc - th - 0.1)
+        out = Vector((math.cos(a), -math.sin(a) * CA, math.sin(a) * SA)) * (rc + 0.75)
+        bolt = mk.tube("bolt%d" % i, [sheared(c + out - Vector((0.0, SA, CA)) * 0.6), sheared(c + out + Vector((0.0, SA, CA)) * 0.4)],
+                       0.38, m[0xaa], 6)
+        parts.append(k.smooth(bolt, 40))
+    return parts
 
 
 def fire_parts(spec):
@@ -478,13 +613,15 @@ def pieces_of(whole, extras, specs, m, options, out, fl, check, sheets=None):
         if obj is not None:
             whole.hide_render = True
             decimate(obj, rim, TARGET)
-            shade_like(obj, source)
+            split_shades(obj, fl)
             centres, normals = face_data(obj)
             idx = shades(centres, normals, fl)
             flags = np.empty(len(obj.data.polygons), np.int64)
             obj.data.polygons.foreach_get("material_index", flags)
             idx[flags == 1] = CAP
             assign(obj, idx, m)
+            join_faces(obj, box)
+            shade_painted(obj, box, source)
             parts.append(obj)
         for e in extras:
             piece = view_cut(e, box, e.data.materials[0])

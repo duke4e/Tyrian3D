@@ -31,6 +31,10 @@ Coordinates as in polish_cliff_bunker.py: 1 unit = 1 game pixel, +X right, +Y up
 models.cfg: model cliff_bunker_top_wreck enemies/cliff_bunker_top_wreck.glb origin; model cliff_bunker_base_wreck
 enemies/cliff_bunker_base_wreck.glb origin; wreck g 153 cliff_bunker_top_wreck; wreck g 191 cliff_bunker_base_wreck.
 
+The map's ground stays the map's (the user, 2026-12-22): the live box's rocks and leaves, which stood round the wreck
+for a day, are out again, and the pile of grey stones at the post's foot (read "rubble" above) with them. The post stands in what is left of
+the box's own plinth: a cast block broken in three (STUMP), its burnt pieces tilted apart.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --preview <prefix>, --whole <file.glb>.
 """
 import math
@@ -69,16 +73,16 @@ GLOWS = {"dim": (0x73, 0.22), "mid": (0x76, 0.32), "hot": (0x79, 0.42)}
 SLATS = [(4.2, 6.6, -34.0)]      # the slat hanging from the roll at the window's right: x0, x1, turn (degrees)
 MOUNT_BITE = ((-0.4, 9.2, -1.6), 1.9)           # the burst in the mount (face frame: x, s, n), radius
 MOUNT_EMBER = ((-0.6, 9.0, -1.4), (1.5, 0.9, 0.8))
-STRUT_STUB = [(4.6, 9.8, -3.6), (4.4, 11.8, -4.6), (3.6, 13.0, -4.4)]   # (face frame) the strut's broken stub
 # The base: the post (from its foot up to its top: x, y, z, radius), the fork's prongs (the left one; mirrored about
-# POST_X), the rubble (centre, radii), the embers (centre, radii, rim, core).
+# POST_X), the embers (centre, radii, rim, core).
 POST_X = 0.3
 POST = [(POST_X, -11.6, 0.5, 2.0), (POST_X, -8.4, 1.6, 1.8), (POST_X, -5.0, 2.8, 1.65), (POST_X, -1.6, 3.9, 1.55)]
 PRONG = [(POST_X - 1.3, -6.6, 2.6, 0.55), (POST_X - 3.4, -5.6, 3.1, 0.5), (POST_X - 4.8, -3.8, 3.6, 0.45),
          (POST_X - 5.3, -1.8, 4.0, 0.4), (POST_X - 5.1, -0.5, 4.2, 0.3)]
-RUBBLE = [((-2.0, -12.0, 0.0), (2.3, 2.0, 2.1)), ((2.1, -12.4, 0.0), (2.4, 2.1, 2.2)),
-          ((0.0, -14.0, 0.0), (2.4, 1.5, 1.5)), ((-0.2, -10.4, 0.0), (1.9, 1.4, 1.8)),
-          ((3.6, -10.6, 0.0), (1.3, 1.2, 1.1)), ((-3.6, -10.2, 0.0), (1.2, 1.1, 1.0))]
+# The plinth's stump round the post's foot, broken in three: a piece's plan, its height, its tilt about x and y.
+STUMP = [([(-4.6, -13.6), (-0.4, -14.2), (0.1, -12.0), (-0.9, -9.6), (-4.2, -9.2)], 1.9, (5.0, -6.0)),
+         ([(0.2, -14.2), (4.9, -13.4), (4.2, -11.2), (0.5, -11.7)], 1.7, (-6.0, 7.0)),
+         ([(0.5, -11.2), (4.3, -10.7), (3.9, -8.9), (-0.4, -9.2)], 2.1, (7.0, 3.0))]
 BASE_EMBERS = [((1.2, -11.6, 1.9), (0.7, 0.5, 0.3), "dim", "mid"), ((-4.6, -6.6, 0.3), (0.9, 0.5, 0.3), "dim", "dim"),
                ((5.2, -4.4, 0.3), (0.8, 0.45, 0.3), "dim", "dim")]
 BITS = [([(-3.0, -5.2), (-1.4, -4.6), (-1.8, -6.6)], 0.0, 0.3, (12.0, -10.0)),
@@ -108,8 +112,6 @@ def materials():
     cb.GREYS.update(WRECK_GREYS)
     m = cb.materials(((0x70, 0.0), (0x71, 0.0)), None)
     m["soot"] = k.material("soot", palette=0x10, metallic=0.2, roughness=0.8)
-    m["stone"] = k.material("cbunker_stone", palette=0x09, metallic=0.1, roughness=0.7)
-    m["stone_lit"] = k.material("cbunker_stone_lit", palette=0x0b, metallic=0.1, roughness=0.65)
     for key, (index, strength) in GLOWS.items():
         m[key] = wk.ember_material(index, strength)
     return m
@@ -147,12 +149,15 @@ def top_wreck(m):
                             Matrix.Rotation(math.radians(-25.0), 4, "X") @ Matrix.Translation(-hinge))
         mk.shade(slat, 35)
         cb.placed(slat)
+    # The sunk box has no floor of its own over the ground: a burnt one, so that the ground doesn't show in its window.
+    y0, y1 = (cb.to_world(0.0, s, 0.0).y for s in (ws0 - 0.3, ws1 + 0.3))
+    mk.box("burnt_floor", wx0 - 0.3, wx1 + 0.3, y0, y1, 0.0, 0.12, m["pit"])
     # The fire in the window: glowing tongues on its floor.
     floor = -cb.RECESS + 0.05
     for i, (x, s, hw, hl, h, rim, core) in enumerate(FIRE):
         for obj in wk.ember(f"fire{i}", (x, s, floor + 0.3 * h), (hw, hl, h), (m[rim], m[core]), 61.0 + 1.9 * i):
             cb.placed(obj)
-    # The mount burst, an ember in it; a stub of the strut.
+    # The mount burst, an ember in it.
     x0, x1, s0, s1, n0, n1 = cb.MOUNT
     mount = mk.box("mount", x0, x1, s0, s1, n0, n1, m["dark"])
     mk.bevel(mount, 0.4, 2, 35)
@@ -163,12 +168,10 @@ def top_wreck(m):
     cb.placed(mount)
     for obj in wk.ember("mount_ember", MOUNT_EMBER[0], MOUNT_EMBER[1], (m["mid"], m["hot"]), 71.0):
         cb.placed(obj)
-    wk.bent_bar("strut_stub", [tuple(cb.to_world(*p)) + (r,) for p, r in zip(STRUT_STUB, (0.95, 0.85, 0.6))], 0.9,
-                m["steel"], 10)
 
 
 def base_wreck(m):
-    """The fork post on its rubble (y < 0), with embers."""
+    """The fork post in the plinth's broken stump (y < 0), with embers."""
     post = mk.smooth_tube("post", POST, m["dark"], 14, iterations=2)
     k.smooth(post, 60)
     # Its left flank lit, as painted.
@@ -180,10 +183,15 @@ def base_wreck(m):
         k.smooth(prong, 60)
         lit = m["roll"] if side > 0 else m["frame"]
         mk.paint(prong, lambda c, n, lit=lit: lit if n.z > 0.35 and n.x * side < 0.3 else None)
-    for i, (c, radii) in enumerate(RUBBLE):
-        stone = wk.rock(f"rubble{i}", c, radii, m["stone"], 81.0 + 1.7 * i, flat=0.0)
-        mk.paint(stone, lambda c_, n: m["stone_lit"] if n.z > 0.7 and n.x < 0.2 else
-                 m["dark"] if n.z < 0.2 else None)
+    for i, (outline, h, (tx, ty)) in enumerate(STUMP):
+        lump = mk.prism(f"stump{i}", outline, -1.0, h, m["plinth"])
+        cx, cy = (sum(p[q] for p in outline) / len(outline) for q in (0, 1))
+        pivot = Matrix.Translation((cx, cy, 0.0))
+        lump.data.transform(pivot @ Matrix.Rotation(math.radians(tx), 4, "X") @ Matrix.Rotation(math.radians(ty), 4, "Y") @
+                            pivot.inverted())
+        mk.bevel(lump, 0.35, 2, 35)
+        mk.shade(lump, 35)
+        mk.paint(lump, lambda c_, n: m["box_top"] if 0.2 < n.z < 0.9 and (n.x < -0.2 or n.y > 0.2) else None)
     for i, (outline, z, th, tilt) in enumerate(BITS):
         wk.shard(f"bit{i}", outline, z, th, m["steel"], tilt)
     for i, (c, radii, rim, core) in enumerate(BASE_EMBERS):
@@ -199,7 +207,7 @@ def build_whole():
         mk.apply(obj)
         wk.clip_below(obj, 0.0)
     for obj in parts:
-        if obj.name.startswith(("fire", "mount_ember", "base_ember", "rubble", "bit")):
+        if obj.name.startswith(("fire", "mount_ember", "base_ember", "stump", "bit")):
             continue
         wk.scorch(obj, burn, levels=(0.3, 0.72), step=1.2 if obj.name in ("box", "frame", "mount") else None)
         wk.reshade(obj, 35 if obj.name in ("box", "frame", "brow", "mount", "bracket0", "bracket1") else 55,

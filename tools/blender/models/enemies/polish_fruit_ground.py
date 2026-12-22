@@ -90,6 +90,14 @@ the sun leaves a soft pale sheen on it, not a second white glint. The glint lies
 (the point is 26 up: the camera sees it 9.5 pixels up the screen from where it stands, in the upper pieces'
 sprites); all four pieces were exported again (7, 7, 10 and 10 materials).
 
+2026-12-22, the critic's marks. The glyphs (2.8, "a thin dark red wire", "near black sticks") are raised signs
+of round glass with a lighter core along their tops now (polish_fruit_pods.sign(), see that script), lying in the map's
+hexagon; the hexagon is the map's and is not modelled (the user, 2026-12-22: no piece of the map's ground in a model).
+The capsule (its upper piece 4.8, "flat"; the lower 5.8, "dark"): the lid is bowed (CAPSULE_LID:
+a rolled rim, a groove, a cap rising 2.2 to the light), the green light sits in a dark ring; the glass has posts
+at all six corners and a pair of slanted streaks on each front pane instead of four loose dashes, its core lighter.
+The stones of the pillars, the ball, the orb and the crystal are as they were (not exported again).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each model's silhouette, and
 each pair's whole's, against enemy_x25.png, as the camera sees it; the socket's blues left out but where they are the
 capsule's or the ball's own), --preview <prefix>, --only <name,...>.
@@ -112,7 +120,7 @@ from polish_k_pod import triangulate  # noqa: E402
 from polish_deli_boss import join, drop_unused  # noqa: E402
 from polish_coral_manta import cut  # noqa: E402
 from polish_torm_beetle import tube  # noqa: E402
-from polish_fruit_pods import stations, ribbon  # noqa: E402
+from polish_fruit_pods import sign  # noqa: E402
 from polish_pineapple import section_loft, paint_light, shear_to_camera, smoothstep, light_value, LIGHT  # noqa: E402
 
 VIEW_TILT = 20.0
@@ -522,36 +530,26 @@ def hex_eye(m, frame):
 
 
 # --- The glyph tiles (% 269 267 153: the tree; 275 273 271: the hook) ---------------------------------------------------
-# Their strokes (pixel paths, polish_fruit_pods.stations' way) and per frame (stroke palette index, glow; halo or None).
+# Their strokes (pixel paths, polish_fruit_pods.stations' way) and per frame their colours.
 TREE = [[(9, 18), (10, 19), (11, 20)], [(13, 18), (12, 19), (11, 20)], [(11, 20), (11, 21), (11, 22)],
         [(11, 22), (10, 23)], [(11, 22), (12, 23), (13, 23)], [(13, 20), (14, 20)]]
 TREE_DOTS = [(11, 18), (9, 20)]
 HOOK = [[(11, 23), (11, 22), (10, 22), (9, 21), (9, 20), (9, 19), (10, 18), (11, 18), (12, 18), (13, 19), (14, 20),
          (14, 21)]]
+# (the glass's and its core's palette index and glow; its light on the floor, inner and outer: index, glow, alpha,
+# half-width; or None)
 GLYPH_FRAMES = {
-    269: ((0x22, 0.12), None), 267: ((0x26, 0.32), ((0x3c, 0.2, 0.26, 1.0), (0x3b, 0.12, 0.15, 1.6))),
-    153: ((0x2c, 0.5), ((0x3c, 0.34, 0.36, 1.1), (0x3c, 0.2, 0.2, 1.8))),
-    275: ((0x71, 0.16), None), 273: ((0x76, 0.36), ((0x3c, 0.2, 0.26, 1.0), (0x3b, 0.12, 0.15, 1.6))),
-    271: ((0x7c, 0.5), ((0x3c, 0.34, 0.36, 1.1), (0x3c, 0.2, 0.2, 1.8))),
+    269: ((0x23, 0.05), (0x27, 0.2), None),
+    267: ((0x26, 0.25), (0x2a, 0.5), ((0x3c, 0.2, 0.26, 1.3), (0x3b, 0.12, 0.15, 1.9))),
+    153: ((0x29, 0.5), (0x2d, 0.9), ((0x3d, 0.34, 0.36, 1.4), (0x3c, 0.2, 0.2, 2.1))),
+    275: ((0x72, 0.05), (0x75, 0.25), None),
+    273: ((0x75, 0.25), (0x78, 0.5), ((0x3c, 0.2, 0.26, 1.3), (0x3b, 0.12, 0.15, 1.9))),
+    271: ((0x78, 0.5), (0x7c, 0.9), ((0x3d, 0.34, 0.36, 1.4), (0x3c, 0.2, 0.2, 2.1))),
 }
-STROKE_W, STROKE_H, STROKE_Z = (0.36, 0.48, 0.36), (0.22, 0.3, 0.22), 0.16
 
 
 def glyph(m, strokes, dots, frame):
-    (index, glow), halos = GLYPH_FRAMES[frame]
-    stroke = mat(m, f"glyph{frame}", index, 0.2, 0.15, glow)
-    parts = []
-    paths = [list(s) for s in strokes] + [[(c - 0.35, r), (c + 0.35, r)] for c, r in dots]
-    for i, path in enumerate(paths):
-        obj = tube(f"stroke{i}", stations(path, STROKE_W, STROKE_H, STROKE_Z), stroke, segments=10)
-        k.smooth(obj, 70)
-        parts.append(obj)
-    if halos:
-        for j, (h_index, h_glow, alpha, hw) in reversed(list(enumerate(halos))):
-            hm = mat(m, f"glyph_halo{frame}_{j}", h_index, 0.0, 0.5, h_glow, alpha)
-            for i, path in enumerate(paths):
-                parts.append(ribbon(f"halo{j}_{i}", path, hw, 0.12 + 0.02 * (1 - j), hm))
-    return parts
+    return sign(strokes, dots, GLYPH_FRAMES[frame], f"glyph{frame}", 0.72 if dots else 1.0)
 
 
 # --- The ice crystal (% 201 above 239) and the glass capsule (% 169 above 207) -----------------------------------------
@@ -559,6 +557,11 @@ def glyph(m, strokes, dots, frame):
 # (0, 14) and (0, -14)), upright, and leans up the screen as the sprites draw it (oblique: its top RISE pixels further up).
 CRYSTAL = dict(foot=(0.0, -21.5), r=3.1, h=28.0, rise=31.6, point=6.2)
 CAPSULE = dict(foot=(0.0, -20.5), r=8.0, h=20.0, rise=21.9)
+# The capsule's lid (2026-12-22), from its lower edge up: hexagons (radius, z from the capsule's height): a rolled rim,
+# a groove inside it, then a cap bowed up to the light's seat (the sprite sees a hexagon from above, the light in its
+# middle: a higher cap leaves that shape, as the lid leans up the screen with its height).
+CAPSULE_LID = [(7.7, -5.2), (8.1, -4.7), (8.1, -1.6), (7.7, -0.9), (7.0, -0.7), (6.5, -0.9), (6.2, -1.6), (5.4, -0.8),
+               (4.4, 0.0), (3.0, 0.6)]
 
 
 def crystal(m):
@@ -590,11 +593,12 @@ def crystal(m):
 
 
 def capsule(m):
-    blue = {key: mat(m, key, idx, 0.4, rough, glow) for key, idx, rough, glow in
-            (("b5", 0x35, 0.38, 0.04), ("b6", 0x36, 0.36, 0.05), ("b8", 0x38, 0.32, 0.06), ("ba", 0x3a, 0.3, 0.07),
-             ("bc", 0x3c, 0.28, 0.08))}
-    glass = mat(m, "cap_glass", 0x3c, 0.25, 0.04, 0.0, 0.4)
-    core = mat(m, "cap_core", 0x38, 0.2, 0.4, 0.16)
+    blue = {key: mat(m, key, idx, 0.15, rough, glow) for key, idx, rough, glow in
+            (("b5", 0x37, 0.45, 0.07), ("b6", 0x38, 0.45, 0.07), ("b8", 0x3a, 0.45, 0.08), ("ba", 0x3c, 0.42, 0.08),
+             ("bc", 0x3d, 0.4, 0.09))}
+    glass = mat(m, "cap_glass", 0x3d, 0.1, 0.06, 0.1, 0.4)
+    core = mat(m, "cap_core", 0x38, 0.1, 0.4, 0.42)
+    dark = mat(m, "cap_socket", 0x33, 0.3, 0.5)
     glint = mat(m, "cap_glint", 0x8f, 0.0, 0.1, 0.5)
     green = mat(m, "cap_light", 0x28, 0.0, 0.15, 0.5)
     green_hot = mat(m, "cap_light_hot", 0x2c, 0.0, 0.1, 0.6)
@@ -603,13 +607,13 @@ def capsule(m):
     parts = []
     base = mk.prism("cap_base", hexagon(fx, fy, r, 0.0), -0.3, 2.6, blue["b6"])
     mk.bevel(base, 0.35, 2, 40)
-    lid = mk.prism("cap_lid", hexagon(fx, fy, r, 0.0), h - 5.2, h, blue["b8"])
-    mk.bevel(lid, 0.45, 2, 40)
-    plate = mk.prism("cap_plate", hexagon(fx, fy, r - 2.0, 0.0), h - 0.2, h + 0.55, blue["ba"])
-    mk.bevel(plate, 0.2, 1, 40)
-    for p in (base, lid, plate):
-        k.smooth(p, 35)
-        paint_front(p, blue, [(-99, "b5"), (5.2, "b6"), (6.0, "b8"), (6.8, "ba"), (7.5, "bc")], 6.8, 4.6)
+    lid = k.loft("cap_lid", [[Vector((x, y, h + z)) for x, y in hexagon(fx, fy, rad, 0.0)] for rad, z in CAPSULE_LID],
+                 blue["b8"], cap_start=True, cap_end=True)
+    k.recalc_normals(lid)
+    mk.bevel(lid, 0.22, 2, 24)
+    for p in (base, lid):
+        k.smooth(p, 24)
+        paint_front(p, blue, [(-99, "b5"), (5.2, "b6"), (6.0, "b8"), (6.8, "ba"), (7.5, "bc")], 7.0 if p is lid else 6.8, 4.6)
         parts.append(p)
     # the glass: an open six-sided tube between them, a dark core inside it, rods up its left and right corners
     hexa = hexagon(fx, fy, r - 0.6, 0.0)
@@ -620,19 +624,33 @@ def capsule(m):
     parts.append(glass_obj)
     cr = mk.prism("cap_core", hexagon(fx, fy, r - 3.4, 30.0), 2.4, h - 5.0, core)
     parts.append(k.smooth(cr, 30))
-    for sx in (-1, 1):
-        rod = lathe_z(f"cap_rod{sx:+d}", [(0.65, 2.0), (0.65, h - 4.8)], (fx + sx * (r - 0.8), fy), blue["b8"], 10)
+    # the frame's posts at its six corners, a hoop round its middle
+    for i, (x, y) in enumerate(hexagon(fx, fy, r - 0.8, 0.0)):
+        # (the left and the right one by the names polish_fruit_ground_wreck.py takes them by)
+        rod = lathe_z({0: "cap_rod+1", 3: "cap_rod-1"}.get(i, f"cap_post{i}"), [(0.62, 2.0), (0.62, h - 4.4)], (x, y), blue["b8"], 10)
         k.smooth(rod, 50)
-        paint_light(rod, blue, [(-99, "b6"), (6.0, "b8"), (7.0, "bc")], 6.6)
+        paint_front(rod, blue, [(-99, "b6"), (6.0, "b8"), (6.8, "ba"), (7.5, "bc")], 6.8, 4.6)
         parts.append(rod)
-    # glints on the glass towards the camera: thin slanted strips on its front faces
-    for i, (gx, gz, gl) in enumerate(((-3.8, 0.3, 3.6), (-1.8, 0.62, 3.0), (1.2, 0.25, 4.2), (3.2, 0.7, 2.4))):
-        strip = mk.prism(f"cap_glint{i}", [(-0.28, -0.1), (0.28, -0.1), (0.28, 0.1), (-0.28, 0.1)], -gl / 2, gl / 2, glint)
-        strip.data.transform(Matrix.Translation((fx + gx, fy - (r - 0.6) * math.sqrt(3) / 2 - 0.12, 2.4 + gz * (h - 7.4))) @
-                             Matrix.Rotation(math.radians(-24), 4, "Y"))
-        parts.append(strip)
+    # a glint on each of its front panes: a wide slanted streak and a thin one beside it, within the frame
+    faces = [((-(r - 0.6) * 0.75), -1), (0.0, 0), ((r - 0.6) * 0.75, 1)]
+    for i, (gx, side) in enumerate(faces):
+        back = (r - 0.6) * math.sqrt(3) / 2 * (1.0 if side == 0 else 0.5)
+        turn = Matrix.Rotation(math.radians(60 * side), 4, "Z")
+        for j, (off, hw, gl) in enumerate(((-0.55, 0.62, 7.0), (0.85, 0.26, 5.6))):
+            lean = 0.42
+            quad = [(-hw - lean * gl / 2, -gl / 2), (hw - lean * gl / 2, -gl / 2), (hw + lean * gl / 2, gl / 2), (-hw + lean * gl / 2, gl / 2)]
+            strip = k.mesh_object(f"cap_glint{i}{j}", [Vector((x + off, 0.0, z)) for x, z in quad], [(0, 1, 2, 3)], glint)
+            strip.data.transform(Matrix.Translation((fx + gx, fy - back, (2.4 + h - 5.0) / 2)) @ turn @
+                                 Matrix.Translation((0.0, -0.1, 0.0)))
+            if strip.data.polygons[0].normal.y > 0:
+                strip.data.flip_normals()
+            parts.append(strip)
     # the green light in the middle of the lid's top
-    light = mk.ball("cap_light", (fx, fy, h + 0.45), (1.7, 1.7, 1.0), green, segments=20, rings=8, angle=80)
+    top = h + CAPSULE_LID[-1][1]
+    ring = lathe_z("cap_ring", [(3.0, top - 0.6), (3.0, top + 0.2), (2.75, top + 0.5), (2.35, top + 0.5), (2.1, top + 0.15), (0.01, top + 0.1)],
+                   (fx, fy), dark, 24)
+    parts.append(k.smooth(ring, 40))
+    light = mk.ball("cap_light", (fx, fy, top + 0.25), (1.9, 1.9, 1.3), green, segments=20, rings=8, angle=80)
     mk.paint(light, lambda c, n: green_hot if n.z > 0.75 and c.x < fx + 0.5 and c.y > fy - 0.5 else None)
     parts.append(light)
     return parts

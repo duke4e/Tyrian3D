@@ -32,8 +32,7 @@ The effects, as the sprites draw them, and as built (each glowing in its own pal
 - 271 Repulsor: steel-blue field strokes (ramp 3): two outer arcs round the fighter's upper half (columns 3-21, rows
   3-12: parts of a circle of radius 8.3 round (0.5, 1.7), 2.5-3 pixels thick, blunt at the top, pointed at the
   bottom), a thin streak inside each (rows 7-10), a U under the tail (rows 20-24) and a short ripple just under the
-  tail (row 20). Bands of an elliptical cross-section along them (band()), their outer halves lighter, the streaks
-  and the ripple lightest.
+  tail (row 20). Each a thin glowing thread in see-through halos (band()), the outer arcs tilted up over the ship.
 - 273 Pearl Wind: three icy pearls (ramp 8) flying up the screen, each a square on its corner 8 pixels across with a
   dark blue tail (ramp 3) falling 8-10 pixels below it; one picture at three places ((-8, 7), (7, 5), (-2, -6)), the
   fighter's right blade over the second pearl's tail, the third pearl over the fighter's lower left. Cushions of ice
@@ -483,52 +482,62 @@ def is_fighter(index):
 
 # --- 271: Repulsor -------------------------------------------------------------------------------------------------
 
-# Its field: two outer arcs (a circle round FIELD_C, radius FIELD_R, from FIELD_A degrees round to the left, the right
-# one mirrored; half-width FIELD_W at the top growing to FIELD_W2 at the bottom, as the sprite's strokes), a streak
-# inside each (through INNER), the U under the tail (through BOWL) and a short ripple just under the tail (RIPPLE:
-# centre, radius, angles); their half-widths and the height they float at.
-FIELD_C, FIELD_R, FIELD_A = (AXIS, 1.7), 8.3, (101.0, 182.0)
-FIELD_W, FIELD_W2 = 1.25, 1.45
-INNER = [(-2.3, 6.8), (-3.3, 5.6), (-3.65, 4.5), (-4.6, 3.25)]
+# Its field, a shield of light round the fighter (2026-12-22, the models' critic: "three opaque blue hoops lying in one
+# plane"): two outer arcs (a circle round FIELD_C, radius FIELD_R, from FIELD_A degrees round to the left, the right one
+# mirrored), tilted up FIELD_TILT degrees so that their upper ends stand over the ship's nose; a fainter streak inside
+# each (through INNER, as the sprite draws it), tilted less; the U under the tail (through BOWL), its ends rising; a
+# short ripple just under the tail (RIPPLE: centre, radius, angles). Each stroke: a thin bright thread (THREAD: its
+# half-width) in a see-through halo (HALO: half-width, half-height), a second, wider and fainter one outside it
+# (OUTER: how far out, half-width, half-height).
+FIELD_C, FIELD_R, FIELD_A, FIELD_TILT = (AXIS, 1.7), 8.0, (99.0, 184.0), 30.0
+INNER, INNER_TILT = [(-2.3, 6.8), (-3.3, 5.6), (-3.65, 4.5), (-4.6, 3.25)], 20.0
 BOWL = [(-4.0, -6.85), (-3.2, -7.85), (-1.95, -8.95), (-0.45, -9.8), (1.45, -9.8), (2.95, -8.95), (4.2, -7.85),
         (5.0, -6.85)]
 RIPPLE = ((AXIS, -2.0), 4.5, (248.0, 292.0))
-INNER_W, BOWL_W, RIPPLE_W, FIELD_Z = 0.42, 0.98, 0.45, 1.6
+FIELD_Z = 1.6
+THREAD, HALO, OUTER = 0.5, (1.0, 0.75), (0.95, 0.95, 0.45)
 
 
-def field_piece(name, path, widths, mats, outer=None):
-    """A band of the field along a path, its outer half (outer: the path's "left" or "right") lighter; without
-    outer, a streak in the lightest colour."""
-    heights = [0.55 * v for v in widths]
-    if outer is None:
-        return band(name, path, widths, heights, {"*": mats["spark"]})
+def tilted(path, degrees, y0):
+    """The path with its points rising as they lie up the screen from y0."""
+    slope = math.tan(math.radians(degrees))
+    return [Vector((p[0], p[1], p[2] + slope * max(0.0, p[1] - y0))) for p in path]
 
-    def pick(t, a):
-        return "out" if (100.0 < a < 260.0) == (outer == "right") else "*"
-    return band(name, path, widths, heights, {"*": mats["*"], "out": mats["out"]}, pick)
+
+def field_stroke(name, path, mats, ends=(0.0, 0.0), size=1.0, out=None):
+    """A stroke of the field along a path: the thread, its halo and, outside it (out: the middle it curves round), the
+    fainter halo."""
+    n = len(path)
+    w = [size * v for v in taper(n, ends, 0.35)]
+    parts = [band(name, path, [THREAD * v for v in w], [THREAD * v for v in w], {"*": mats["thread"]}, segments=6),
+             band(name + "_halo", path, [HALO[0] * v for v in w], [HALO[1] * v for v in w], {"*": mats["halo"]},
+                  segments=8)]
+    if out is not None:
+        far = []
+        for p in path:
+            d = Vector((p[0] - out[0], p[1] - out[1], 0.0)).normalized()
+            far.append(Vector(p) + d * OUTER[0])
+        parts.append(band(name + "_far", far, [OUTER[1] * v for v in w], [OUTER[2] * v for v in w],
+                          {"*": mats["far"]}, segments=8))
+    return parts
 
 
 def repulsor():
     parts = fighter()
-    mats = {"*": glow_mat("field", 0x36, 0x38, 0.35, 0.35), "out": glow_mat("field_out", 0x3a, 0x3b, 0.42, 0.35),
-            "spark": glow_mat("field_spark", 0x3c, 0x3d, 0.55)}
+    mats = {"thread": glow_mat("field_thread", 0x3d, 0x3d, 0.95, 0.0),
+            "halo": glow_mat("field", 0x39, 0x3a, 0.6, 0.0, alpha=0.45),
+            "far": glow_mat("field_far", 0x36, 0x38, 0.45, 0.0, alpha=0.28)}
+    faint = dict(mats, thread=glow_mat("field_faint", 0x38, 0x39, 0.55, 0.0))
     a0, a1 = FIELD_A
-    count = 30
-    widths = [(FIELD_W + (FIELD_W2 - FIELD_W) * i / (count - 1)) * v
-              for i, v in enumerate(taper(count, (0.8, 0.0), 0.3))]
-    # Counter-clockwise on the left (its outer side the path's right), clockwise on the right.
-    parts.append(field_piece("field_left", arc(FIELD_C, FIELD_R, a0, a1, FIELD_Z, count), widths, mats, "right"))
-    parts.append(field_piece("field_right", arc(FIELD_C, FIELD_R, 180.0 - a0, 180.0 - a1, FIELD_Z, count), widths,
-                             mats, "left"))
-    for side, sx in (("left", 1), ("right", -1)):
-        path = catmull([(AXIS + sx * (x - AXIS), y, FIELD_Z) for x, y in INNER], 4)
-        parts.append(field_piece("inner_" + side, path, [INNER_W * v for v in taper(len(path), (0.0, 0.0), 0.5)],
-                                 mats))
-    path = catmull([(x, y, FIELD_Z - 0.2) for x, y in BOWL], 5)
-    parts.append(field_piece("bowl", path, [BOWL_W * v for v in taper(len(path), (0.75, 0.75), 0.3)], mats, "right"))
+    for side, (b0, b1), sx in (("left", (a0, a1), 1), ("right", (180.0 - a0, 180.0 - a1), -1)):
+        path = tilted(arc(FIELD_C, FIELD_R, b0, b1, FIELD_Z, 18), FIELD_TILT, FIELD_C[1] - 0.6)
+        parts += field_stroke("field_" + side, path, mats, (0.75, 0.0), out=FIELD_C)
+        path = tilted(catmull([(AXIS + sx * (x - AXIS), y, FIELD_Z) for x, y in INNER], 3), INNER_TILT, 2.0)
+        parts += field_stroke("inner_" + side, path, faint, size=0.62)
+    path = catmull([(x, y, FIELD_Z - 0.2 + 0.09 * (x - AXIS) ** 2) for x, y in BOWL], 3)
+    parts += field_stroke("bowl", path, mats, (0.6, 0.6), 0.9, out=(AXIS, -4.0))
     c, r, (r0, r1) = RIPPLE
-    parts.append(field_piece("ripple", arc(c, r, r0, r1, FIELD_Z, 12), [RIPPLE_W * v for v in taper(12, (0, 0), 0.5)],
-                             mats))
+    parts += field_stroke("ripple", arc(c, r, r0, r1, FIELD_Z, 9), faint, size=0.62)
     return parts
 
 

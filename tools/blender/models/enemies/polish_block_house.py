@@ -42,6 +42,19 @@ Replaces wave3_w.py's block house: remove HOUSE, block_house_whole() and its kit
 registration; wave3_w_kit.py's house() and its HOUSE_* tables stay (wave3_w_works.py builds the pump, the cargo pod
 and the drilling rig on them).
 
+The model critic's finding (2026-12-22, marks 5.0: the roof "flat", the walls "dark", straight and bare): the roof has
+levels now (LIFTS: each slab its own height and shade, the higher ones with wider chamfers), its edge is rounded 1.5
+pixels wide over a cornice; the vent is a slanted hood, slab g carries a domed cap, slab o a manhole, the conduit is a
+round pipe in clamps that bends down over the edge; the side walls are battered (BATTER) and carry half round buttress
+pipes, as does the glacis instead of its thin ribs; the greys are less metal, walls and glacis a shade up, the slabs a
+shade down (in play the roof was near white and the walls near black). The hatches, their wells and frames are as they
+were. The bronze pump, the cargo pod and the drilling rig stand on the same house (body(), wells(), ribs(), slabs()
+with a part of the lifts) and were exported again with it, with the wrecks.
+
+The map's ground stays the map's (the user, 2026-12-22): a course of stones along the glacis' foot, put in that day, is
+out again. The sprites' rows 48-55 are pixel for pixel the map's tiles 431-434, and a piece of its paving in a model
+never matches the tile beside it. The glacis, its ribs and the side walls end at the ground themselves (SKIRT).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the
 whole and of each piece against the house's pixels in enemy_P.png), --preview <prefix> (the whole's and each piece's
 top and 3/4 views), --only <model,...> (pieces by model name), --frames 1,2,3.
@@ -66,7 +79,7 @@ PIECES = [("block_house_tl", (153, 157, 161), (-24.0, 0.0, 0.0, 28.0)),
           ("block_house_br", (193, 197, 201), (0.0, 24.0, -28.0, 0.0))]
 SPRITE_AT = {"tl": (0, 0), "tr": (24, 0), "bl": (0, 28), "br": (24, 28)}  # top left corners in the picture
 # The frames: how far the hatches are sunk below the slabs, their shade.
-FRAMES = [(0.0, 0x0a), (1.0, 0x08), (2.7, 0x06)]
+FRAMES = [(0.0, 0x09), (1.0, 0x08), (2.7, 0x06)]
 
 
 def P(c, r):
@@ -80,9 +93,16 @@ Y_FRONT = P(0, 43)[1]                  # the roof's front edge
 Y_FOOT = P(0, 53)[1]                   # the glacis' foot
 RADII = (5.0, 4.0, 2.4, 2.0)           # the corners' radii: bottom left, bottom right, top right, top left
 H = 10.0                               # the roof
-EDGE = 0.65                            # the roof's rounded edge: its width and drop
+EDGE = 1.5                             # the roof's rounded edge: its width and drop
+LIP, LIP_H = 0.45, 0.9                 # the cornice under it: how far it stands out of the walls, its height
+BATTER = 1.7                           # how far the side walls' foot stands out of the roof's edge
 SKIRT = -4.0                           # how far the walls reach below the floor
 PANEL_H, PANEL_CHAMFER = 0.62, 0.3     # the slabs: how far they stand above the roof, their chamfer
+# How much higher the slabs stand than that, each its own (the roof's levels; all of it on the bare house, a part of it
+# where another machine stands on the roof: slabs()).
+LIFTS = {"a": 0.5, "b": 1.5, "c": 0.0, "d": 0.0, "e": 0.0, "f": 0.0, "g": 1.9, "h": 0.6, "i": 1.3, "k": 0.0, "l": 0.0,
+         "m": 0.9, "n": 0.2, "o": 0.4}
+SHADES = {"c": "conduit", "g": "roof", "h": "conduit", "k": "conduit", "e": "shade", "n": "conduit", "i": "roof"}
 # The slabs (pixel columns and rows, inclusive), as the sprites lay them; hatches are marked.
 PANELS = [
     ("a", 4, 25, 0, 5), ("b", 27, 42, 0, 9), ("c", 4, 10, 7, 19), ("d", 12, 25, 7, 19, "hatch"),
@@ -94,23 +114,26 @@ CONDUIT = (16, 18, 21, 42)             # slab j: the conduit (columns, rows)
 WELL_DEPTH = 3.6                       # the hatches' wells below the roof
 WELL_GAP = 0.18                        # the gap round a hatch in its well
 RIB_COLUMNS = (12, 16, 20, 24, 28, 32, 36)  # the ribs down the glacis (their pixel columns)
-RIB_W, RIB_PROUD = 0.9, 0.42
-VENT = ("b", 6)                        # the vent: on slab b, with this many slats
+RIB_R = 0.95                           # they are half round pipes, this thick (their radius)
+SIDE_RIBS = (3.6, 9.4, 15.2, 21.0, 26.8, 32.6)   # the buttresses down both sides (their rows)
+VENT = ("b", 4)                        # the vent: a slanted hood on slab b, with this many slats
+MAST, COVER = "g", "o"                 # the slabs with the round lamp-like cap and the manhole
 
 
 def materials(hatch_shade):
-    def mat(name, index, metallic=0.3, roughness=0.55):
+    def mat(name, index, metallic=0.15, roughness=0.6):
         return k.material(name, palette=index, metallic=metallic, roughness=roughness)
     return {
         "roof": mat("house_roof", 0x0a),
         "lit": mat("house_lit", 0x0c),
         "shade": mat("house_shade", 0x07),
         "groove": mat("house_groove", 0x05),
-        "wall": mat("house_wall", 0x06),
-        "glacis": mat("house_glacis", 0x04, 0.25, 0.6),
+        "slab": mat("house_slab", 0x09),
+        "wall": mat("house_wall", 0x07),
+        "glacis": mat("house_glacis", 0x05, 0.1, 0.65),
         "well": mat("house_well", 0x02, 0.2, 0.7),
         "hatch": mat(f"house_hatch_{hatch_shade:x}", hatch_shade),
-        "conduit": mat("house_conduit", 0x08, 0.5, 0.35),
+        "conduit": mat("house_conduit", 0x08, 0.3, 0.45),
         "seam": mat("house_seam", 0x03, 0.2, 0.7),
     }
 
@@ -151,7 +174,7 @@ def panel_box(spec):
     name, c0, c1, r0, r1 = spec[:5]
     (x0, y1), (x1, y0) = P(c0, r0), P(c1 + 1, r1 + 1)
     x0, x1, y0, y1 = x0 + 0.08, x1 - 0.08, y0 + 0.08, y1 - 0.08
-    inset = EDGE + 0.3
+    inset = EDGE + 0.12
     x0, x1 = max(x0, X0 + inset), min(x1, X1 - inset)
     y0, y1 = max(y0, Y_FRONT + inset), min(y1, Y_BACK - inset)
     radii = []
@@ -164,10 +187,10 @@ def panel_box(spec):
     return x0, x1, y0, y1, radii
 
 
-def plate(name, x0, x1, y0, y1, radii, z0, z1, m, top):
+def plate(name, x0, x1, y0, y1, radii, z0, z1, m, top, chamfer=PANEL_CHAMFER):
     outline = [(p.x, p.y) for p in rrect(x0, x1, y0, y1, radii, 0.0, 4)]
     obj = mk.prism(name, outline, z0, z1, m["wall"])
-    mk.bevel(obj, PANEL_CHAMFER, 1, 35, profile=0.5)
+    mk.bevel(obj, chamfer, 1, 35, profile=0.5)
     mk.shade(obj, 35)
     paint_plate(obj, m, top)
     return obj
@@ -180,16 +203,22 @@ def body(m):
     front, over the roof's rounded edge to the roof."""
     rings = []
     top_z = H - EDGE
-    rings.append(rrect(X0, X1, Y_FOOT, Y_BACK, RADII, SKIRT))
-    for i in range(7):  # the glacis, the back and the sides
-        f = i / 6
-        y0 = Y_FOOT + (Y_FRONT - Y_FOOT) * f
-        rings.append(rrect(X0, X1, y0, Y_BACK, RADII, top_z * f))
-    for a in (25, 50, 75, 90):  # the rounded edge
+    wall_z = top_z - LIP_H
+
+    def ring(out, y0, z, back=0.0):
+        """The plan grown by `out` at its sides (its back stays), its front at y0."""
+        return rrect(X0 - out, X1 + out, y0, Y_BACK - back, [max(r + out, 0.05) for r in RADII[:2]] +
+                     [max(r - back, 0.05) for r in RADII[2:]], z)
+    rings.append(ring(BATTER, Y_FOOT, SKIRT))
+    for i in range(5):  # the glacis, the back and the battered sides
+        f = i / 4
+        rings.append(ring(BATTER * (1 - f), Y_FOOT + (Y_FRONT - Y_FOOT) * f, wall_z * f))
+    rings.append(ring(LIP, Y_FRONT - LIP, wall_z + 0.12))      # the cornice
+    rings.append(ring(LIP, Y_FRONT - LIP, top_z))
+    for a in (22, 45, 68, 90):  # the rounded edge
         t = math.radians(a)
         inset = EDGE * (1 - math.cos(t))
-        rings.append(rrect(X0 + inset, X1 - inset, Y_FRONT + inset, Y_BACK - inset,
-                           [max(r - inset, 0.05) for r in RADII], top_z + EDGE * math.sin(t)))
+        rings.append(ring(LIP - inset, Y_FRONT - LIP + inset, top_z + EDGE * math.sin(t), inset))
     obj = k.loft("house", rings, m["wall"], start_point=(0.0, 0.0, SKIRT),
                  end_point=((X0 + X1) / 2, (Y_FRONT + Y_BACK) / 2, H))
     return obj
@@ -216,25 +245,30 @@ def wells(m, hatches):
             return m["groove"]
         if n.z > 0.3 and c.z > H - EDGE - 0.05:  # the roof's rounded edge
             return m["lit"] if (n.x < -0.3 or n.y > 0.3) else m["shade"]
+        if n.z < -0.3 and c.z > 1.0:              # under the cornice
+            return m["well"]
         if n.y < -0.4 and n.z > 0.2 and c.z > -0.01:
             return m["glacis"]
         return None
     mk.paint(house, pick)
 
 
-def slabs(m, drop):
-    """The slabs and the hatches (drop: how far the hatches are sunk), bolts at the slabs' corners."""
+def slabs(m, drop, lift=0.3):
+    """The slabs and the hatches (drop: how far the hatches are sunk; lift: how much of their LIFTS the slabs take),
+    bolts at the slabs' corners."""
     hatches = {}
     for spec in PANELS:
         x0, x1, y0, y1, radii = panel_box(spec)
         if len(spec) > 5:
             hatches[spec[0]] = (x0, x1, y0, y1, radii)
             continue
-        plate(f"slab_{spec[0]}", x0, x1, y0, y1, radii, H - 0.1, H + PANEL_H, m, m["roof"])
+        top = H + PANEL_H + LIFTS[spec[0]] * lift
+        plate(f"slab_{spec[0]}", x0, x1, y0, y1, radii, H - 0.1, top, m, m[SHADES.get(spec[0], "slab")],
+              PANEL_CHAMFER + 0.18 * LIFTS[spec[0]] * lift)
         if min(x1 - x0, y1 - y0) > 3.2:
             for i, (bx, by) in enumerate(((x0 + 0.8, y0 + 0.8), (x1 - 0.8, y0 + 0.8), (x1 - 0.8, y1 - 0.8),
                                           (x0 + 0.8, y1 - 0.8))):
-                mk.dome(f"bolt_{spec[0]}{i}", (bx, by), (0.26, 0.26, 0.16), H + PANEL_H - 0.04, m["lit"], 8, 2)
+                mk.dome(f"bolt_{spec[0]}{i}", (bx, by), (0.3, 0.3, 0.2), top - 0.04, m["lit"], 6, 2)
     for name, (x0, x1, y0, y1, radii) in hatches.items():
         z0 = H - 0.1 - drop
         plate(f"hatch_{name}", x0, x1, y0, y1, radii, z0, H + PANEL_H - drop, m, m["hatch"])
@@ -254,60 +288,98 @@ def conduit(m):
     x = (P(c0, 0)[0] + P(c1 + 1, 0)[0]) / 2
     y_top = P(0, r0)[1] - 0.2
     y_end = Y_FRONT + EDGE + 0.4
-    pts, ups = [], []
-    for i in range(9):
-        y = y_top + (y_end - y_top) * i / 8
-        pts.append(Vector((x, y, H - 0.05)))
-        ups.append(Vector((0, 0, 1)))
-    pipe = mk.bar("conduit", pts, ups, 1.05, 0.85, 0.2, m["conduit"], 14, 2.2)
+    z = H + 0.95
+    pipe = mk.smooth_tube("conduit", [(x, y_top, z, 1.15), (x, (y_top + y_end) / 2, z, 1.15), (x, y_end, z, 1.15),
+                                      (x, y_end - 1.1, z - 0.3, 1.15), (x, y_end - 1.5, z - 1.5, 1.15)], m["conduit"], 14, 2)
     k.smooth(pipe, 50)
     for i in range(4):
         y = y_top - 1.2 - i * (y_top - y_end - 2.4) / 3
-        clamp = mk.box(f"clamp{i}", x - 1.35, x + 1.35, y - 0.32, y + 0.32, H - 0.05, H + 0.95, m["shade"])
-        mk.bevel(clamp, 0.22, 2, 35)
-        mk.shade(clamp, 35)
+        rings = [[Vector((x + (1.15 + g) * math.cos(2 * math.pi * q / 14), y + dy, z + (1.15 + g) * math.sin(2 * math.pi * q / 14)))
+                  for q in range(14)] for dy, g in ((-0.5, 0.05), (-0.38, 0.32), (0.38, 0.32), (0.5, 0.05))]
+        k.smooth(k.loft(f"clamp{i}", rings, m["shade"]), 40)
+        foot = mk.box(f"clamp_foot{i}", x - 1.6, x + 1.6, y - 0.42, y + 0.42, H - 0.05, H + 0.5, m["shade"])
+        mk.bevel(foot, 0.15, 1, 35)
     return pipe
 
 
+def slab_top(name, lift=1.0):
+    return H + PANEL_H + LIFTS[name] * lift
+
+
 def vent(m):
-    """A vent on a slab: a frame round slats."""
+    """The vent on slab b: a hood rising to the back, its slanted top open, slats across the opening."""
     spec = next(s for s in PANELS if s[0] == VENT[0])
     x0, x1, y0, y1, _ = panel_box(spec)
-    cx, cy = (x0 + x1) / 2 + 2.0, (y0 + y1) / 2 - 0.4
-    w, d = 6.0, 4.6
-    z = H + PANEL_H
-    frame = mk.box("vent", cx - w / 2, cx + w / 2, cy - d / 2, cy + d / 2, z - 0.1, z + 0.28, m["shade"])
-    mk.bevel(frame, 0.12, 1, 35)
-    mk.shade(frame, 35)
-    mk.paint(frame, lambda c, n: m["roof"] if n.z > 0.95 else None)
-    pit = mk.box("vent_pit", cx - w / 2 + 0.45, cx + w / 2 - 0.45, cy - d / 2 + 0.45, cy + d / 2 - 0.45, z + 0.2,
-                 z + 0.3, m["well"])
+    cx, cy = (x0 + x1) / 2 + 2.0, (y0 + y1) / 2 - 0.2
+    w, d, low, high = 6.6, 5.4, 0.5, 2.9
+    z = slab_top(VENT[0])
+
+    def top(x, y):
+        return z + low + (high - low) * min(1.0, (y - (cy - d / 2)) / (d - 1.0))
+    outline = [(cx - w / 2, cy - d / 2), (cx + w / 2, cy - d / 2), (cx + w / 2, cy + d / 2 - 1.0), (cx + w / 2, cy + d / 2),
+               (cx - w / 2, cy + d / 2), (cx - w / 2, cy + d / 2 - 1.0)]
+    hood = mk.wedge("vent", outline, z - 0.1, top, m["shade"])
+    mk.bevel(hood, 0.25, 2, 25)
+    mk.shade(hood, 35)
+    mk.paint(hood, lambda c, n: m["slab"] if n.z > 0.95 or (n.z > 0.3 and n.x < -0.2) else None)
+    rise = math.atan2(high - low, d - 1.0)
+    run = (d - 1.0) / math.cos(rise)
+    place = Matrix.Translation((cx, cy - d / 2, z + low)) @ Matrix.Rotation(rise, 4, "X")
+    pit = mk.box("vent_pit", -w / 2 + 0.7, w / 2 - 0.7, 0.6, run - 0.4, -0.3, 0.05, m["well"])
+    pit.data.transform(place)
     for i in range(VENT[1]):
-        sy = cy - d / 2 + 0.75 + i * (d - 1.5) / (VENT[1] - 1)
-        slat = mk.box(f"slat{i}", cx - w / 2 + 0.5, cx + w / 2 - 0.5, sy - 0.2, sy + 0.2, z + 0.15, z + 0.42, m["lit"])
-        mk.bevel(slat, 0.08, 1, 35)
+        sy = 0.95 + i * (run - 1.6) / (VENT[1] - 1)
+        slat = mk.box(f"vent_slat{i}", -w / 2 + 0.65, w / 2 - 0.65, sy - 0.34, sy + 0.34, -0.2, 0.42, m["lit"])
+        mk.bevel(slat, 0.2, 2, 35)
+        slat.data.transform(place)
         mk.shade(slat, 35)
-        mk.paint(slat, lambda c, n: m["shade"] if n.y < -0.3 else None)
+        mk.paint(slat, lambda c, n: m["shade"] if n.y < -0.5 else None)
     return pit
 
 
+def fittings(m):
+    """A domed cap in a collar on slab g, a manhole with a grip ring on slab o."""
+    for name, r in ((MAST, 2.7), (COVER, 3.1)):
+        spec = next(s for s in PANELS if s[0] == name)
+        x0, x1, y0, y1, _ = panel_box(spec)
+        at, z = ((x0 + x1) / 2, (y0 + y1) / 2 - 0.2), slab_top(name)
+        if name == MAST:
+            collar = mk.lathe("slab_cap_collar", [(r, z - 0.1), (r, z + 0.35), (r - 0.3, z + 0.6), (r - 0.65, z + 0.6), (r - 0.7, z + 0.3),
+                                             (0.1, z + 0.3)], at, m["shade"], 24)
+            k.smooth(collar, 40)
+            mk.dome("slab_cap", at, (r - 0.75, r - 0.75, 1.5), z + 0.25, m["slab"], 20, 6)
+        else:
+            cover = mk.lathe("slab_cover", [(r, z - 0.1), (r, z + 0.25), (r - 0.25, z + 0.45), (r - 0.6, z + 0.45), (r - 0.75, z + 0.15),
+                                            (r - 1.0, z + 0.15), (r - 1.15, z + 0.4), (0.9, z + 0.62), (0.1, z + 0.66)], at,
+                             m["conduit"], 24)
+            k.smooth(cover, 40)
+            mk.paint(cover, lambda c, n: m["groove"] if c.z < z + 0.2 and n.z > 0.9 else None)
+            for i in range(6):
+                a = math.radians(60 * i + 30)
+                mk.dome(f"slab_cover_bolt{i}", (at[0] + (r - 1.6) * math.cos(a), at[1] + (r - 1.6) * math.sin(a)), (0.28, 0.28, 0.22),
+                        z + 0.44, m["lit"], 6, 2)
+
+
 def ribs(m):
-    """Ribs down the glacis, where the sprites draw them."""
-    top_z = H - EDGE
-    d = Vector((Y_FRONT - Y_FOOT, top_z)).normalized()
-    n = Vector((-d.y, d.x))  # out of the glacis (down the screen and up)
-    foot, top = Vector((Y_FOOT, 0.0)), Vector((Y_FRONT, top_z))
-    inner_foot, inner_top = foot - n * 0.2, top - n * 0.2 - d * 0.1
-    outer_top, outer_foot = top + n * (RIB_PROUD * 0.5) - d * 0.3, foot + n * RIB_PROUD
-    outline = [(outer_foot.x, SKIRT), tuple(outer_foot), tuple(outer_top), tuple(inner_top), tuple(inner_foot),
-               (inner_foot.x, SKIRT)]
+    """Half round pipes down the glacis, where the sprites draw them, and down both battered sides."""
+    wall_z = H - EDGE - LIP_H
     made = []
+
+    def pipe(name, foot, top):
+        """From below the floor up a wall to the cornice, half sunk in it."""
+        foot, top = Vector(foot), Vector(top)
+        d = (top - foot).normalized()
+        obj = mk.tube(name, [foot - d * 1.6, foot + d * 0.2, top + d * 0.1], RIB_R, m["shade"], 10,
+                      radii=[RIB_R + 0.25, RIB_R + 0.1, RIB_R])
+        made.append(k.smooth(obj, 60))
     for c in RIB_COLUMNS:
-        xc = P(c + 0.5, 0)[0]
-        rib = mk.prism(f"rib{c}", outline, xc - RIB_W / 2, xc + RIB_W / 2, m["wall"], axis="x")
-        mk.bevel(rib, 0.14, 1, 35)
-        mk.shade(rib, 35)
-        made.append(rib)
+        x = P(c + 0.5, 0)[0]
+        pipe(f"rib{c}", (x, Y_FOOT, 0.0), (x, Y_FRONT, wall_z))
+    for r in SIDE_RIBS:
+        y = P(0, r)[1]
+        for side, x in (("l", X0), ("r", X1)):
+            out = -1 if side == "l" else 1
+            pipe(f"rib_{side}{int(r)}", (x + out * BATTER, y, 0.0), (x, y, wall_z))
     return made
 
 
@@ -315,10 +387,11 @@ def ribs(m):
 
 def build_whole(m, drop):
     body(m)
-    hatches = slabs(m, drop)
+    hatches = slabs(m, drop, 1.0)
     wells(m, hatches)
     conduit(m)
     vent(m)
+    fittings(m)
     ribs(m)
     whole = mk.meshes()
     for obj in whole:

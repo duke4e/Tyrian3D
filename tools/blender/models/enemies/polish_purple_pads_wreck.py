@@ -12,7 +12,7 @@ shaded to the lower right, dark cracks between them (0x52-0x54); the pad's right
 (0x52-0x56); a dark shadow along its broken right edge (x 3..9, y -2..-13: the only pixels the clean ground erases here,
 146 of them: the purple tiles are ordinary ones, so the painted lumps stay on the ground under the model).
 
-The model: polish_purple_pads.py's floor plate, pads and the junctions on the piece's left edge (its build functions and
+The model: polish_purple_pads.py's pad (its build functions and
 materials), cut to the sprite's box as the live piece (polish_arch.cut, the seams' purple), then cracked: split into
 lumps along the edges of a Voronoi partition of the piece (plane cuts, closed over each cut in the cracks' dark purple),
 each lump drawn in a little from its neighbours, rounded into a boulder (polish_machine_kit.soften: a voxel remesh,
@@ -23,6 +23,9 @@ sprite at both places).
 
 Coordinates as polish_purple_pads.py's, moved to the piece's middle (the live piece's origin, models.cfg origin): 1 unit
 = 1 game pixel, +X right, +Y up the screen, +Z up from background 3's plane (z = 0).
+
+The map's ground stays the map's (the user, 2026-12-22): the live pad has no floor round it any more, so neither has the
+wreck: it is the octagon alone, broken into six lumps (LUMPS), its bed the pad's plan drawn in, a few chips by its edge.
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --preview <prefix>.
 """
@@ -48,37 +51,26 @@ NAME, SPRITE, BOX = next(p for p in pp.PIECES if p[1] == 207)
 CENTRE = ((BOX[0] + BOX[1]) / 2, (BOX[2] + BOX[3]) / 2)
 # The lumps: the Voronoi seeds (the piece's coordinates), and for each its fall (how far it sinks, its tilt about x
 # and y in degrees) and whether its top is the darker shade (the sunk ones).
-LUMPS = [((-10.8, 7.0), (0.15, 2.0, -2.0), False),      # the floor's left column, upper
-         ((-10.8, -4.0), (0.2, -2.0, 2.0), False),      # and lower
-         ((-6.4, 12.4), (0.25, 3.0, 2.0), False),       # the band at the top
-         ((-1.2, 10.6), (0.4, 4.0, 3.0), False),        # the pad's top
-         ((-4.4, 3.2), (0.35, -3.0, -3.0), False),      # the pad's middle left
-         ((4.8, 2.2), (0.9, 4.0, 7.0), True),           # the pad's right, sunk
-         ((-3.8, -5.4), (0.55, -5.0, 3.0), False),      # the pad's lower part
-         ((2.4, -6.8), (1.1, -5.0, 7.0), True),         # its lower right, sunk
-         ((-7.0, -11.6), (0.35, -3.0, -2.0), False),    # the band at the bottom
-         ((-0.6, -11.8), (0.7, -3.0, 5.0), True)]
+LUMPS = [((-5.6, 5.4), (0.25, 3.0, -3.0), False),       # the pad's upper left
+         ((0.6, 7.4), (0.4, 4.0, 2.0), False),         # its top
+         ((-4.4, -1.6), (0.35, -4.0, -2.0), False),    # its lower left
+         ((0.9, 1.7), (0.6, -2.0, 3.0), False),        # its middle
+         ((6.6, 3.4), (1.0, 3.0, 7.0), True),          # its right, sunk
+         ((3.6, -3.4), (1.3, -5.0, 6.0), True)]        # its lower right, sunk
 PAINT_DY = -1.0                # the painting lies a pixel lower down the screen than the live sprite (both places)
 GAP = 0.32                     # how far each lump is drawn in from its cell's edges
-ROUND = (0.3, 10, 0.7, 0.2)    # its edges rounded (polish_machine_kit.soften: voxel, iterations, factor, ratio)
-# The dark bed under the lumps (the piece's purple outline, a little in) and its top.
-BED = [(-12.0, 14.0), (0.0, 14.0), (0.0, 10.4), (3.8, 10.4), (8.6, 5.0), (8.6, -0.8), (3.6, -5.8), (1.4, -5.8),
-       (1.4, -14.0), (-12.0, -14.0)]
+ROUND = (0.3, 10, 0.7, 0.12)   # its edges rounded (polish_machine_kit.soften: voxel, iterations, factor, ratio)
+# The dark bed under the lumps (the pad's plan, drawn in this far) and its top.
+BED_IN = 0.7
 BED_TOP = 0.35
 # Chips along the broken right edge (centre, radii, material key).
-CHIPS = [((7.4, -2.2, 0.1), (1.0, 0.8, 0.6), "wall"), ((5.4, -4.8, 0.1), (0.9, 0.8, 0.5), "dark"),
-         ((3.2, -8.6, 0.1), (0.8, 0.9, 0.5), "wall"), ((8.2, 2.4, 0.1), (0.7, 0.8, 0.45), "seam"),
-         ((6.6, -6.0, 0.0), (0.9, 0.7, 0.4), "soot"), ((4.4, -11.2, 0.0), (0.8, 0.7, 0.35), "soot")]
+CHIPS = [((7.6, -2.6, 0.1), (1.0, 0.8, 0.6), "wall"), ((5.4, -5.0, 0.1), (0.9, 0.8, 0.5), "dark"),
+         ((9.0, -0.8, 0.1), (0.7, 0.8, 0.45), "seam"), ((7.0, -5.0, 0.0), (0.8, 0.7, 0.4), "soot")]
 
 
 def live_piece(m):
-    """The live piece's parts: the floor, the pads and the junctions on its left edge, cut to its box, moved to its
-    middle, joined into one mesh."""
-    pp.floor_plate(m)
+    """The live piece's parts: its pad, cut to its box, moved to its middle, joined into one mesh."""
     pp.pads(m)
-    for i, (X, Y) in enumerate(pp.JUNCTIONS):
-        if X > 0:
-            pp.junction(i, X, Y, m)
     whole = mk.meshes()
     for obj in whole:
         mk.apply(obj)
@@ -148,7 +140,7 @@ def build():
     for i in range(len(LUMPS)):
         lump(source, i, m)
     bpy.data.objects.remove(source)
-    bed = mk.prism("bed", pp.ccw(list(BED)), pp.SKIRT, BED_TOP, m["recess"])
+    bed = mk.prism("bed", pp.inset(pp.ccw(list(pp.PAD)), BED_IN), pp.SKIRT, BED_TOP, m["recess"])
     mk.shade(bed, 35)
     for i, (centre, radii, key) in enumerate(CHIPS):
         rock(f"chip{i}", centre, radii, m[key], 71.0 + 1.7 * i, flat=0.0)

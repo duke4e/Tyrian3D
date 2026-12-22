@@ -41,6 +41,9 @@ bright red lattice lines and dots"). What made the steps, and what is there now:
 - the framework's lattice beams were hairlines (rails 0.5 pixels thick, three-sided): they are girders 2.3 pixels
   wide with rails 0.7 thick now (RAIL, RAIL_R, BRACE), which read as struts, burnt black and red-hot where the sprites
   draw red.
+2026-12-22 (the model critic's round 2, with polish_airship.py's plated hull): the envelope is the plated one, its
+greys one palette index apart, so that a step of scorch takes a plate two of them down; the hatches and vents a wound
+took are left out (lost_fittings), the framework lies 2.6 under the skin (the seams are pressed 1.9 in).
 The pieces, their origins and outlines are as they were. With it, the pieces' faces are turned to face as the uncut
 envelope's normals do after the cut (cut_facing: the kit's cut turned a torn piece's skin inside out).
 
@@ -417,7 +420,8 @@ def tear_envelope(obj, m):
         if key not in slots:
             slots[key] = mk.slot_of(obj, m[key])
         return slots[key]
-    # The fabric's greys (polish_airship's FABRICS, dark to light) by slot: the scorch takes a face down them.
+    # The fabric's greys (polish_airship's FABRICS, dark to light) by slot: the scorch takes a face down them, two
+    # shades a step.
     grey_of = {i: pa.FABRICS.index(key) for i, s in enumerate(obj.material_slots) for key in pa.FABRICS
                if s.material == m[key]}
     for f in bm.faces:
@@ -428,7 +432,7 @@ def tear_envelope(obj, m):
         mean = sum(soft[v] for v in f.verts) / len(f.verts)
         steps = sum(1 for t in SOFT_STEPS if mean > t)
         if steps and f.material_index in grey_of:
-            f.material_index = slot(pa.FABRICS[max(grey_of[f.material_index] - steps, 0)])
+            f.material_index = slot(pa.FABRICS[max(grey_of[f.material_index] - 2 * steps, 0)])
         elif f.normal.z < -0.05 and float(INSIDE(c.x, c.y)) > 0.04:
             f.material_index = slot("char")        # the lower skin, seen from inside through the wounds
     # The torn edges droop into the holes.
@@ -455,7 +459,7 @@ def tear_envelope(obj, m):
     bm.to_mesh(obj.data)
     bm.free()
     obj.data.update()
-    return k.smooth(obj, 80)
+    return k.smooth(obj, pa.CREASE)
 
 
 def tear_net(m):
@@ -485,6 +489,15 @@ def tear_net(m):
         obj.data.update()
 
 
+def lost_fittings():
+    """The hatches and vents of the plates that a wound took."""
+    for i, (_, x, y, hw, hh) in enumerate(pa.FITTINGS):
+        at = [(x, y)] + [(x + sx * hw, y + sy * hh) for sx in (-1, 1) for sy in (-1, 1)]
+        if max(wound([p[0] for p in at], [p[1] for p in at])) > SCORCH_EDGE:
+            for obj in [o for o in mk.meshes() if o.name.startswith("fit%d_" % i)]:
+                bpy.data.objects.remove(obj)
+
+
 def pull_in(objects):
     """The bite's pull on other things lying on the envelope's left flank (the net)."""
     for obj in objects:
@@ -502,7 +515,7 @@ def pull_in(objects):
 # DEPTH below the fabric, built where a wound lays them open. Some in the long wound are broken, their ends sagging.
 FRAMES_Y = (-47.5, -41.0, -34.5, -28.0, -21.5, -15.0, -8.5, -2.0, 4.5, 11.0)
 GIRDERS = (-100.0, -84.0, -68.0, -52.0, -36.0, -20.0, -4.0, 12.0, 28.0, 44.0, 60.0, 76.0, 92.0)   # psi, degrees
-DEPTH = 2.0
+DEPTH = 2.6                   # (2.0 before 2026-12-22: the seams are pressed 1.9 in now)
 RAIL, RAIL_R, BRACE = 0.8, 0.36, 2.0      # the rails' half-spacing and radius, the braces' pitch (2026-12-19:
 #                                           were 0.62, 0.26, 1.5 and three-sided: hairlines in the game)
 
@@ -729,7 +742,7 @@ def torn_gun(m):
     """The right pod torn off below its band: its barrel and muzzle gone, its body, bands and pipes broken off at
     row 80 in a jagged edge, charred, embers in the break."""
     for name in ("gun_barrel_r", "gun_barrel_ring_r", "gun_muzzle_r", "gun_bore_r", "gun_fire_r", "gun_fire_ring_r",
-                 "gun_band2_r"):
+                 "gun_fire_band_r", "gun_band2_r", "gun_tube_ring_r"):
         obj = bpy.data.objects.get(name)
         if obj:
             bpy.data.objects.remove(obj)
@@ -813,6 +826,7 @@ def build_whole():
     m = materials()
     pa.envelope(m, step_at, angles_at)
     pa.net(m)
+    lost_fittings()
     pa.cowl(m)
     pa.duct(m)
     pa.fan_hub(m)

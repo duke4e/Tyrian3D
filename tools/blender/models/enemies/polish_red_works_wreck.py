@@ -30,6 +30,9 @@ each sprite's middle, triangulated and joined exactly as the live pieces (polish
 Coordinates as polish_red_works.py's: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera (z 0:
 background 3's plane, with height=-6); the whole's origin the picture's middle.
 
+The model critic's finding (2026-12-22): exported again with the live works' round tanks, thicker pipe and gold; the new
+bands, feet, clips and grating that stood on parts burnt away are gone with them (GONE).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --preview <prefix>, --only <name,...>,
 --whole <file.glb> (the uncut wreck, unsheared, for looking at).
 """
@@ -63,7 +66,10 @@ GONE = ("red_under_l", "red_under_r", "grey_under", "grey_ur", "grey_box_left", 
         "slat_low_a", "slat_low_b", "grille_0", "grille_1", "grille_bar_0", "grille_bar_1", "grille_box_1",
         "pipe_branch", "pipe_flange", "pipe_flange_b", "tan_box", "tan_socket", "button", "dark_box", "lid",
         "lid_knob", "slat_3", "red_valve", "brass_bar", "rod_low", "ledge", "floor_plate", "floor_plate_b", "red_bar",
-        "red_bar_slot", "red_bar_rod", "valve", "rod_ur_clip_b", "deck")
+        "red_bar_slot", "red_bar_rod", "valve", "rod_ur_clip_b", "deck", "red_under_l_band", "red_under_r_band",
+        "pipe_band0", "pipe_band_r1", "pipe_band_r2", "pipe_band_b", "pipe_foot0", "pipe_foot2", "pipe_foot3", "pipe_foot4",
+        "rod_right_clip_b", "red_bar_band0", "red_bar_band1", "valve_box", "valve_pit") + tuple(
+            "floor_plate_rib%d" % i for i in range(5))
 # The parts cut where the painting ends them: (name, a point of the plane, its normal: the side it points to goes).
 CUTS = [("pipe_main", (-1.2, 0.0, 0.0), (-1.0, 0.12, 0.0)), ("pipe_main", (0.0, 2.0, 0.0), (0.1, -1.0, 0.0)),
         ("brass_rail", (-18.0, 0.0, 0.0), (-1.0, -0.1, 0.0)), ("rod_right", (0.0, 1.2, 0.0), (0.05, -1.0, 0.0)),

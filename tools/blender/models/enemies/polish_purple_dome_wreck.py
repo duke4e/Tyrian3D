@@ -33,6 +33,9 @@ purple_dome_ml_wreck, wreck r 45 purple_dome_mc_wreck, wreck r 47 purple_dome_mr
 purple_dome_bl_wreck, wreck r 83 purple_dome_bc_wreck, wreck r 85 purple_dome_br_wreck (drawn with the live sprite
 lines' options, yaw=0 height=-4, at the live pieces' places).
 
+2026-12-22, the model critic's marks: the live collar's ribs and footings stand on the wreck too, but those of its
+broken-away back. Every piece exported again.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --preview <prefix>, --only <model,...>.
 """
 import math
@@ -306,6 +309,9 @@ def broken_collar(m):
     bm.to_mesh(obj.data)
     bm.free()
     k.smooth(obj, 50)
+    for part in live.collar_fittings(m):               # its ribs and footings, but those of the broken-away back
+        if any(gone(v.co) for v in part.data.vertices):
+            bpy.data.objects.remove(part)
     return obj
 
 

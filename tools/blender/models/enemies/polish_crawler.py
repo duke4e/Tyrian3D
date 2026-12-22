@@ -43,6 +43,11 @@ height=-4 sets the train on the terrain (the game lifts the three cars, moving a
 Replaces wave3_z_train.py (all of it: the head and the wagon were all it built) and the pixels only it reads
 (wave3_z_art.py's LOCO and WAGON; its WAGON_FIRE, L 279, was read by nothing).
 
+2026-12-22, the model critic's mark (crawler_wagon 5.0: a flat-topped box): the roof is arched across the car (arch(), ARCH)
+and what stands on it bends with it; the wagon has a second roof plate lapping over the first, a louvred hatch, rivets,
+its turret sunk in a ring with stepped barrels, a hooded lamp that glows between the three plates of its front; both cars have road wheels under a skirt
+(wheels()). The head was exported with it, so that the train keeps one roof.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each car's silhouette as the
 camera sees it against its sprite's pixels), --preview <prefix>, --only <name,...>, --train <prefix> (the three cars
 placed as the level places them, for looking at).
@@ -71,6 +76,10 @@ CAR_H = 9.0                             # the roof's height
 CAR_BOTTOM = 1.6                        # the hull's underside (its skirts over the bogie)
 CORNER = 2.6                            # the hull's corners rounded (in plan)
 ROOF_BACK_ROW, ROOF_FRONT_ROW, FRONT_ROW = 0.1, 17.5, 26.3
+# The roof arched across the car (2026-12-22): how far its middle rises and its sides fall (nothing at ARCH_Z[0], all of
+# it from ARCH_Z[1] up); what stands on the roof is bent with it.
+ARCH, ARCH_Z = (1.3, 2.9), (3.5, 8.0)
+WHEELS = [(-7.6, 1.75), (-1.2, 1.75), (5.2, 1.75)]     # the road wheels along each side (y from the car's middle, radius)
 BOGIE = dict(y=(-6.0, 4.0), z=(0.0, 1.9), half=4.2, wheel_r=1.2)
 RAIL_R = 2.0                            # the map's pipe, round which the bogie's wheels sit
 
@@ -88,13 +97,14 @@ def mat(name, index, metallic=0.4, roughness=0.4, glow=None):
 
 
 def materials():
-    return {"hull": mat("crawler_hull", 0x65, 0.4, 0.38), "hull_lit": mat("crawler_hull_lit", 0x68, 0.4, 0.35),
+    return {"front": mat("crawler_front", 0x69, 0.15, 0.5),     # (its slope faces away from the sun: lighter than the sprite)
+            "hull": mat("crawler_hull", 0x65, 0.4, 0.38), "hull_lit": mat("crawler_hull_lit", 0x68, 0.4, 0.35),
             "hull_dark": mat("crawler_hull_dark", 0x62, 0.4, 0.42), "edge": mat("crawler_edge", 0x6a, 0.4, 0.32),
             "line": mat("crawler_line", 0xd0, 0.3, 0.5), "black": mat("crawler_black", 0x30, 0.3, 0.6),
             "brown": mat("crawler_brown", 0x17, 0.45, 0.32), "brown_lit": mat("crawler_brown_lit", 0x1b, 0.45, 0.3),
             "brown_dark": mat("crawler_brown_dark", 0x12, 0.45, 0.36), "steel": mat("crawler_steel", 0x03, 0.6, 0.35),
             "steel_lit": mat("crawler_steel_lit", 0x06, 0.6, 0.3),
-            "lamp": mat("crawler_lamp", 0x3c, glow=0.35), "glass": mat("crawler_glass", 0x3c, glow=0.12),
+            "lamp": mat("crawler_lamp", 0x3e, glow=0.9), "glass": mat("crawler_glass", 0x3c, glow=0.12),
             "glass_lit": mat("crawler_glass_lit", 0x3e, glow=0.18),
             "vent": mat("crawler_vent", 0x77, glow=0.35), "vent_hot": mat("crawler_vent_hot", 0x7b, glow=0.45)}
 
@@ -126,6 +136,26 @@ def round_corners(obj, radius):
     bm.free()
 
 
+def arch(obj, planes=()):
+    """Bends a part over the arched roof (planes: x values to cut it at first, so that it can bend)."""
+    import bmesh
+    mk.apply(obj)
+    if planes:
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        for x in planes:
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=(x, 0.0, 0.0),
+                                   plane_no=(1.0, 0.0, 0.0))
+        bm.to_mesh(obj.data)
+        bm.free()
+    rise, fall = ARCH
+    for v in obj.data.vertices:
+        t = min(1.0, max(0.0, (v.co.z - ARCH_Z[0]) / (ARCH_Z[1] - ARCH_Z[0])))
+        v.co.z += t * t * (3 - 2 * t) * (rise - fall * min(1.0, (v.co.x / CAR_X[1]) ** 2))
+    obj.data.update()
+    return obj
+
+
 def hull(name, m, front_row=FRONT_ROW, nose=0.0):
     """A car's hull: its roof drawn from row ROOF_BACK_ROW to ROOF_FRONT_ROW, its front leaning back from the roof's
     front edge to the ground line under the sprite's front_row; nose rounds the front's upper edge."""
@@ -136,14 +166,15 @@ def hull(name, m, front_row=FRONT_ROW, nose=0.0):
     profile = [(yb, CAR_BOTTOM), (yb, CAR_H), (yr, CAR_H), (yf, CAR_BOTTOM)]
     body = mk.prism(name, profile, x0, x1, m["hull"], axis="x")
     round_corners(body, CORNER)
-    mk.bevel(body, 1.0 + nose, 3, 25)
+    mk.bevel(body, 1.0 + nose, 2, 25)
+    arch(body, (-6.6, -4.8, -3.2, -1.6, 0.0, 1.6, 3.2, 4.8, 6.6))
     mk.shade(body, 30)
 
     def pick(c, n):
         if n.z < -0.5:
             return m["hull_dark"]
-        if n.z > 0.85:
-            return m["hull"]
+        if n.z > 0.8:
+            return m["hull_lit"] if c.x < -5.0 else m["hull"]
         if n.y < -0.3 and n.z > 0.2:            # the front
             return m["hull_dark"] if n.dot(LIGHT) < 0.45 else m["hull"]
         return m["hull_lit"] if n.dot(LIGHT) > 0.55 else m["hull_dark"]
@@ -173,6 +204,22 @@ def bogie(m, y_mid):
     return parts
 
 
+def wheels(m, y_mid):
+    """The road wheels half out from under the hull's sides, a light hub in each, a skirt over them."""
+    parts = []
+    for side in (-1, 1):
+        for i, (y, r) in enumerate(WHEELS):
+            at = [Vector((side * x, y_mid + y, r)) for x in (7.2, 8.95, 9.25)]
+            wheel = mk.tube(f"road{side}{i}", at, r, m["steel"], 14, radii=[r, r, r * 0.8])
+            hub = mk.tube(f"hub{side}{i}", [at[1], at[2] + Vector((side * 0.12, 0, 0))], r * 0.45, m["steel_lit"], 8)
+            parts += [k.smooth(wheel, 40), k.smooth(hub, 40)]
+        skirt = mk.box(f"skirt{side}", *sorted((side * 8.0, side * 9.05)), y_mid + WHEELS[0][0] - 1.6,
+                       y_mid + WHEELS[-1][0] + 1.6, 3.1, 4.0, m["hull_dark"])
+        mk.bevel(skirt, 0.3, 1, 30)
+        parts.append(mk.shade(skirt, 35))
+    return parts
+
+
 def coupling(m, yf):
     bar = mk.tube("coupling", [Vector((0.0, yf + 1.5, 2.3)), Vector((0.0, yf - 3.2, 2.3))], 0.7, m["steel"], 10)
     knob = mk.ball("coupling_knob", (0.0, yf - 3.2, 2.3), (1.0, 1.0, 1.0), m["steel_lit"], 12, 6)
@@ -182,56 +229,99 @@ def coupling(m, yf):
 def front_panels(m, yr, yf, lamp=True):
     """The front's panel lines (deep blue, as the sprite's 0xd0) and the lamp in its middle."""
     parts = []
-    for i, x in enumerate((-5.6, -2.9, 2.9, 5.6)):
+    if lamp:                    # the wagon's: three plates standing on the slope, the dark blue showing between them
+        across = Vector((1.0, 0.0, 0.0))
+        down = Vector((0.0, yf - yr, CAR_BOTTOM - CAR_H))
+        out = Vector((0.0, -(CAR_H - CAR_BOTTOM), yr - yf)).normalized()
+        top = Vector((0.0, yr, CAR_H))
+        for i, (x0, x1, t0, t1, up) in enumerate(((-3.9, 3.9, 0.1, 0.94, 0.55), (-7.7, -4.6, 0.16, 0.9, 0.4),
+                                                  (4.6, 7.7, 0.16, 0.9, 0.4))):
+            rings = []
+            for lift, inset in ((-0.3, 0.0), (up - 0.2, 0.0), (up, 0.25)):
+                s = inset / down.length
+                rings.append([top + across * x + down * t + out * lift for x, t in (
+                    (x0 + inset, t1 - s), (x1 - inset, t1 - s), (x1 - inset, t0 + s), (x0 + inset, t0 + s))])
+            plate = k.loft(f"front_plate{i}", rings, m["front"], cap_start=False)
+            k.recalc_normals(plate)
+            arch(plate, (-2.6, -1.3, 0.0, 1.3, 2.6) if i == 0 else ())      # (with the roof's edge over them)
+            parts.append(k.smooth(plate, 25))
+    for i, x in enumerate(() if lamp else (-5.6, -2.9, 2.9, 5.6)):
         a = Vector((x, yr - 0.15, CAR_H - 1.6))
         b = Vector((x, yf + 1.0, CAR_BOTTOM + 0.9))
         line = mk.tube(f"line{i}", [a, b], 0.32, m["line"], 6)
         parts.append(line)
     if lamp:
         t = 0.45
-        p = Vector((0.0, yr + (yf - yr) * t - 0.25, CAR_H + (CAR_BOTTOM - CAR_H) * t))
-        rim = mk.ball("lamp_rim", tuple(p), (1.6, 1.0, 1.6), m["line"], 14, 7)
-        bulb = mk.ball("lamp", tuple(p + Vector((0.0, -0.45, 0.1))), (1.1, 0.8, 1.1), m["lamp"], 14, 7)
-        parts += [rim, bulb]
+        p = Vector((0.0, yr + (yf - yr) * t - 0.6, CAR_H + (CAR_BOTTOM - CAR_H) * t))
+        # a hood of steel round the lamp, the glass standing out of it
+        out = Vector((0.0, -(CAR_H - CAR_BOTTOM), yr - yf)).normalized()
+        rim = mk.tube("lamp_rim", [p - out * 0.4, p + out * 0.75, p + out * 0.95], 1.75, m["edge"], 16,
+                      radii=[1.95, 1.75, 1.45])
+        bulb = mk.ball("lamp", tuple(p + out * 0.85), (1.25, 1.25, 1.25), m["lamp"], 14, 8)
+        parts += [k.smooth(rim, 40), bulb]
     return parts
+
+
+LAP = 0.75                              # how thick the wagon's second roof plate is
 
 
 def wagon(m):
     body, (yb, yr, yf) = hull("wagon", m)
     parts = [body]
-    parts += bogie(m, (yb + yf) / 2)
+    parts += bogie(m, (yb + yf) / 2) + wheels(m, (yb + yf) / 2)
     parts += coupling(m, yf)
     parts += front_panels(m, yr, yf)
+    # The roof's second plate, lapping over the front half of it: the turret and the hatch stand on it.
+    y0, y1 = back_y(13.4, CAR_H + LAP), back_y(1.0, CAR_H + LAP)
+    lap = mk.prism("lap", [(-6.9, y0 + 1.6), (-5.3, y0), (5.3, y0), (6.9, y0 + 1.6), (6.9, y1), (-6.9, y1)], CAR_H - 0.4,
+                   CAR_H + LAP, m["hull"])
+    mk.bevel(lap, 0.35, 2, 35)
+    arch(lap, (-5.0, -2.5, 0.0, 2.5, 5.0))
+    mk.shade(lap, 35)
+    paint_light(lap, m["hull"], m["edge"], m["hull_dark"], lit_at=0.93, dark_at=0.35)
+    parts.append(lap)
+    on_roof = []
     # The light band along the roof's front edge, the lit panel on its back right corner.
     band = mk.box("band", CAR_X[0] + 1.3, CAR_X[1] - 1.3, yr + 0.15, yr + 0.85, CAR_H - 0.2, CAR_H + 0.25, m["edge"])
-    parts.append(band)
-    hatch = mk.box("hatch", 3.6, 7.2, back_y(4.4, CAR_H), back_y(1.2, CAR_H), CAR_H - 0.2, CAR_H + 0.3, m["edge"])
-    mk.bevel(hatch, 0.3, 2, 35)
-    parts.append(hatch)
+    on_roof.append(band)
+    top = CAR_H + LAP
+    hatch = mk.box("hatch", 3.4, 6.5, back_y(5.0, top), back_y(1.7, top), top - 0.3, top + 0.4, m["edge"])
+    mk.bevel(hatch, 0.3, 1, 35)
+    on_roof.append(hatch)
+    for i in range(3):          # (its louvres)
+        y = back_y(4.2 - i, top)
+        on_roof.append(mk.box(f"louvre{i}", 3.9, 6.0, y - 0.16, y + 0.16, top + 0.3, top + 0.46, m["black"]))
+    for i, (x, row) in enumerate(((-5.9, 2.0), (-5.9, 11.0), (5.9, 11.0), (-2.6, 15.4), (2.6, 15.4))):   # rivets
+        z = top if row < 13 else CAR_H
+        on_roof.append(mk.dome(f"rivet{i}", (x, back_y(row, z)), (0.5, 0.5, 0.35), z - 0.05, m["edge"], 8, 3))
     # The turret: a brown dome on a dark collar (drawn at rows 4-8), its twin barrels along the roof.
-    tz = CAR_H + 0.2
+    tz = CAR_H + LAP + ARCH[0] - 0.35
     ty = back_y(6.4, tz + 1.4)
-    collar = mk.lathe("turret_collar", [(0.01, tz), (3.6, tz), (3.6, tz + 0.7), (0.01, tz + 0.7)], (0.0, ty),
-                      m["brown_dark"], 28)
-    dome = mk.dome("turret", (0.0, ty), (3.9, 3.5, 2.6), tz + 0.6, m["brown"], 28, 8)
+    collar = mk.lathe("turret_collar", [(4.5, tz - 0.4), (4.5, tz + 0.75), (4.2, tz + 1.05), (3.75, tz + 1.05),
+                                        (3.6, tz + 0.6)], (0.0, ty), m["brown_dark"], 28)
+    k.smooth(collar, 35)
+    paint_light(collar, m["brown_dark"], m["brown"], m["brown_dark"], lit_at=0.75)
+    dome = mk.dome("turret", (0.0, ty), (3.65, 3.4, 2.7), tz + 0.6, m["brown"], 28, 7)
     paint_light(dome, m["brown"], m["brown_lit"], m["brown_dark"], lit_at=0.7)
     parts += [collar, dome]
     for x in (-1.6, 1.6):
-        a = Vector((x, ty - 2.2, tz + 1.1))
-        b = Vector((x, back_y(12.6, tz + 1.0), tz + 1.0))
-        barrel = mk.tube(f"barrel{x:.0f}", [a, b], 0.62, m["brown"], 10)
+        a = Vector((x, ty - 2.2, tz + 1.5))
+        b = Vector((x, back_y(12.8, tz + 1.2), tz + 1.2))
+        c = a.lerp(b, 0.55)
+        barrel = mk.tube(f"barrel{x:.0f}", [a, c, c, b], 0.62, m["brown"], 10, radii=[0.85, 0.85, 0.62, 0.62])
         k.smooth(barrel, 50)
         paint_light(barrel, m["brown"], m["brown_lit"], m["brown_dark"], lit_at=0.5)
-        muzzle = mk.tube(f"muzzle{x:.0f}", [b + (b - a).normalized() * -0.3, b + (b - a).normalized() * 0.15], 0.66,
-                         m["brown_dark"], 10)
+        muzzle = mk.tube(f"muzzle{x:.0f}", [b + (b - a).normalized() * -0.7, b + (b - a).normalized() * 0.15], 0.66,
+                         m["brown_dark"], 10, radii=[0.9, 0.9])
         parts += [barrel, muzzle]
-    return parts
+    return parts + [arch(obj) for obj in on_roof]
 
 
 def head(m):
     body, (yb, yr, yf) = hull("head", m, front_row=FRONT_ROW + 1.0, nose=0.3)
     parts = [body]
-    parts += bogie(m, (yb + yf) / 2)
+    parts += bogie(m, (yb + yf) / 2) + wheels(m, (yb + yf) / 2)
+    on_roof = []
     # The ribs across the roof (drawn at rows 2, 6 and 10) and the vents along its sides between them.
     for i, row in enumerate((2.2, 6.2, 10.2)):
         y = back_y(row, CAR_H + 0.4)
@@ -239,7 +329,7 @@ def head(m):
         mk.bevel(rib, 0.3, 2, 35)
         mk.shade(rib, 35)
         paint_light(rib, m["edge"], m["hull_lit"], m["hull_dark"], lit_at=0.85, dark_at=0.3)
-        parts.append(rib)
+        on_roof.append(rib)
     for i, row in enumerate((4.2, 8.2, 12.2)):
         for side in (-1, 1):
             y = back_y(row, CAR_H - 1.5)
@@ -248,10 +338,10 @@ def head(m):
             vent = mk.tube(f"vent{i}{side}", [Vector((px, py, CAR_H + 0.1)) for px, py in pts], 0.55,
                            m["vent_hot"] if i == 1 else m["vent"], 10)
             k.smooth(vent, 50)
-            parts.append(vent)
+            on_roof.append(vent)
             frame = mk.tube(f"vent_frame{i}{side}", [Vector((px, py, CAR_H - 0.45)) for px, py in pts], 0.8,
                             m["black"], 10)
-            parts.append(frame)
+            on_roof.append(frame)
     # The glass dome on the front (drawn at rows 15-23) and the dark bumper under it (rows 24-27).
     t = 0.42
     p = Vector((0.0, yr + (yf - yr) * t, CAR_H + (CAR_BOTTOM - CAR_H) * t))
@@ -270,7 +360,7 @@ def head(m):
     mk.shade(bumper, 35)
     paint_light(bumper, m["steel"], m["steel_lit"], m["steel"])
     parts.append(bumper)
-    return parts
+    return parts + [arch(obj, (-2.0, 0.0, 2.0) if obj.name.startswith("rib") else ()) for obj in on_roof]
 
 
 CARS = [("crawler_wagon", 277, wagon), ("crawler_head", 275, head)]

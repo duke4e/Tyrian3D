@@ -87,6 +87,19 @@ static bool dumping_this_frame(void)
 
 static void test_keys_on_frame(void);
 
+// TYR3D_LOG_OBJECTS: the objects of the frame just made: each one's model, its look, where on the screen.
+static void log_objects(void)
+{
+	for (int o = 0; o < l3d_frame.object_count; ++o)
+	{
+		const L3DObject *object = &l3d_frame.objects[o];
+		printf("object: frame %ld %s look %c%u at %.0f,%.0f layer %d group %u:%u standin %u\n", frame,
+		       object->model >= 0 && object->model < m3d_model_count ? m3d_models[object->model].name : "-",
+		       object->enemy_sheet ? object->enemy_sheet : '-', object->enemy_sprite, object->x, object->y,
+		       (int)object->layer, (unsigned)object->group, (unsigned)object->group_link, (unsigned)object->standin);
+	}
+}
+
 // TYR3D_SKIP_TO=<tick>: the level runs unseen until that tick of it, then shows every tick whatever TYR3D_TURBO says. The
 // ticks unseen count as frames, so the frames' numbers (dumps, TYR3D_EXIT_AFTER) are those of a video (TYR3D_RECORD, its
 // frames counted from 1) of the same run.
@@ -106,6 +119,10 @@ bool dev_frame_skipped(void)
 	else if (frame + 1 >= env_long("TYR3D_SKIP_TO", 0))
 		return false;
 	++frame;
+	// (TYR3D_LOG_OBJECTS=<n>, n over 1: every nth of the ticks unseen too, for finding when a level shows a model)
+	const long every = env_long("TYR3D_LOG_OBJECTS", 0);
+	if (every > 1 && frame % every == 0)
+		log_objects();
 	test_keys_on_frame();
 	return true;
 }
@@ -1195,14 +1212,7 @@ void dev_on_frame_presented(const Uint8 *rgba, int width, int height, int pitch)
 				       player[0].y);
 			// TYR3D_LOG_OBJECTS: the objects of each dumped frame, to tell what a model on the screen is.
 			if (SDL_getenv("TYR3D_LOG_OBJECTS") != NULL)
-				for (int o = 0; o < l3d_frame.object_count; ++o)
-				{
-					const L3DObject *object = &l3d_frame.objects[o];
-					printf("object: frame %ld %s look %c%u at %.0f,%.0f layer %d group %u:%u standin %u\n", frame,
-					       object->model >= 0 && object->model < m3d_model_count ? m3d_models[object->model].name : "-",
-					       object->enemy_sheet ? object->enemy_sheet : '-', object->enemy_sprite, object->x, object->y,
-					       (int)object->layer, (unsigned)object->group, (unsigned)object->group_link, (unsigned)object->standin);
-				}
+				log_objects();
 		}
 	}
 

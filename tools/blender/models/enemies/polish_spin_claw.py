@@ -46,9 +46,20 @@ As the sprites draw them (the 48 x 56 pictures; the hub's middle is pixel (24, 2
   left and lighter corners) in a thin dark bezel. Built as a cut gem (a low table, eight crown facets, the girdle,
   a pavilion inside the bezel), glowing a little in its own blues.
 
-The steel is painted after each frame's turn by how its faces face the game's sun (from the upper left): facets
+The steel (made lighter since: STEEL, below) is painted after each frame's turn by how its faces face the game's sun (from the upper left): facets
 towards it lighter, away darker, the grooves and the plate's walls dark, so every frame is lit alike, as a real
 spinning blade would be. Emissions: the lamp 0.3-0.5, the gem 0.08-0.35 (the cfg's glows add to them).
+
+STEEL, 2026-12-22 (the model critic's round 2: the first frames, 153 and 233, 4.8 to 5.1 of 10: "black", "three thin
+prongs", all blades in one plane). The steel is two or three shades lighter all over and its bevels turned to the sun
+are pale (STEEL's edge), all of it rough enough (0.46 and up) that no facet turns into a white plate: in the game's light the sprites' greys came out black against space. The frames that unfold or
+brighten (153 89 85 81 77; 233 229 165) keep their order from dark to light but start 1 or 2 shades down, not 5 or 6:
+233 is the sprite's darkest, mostly outline, and it is what the critic's board and the wheel's first moments show. The
+arms lean down from the hub to their tips (LEAN_*), the saw's turned arms well under the main ones, so the blades stand
+in steps; two collars round each rod and two bolts in each palm (COLLARS, PIVOTS); the knot's blades are wider
+(INSET_SMALL: 2 pixels). The claw's lens sits sunk in a bronze collar; the saw's gem in a steel one, not a near-black
+one (BEZEL_HALF). models.cfg: the hubs' glows are smaller (5 and 8: the lamp's and the gem's own size). The spinning
+frames, the turns and the pieces' places are as they were.
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; the whole's
 origin is the corner where the four sprites meet (the hub's middle at (0.5, 0.5)); each piece is moved so that its
@@ -95,11 +106,11 @@ SUN = Vector((-0.6, 0.6, 1.0)).normalized()     # towards the game's sun (from a
 # The claw's frames: top left sprite -> (scale of the arms about the hub, of the hub, steel shades lighter than 9's,
 # turn in degrees counter-clockwise, lamp strength). 153 is the first frame (the sprite lines). The knot's hub is
 # drawn bigger than the arms' scale (6 of 11 pixels across).
-CLAW = [(153, 0.475, 0.6, -5, 0.0, 0.55), (89, 0.8, 0.85, -4, 0.0, 1.0), (85, 0.9, 0.9, -3, 0.0, 1.0),
-        (81, 1.0, 1.0, -2, 0.0, 1.0), (77, 1.0, 1.0, -1, 0.0, 1.0), (13, 1.0, 1.0, 0, -25.0, 1.0),
+CLAW = [(153, 0.475, 0.6, -1, 0.0, 0.8), (89, 0.8, 0.85, -1, 0.0, 1.0), (85, 0.9, 0.9, -1, 0.0, 1.0),
+        (81, 1.0, 1.0, 0, 0.0, 1.0), (77, 1.0, 1.0, 0, 0.0, 1.0), (13, 1.0, 1.0, 0, -25.0, 1.0),
         (9, 1.0, 1.0, 0, 0.0, 1.0), (5, 1.0, 1.0, 0, 25.0, 1.0), (1, 1.0, 1.0, 0, 45.0, 1.0)]
 # The sawblade's: top left sprite -> (steel shades lighter than 157's, turn). 233 is the first frame.
-SAW = [(233, -6, 0.0), (229, -4, 0.0), (165, -2, 0.0), (161, 0, -22.5), (157, 0, 0.0)]
+SAW = [(233, -2, 0.0), (229, -1, 0.0), (165, -1, 0.0), (161, 0, -22.5), (157, 0, 0.0)]
 
 
 def piece_boxes(prefix, tl):
@@ -113,19 +124,20 @@ def piece_boxes(prefix, tl):
 # --- Materials -------------------------------------------------------------------------------------------------------
 
 STEEL = {          # key: (shade of the lit frames (9, 157), metallic, roughness)
-    "hi": (0x0b, 0.35, 0.28),       # facets and bevels turned to the sun
-    "top": (0x08, 0.35, 0.32),      # the flat tops
-    "mid": (0x06, 0.3, 0.36),       # facets turned away
-    "low": (0x04, 0.3, 0.4),        # facing away and down
-    "rim": (0x03, 0.25, 0.45),      # the plates' walls (the sprites' outline)
-    "groove": (0x02, 0.2, 0.5),     # the lines down the blades, the cuts' caps
+    "edge": (0x0f, 0.3, 0.48),      # the bevels turned to the sun: the blades' pale edges
+    "hi": (0x0d, 0.35, 0.5),        # facets turned to the sun
+    "top": (0x0a, 0.4, 0.46),       # the flat tops
+    "mid": (0x09, 0.35, 0.48),      # bevels and facets turned away
+    "low": (0x07, 0.35, 0.5),       # facing away and down
+    "rim": (0x05, 0.3, 0.5),        # the plates' walls (the sprites' outline)
+    "groove": (0x03, 0.2, 0.55),    # the lines down the blades, the cuts' caps
 }
 BRONZE = {         # key: (palette index, metallic, roughness, emission in its own colour: the dome is a ball the
-    "b_hi": (0x1b, 0.4, 0.3, 0.05),        # slanted camera sees mostly from the side away from the sun)
-    "b_top": (0x19, 0.4, 0.32, 0.08),
-    "b_mid": (0x17, 0.35, 0.36, 0.0),
-    "b_low": (0x14, 0.3, 0.4, 0.0),
-    "b_band": (0xa3, 0.3, 0.45, 0.0),
+    "b_hi": (0x1a, 0.45, 0.32, 0.08),      # slanted camera sees mostly from the side away from the sun)
+    "b_top": (0x18, 0.45, 0.34, 0.14),
+    "b_mid": (0x17, 0.4, 0.38, 0.06),
+    "b_low": (0x15, 0.3, 0.42, 0.0),
+    "b_band": (0x14, 0.3, 0.45, 0.0),
 }
 GEM = {            # key: (palette index, roughness, emission strength)
     "g_glint": (0x8f, 0.1, 0.35),
@@ -149,7 +161,7 @@ def materials(lift, prefix, lamp=1.0, gem=False):
         for key, (index, rough, glow) in GEM.items():
             m[key] = k.material(f"{prefix}_{key}", palette=index, metallic=0.1, roughness=rough,
                                 emission=pal[index] if glow > 0 else None, emission_strength=glow)
-        m["bezel"] = k.material(f"{prefix}_bezel", palette=0x02, metallic=0.5, roughness=0.4)
+        m["bezel"] = k.material(f"{prefix}_bezel", palette=0x0b, metallic=0.5, roughness=0.36)
         return m
     for key, (index, metal, rough, glow) in BRONZE.items():
         m[key] = k.material(f"{prefix}_{key}", palette=index, metallic=metal, roughness=rough,
@@ -226,6 +238,7 @@ def bisect_keep(obj, co, no):
 PINCER = [(3.0, 9.5), (12.0, 18.5), (7.0, 18.5), (2.0, 13.5), (1.5, 13.5), (1.5, 16.0), (9.0, 23.5), (2.0, 23.5),
           (-6.5, 15.0), (-6.5, 12.0), (-4.0, 9.5)]
 INSET = 0.3
+INSET_SMALL = -0.45         # the knot's (153): its blades would come out under 1.5 pixels wide
 Z0, Z1 = 1.5, 3.5           # the plate's bottom and top
 PLATE_BEVEL = 0.5
 # The blades' ridges: the line down the blade (x - y = c), its half-width, from y0 (in the palm, where it rises out
@@ -239,8 +252,8 @@ ROD = [(3.4, 1.9, 1.05, 2.55), (5.0, 2.2, 1.15, 2.55), (6.0, 2.4, 1.2, 2.55), (1
        (10.9, 2.35, 1.15, 2.45), (11.8, 2.2, 1.0, 2.25)]
 
 
-def pincer_plate(name, mat):
-    plan = inset(PINCER, INSET)
+def pincer_plate(name, mat, by=INSET):
+    plan = inset(PINCER, by)
     obj = mk.prism(name, plan, Z0, Z1, mat)
     mk.bevel(obj, PLATE_BEVEL, 2, 35)
     return obj
@@ -310,14 +323,37 @@ def paint_rod(obj, m):
         poly.material_index = slots[mat.name]
 
 
-def arm(prefix, m, z_shift=0.0):
-    """One arm up the screen: the plate, the ridges on its blades, the rod; returns its objects."""
-    parts = [pincer_plate(f"{prefix}_plate", m["top"])]
+# The arms lean (2026-12-22): from the hub, where they stand LEAN[0] higher, down to their tips: (how much higher at
+# y LEAN_FROM, how much they fall a pixel). The saw's turned arms under the main ones lie lower still.
+LEAN_FROM = 5.0
+LEAN_CLAW, LEAN_SAW, LEAN_UNDER = (1.1, 0.125), (0.55, 0.075), (-0.85, 0.03)
+COLLARS = [(6.2, 2.75, 0.55), (9.0, 2.7, 0.4)]     # rings round the rod: (y, radius, half-length)
+PIVOTS = [((-3.4, 13.2), 1.25), ((1.3, 11.3), 0.95)]     # bolts in the palm: (x, y), radius
+
+
+def arm(prefix, m, lean, by=INSET):
+    """One arm up the screen: the plate, the ridges on its blades, the rod with its collars, the palm's bolts, all
+    leaning down from the hub to the tips; returns its objects."""
+    parts = [pincer_plate(f"{prefix}_plate", m["top"], by)]
     for i, (line, hw, y0, y1) in enumerate(RIDGES):
         parts.append(ridge(f"{prefix}_ridge{i}", line, hw, y0, y1, m))
     parts.append(rod(f"{prefix}_rod", m["top"]))
-    if z_shift:
-        mk.transform(parts, Matrix.Translation((0, 0, z_shift)))
+    for i, (y, r, half) in enumerate(COLLARS):
+        rings = [k.ring(y + d, r - c, (r - c) * 0.56, 16, z=2.55, x=ROD_X, power=2.2)
+                 for d, c in ((-half, 0.35), (-half + 0.2, 0.0), (half - 0.2, 0.0), (half, 0.35))]
+        collar = k.loft(f"{prefix}_collar{i}", rings, m["hi"])
+        k.smooth(collar, 35)
+        parts.append(collar)
+    for i, ((x, y), r) in enumerate(PIVOTS):
+        bolt = mk.lathe(f"{prefix}_bolt{i}", [(r, Z1 - 0.3), (r, Z1 + 0.35), (r - 0.3, Z1 + 0.6), (0.3, Z1 + 0.62)],
+                        (x, y), m["hi"], segments=10)
+        k.smooth(bolt, 35)
+        parts.append(bolt)
+    high, fall = lean
+    for obj in parts:
+        for v in obj.data.vertices:
+            v.co.z += high - fall * (v.co.y - LEAN_FROM)
+        obj.data.update()
     return parts
 
 
@@ -325,7 +361,7 @@ def arm(prefix, m, z_shift=0.0):
 
 DOME = [(4.9, 0.0), (5.15, 0.4), (5.25, 1.2), (5.25, 2.6), (5.05, 3.5), (4.55, 4.3), (3.75, 4.95), (2.8, 5.35),
         (2.0, 5.5)]
-LENS_R, LENS_Z, LENS_H = 1.6, 5.38, 0.85
+LENS_R, LENS_Z, LENS_H = 1.6, 5.38, 0.7
 RIB = [(2.4, 0.85), (3.4, 0.9), (4.3, 0.95), (5.15, 1.0)]      # (radius, half-width) along each arm
 
 
@@ -353,9 +389,10 @@ def bronze_hub(m):
         k.smooth(rib, 50)
         mk.transform([rib], Matrix.Rotation(math.radians(-90.0 * i), 4, "Z"))
         parts.append(rib)
-    bezel = mk.lathe("hub_bezel", [(LENS_R + 0.55, LENS_Z - 0.3), (LENS_R + 0.6, LENS_Z + 0.1),
-                                   (LENS_R + 0.3, LENS_Z + 0.35), (LENS_R - 0.05, LENS_Z + 0.25),
-                                   (LENS_R - 0.1, LENS_Z - 0.2)], (0.0, 0.0), m["b_mid"], segments=32)
+    # (the lens sunk in a collar that stands over its edge)
+    bezel = mk.lathe("hub_bezel", [(LENS_R + 0.9, LENS_Z - 0.5), (LENS_R + 0.85, LENS_Z + 0.45),
+                                   (LENS_R + 0.55, LENS_Z + 0.8), (LENS_R + 0.15, LENS_Z + 0.75),
+                                   (LENS_R - 0.1, LENS_Z - 0.2)], (0.0, 0.0), m["b_mid"], segments=24)
     k.smooth(bezel, 50)
     parts.append(bezel)
     lens_prof = [(LENS_R * math.cos(a), LENS_Z + LENS_H * math.sin(a))
@@ -367,7 +404,7 @@ def bronze_hub(m):
 
 
 GEM_HALF, GEM_CLIP = 4.6, 1.3         # the girdle: a square, its corners cut off this far along each side
-BEZEL_HALF = 5.05
+BEZEL_HALF = 5.55            # (2026-12-22: 5.05, near black before: a steel collar now)
 # The gem's rings, girdle to table: (half size, corner clip, height).
 GEM_RINGS = [(GEM_HALF, GEM_CLIP, 3.65), (GEM_HALF, GEM_CLIP, 4.0), (3.55, 1.05, 4.95), (2.45, 0.75, 5.5)]
 GEM_TOP, GEM_CULET = 5.66, 1.2
@@ -384,8 +421,8 @@ def gem_hub(m):
     """The sawblade's hub: a cushion-cut gem (an octagonal girdle, two tiers of eight planar crown facets up to a low
     table) in a thin dark bezel."""
     bezel_plan = octagon(BEZEL_HALF, GEM_CLIP + 0.25)
-    bezel = mk.prism("gem_bezel", bezel_plan, 0.0, GEM_RINGS[1][2] + 0.1, m["bezel"])
-    mk.bevel(bezel, 0.3, 2, 35)
+    bezel = mk.prism("gem_bezel", bezel_plan, 0.0, GEM_RINGS[1][2] + 0.45, m["bezel"])
+    mk.bevel(bezel, 0.45, 2, 35)
     bm = bmesh.new()
     rings = [[bm.verts.new((x, y, z)) for x, y in octagon(h, c)] for h, c, z in GEM_RINGS]
     top = bm.verts.new((0.0, 0.0, GEM_TOP))
@@ -441,13 +478,15 @@ def paint_steel(obj, m, kind):
                 return m["top"]
             if n.z < 0.3:
                 return m["rim"] if f < 0.25 else m["low"]
-            return m["hi"] if f > 0.82 else m["mid"] if f > 0.55 else m["low"]
+            return m["edge"] if f > 0.7 else m["mid"]
         if kind == "ridge":
             if current == groove:
                 return None
             if n.z < 0.5:
                 return m["rim"]
-            return m["hi"] if f > 0.83 else m["top"]
+            return m["hi"] if f > 0.83 else m["mid"]
+        if kind == "fitting":
+            return m["low"] if n.z < 0.3 else m["edge"] if f > 0.9 else m["hi"] if f > 0.7 else m["mid"]
         return None
     paint_faces(obj, pick)
 
@@ -490,6 +529,8 @@ def paint_all(objects, m, scale=1.0):
             paint_steel(obj, m, "plate")
         elif "_ridge" in name:
             paint_steel(obj, m, "ridge")
+        elif "_collar" in name or "_bolt" in name:
+            paint_steel(obj, m, "fitting")
         elif "_rod" in name:
             paint_rod(obj, m)
         elif name.startswith("hub_lens"):
@@ -501,7 +542,8 @@ def paint_all(objects, m, scale=1.0):
         elif name.startswith("hub_dome"):
             paint_bronze(obj, m, "dome", scale)
         elif name.startswith("gem_bezel"):
-            paint_faces(obj, lambda current, c, n: m["bezel"] if n.z > 0.5 else m["groove"])
+            paint_faces(obj, lambda current, c, n: m["edge"] if 0.3 < n.z < 0.95 and facing(n) > 0.7 else
+                        m["bezel"] if n.z > 0.3 else m["low"])
         elif name == "gem" or name.startswith("gem."):
             paint_gem(obj, m)
 
@@ -523,7 +565,7 @@ def build_claw(scale, hub_scale, lift, turn, lamp):
     if hub_scale != scale:
         mk.transform(objs, Matrix.Scale(hub_scale / scale, 4))
     for i in range(4):
-        parts = arm(f"arm{i}", m)
+        parts = arm(f"arm{i}", m, LEAN_CLAW, INSET_SMALL if scale < 0.6 else INSET)
         mk.transform(parts, Matrix.Rotation(math.radians(-90.0 * i), 4, "Z"))
         objs += parts
     place(objs, scale, turn)
@@ -531,7 +573,6 @@ def build_claw(scale, hub_scale, lift, turn, lamp):
     return objs, m
 
 
-SAW_UNDER = -0.85          # the turned arms lie this much lower than the main ones
 SAW_TURNED_SCALE = 1.02
 
 
@@ -540,10 +581,10 @@ def build_saw(lift, turn):
     m = materials(lift, "saw", gem=True)
     objs = gem_hub(m)
     for i in range(4):
-        parts = arm(f"arm{i}", m)
+        parts = arm(f"arm{i}", m, LEAN_SAW)
         mk.transform(parts, Matrix.Rotation(math.radians(-90.0 * i), 4, "Z"))
         objs += parts
-        under = arm(f"under{i}", m, SAW_UNDER)
+        under = arm(f"under{i}", m, LEAN_UNDER)
         turned = Matrix.Rotation(math.radians(-90.0 * i - 45.0), 4, "Z") @ Matrix.Scale(SAW_TURNED_SCALE, 4)
         mk.transform(under, turned)
         objs += under

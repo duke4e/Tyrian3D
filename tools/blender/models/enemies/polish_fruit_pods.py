@@ -37,6 +37,20 @@ modelled.
   other enemy shows % 245 or 277). FRUIT's other two glyph tiles (% 269 and 275, the tree and the hook) are the same
   kind of tile: glyph() would build them from their pixels' paths (not done here: wave3_al.py still builds them).
 
+The glyph made again (2026-12-22, the critic's marks: the three glyphs 2.8, "a near black wire on nothing"): the thin
+smoky tube was hardly seen on the map's hexagon. Now the sign alone is a real raised body (sign(), which
+polish_fruit_ground.py uses for the tree and the hook too): a round glass tube 1.3 wide (the hook's 1.6, the tree's
+1.15) standing 1 over the floor, its underside sunk under it so that no gap shows, with a lighter core along its top; in
+245 and 277 both glow, with their light on the floor round them (floor_light(), see-through, in two steps). A sign
+carved in a machine, no writing.
+The swirl once more, the same day (the critic's second marks: 5, "dull", "a colour of its own as the hook and the tree
+have"): no tube now but a bevelled ribbon (blade(), SWIRL_*) 1.5 wide and 1.4 high, two steep sides, two slanted faces
+and along its crest a lit core, running out to a blunt tip at each end; in the sprite's own greys (ramp 0), nearly black in 283, grey in
+245 and nearly white in 277. (The critic asked for a colour of its own; the sprite has none.) sign() is the tree's and the hook's alone now.
+Left out: the hexagon it lies in. The sprite's hexagon is the map's own tile (the critic asked for a pad under the sign,
+and for some hours of that day the models had a bevelled tablet with studs): a piece of the map's ground in a model
+never matches the game's tile beside it exactly, so none is modelled (the user, 2026-12-22).
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the floor (z 0); origin at the
 sprite's centre (pixel 12, 14): column c is x = c + 0.5 - 12, row r is y = 13.5 - r. The socket's middle is (0, -7).
 The pod stands 2.4 high (its lamp's top), the glyph 0.5. Every mesh is triangulated before the export
@@ -64,6 +78,7 @@ import sys
 import bmesh
 import bpy
 from mathutils import Vector
+from mathutils.geometry import delaunay_2d_cdt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
@@ -72,7 +87,7 @@ import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
 from polish_k_pod import triangulate  # noqa: E402
 from polish_deli_boss import join  # noqa: E402
-from polish_torm_beetle import tube  # noqa: E402
+from polish_torm_beetle import densify  # noqa: E402
 
 LIGHT = Vector((-0.6, 0.6, 1.0)).normalized()   # towards the game's sun
 FLAT = LIGHT.z
@@ -306,20 +321,29 @@ def hex_pod(frame):
 
 
 # --- % 283: the glyph swirl --------------------------------------------------------------------------------------------
-# The glyph's pixels in drawing order (column, row), from the top stroke's left end to the tail; the stroke's half-width
-# and half-height along it (at the start, the middle and the end).
+# The glyph's pixels in drawing order (column, row), from the top stroke's left end to the tail.
 SWIRL_PATH = [(10, 18), (11, 18), (12, 18), (13, 18), (14, 19), (13, 20), (12, 20), (11, 20), (10, 21), (11, 22),
               (12, 22), (13, 23), (12, 24)]
-STROKE_W = (0.34, 0.5, 0.36)
-STROKE_H = (0.2, 0.3, 0.22)
-STROKE_Z = 0.16
-HALO_Z = 0.12                     # the halo's ribbons this high over the floor (the inner one a little higher)
-# Per frame: (the stroke's palette index, emission strength); the halo's (index, strength, alpha) inner and outer, or
-# None.
-GLYPH_FRAMES = {
-    283: ((0x03, 0.0), None),
-    245: ((0x08, 0.3), ((0x3c, 0.22, 0.28, 1.05), (0x3b, 0.14, 0.16, 1.7))),
-    277: ((0x0e, 0.5), ((0x3c, 0.36, 0.38, 1.1), (0x3c, 0.22, 0.22, 1.85))),
+# The tree's and the hook's body (sign()), a round tube of glass lying in the map's floor, its underside sunk under it:
+# its half-width at its start, middle and end, its half-height, its middle over the floor; and along its top its core, a
+# narrower rod standing a little out of it.
+STROKE_W = (0.62, 0.8, 0.64)
+STROKE_H = (0.72, 0.88, 0.74)
+STROKE_Z = 0.1
+CORE_W, CORE_H, CORE_Z = 0.52, 0.42, 0.7     # (as shares of the tube's width and height, and of its height over its middle)
+HALO_Z = 0.12                     # the light on the floor this high over it (the inner step a little higher)
+# (Their colours, frame by frame: polish_fruit_ground.GLYPH_FRAMES.)
+# The swirl, a bevelled ribbon (blade()): half its width and its height; its section from one foot over the crest to the
+# other (across, up, the paint of the face that follows); over how many pixels it runs out at its ends; and per frame
+# its steep sides', its slanted faces' and its core's (index, glow), and its light on the floor.
+SWIRL_SIZE = (0.76, 1.4)
+SWIRL_SECTION = [(-1.0, 0.0, "side"), (-0.92, 0.42, "face"), (-0.27, 1.0, "core"), (0.27, 1.0, "face"), (0.92, 0.42, "side"),
+                 (1.0, 0.0, None)]
+SWIRL_TAPER = 2.2
+SWIRL_FRAMES = {
+    283: ((0x02, 0.05), (0x04, 0.1), (0x09, 0.35), None),
+    245: ((0x05, 0.15), (0x08, 0.3), (0x0c, 0.75), ((0x0a, 0.2, 0.26, 1.35), (0x09, 0.12, 0.15, 2.0))),
+    277: ((0x09, 0.4), (0x0c, 0.65), (0x0f, 1.2), ((0x0d, 0.34, 0.36, 1.45), (0x0c, 0.2, 0.2, 2.2))),
 }
 
 
@@ -353,37 +377,144 @@ def stations(path, widths, heights, z):
     return out
 
 
-def ribbon(name, path, half_width, z, mat):
-    """A flat ribbon along the path's curve (polish_torm_beetle.tube's curve, flattened to nothing high), its ends
-    rounded: a halo of light on the floor."""
-    st = [(x, y, z, half_width, 0.02, 2.0) for x, y, *_ in stations(path, (1, 1, 1), (1, 1, 1), z)]
-    obj = tube(name, st, mat, segments=10)
-    for v in obj.data.vertices:
-        v.co.z = z
-    obj.data.update()
+def rod(name, st, mat, segments, step=0.6):
+    """A level tube through stations (as polish_torm_beetle.tube's), its sections ellipses, its ends round domes."""
+    dense = densify(st, step)
+    pts = [Vector(d[:3]) for d in dense]
+    rings = []
+
+    def ring(p, side, w, h):
+        return [p + side * (w * math.cos(a)) + Vector((0.0, 0.0, h * math.sin(a)))
+                for a in (2 * math.pi * i / segments for i in range(segments))]
+    for i, d in enumerate(dense):
+        t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        side = t.cross(Vector((0.0, 0.0, 1.0))).normalized()
+        if i == 0:
+            rings.append(ring(pts[0] - t * (0.7 * d[3]), side, d[3] * 0.7, d[4] * 0.7))
+            first = pts[0] - t * d[3]
+        rings.append(ring(pts[i], side, d[3], d[4]))
+        if i == len(dense) - 1:
+            rings.append(ring(pts[i] + t * (0.7 * d[3]), side, d[3] * 0.7, d[4] * 0.7))
+            last = pts[i] + t * d[3]
+    obj = k.loft(name, rings, mat, start_point=first, end_point=last)
+    k.recalc_normals(obj)
     return obj
 
 
-def glyph(frame, path=SWIRL_PATH):
-    (index, glow), halos = GLYPH_FRAMES[frame]
-    m = {"stroke": lit(f"glyph_stroke{frame}", index, glow, metallic=0.2, roughness=0.15)}
-    parts = []
-    stroke = tube("stroke", stations(path, STROKE_W, STROKE_H, STROKE_Z), m["stroke"], segments=12)
-    k.smooth(stroke, 70)
-    parts.append(stroke)
+def floor_light(name, paths, dots, half_width, z, mat):
+    """The light a sign throws on the floor: one flat face round all its paths and dots, half_width out from their
+    middles (the union of a capsule along each step of the paths' curves, so that it is nowhere laid twice)."""
+    lines = [[Vector(d[:2]) for d in densify([(x, y, z, 1.0, 1.0, 2.0) for x, y, *_ in
+                                              stations(path, (1, 1, 1), (1, 1, 1), z)])] for path in paths]
+    lines += [[Vector(pixel_xy(c, r)), Vector(pixel_xy(c, r)) + Vector((0.01, 0.0))] for c, r in dots]
+    verts, faces = [], []
+    for line in lines:
+        line = line[:-1:3] + [line[-1]]
+        for a, b in zip(line, line[1:]):
+            angle = math.atan2(b.y - a.y, b.x - a.x)
+            ring = [a + Vector((math.cos(t), math.sin(t))) * half_width
+                    for t in (angle + math.pi / 2 + math.pi * i / 6 for i in range(7))]
+            ring += [b + Vector((math.cos(t), math.sin(t))) * half_width
+                     for t in (angle - math.pi / 2 + math.pi * i / 6 for i in range(7))]
+            faces.append(list(range(len(verts), len(verts) + len(ring))))
+            verts += ring
+    points, _, tris, *_ = delaunay_2d_cdt(verts, [], faces, 1, 1e-4)
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata([(p.x, p.y, z) for p in points], [], tris)
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.dissolve_limit(bm, angle_limit=0.02, verts=bm.verts, edges=bm.edges)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.12)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    for f in bm.faces:
+        f.normal_update()
+        if f.normal.z < 0:
+            f.normal_flip()
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.materials.append(mat)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+def sign(paths, dots, colours, prefix, slim=1.0):
+    """A glyph as a raised sign on the map's own floor: paths (each a list of pixels) as round glass tubes with a core
+    along their tops, dots as beads; in the lit frames its light on the floor, see-through, in two steps. colours as
+    in polish_fruit_ground.GLYPH_FRAMES; slim: the tubes' and beads' width as a share."""
+    (index, glow), (core_index, core_glow), halos = colours
+    glass = lit(f"{prefix}_glass", index, glow, metallic=0.0, roughness=0.2)
+    core = lit(f"{prefix}_core", core_index, core_glow, metallic=0.0, roughness=0.3)
+    widths = [w * slim for w in STROKE_W]
+    solid = []
+    many = len(paths) > 2                               # (the tree's short strokes: fewer faces each)
+    for i, path in enumerate(paths):
+        solid.append(rod(f"stroke{i}", stations(path, widths, STROKE_H, STROKE_Z), glass, 8 if many else 10,
+                         1.5 if many else 0.6))
+        solid.append(rod(f"core{i}", stations(path, [w * CORE_W for w in widths], [h * CORE_H for h in STROKE_H],
+                                              STROKE_Z + CORE_Z * STROKE_H[1]), core, 6, 1.5 if many else 0.6))
+    for i, (c, r) in enumerate(dots):
+        x, y = pixel_xy(c, r)
+        rad = STROKE_W[1] * slim * 1.05
+        solid.append(mk.dome(f"dot{i}", (x, y), (rad, rad, STROKE_Z + STROKE_H[1] + 0.3), -0.3, glass, segments=10, steps=3))
+        solid.append(mk.dome(f"dot_core{i}", (x, y), (rad * 0.55, rad * 0.55, 0.42), STROKE_Z + STROKE_H[1] - 0.24, core,
+                             segments=8, steps=2))
+    parts = [k.smooth(obj, 70) for obj in solid]
     if halos:
-        # the outer, fainter ribbon first (drawn first: the game draws see-through faces in the order of their
-        # materials), then the inner one
-        for i, (h_index, h_glow, alpha, hw) in reversed(list(enumerate(halos))):
-            mat = lit(f"glyph_halo{frame}_{i}", h_index, h_glow, roughness=0.5, alpha=alpha)
-            parts.append(ribbon(f"halo{i}", path, hw, HALO_Z + 0.02 * (1 - i), mat))
+        # the outer, fainter light first (the game draws see-through faces in the order of their materials)
+        for j, (h_index, h_glow, alpha, half_width) in reversed(list(enumerate(halos))):
+            light = lit(f"{prefix}_halo{j}", h_index, h_glow, roughness=0.5, alpha=alpha)
+            parts.append(floor_light(f"halo{j}", paths, dots, half_width * (0.6 + 0.4 * slim), HALO_Z + 0.02 * (1 - j), light))
+    return parts
+
+
+def blade(name, path, m):
+    """A sign's stroke as a bevelled ribbon of glass standing on the floor (SWIRL_SECTION): two steep flanks, two slanted
+    faces up to a crest and along the crest its lit core; it runs out to a blunt tip at each end, lower and narrower."""
+    pts = [Vector(d[:3]) for d in densify(stations(path, (1, 1, 1), (1, 1, 1), 0.0), 0.45)]
+    length = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        length.append(length[-1] + (b - a).length)
+    n = len(SWIRL_SECTION)
+    verts, faces = [], []
+    for i, p in enumerate(pts):
+        t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        side = Vector((t.y, -t.x, 0.0))
+        near = min(length[i], length[-1] - length[i]) / SWIRL_TAPER
+        share = 0.2 + 0.8 * math.sin(math.pi / 2 * min(1.0, near))
+        for across, up, _ in SWIRL_SECTION:
+            verts.append(p + side * (across * SWIRL_SIZE[0] * share) +
+                         Vector((0.0, 0.0, up * SWIRL_SIZE[1] * (0.35 + 0.65 * share) if up > 0 else -0.5)))
+    for i in range(len(pts) - 1):
+        for q in range(n - 1):
+            faces.append(((i * n + q, i * n + q + 1, (i + 1) * n + q + 1, (i + 1) * n + q), SWIRL_SECTION[q][2]))
+    faces.append((tuple(range(n)), "side"))
+    faces.append((tuple((len(pts) - 1) * n + q for q in reversed(range(n))), "side"))
+    obj = k.mesh_object(name, verts, [f for f, _ in faces])
+    keys = ["side", "face", "core"]
+    for key in keys:
+        obj.data.materials.append(m[key])
+    for poly, (_, key) in zip(obj.data.polygons, faces):
+        poly.material_index = keys.index(key)
+    k.recalc_normals(obj)
+    if obj.data.polygons[2].normal.z < 0:             # (its core faces up; the underside is open, in the floor)
+        obj.data.flip_normals()
+    return k.smooth(obj, 24)
+
+
+def glyph(frame, path=SWIRL_PATH):
+    """The swirl: a bevelled ribbon of dark glass with its core lit along the crest (blade()), its light on the floor."""
+    side, face, core, halos = SWIRL_FRAMES[frame]
+    m = {key: lit(f"glyph{frame}_{key}", index, glow, metallic=0.0, roughness=rough)
+         for key, (index, glow), rough in (("side", side, 0.45), ("face", face, 0.3), ("core", core, 0.35))}
+    parts = [blade("swirl", path, m)]
+    for j, (index, glow, alpha, half_width) in reversed(list(enumerate(halos or ()))):
+        parts.append(floor_light(f"halo{j}", [path], [], half_width, HALO_Z + 0.02 * (1 - j),
+                                 lit(f"glyph{frame}_halo{j}", index, glow, roughness=0.5, alpha=alpha)))
     for obj in parts:
         mk.apply(obj)
     triangulate(parts)
-    if len(parts) > 1:
-        # see-through layers last (the outer before the inner), the stroke first
-        return [join(parts, "glyph")]
-    return parts
+    return [join(parts, "glyph")]
 
 
 # --- Build -------------------------------------------------------------------------------------------------------------

@@ -35,8 +35,9 @@ As the sprites and their 4x upscales draw it (columns c 0-71 and rows r 0-55 of 
 
 Built as such a machine: CAD-like solids (polish_machine_kit: plans and sections extruded and intersected by exact
 booleans, pockets, slots and grooves cut, edges bevelled, flat faces kept flat). The engines are blocks 11 pixels
-high (their outer top edge a broad chamfer), the caps rounded bars on their front edges, the louvres a pocket through
-the top and the chamfer with five slats in it following the block's section (each tilted a little, its back edge up),
+high (their outer top edge a quarter-round shoulder with dark cooling ribs over it), the caps half-round red lamps in dark
+sockets on their front edges, the louvres a field sunk 2 pixels into the top with five slats tilted 30 degrees in it, lit
+ridges along the top's edges and across its front,
 the panel a bevelled plate in a shallow pocket, the red light a glowing lens in a slot, the grille a well 4.7 deep
 with five glowing tubes (painted in heat bands: hot along their tops, cooler down their sides) between dim fins, the
 outer bar's slot cut right through; the right engine is built the same way, mirrored, its back a pixel longer. The
@@ -44,8 +45,8 @@ ship is a stack of plates on a keel: a lofted ridge from the head to the spike, 
 bars and the arrowhead of the wings and tail wedges whose tops fall away down the screen (so their fronts catch the
 light, as the sprite's bright upper rows), the wings drooping to the engines' rails; the dome a glossy half
 ellipsoid with a groove cut down its middle; the pods glossy ellipsoids leaning in, tucked under the tail.
-Colours are the sprites' palette indices: the engines ramp 0 (tops 0x07, slats 0x09, rims and the rails 0x0a, lit
-bevels 0x0c, chamfers and walls 0x05, gaps and pocket floors 0x02), the caps, the ship and the light ramp 4 (0x42-0x4c,
+Colours are the sprites' palette indices: the engines ramp 0 (tops 0x09, slats 0x0b, rims and the rails 0x0c, lit
+ridges and bevels 0x0e, shoulders and walls 0x06, gaps, ribs and pocket floors 0x02), the caps, the ship and the light ramp 4 (0x42-0x4c,
 the light 0x47 glowing 0.35), the grille ramp 7 (the tubes in heat bands 0x74, 0x77, 0x7a, 0x7d glowing 0.22, 0.32,
 0.45, 0.6, the fins 0x72 at 0.12, the well 0x40), the dome ramp 0 (0x03, 0x05, 0x07, 0x0a) and the pods a little
 lighter (0x04, 0x06, 0x08, 0x0b), glossy, banded by how much they face a light from the upper left
@@ -58,6 +59,12 @@ faces' winding kept; the pieces keep the whole's shading across the cuts, its co
 triangle in each face's own plane (Shading: the nearest triangle, at a crease between flat faces, can be the
 neighbour's)), each piece moved so that its sprite's centre is its origin; every mesh is triangulated before export
 (polish_k_pod.triangulate) and each piece's parts are joined into one mesh (polish_deli_boss.join).
+
+2026-12-22, the ratings' finding (ixm_dock_tl 4.9, tr 5.7: "blocky", plain side walls, the vents shallow): the shoulder
+made a quarter round (ROUND) with the ribs of the sprite's chequered flank and two panel seams across it, a foot's rim
+along the outer wall, the louvres sunk in a field framed by the lit ridges the sprite draws down columns 8 and 20, the
+caps glowing lamps in sockets; the greys two shades lighter (the sprite's tops are 0x09-0x0b: they read as coal). All six
+pieces are the whole cut again, so they still meet.
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up (towards the camera) from the
 layer (z = 0); the whole's origin is the picture's middle (pixel edge 36, 28): column c's left edge is x = c - 36,
@@ -120,11 +127,11 @@ def materials():
     return {
         # the engines' steel
         "gap": mat("gap", 0x02, 0.3, 0.6),
-        "wall": mat("wall", 0x05, 0.5, 0.4),
-        "steel": mat("steel", 0x07, 0.5, 0.36),
-        "slat": mat("slat", 0x09, 0.5, 0.32),
-        "rim": mat("rim", 0x0a, 0.5, 0.3),
-        "edge": mat("edge", 0x0c, 0.5, 0.28),
+        "wall": mat("wall", 0x06, 0.45, 0.46),
+        "steel": mat("steel", 0x09, 0.45, 0.46),
+        "slat": mat("slat", 0x0b, 0.45, 0.45),
+        "rim": mat("rim", 0x0c, 0.45, 0.42),
+        "edge": mat("edge", 0x0e, 0.4, 0.4),
         # the red: the caps, the ship, the light
         "red_deep": mat("red_deep", 0x42, 0.35, 0.45),
         "red_dark": mat("red_dark", 0x44, 0.4, 0.36),
@@ -133,6 +140,7 @@ def materials():
         "red_top": mat("red_top", 0x4b, 0.4, 0.28),
         "red_edge": mat("red_edge", 0x4c, 0.4, 0.26),
         "lamp": mat("lamp", 0x47, 0.0, 0.25, 0.35),
+        "lamp_hot": mat("lamp_hot", 0x4b, 0.0, 0.25, 0.45),
         # the grille's heat
         "well": mat("well", 0x40, 0.2, 0.7),
         "fin": mat("fin", 0x72, 0.2, 0.5, 0.12),
@@ -202,19 +210,43 @@ TOP = 11.0                       # the top's height
 U_IN, U_OUT = 13.3, 32.7         # the block's inner and outer faces
 Y_FRONT, Y_BACK = 13.75, -25.75  # its front and back edges (the left engine's; the right one's back is DROP lower)
 DROP = {-1: 0.0, 1: 1.0}
-# The section across it (u, z): the inner face, the inner bevel, the top, the broad outer chamfer, the outer face.
-SECTION = [(U_IN, 1.4), (U_IN, 9.85), (14.75, TOP), (28.3, TOP), (U_OUT, 7.2), (U_OUT, 2.2), (31.2, 0.5), (14.8, 0.5)]
-CHAMFER = ((28.3, TOP), (U_OUT, 7.2))
+# The section across it (u, z): the inner face, the inner bevel, the top, the broad outer shoulder (2026-12-22 a
+# quarter round, ROUND out and down; one flat chamfer before), the outer face, the foot's rim, FOOT proud of it.
+ROUND = (4.4, 5.5)
+STEP = 0.3                       # ... from a step under the top's edge (hidden by a ridge), so that the top stays flat
+FOOT = 0.4
+
+
+def shoulder_at(a):
+    """The shoulder's (u, z) at an angle: 0 at the top's edge, 90 at the outer face."""
+    a = math.radians(a)
+    return U_OUT - ROUND[0] * (1.0 - math.sin(a)), TOP - STEP - ROUND[1] * (1.0 - math.cos(a))
+
+
+SECTION = ([(U_IN, 1.4), (U_IN, 9.85), (14.75, TOP), (28.3, TOP)] + [shoulder_at(15.0 * i) for i in range(7)] +
+           [(U_OUT, 3.3), (U_OUT + FOOT, 3.0), (U_OUT + FOOT, 1.6), (31.6, 0.5), (14.8, 0.5)])
 BACK_R, FRONT_R = 4.6, 0.7       # the plan's rounded corners
 FRONT_OUT_R = {-1: 0.7, 1: 3.6}  # the front outer corner (the right engine's is cut off)
 # The caps on the front edge: (u from, to), and their y and z extents.
 CAPS = [(20.4, 30.6), (14.75, 18.85)]
 CAP_OUT = {-1: 30.6, 1: 29.7}    # the wide cap's outer end (the right engine's corner is cut off)
 CAP_Y, CAP_Z = (12.6, 16.6), (7.7, 10.75)
-# The louvres: the pocket (u from, through the chamfer; y from (+ the drop), to), its depth; the slats' y centres.
-LOUVRE_U, LOUVRE_Y, LOUVRE_D = 17.85, (0.0, 10.0), 1.2
-SLATS = [8.5, 6.5, 4.5, 2.5, 0.5]
-SLAT_W, SLAT_TILT = 0.98, 10.0
+# The louvres (2026-12-22: sunk in a framed field on the top, as the sprite draws them; they ran over the chamfer):
+# the pocket (u from, to; y from (+ the drop), to), its depth; the slats' y centres, their width, thickness and tilt.
+LOUVRE_U, LOUVRE_Y, LOUVRE_D = (17.85, 26.6), (0.0, 10.0), 2.0
+SLATS = [8.6, 6.6, 4.6, 2.6, 0.75]
+SLAT_W, SLAT_T, SLAT_TILT = 1.55, 0.55, 30.0
+# The lit ridges along the top's two edges and across its front (u from, to; y from, to before the drop), how high.
+RIDGES = [(27.15, 28.35, -10.6, 12.9), (14.95, 15.95, -10.6, 12.9), (15.9, 27.2, 12.0, 12.9)]
+RIDGE_H = 0.55
+# The dark cooling ribs over the shoulder (their y centres: the sprite's chequered flank), their width, how proud; the
+# seams across the shoulder and the outer face (y from, to before the drop), how deep.
+RIBS = [8.6, 6.6, 4.6, 2.6, 0.75, -1.4, -3.4, -5.4, -7.4]
+RIB = (0.95, 0.4)
+SHOULDER_SEAMS = [(10.6, 11.1), (-9.6, -9.1)]
+SEAM_D = 0.6
+# The dark socket behind each cap: how much wider than it, its y and z extents.
+SOCKET, SOCKET_Y, SOCKET_Z = 0.55, (12.9, 14.7), (6.9, 11.35)
 # The raised panel (u, y boxes) in its shallow pocket, the red light's slot and its lens (y before the drop).
 PANEL_POCKET = (18.0, 26.95, -5.1, -0.05)
 PANEL = (18.55, 26.3, -4.65, -0.45)
@@ -255,9 +287,21 @@ def section_prism(name, side, section, y0, y1, mat):
     return mk.prism(name, outline, y0, y1, mat, axis="y")
 
 
-def chamfer_z(u):
-    (ua, za), (ub, zb) = CHAMFER
-    return za + (zb - za) * (u - ua) / (ub - ua)
+def shoulder_strip(name, side, y0, y1, inner, outer, mat, drop=0.0, foot=3.3):
+    """A band over the shoulder and down the outer face to the height foot, from inner under the surface to outer over
+    it (outer negative: a cutter for a groove when inner is large)."""
+    ring_out, ring_in = [], []
+    for i in range(7):
+        a = 15.0 * i
+        u, z = shoulder_at(a)
+        r = math.radians(a)
+        nu, nz = math.sin(r), math.cos(r)
+        ring_out.append((u + nu * outer, z + nz * outer))
+        ring_in.append((u - nu * inner, z - nz * inner))
+    ring_out.append((U_OUT + outer, foot))
+    ring_in.append((U_OUT - inner, foot))
+    drop = drop if y0 < 0.0 else 0.0
+    return section_prism(name, side, ring_out + ring_in[::-1], y0 - drop, y1 - drop, mat)
 
 
 def paint_engine(obj, m, side):
@@ -270,7 +314,9 @@ def paint_engine(obj, m, side):
             return m["steel"]
         if n.z > 0.4:
             if out > 0.4:
-                return m["wall"]  # the broad chamfer
+                return m["wall"]  # the round shoulder
+            if out > 0.1:
+                return m["steel"]
             return m["rim"] if n.y > 0.3 or n.x * side < -0.3 else m["wall"]
         if n.z < -0.5:
             return m["gap"]
@@ -283,20 +329,19 @@ def engine(m, side):
     yb = Y_BACK - drop
     # The block: its plan (rounded at the back) intersected with its section.
     if side < 0:
-        plan = rounded_plan(-U_OUT, -U_IN, yb, Y_FRONT, (BACK_R, BACK_R, FRONT_R, FRONT_OUT_R[side]))
+        plan = rounded_plan(-U_OUT - FOOT, -U_IN, yb, Y_FRONT, (BACK_R, BACK_R, FRONT_R, FRONT_OUT_R[side]))
     else:
-        plan = rounded_plan(U_IN, U_OUT, yb, Y_FRONT, (BACK_R, BACK_R, FRONT_OUT_R[side], FRONT_R))
+        plan = rounded_plan(U_IN, U_OUT + FOOT, yb, Y_FRONT, (BACK_R, BACK_R, FRONT_OUT_R[side], FRONT_R))
     body = mk.prism(f"engine{side}", plan, 0.0, TOP + 1.0, m["steel"])
     mk.boolean(body, section_prism(f"engine_section{side}", side, SECTION, yb - 2.0, Y_FRONT + 2.0, m["steel"]),
                "INTERSECT")
     mk.cleanup(body)
-    # The louvres' pocket, through the top and the chamfer.
-    (ua, za), (ub, zb) = CHAMFER
-    slope = (zb - za) / (ub - ua)
+    # The louvres' pocket, the seams across the shoulder.
     floor = TOP - LOUVRE_D
-    pocket = [(LOUVRE_U, floor), (ua, floor), (U_OUT + 1.5, floor + slope * (U_OUT + 1.5 - ua)),
-              (U_OUT + 2.0, floor + slope * (U_OUT + 1.5 - ua)), (U_OUT + 2.0, TOP + 3.0), (LOUVRE_U, TOP + 3.0)]
-    cutters = [section_prism(f"louvre_pocket{side}", side, pocket, LOUVRE_Y[0] - drop, LOUVRE_Y[1], m["gap"])]
+    cutters = [u_box(f"louvre_pocket{side}", side, LOUVRE_U[0], LOUVRE_U[1], LOUVRE_Y[0] - 1e-4, LOUVRE_Y[1], floor,
+                     TOP + 2.0, m["gap"], drop)]
+    for i, (y0, y1) in enumerate(SHOULDER_SEAMS):
+        cutters.append(shoulder_strip(f"shoulder_seam{side}_{i}", side, y0, y1, SEAM_D, 2.0, m["gap"], drop, foot=3.6))
     # The raised panel's pocket, the light's slot, the seam, the ledge's notches.
     u0, u1, y0, y1 = PANEL_POCKET
     cutters.append(u_box(f"panel_pocket{side}", side, u0, u1, y0, y1, TOP - 0.45, TOP + 2.0, m["gap"], drop))
@@ -330,33 +375,44 @@ def engine(m, side):
             poly.material_index = mk.slot_of(body, m["well"])
     parts = [body]
 
-    # The caps on the front edge: rounded red bars.
+    # The caps on the front edge: half-round red lamps, each in a dark socket.
     for i, (u0, u1) in enumerate(CAPS):
         u1 = CAP_OUT[side] if i == 0 else u1
         cap = u_box(f"cap{side}_{i}", side, u0, u1, CAP_Y[0], CAP_Y[1], CAP_Z[0], CAP_Z[1], m["red"])
-        mk.bevel(cap, 1.05, 4, 30.0)
-        mk.shade(cap, 50, weighted=False)
-        bake_bands(cap, [(-9.0, m["red_deep"]), (0.2, m["red_dark"]), (0.55, m["red"]), (0.85, m["red_lit"]),
-                         (0.97, m["red_edge"])], 50.0)
+        mk.bevel(cap, 1.5, 5, 30.0)
+        mk.shade(cap, 60, weighted=False)
+        bake_bands(cap, [(-9.0, m["red_deep"]), (0.2, m["red_dark"]), (0.5, m["lamp"]), (0.82, m["red_lit"]),
+                         (0.985, m["lamp_hot"])], 60.0)
         parts.append(cap)
+        socket = u_box(f"socket{side}_{i}", side, u0 - SOCKET * (0.6 if i else 1.0), u1 + SOCKET, SOCKET_Y[0], SOCKET_Y[1],
+                       SOCKET_Z[0], SOCKET_Z[1], m["gap"])
+        finish(socket, 0.4, 2, 30.0)
+        mk.paint(socket, lambda c, n: m["wall"] if n.z > 0.5 else None)
+        parts.append(socket)
 
-    # The slats: bars following the top and the chamfer, each tilted a little (its back edge up).
+    # The slats across the sunk field, each tilted (its lower edge down, its face to the light).
     for i, yc in enumerate(SLATS):
-        y0, y1 = yc - SLAT_W / 2, yc + SLAT_W / 2
-        if i == len(SLATS) - 1:
-            y0 -= drop
-        top = TOP - 0.12
-        edge = chamfer_z(U_OUT)
-        prof = [(LOUVRE_U + 0.05, floor + 0.1), (LOUVRE_U + 0.05, top), (ua, top), (U_OUT - 0.05, edge - 0.12),
-                (U_OUT - 0.05, edge - 1.1), (ua + 0.4, floor + 0.1)]
-        slat = section_prism(f"slat{side}_{i}", side, prof, y0, y1, m["slat"])
-        pivot = Vector((0.0, (y0 + y1) / 2, top))
+        slat = u_box(f"slat{side}_{i}", side, LOUVRE_U[0] + 0.05, LOUVRE_U[1] - 0.05, yc - SLAT_W / 2, yc + SLAT_W / 2,
+                     TOP - 1.05 - SLAT_T / 2, TOP - 1.05 + SLAT_T / 2, m["slat"])
+        pivot = Vector((0.0, yc, TOP - 1.05))
         slat.data.transform(Matrix.Translation(pivot) @ Matrix.Rotation(-math.radians(SLAT_TILT), 4, "X") @
                             Matrix.Translation(-pivot))
-        finish(slat, 0.16, 2, 30.0)
-        mk.paint(slat, lambda c, n: m["slat"] if n.z > 0.75 and n.x * side < 0.4 else
-                 m["steel"] if n.z > 0.4 and n.x * side >= 0.4 else m["rim"] if n.z > 0.3 and n.y < -0.3 else m["gap"])
+        finish(slat, 0.14, 1, 30.0)
+        mk.paint(slat, lambda c, n: None if n.z > 0.7 else m["edge"] if n.z > 0.3 and n.y < 0 else m["steel"]
+                 if n.z > 0.2 else m["gap"])
         parts.append(slat)
+
+    # The lit ridges round the top, the ribs over the shoulder.
+    for i, (u0, u1, y0, y1) in enumerate(RIDGES):
+        ridge = u_box(f"ridge{side}_{i}", side, u0, u1, y0, y1, TOP - 0.6, TOP + RIDGE_H, m["rim"], drop)
+        finish(ridge, 0.3, 2, 30.0)
+        mk.paint(ridge, lambda c, n: m["edge"] if n.z > 0.5 else m["steel"])
+        parts.append(ridge)
+    width, proud = RIB
+    for i, yc in enumerate(RIBS):
+        rib = shoulder_strip(f"rib{side}_{i}", side, yc - width / 2, yc + width / 2, 0.6, proud, m["gap"], drop, foot=4.6)
+        finish(rib, 0.15, 1, 40.0)
+        parts.append(rib)
 
     # The raised panel and the red light's lens.
     u0, u1, y0, y1 = PANEL

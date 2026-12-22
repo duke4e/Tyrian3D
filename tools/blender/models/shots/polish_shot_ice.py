@@ -37,6 +37,14 @@ little four-sided pyramid (the drops and sparks). Each band glows in its own col
 chips) read as a blue fan next to the sprites' white caps in a white glow: the white now reaches out to 0.78, the
 relief is higher and the glow paler and stronger.
 
+2026-12-22, the caps (the models' critic: "a scalloped shell on a stick", the sprite "a frost arch like an open
+umbrella"): from 134 to 142 the head is no star-cut gem any more but an umbrella of frost (umbrella()): a smooth
+domed arch over the outline of the sprite's own pixels (blurred to a round edge, no points), white over its middle, blue
+at its rim, soft ribs down it, its height a round body's; under its rim hang icicles (ICICLES: the longest at the ends,
+where the sprite's arch droops, their lengths swapping from frame to frame, so that they glitter), and the stem below
+is one crooked icicle that grows out of the cap and winds as the sprite's pixels do, a pale ridge down it. The cross
+and the star (143-154) and the loose drops are as they were.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; the origin at the
 sprite's centre (pixel 6, 7 of the cell: column c is x = c + 0.5 - 6, row r is y = 6.5 - r); the ice stands on z = 0
 (the game centres shot models in height on the player's layer).
@@ -575,6 +583,152 @@ def cap(name, head, cells, level, materials):
     return k.smooth(mesh(name, verts, faces, bands, materials), 10), centre, radii
 
 
+# The umbrella (134-142): its spokes, its rings (fractions of the way out) and the height there (a fraction of the cap's:
+# a round body's), how deep its ribs are cut at its rim and how many there are, its height over its mean radius, how
+# many shades below the frame's level each ring's faces are (the middle's fan, then between the rings).
+UMBRELLA_LAST = 142
+UMBRELLA_SPOKES, UMBRELLA_RIBS, RIB = 32, 8, 0.2
+UMBRELLA_RINGS = ((0.3, 0.97), (0.55, 0.86), (0.74, 0.7), (0.88, 0.48), (0.97, 0.22), (1.0, 0.0))
+UMBRELLA_SHADES = (0, 0, 0, 0, 2, 3)
+UMBRELLA_DEPTH = 0.78
+# The icicles under its rim: (where they hang, a fraction of the cap's half-width from its middle; their length on a cap
+# 12 pixels wide in the even and the odd frames; their half-width at the root).
+ICICLES = ((-0.95, 2.6, 1.7, 0.62), (-0.58, 1.5, 2.3, 0.6), (0.6, 2.4, 1.5, 0.6), (0.95, 1.7, 2.7, 0.62))
+
+
+def soft_radii(head, centre, spokes):
+    """The head's outline as a radius per spoke, from its pixels blurred into a soft edge: round, without the pixels'
+    steps."""
+    cx, cy = centre
+    pixels = [(c + 0.5 - 6.0, 6.5 - r) for r, c in head]
+
+    def field(x, y):
+        return sum(math.exp(-((x - px) ** 2 + (y - py) ** 2) / (2 * 0.62 ** 2)) for px, py in pixels
+                   if abs(x - px) < 2.2 and abs(y - py) < 2.2) / (2 * math.pi * 0.62 ** 2)
+    radii = []
+    for i in range(spokes):
+        phi = 2 * math.pi * i / spokes
+        far = 0.3
+        for step in range(1, 90):
+            d = step * 0.1
+            if field(cx + d * math.cos(phi), cy + d * math.sin(phi)) > 0.42:
+                far = d
+        radii.append(far)
+    return [0.25 * radii[i - 1] + 0.5 * radii[i] + 0.25 * radii[(i + 1) % spokes] for i in range(spokes)]
+
+
+def icicle(path, widths, flat=0.85):
+    """An icicle along a path [(x, y, z)]: five-sided, its ridge on top, to a point at its end: (verts, faces, bands),
+    its bands 1 on its ridge's lit side and 0 at its edges."""
+    sides = 5
+    verts, faces, bands = [], [], []
+    for i, ((x, y, z), w) in enumerate(zip(path[:-1], widths)):
+        ax, ay, _ = path[max(i - 1, 0)]
+        bx, by, _ = path[i + 1]
+        length = math.hypot(bx - ax, by - ay) or 1.0
+        nx, ny = -(by - ay) / length, (bx - ax) / length
+        for j in range(sides):
+            a = math.pi / 2 + 2 * math.pi * j / sides
+            verts.append((x + nx * w * math.cos(a), y + ny * w * math.cos(a), z + flat * w * math.sin(a)))
+    tip = len(verts)
+    verts.append(path[-1])
+    rows = len(path) - 1
+    for i in range(rows - 1):
+        for j in range(sides):
+            jj = (j + 1) % sides
+            faces.append((i * sides + j, i * sides + jj, (i + 1) * sides + jj, (i + 1) * sides + j))
+            bands.append(1 if j in (0, sides - 1) else 0)
+    last = (rows - 1) * sides
+    for j in range(sides):
+        faces.append((last + j, last + (j + 1) % sides, tip))
+        bands.append(1 if j in (0, sides - 1) else 0)
+    faces.append(tuple(reversed(range(sides))))
+    bands.append(0)
+    return verts, faces, bands
+
+
+def umbrella(name, sprite, head, stem, cells, level, materials):
+    """The head as an umbrella of frost with its icicles and its stem (the trail's group below it, or None)."""
+    centre = centre_of(head, cells)
+    cx, cy = centre
+    n = UMBRELLA_SPOKES
+    radii = soft_radii(head, centre, n)
+    height = UMBRELLA_DEPTH * sum(radii) / n
+    verts, faces, bands = [(cx, cy, height)], [], []
+    for f, h in UMBRELLA_RINGS:
+        for i, r in enumerate(radii):
+            phi = 2 * math.pi * i / n
+            # (ribs: between two of them the cloth of ice sinks a little towards the rim)
+            sink = RIB * f * f * (0.5 - 0.5 * math.cos(UMBRELLA_RIBS * phi))
+            verts.append((cx + f * r * math.cos(phi), cy + f * r * math.sin(phi), height * h * (1.0 - sink)))
+    bottom = len(verts)
+    verts.append((cx, cy, 0.0))
+
+    def band(ring):
+        return max(level - UMBRELLA_SHADES[ring], 0)
+    for i in range(n):
+        j = (i + 1) % n
+        faces.append(wound(verts, (0, 1 + i, 1 + j), True))
+        bands.append(band(0))
+        for ring in range(len(UMBRELLA_RINGS) - 1):
+            a, b = 1 + ring * n, 1 + (ring + 1) * n
+            faces.append(wound(verts, (a + i, b + i, b + j, a + j), True))
+            # (the cloth between two ribs a shade bluer where it sinks)
+            hollow = ring in (1, 2) and i % (n // UMBRELLA_RIBS) in (1, 2)
+            bands.append(max(band(ring + 1) - (1 if hollow else 0), 0))
+        last = 1 + (len(UMBRELLA_RINGS) - 1) * n
+        faces.append(wound(verts, (bottom, last + i, last + j), False))
+        bands.append(band(len(UMBRELLA_RINGS) - 1))
+    dome = k.smooth(mesh(name + "_cap", verts, faces, bands, materials), 50)
+
+    # The icicles: from under the rim down the screen, bent a little outwards.
+    cols = [c for _, c in head]
+    mid, half = (min(cols) + max(cols) + 1) / 2 - 6.0, (max(cols) - min(cols) + 1) / 2
+    size = half / 6.0
+    verts, faces, bands = [], [], []
+
+    def add(piece, low, high):
+        base = len(verts)
+        verts.extend(piece[0])
+        faces.extend(tuple(base + v for v in f) for f in piece[1])
+        bands.extend(high if b else low for b in piece[2])
+
+    def rim_below(x):
+        """The lowest y of the head's soft outline near x."""
+        ys = [cy + r * math.sin(2 * math.pi * i / n) for i, r in enumerate(radii)
+              if abs(cx + r * math.cos(2 * math.pi * i / n) - x) < 0.9]
+        return min(ys) if ys else cy
+    for where, even, odd, w in ICICLES if size > 0.8 else (ICICLES[0], ICICLES[-1]):
+        x = mid + where * (half - 0.45)
+        length = (even if sprite % 2 == 0 else odd) * size
+        w *= 0.45 + 0.55 * size
+        lean = 0.16 * (1 if where > 0 else -1) * length
+        y = rim_below(x) + 0.55
+        path = [(x - 0.4 * lean, y + 0.5, 0.75), (x, y, 0.7), (x + 0.5 * lean, y - 0.45 * length, 0.6),
+                (x + 0.6 * lean, y - 0.55 - length, 0.35)]
+        add(icicle(path, (w, w, 0.62 * w)), max(level - 3, 0), max(level - 1, 1))
+    # The stem: out of the cap's middle, crooked as its pixels are.
+    if stem:
+        rows = sorted({r for r, _ in stem})
+        mids = []
+        for r in rows:
+            cs = [c for rr, c in stem if rr == r]
+            mids.append(((min(cs) + max(cs) + 1) / 2 - 6.0, 6.5 - r))
+        soft = [(0.2 * mids[max(i - 1, 0)][0] + 0.6 * mids[i][0] + 0.2 * mids[min(i + 1, len(mids) - 1)][0], y)
+                for i, (_, y) in enumerate(mids)]
+        wide = 0.5 * max(sum(1 for rr, _ in stem if rr == r) for r in rows)
+        root = (soft[0][0] * 0.6 + cx * 0.4, soft[0][1] + 1.6)
+        points = [root] + soft + [(soft[-1][0] * 1.6 - soft[-2][0] * 0.6 if len(soft) > 1 else soft[-1][0],
+                                   soft[-1][1] - 0.75)]
+        count = len(points)
+        path = [(x, y, 1.0 - 0.55 * i / (count - 1)) for i, (x, y) in enumerate(points)]
+        widths = [max(wide, 0.7) * (1.0 - 0.72 * (i / (count - 1)) ** 0.8) for i in range(count - 1)]
+        add(icicle(path, widths, 0.9), max(level - 3, 0), max(level - 1, 1))
+    hung = mesh(name + "_icicles", verts, faces, bands, materials)
+    k.recalc_normals(hung)
+    return [dome, k.smooth(hung, 20)], centre
+
+
 def chip(group, cells):
     """A chip of the trail: (verts, faces, its ramp index). A single pixel a four-sided pyramid; a group a faceted
     shard along its rows' middles, tapering at its ends."""
@@ -679,8 +833,15 @@ def build_model(name, sprite):
     head, trail_groups, cells = frame_parts(sprite)
     level = level_of(head, cells)
     materials = [material(i) for i in RAMP]
-    head_obj, centre, radii = cap(name + "_cap", head, cells, level, materials)
-    parts = [head_obj]
+    if sprite <= UMBRELLA_LAST:
+        # (the stem: the trail's groups right under the cap, taken together: from 141 on they are sparks)
+        low = max(r for r, _ in head)
+        stem = [g for g in trail_groups if min(r for r, _ in g) == low + 1 and len(g) >= 3]
+        trail_groups = [g for g in trail_groups if g not in stem]
+        parts, centre = umbrella(name, sprite, head, stem[0] if stem else None, cells, level, materials)
+    else:
+        head_obj, centre, _ = cap(name + "_cap", head, cells, level, materials)
+        parts = [head_obj]
     if trail_groups:
         parts.append(trail(name + "_trail", trail_groups, cells, materials))
     cols = [c for _, c in head]

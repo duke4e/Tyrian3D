@@ -81,6 +81,11 @@ bullet of its docstring; wave3_ao_art.py's PUMP_DMG (only that section reads it)
 two removed sections read it). wave3_ao_works.py goes on importing wave3_w_works.py (its cargo pod's and rig's wrecks:
 crate_whole(), rig_whole(), drawn_pieced(), RIG_DRAWN stay).
 
+The model critic's finding (2026-12-22, marks 4.0 for the lower right piece, 6.0 for the left ones): the house under
+the pump is polish_block_house.py's new one (its levels, round edge and buttress pipes; the star of thin wedges
+on its roof was a shading fault of the old flat one); the arm and its ends are rounder, the leg lies half round down the
+front with its band round it, the shaft stands in a yoke with an axle, the gold a shade brighter and less metal.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the pump pieces' silhouettes
 from above against the house's outline, the dome's, its frames' and its wreck's as the game's camera sees them
 against P 115's, 117's, 119's and 121's pixels), --preview <prefix>, --only <name,...>, --whole <file.glb> (the uncut
@@ -90,6 +95,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
@@ -161,15 +167,16 @@ def materials():
         return k.material(name, palette=index, metallic=metallic, roughness=roughness, emission=emission,
                           emission_strength=glow)
     m = bh.materials(0x0a)
-    m["hatch"] = m["roof"]          # frame 1: the hatches as the slabs (one material less)
+    # (A piece keeps to 15 materials: frame 1's hatches are as the slabs, and the slabs are all of one grey here.)
+    m["hatch"] = m["conduit"] = m["roof"] = m["slab"]
     m.update({
         "bz": mat("pump_bronze", 0xa8, 0.35, 0.4),
         "bz_lit": mat("pump_bronze_lit", 0xab, 0.35, 0.36),
         "bz_dark": mat("pump_bronze_dark", 0xa5, 0.3, 0.44),
         "bz_deep": mat("pump_bronze_deep", 0xa3, 0.3, 0.5),
-        "gold": mat("pump_gold", 0x18, 0.45, 0.3),
-        "gold_lit": mat("pump_gold_lit", 0x1b, 0.45, 0.28),
-        "gold_dark": mat("pump_gold_dark", 0x15, 0.4, 0.34),
+        "gold": mat("pump_gold", 0x19, 0.35, 0.42),
+        "gold_lit": mat("pump_gold_lit", 0x1c, 0.35, 0.4),
+        "gold_dark": mat("pump_gold_dark", 0x16, 0.35, 0.45),
         "lamp": mat("pump_lamp", 0x1c, 0.2, 0.3, 0.3),
         "dome": mat("pump_dome", 0x18, 0.5, 0.24),
         "dome_lit": mat("pump_dome_lit", 0x1b, 0.5, 0.22),
@@ -221,23 +228,39 @@ def house(m):
     return [o for o in mk.meshes()]
 
 
+def round_edges(obj, width):
+    """Rounds the edges along a bar's top (those that run along it, down the screen), so that it lies there half round."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    xs = [v.co.x for v in bm.verts]
+    low, high = min(xs), max(xs)
+    edges = [e for e in bm.edges if len(e.link_faces) == 2 and abs(e.verts[0].co.x - e.verts[1].co.x) < 1e-4 and
+             (abs(e.verts[0].co.x - low) < 1e-4 or abs(e.verts[0].co.x - high) < 1e-4) and
+             max(f.normal.z for f in e.link_faces) > 0.15]
+    bmesh.ops.bevel(bm, geom=edges, offset=width, offset_type="OFFSET", segments=4, profile=0.5, affect="EDGES",
+                    clamp_overlap=True)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
 # --- The cross -----------------------------------------------------------------------------------------------------
 
 def cross(m):
     parts = []
     # The arm across the roof (columns 6-39 of rows 45-57).
     (ax0, ay1), (ax1, ay0) = E(6, 45), E(40, 57.5)
-    parts.append(block("arm", rrect(ax0, ax1, ay0, ay1, (2.0, 1.2, 1.2, 2.6)), H - 0.4, ARM_TOP, m, 1.0))
+    parts.append(block("arm", rrect(ax0, ax1, ay0, ay1, (2.4, 1.6, 1.6, 2.8)), H - 0.4, ARM_TOP, m, 1.6))
     # Its right end, a taller block (columns 30-39 of rows 45-59), and the gold plate on it (columns 33-36 of 52-55).
     (bx0, by1), (bx1, by0) = E(30, 45), E(40, 60)
     end_top = ARM_TOP + 0.7
-    parts.append(block("arm_end", rrect(bx0, bx1, by0, by1, (1.4, 1.4, 1.4, 1.2)), H - 0.4, end_top, m, 0.9))
+    parts.append(block("arm_end", rrect(bx0, bx1, by0, by1, (1.8, 1.8, 1.8, 1.6)), H - 0.4, end_top, m, 1.5))
     (px0, py1), (px1, py0) = E(33, 52), E(37, 56)
     parts.append(block("arm_plate", rrect(px0, px1, py0, py1, (0.5,) * 4), end_top - 0.4, end_top + 0.55, m, 0.3,
                        "gold", "gold_lit", "gold_dark", "gold_dark"))
     # The lobe under its left part (columns 6-21 of rows 55-62).
     (lx0, ly1), (lx1, ly0) = E(6, 55), E(22, 63)
-    parts.append(block("lobe", rrect(lx0, lx1, ly0, ly1, (3.0, 1.6, 0.6, 0.6)), H - 0.4, H + 4.2, m, 0.9))
+    parts.append(block("lobe", rrect(lx0, lx1, ly0, ly1, (3.4, 2.0, 0.8, 0.8)), H - 0.4, H + 4.2, m, 1.5))
     # The tower on the arm's right (columns 24-39 of rows 36-46): its top lit, its front falling back to the arm; the
     # gold inset over both (columns 28-32).
     t_top = H + 8.6
@@ -281,8 +304,8 @@ def cross(m):
     leg_profile = top_line + [(y_end, -1.0), (y_foot - 0.5, -1.0), (y_edge - 0.8, H - 1.6), (y_edge + 0.8, H - 0.4),
                               (E(0, 56.5)[1], H - 0.4)]
     leg = mk.prism("leg", leg_profile, lx0, lx1, m["bz"], axis="x")
-    mk.bevel(leg, 0.8, 3, 35)
-    mk.shade(leg, 35)
+    round_edges(leg, 2.3)
+    mk.shade(leg, 40)
     paint_block(leg, m)
     parts.append(leg)
 
@@ -297,8 +320,8 @@ def cross(m):
         ys = [y0 + (y1 - y0) * i / 8 for i in range(9)]
         outline = [(y, leg_top(y) + proud) for y in ys] + [(y1, leg_top(y1) - 1.2), (y0, leg_top(y0) - 1.2)]
         obj = mk.prism(name, outline, x0, x1, m[mat_keys[0]], axis="x")
-        mk.bevel(obj, 0.3, 2, 35)
-        mk.shade(obj, 35)
+        round_edges(obj, 2.5 if x1 - x0 > lx1 - lx0 else 0.9)
+        mk.shade(obj, 40)
         paint_block(obj, m, *mat_keys)
         return obj
     gold = ("gold", "gold_lit", "gold_dark", "gold_dark")
@@ -306,6 +329,30 @@ def cross(m):
     parts.append(hugging("leg_inset", E(0, 57.0)[1], E(0, 67.4)[1], 0.55, E(13, 0)[0], E(18, 0)[0], gold))
     band = hugging("leg_band", E(0, 76.0)[1], E(0, 79.2)[1], 0.6, lx0 - 0.45, lx1 + 0.45, gold)
     parts.append(band)
+    return parts
+
+
+def yoke(m):
+    """The shaft's yoke on the arm: two round-topped cheeks either side of its foot, an axle through them with a gold
+    cap at either end."""
+    parts = []
+    y, z = FOOT.y + 1.2, ARM_TOP + 2.6
+    half = SHAFT[0] / 2
+    r = 2.7
+    outline = [(y - r - 0.9, ARM_TOP - 0.6), (y + r + 0.9, ARM_TOP - 0.6)]
+    outline += [(y + r * math.cos(a), z + r * math.sin(a)) for a in (math.radians(20 * i) for i in range(10))]
+    for i, side in enumerate((-1, 1)):
+        xa, xb = sorted((AXIS_X + side * (half + 0.15), AXIS_X + side * (half + 1.6)))
+        cheek = mk.prism(f"yoke{i}", outline, xa, xb, m["bz"], axis="x")
+        mk.bevel(cheek, 0.35, 2, 35)
+        mk.shade(cheek, 35)
+        parts.append(paint_block(cheek, m))
+        rings = []
+        for t, f in ((0.0, 1.0), (0.7, 1.0), (0.95, 0.75)):
+            rings.append([Vector((AXIS_X + side * (half + 1.5 + t), y + 1.35 * f * math.cos(2 * math.pi * j / 14),
+                                  z + 1.35 * f * math.sin(2 * math.pi * j / 14))) for j in range(14)])
+        cap = k.smooth(k.loft(f"yoke_cap{i}", rings, m["gold"]), 40)
+        parts.append(paint_block(cap, m, "gold", "gold_lit", "gold_dark", "gold_dark"))
     return parts
 
 
@@ -401,6 +448,7 @@ def build_whole(lit_tier=0):
     m = materials()
     parts = house(m)
     parts += cross(m)
+    parts += yoke(m)
     s = shaft(m)
     d = dome_parts(m)
     for obj in s + d:
@@ -442,7 +490,7 @@ def view_coverage(objects, c0, r0, w, h):
 
 CAPS = {"house": "seam", "slab": "seam", "hatch": "seam", "rib": "seam", "bolt": "seam", "hinge": "seam",
         "arm_plate": "gold_dark", "tower_inset": "gold_dark", "cabinet": "gold_dark", "leg_inset": "gold_dark",
-        "leg_band": "gold_dark", "shaft": "bz_deep"}
+        "leg_band": "gold_dark", "yoke_cap": "gold_dark", "shaft": "bz_deep"}
 
 
 def cap_of(obj, m):

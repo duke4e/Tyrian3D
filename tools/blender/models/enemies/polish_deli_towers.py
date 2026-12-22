@@ -107,6 +107,15 @@ metallic 0.3, roughness 0.6); the rest of the hull and every other part keep the
 models come out the same, byte for byte, so only deli_tower_19.glb and deli_tower_38.glb were exported again: 7 and
 12 materials).
 
+2026-12-22, the model critic's marks (deli_tower_5, 17, 19 and 39, 4.8: two plain boxes with a red patch, a dark hull
+with flat tiles). The cabin (S4) was two rounded boxes: its upper block is a drum with a domed roof on a lit sill now,
+two dark window slots in it, its lower block has a parapet round its roof, a wing standing off its right side (the
+sprites' light strip in column 55) and a gate sunk in a bevelled frame: red in tower A (u 5), grey in tower B, whose
+sprite (u 17) draws no red there (it was red in both). S5 has a domed cap over a collar and a dark slit in its red band,
+the bow's red bump is a stepped annex. Tower A's open hull: the core is mid grey (it was near black: g2, now g5 with
+hoops round it, HOOPS, and a collared port in its open end), its large plates stand 2 to 5 pixels proud at different heights (lift_of) with a lit cover on
+each, and the brown block under its left end (rows 44-47) is a stepped box under its red one.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's and each tower's
 silhouette as the game's camera sees it against the sprites' own pixels in enemy_U.png, the floor left out), --preview
 <prefix>, --only <name,...>, --towers <a,b,a_dmg> (which wholes to build), --whole <prefix> (the leaned uncut towers as
@@ -705,6 +714,16 @@ A_PLATES = [
     ("B", 3, 24, 25, 45, 47), ("B", 3, 26, 28, 45, 46),
 ]
 LIFT = {"P": 3.3, "R": 3.0, "L": 2.6, "M": 1.9, "B": 1.0}
+HOOPS = [(8.3, 9.3, 0.45), (15.9, 16.9, 0.5), (24.3, 25.5, 0.55), (39.7, 40.9, 0.55), (48.4, 49.4, 0.5)]   # hoops round the
+#                                                                         core: columns, how far out
+
+
+def lift_of(i, kind, c0, c1, r0, r1):
+    """How far a framework plate stands off the core: its class's lift, the larger ones (4 pixels and more) higher and
+    lower than one another by up to 1.6 pixels."""
+    if (c1 - c0) * (r1 - r0) < 4:
+        return LIFT[kind]
+    return LIFT[kind] + (-0.8, 0.9, 0.0, 1.6, -0.4)[(c0 * 3 + r0) % 5] * (0.5 if kind in "MB" else 1.0)
 
 
 def plate_mats(m, kind, shade):
@@ -744,9 +763,26 @@ def relief(name, c0, c1, r0, r1, front, lift, depth, mats, lit=None, step=2.2, b
 def hull_open(m):
     """Tower A's hull: the dark core and the framework of plates on it."""
     cols = [c for c, _, _ in A_HULL]
-    core = CORE.body("core", m["g2"], cols, 36, smooth=40.0)
-    paint_lit(core, m["g2"], lit=m["g3"], lit_at=0.7)
+    core = CORE.body("core", m["g5"], cols, 36, smooth=40.0)
+    paint_lit(core, m["g5"], lit=m["g8"], under=m["g3"], lit_at=0.7)
     parts = [core]
+    for i, (c0, c1, grow) in enumerate(HOOPS):
+        sections = []
+        for c, g in ((c0, 0.0), (c0 + 0.15, grow), (c1 - 0.15, grow), (c1, 0.0)):
+            zc, hz, hd = CORE.section(c)
+            sections.append((X(c), zc, CORE.yc, hz + g, hd + g))
+        hoop = along_x("hoop%d" % i, sections, m["g8"], 32, CORE.power, smooth=30.0)
+        paint_lit(hoop, m["g6"], lit=m["ga"], under=m["g3"], lit_at=0.6)
+        parts.append(hoop)
+    # The open end's collar and the dark purple port in it.
+    zc, hz, hd = CORE.section(7.0)
+    ring = along_x("bow_collar", [(X(c), zc, CORE.yc, hz * f, hd * f) for c, f in
+                                  ((7.4, 0.95), (6.7, 0.9), (6.45, 0.78), (6.45, 0.55), (6.9, 0.5))], m["g8"], 24, 2.2,
+                   caps=(False, True), smooth=30.0)
+    paint_lit(ring, m["g8"], lit=m["gc"], dark=m["g5"], lit_at=0.7)
+    port = along_x("bow_port", [(X(c), zc, CORE.yc, hz * f, hd * f) for c, f in
+                                ((7.0, 0.56), (6.75, 0.46), (6.6, 0.28), (6.55, 0.05))], m["p6"], 16, 2.0, smooth=60.0)
+    parts += [ring, port]
     # Dark backings behind the red post at the open end and the red box left of S5, which stand above the core.
     for i, (c0, c1, r0, r1) in enumerate(((7.2, 10.8, 25.2, 33.0), (15.8, 22.2, 24.8, 31.0))):
         back = rbox("frame_back%d" % i, c0, c1, r0, r1, -0.9, 2.0, m["g2"], bevel=0.25)
@@ -756,8 +792,17 @@ def hull_open(m):
             continue                       # single pixels: the core's
         front, lit, side = plate_mats(m, kind, shade)
         size = min(c1 - c0, r1 - r0)
-        parts.append(relief("frame_%s%d" % (kind, i), c0, c1, r0, r1, CORE.front, LIFT[kind], 0.6,
-                            (front, m["g2"], side), lit, bevel=0.32 if size >= 2 else 0.18))
+        lift = lift_of(i, kind, c0, c1, r0, r1)
+        parts.append(relief("frame_%s%d" % (kind, i), c0, c1, r0, r1, CORE.front, lift, 0.6,
+                            (front, m["g2"], side), lit, bevel=0.45 if size >= 3 else 0.32 if size >= 2 else 0.18))
+        if size >= 3:                                 # a cover on the larger ones, a step in from their edge
+            parts.append(relief("cover_%s%d" % (kind, i), c0 + 0.75, c1 - 0.75, r0 + 0.75, r1 - 0.75, CORE.front,
+                                lift + 0.55, 0.3, (lit, m["g2"], front), lit, bevel=0.2))
+    # The block under the hull's left end: brown, two steps, under the red plate above it.
+    for i, (c0, c1, r0, r1, y0) in enumerate(((20.1, 23.9, 43.6, 45.6, -5.9), (20.6, 23.4, 45.2, 47.0, -4.7))):
+        step = rbox("under_block%d" % i, c0, c1, r0, r1, y0, -0.5, m["b3"], bevel=0.35)
+        paint_lit(step, m["b3"], lit=m["r6"], under=m["g2"], lit_at=0.6)
+        parts.append(step)
     return parts
 
 
@@ -809,23 +854,49 @@ def spires(m, tower):
         return m["g8"] if n.dot(LIGHT) > 0.5 else m["g5"]
     mk.paint(body, s2_pick)
     parts += [crystal, band, rail, body]
-    # S4: the cabin, its upper block domed, its lower block wider with the red window.
+    # S4: the cabin: a drum with a domed roof on a sill, two window slots in it; the lower block with a parapet, a wing
+    # off its right side and a gate sunk in a frame (red in tower A, grey in tower B).
     xu = X(49.9)
-    upper = post("s4_upper", [(20.6, xu, 1.6, 3.85, 3.0), (14.2, xu, 1.6, 3.85, 3.0), (13.2, xu, 1.6, 3.55, 2.8),
-                              (12.6, xu, 1.6, 2.9, 2.3), (12.25, xu, 1.6, 1.7, 1.4)], m["g8"], 28, 4.0)
+    upper = post("s4_upper", [(20.6, xu, 1.6, 3.85, 3.4), (15.6, xu, 1.6, 3.85, 3.4), (15.3, xu, 1.6, 3.6, 3.15),
+                              (15.0, xu, 1.6, 3.8, 3.3), (14.2, xu, 1.6, 3.65, 3.2), (13.4, xu, 1.6, 3.15, 2.8),
+                              (12.75, xu, 1.6, 2.35, 2.1), (12.35, xu, 1.6, 1.4, 1.25), (12.15, xu, 1.6, 0.5, 0.45)],
+                 m["g8"], 28, 2.5)
     paint_lit(upper, m["g6"], lit=m["ga"], dark=m["g5"], lit_at=0.66)
-    lower = rbox("s4_lower", 46.1, 55.8, 20.2, 28.6, -3.0, 5.0, m["g6"], bevel=0.45)
+    sill = post("s4_sill", [(20.7, xu, 1.6, 4.4, 3.9), (19.3, xu, 1.6, 4.4, 3.9), (18.9, xu, 1.6, 3.9, 3.4)], m["g8"], 28,
+                2.5)
+    paint_lit(sill, m["g8"], lit=m["gc"], dark=m["g5"], lit_at=0.6)
+    parts += [upper, sill]
+    for i, cc in enumerate((48.4, 51.3)):
+        parts.append(rbox("s4_slot%d" % i, cc - 0.55, cc + 0.55, 16.3, 18.4, -2.05, 1.0, m["g2"], bevel=0.12, segments=1))
+    lower = rbox("s4_lower", 46.1, 54.6, 20.6, 28.6, -3.0, 5.0, m["g6"], bevel=0.45)
     paint_lit(lower, m["g6"], lit=m["g8"], dark=m["g5"], under=m["g3"], lit_at=0.62)
-    window = rbox("s4_window", 49.8, 53.1, 21.8, 28.0, -3.35, -2.6, m["r6"], bevel=0.18)
-    by_rows(window, [(21.0, 22.8, m["r9"]), (22.8, 24.6, m["rc"]), (24.6, 29.0, m["r6"])])
-    parts += [upper, lower, window]
-    # S5: a small post, its grey cap lit, its foot red.
+    parapet = [rbox("s4_parapet0", 45.8, 54.9, 20.0, 21.2, -3.35, -2.3, m["g8"], bevel=0.22),
+               rbox("s4_parapet1", 45.8, 46.8, 20.0, 21.2, -2.6, 5.2, m["g8"], bevel=0.22),
+               rbox("s4_parapet2", 53.9, 54.9, 20.0, 21.2, -2.6, 5.2, m["g8"], bevel=0.22)]
+    wing = rbox("s4_wing", 54.9, 56.2, 21.4, 28.8, -2.2, 3.6, m["g9"], bevel=0.35)
+    strut = rbox("s4_strut", 54.2, 55.3, 23.2, 27.6, -1.6, 3.0, m["g3"])
+    for obj in parapet + [wing]:
+        paint_lit(obj, m["g8"], lit=m["gb"], dark=m["g5"], under=m["g3"], lit_at=0.6)
+    parts += [lower, wing, strut] + parapet
+    red = tower != "b"
+    gate = rbox("s4_window", 49.7, 52.7, 22.4, 28.2, -3.12, -2.6, m["r6" if red else "g5"], bevel=0.1, segments=1)
+    if red:
+        by_rows(gate, [(21.0, 23.6, m["r9"]), (23.6, 25.0, m["rc"]), (25.0, 29.0, m["r6"])])
+    parts.append(gate)
+    parts.append(rbox("s4_gate_bar", 49.7, 52.7, 24.9, 25.5, -3.3, -2.8, m["r3" if red else "g8"]))
+    for i, (c0, c1, r0, r1) in enumerate(((48.7, 49.8, 21.6, 28.5), (52.6, 53.7, 21.6, 28.5), (49.2, 53.2, 21.6, 22.6))):
+        jamb = rbox("s4_jamb%d" % i, c0, c1, r0, r1, -3.95, -2.7, m["g8"], bevel=0.3)
+        paint_lit(jamb, m["g8"], lit=m["gb"], dark=m["g5"], lit_at=0.6)
+        parts.append(jamb)
+    # S5: a small post, its domed grey cap lit over a collar, a dark slit in its red band.
     x5 = X(22.0)
-    s5 = post("s5", [(28.6, x5, 0.0, 2.5, 1.9), (22.7, x5, 0.0, 2.5, 1.9), (22.5, x5, 0.0, 2.65, 2.0),
-                     (20.3, x5, 0.0, 2.65, 2.0), (19.75, x5, 0.0, 2.35, 1.75), (19.25, x5, 0.0, 1.5, 1.1)],
-              m["r9"], 20, 3.0)
-    by_rows(s5, [(0.0, 21.0, m["g8"]), (21.0, 22.6, m["gc"]), (22.6, 24.8, m["r9"]), (24.8, 30.0, m["r6"])])
+    s5 = post("s5", [(28.6, x5, 0.0, 2.45, 2.2), (23.2, x5, 0.0, 2.45, 2.2), (22.9, x5, 0.0, 2.95, 2.6),
+                     (22.2, x5, 0.0, 2.95, 2.6), (21.9, x5, 0.0, 2.6, 2.3), (20.9, x5, 0.0, 2.55, 2.25),
+                     (20.1, x5, 0.0, 2.2, 1.95), (19.5, x5, 0.0, 1.55, 1.35), (19.15, x5, 0.0, 0.7, 0.6)],
+              m["r9"], 20, 2.3)
+    by_rows(s5, [(0.0, 21.0, m["ga"]), (21.0, 23.1, m["gc"]), (23.1, 25.2, m["r9"]), (25.2, 30.0, m["r6"])])
     parts.append(s5)
+    parts.append(rbox("s5_slit", 20.7, 23.3, 23.9, 24.6, -2.3, 0.0, m["g2"], bevel=0.08, segments=1))
     # The cross piece among the feet of S1, S3 and S2; the dark box left of S1.
     cross = rbox("cross", 33.0, 38.6, 19.8, 24.2, -1.6, 2.6, m["g5"], bevel=0.3)
     by_rows(cross, [(22.8, 25.0, m["ga"])], keep=lambda c, n: n.y > -0.6)
@@ -833,9 +904,11 @@ def spires(m, tower):
     by_rows(box, [(20.8, 24.6, m["b3"])], keep=lambda c, n: n.y > -0.7 or abs(c.x - X(27.5)) > 0.55)
     parts += [cross, box]
     if tower == "b":
-        bump = rbox("bow_bump", 16.3, 19.6, 25.0, 28.0, -4.2, 1.0, m["r6"], bevel=0.35)
-        paint_lit(bump, m["r6"], lit=m["r9"], under=m["r3"], lit_at=0.62)
-        parts.append(bump)
+        for i, (c0, c1, r0, y0, y1) in enumerate(((15.9, 19.9, 25.9, -4.0, 1.4), (16.6, 19.9, 24.9, -3.0, 0.7))):
+            bump = rbox("bow_bump%d" % i, c0, c1, r0, 28.0, y0, y1, m["r6"], bevel=0.35)
+            paint_lit(bump, m["r6"], lit=m["r9"], under=m["r3"], lit_at=0.62)
+            parts.append(bump)
+        parts.append(rbox("bow_slit", 16.7, 18.6, 26.5, 27.1, -4.15, -3.5, m["g2"]))
     return parts
 
 
@@ -850,7 +923,7 @@ BURN = {"r2": "g2", "r3": "g3", "r4": "g3", "r5": "g4", "r6": "g5", "r7": "g6", 
 STUMPS = {"s1": ((X(32.0), 1.2, 1.75, 1.6, 3.0), 28.5, 18.5, 17.3, 1.6),
           "s2_body": ((X(43.4), 0.6, 3.1, 2.6, 3.5), 28.5, 13.4, 17.4, 2.2),
           "s4_lower": ((X(50.95), 1.0, 4.85, 4.0, 8.0), 28.6, 20.0, 22.4, 1.2)}
-GONE = ("s2_crystal", "s2_band", "s2_rail", "s1_window", "s4_upper", "s4_window")
+GONE = ("s2_crystal", "s2_band", "s2_rail", "s1_window", "s5_slit")     # and everything of the cabin but its stump
 EMBERS_TOP = [(35.5, 25.2, 0.3, 2.4, -2.05), (47.4, 24.0, 1.3, 2.8, -3.1)]  # glowing cracks: column, row, half width,
 #                                                                             half height, depth of the surface
 WRECK = (34.6, 1.8, 0.7)                                            # the capsule's ragged top row, how ragged, crumpled
@@ -932,7 +1005,7 @@ def stumps(m):
     parts = []
     for obj in spires(m, "a"):
         name = obj.name.split(".")[0]
-        if name in GONE or name in STUMPS:
+        if name in GONE or name in STUMPS or name.startswith("s4_"):
             remove([obj])
             continue
         parts.append(obj)

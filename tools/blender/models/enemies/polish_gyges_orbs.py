@@ -48,6 +48,13 @@ sheen greys a dark green). On the critic's board (the model, then its sprite): t
 17), was (45, 113, 44) with a white facet and a halo; the blade (70, 100, 54) beside (56, 93, 42), was (83, 106, 59).
 The orbs are as they were (exported with --only gyges_spike_top,gyges_spike_tip).
 
+The orbs, 2026-12-22 (the model critic's finding: "bare", plain balls with a black wedge for a back half and a dotted
+crescent): each is a glass marble (orb()): a clear shell (SHELL_ALPHA, glossy: the sun's glint is the sprite's glare)
+over a round core CORE of its size that three soft ribs wind round (RIBS, WINDING), a little lighter than it; painted as
+the sprites light it: a soft light under the glare at its upper left (UNDER_GLARE), darker green towards its rim (no
+black half), an even bright crescent inside the rim at its lower right (CRESCENT), each shade glowing a little in its own
+green (GLOW_OF). They are no longer polish_balls.ball()'s (h 127 still is: ball_dark).
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; each ball's origin
 at its sprite's centre (pixel 12, 14: column c is x = c + 0.5 - 12, row r is y = 13.5 - r), drawn centred in height;
 the spike's whole has its origin at (12, 28) of its picture (column c is x = c + 0.5 - 12, row r is y = 27.5 - r), the
@@ -68,6 +75,7 @@ import sys
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -75,37 +83,65 @@ sys.path.insert(0, os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
-import polish_balls as pb  # noqa: E402
+import flesh_sculpt as fs  # noqa: E402
 from polish_k_pod import triangulate  # noqa: E402
 from polish_deli_boss import join, drop_unused  # noqa: E402
 from polish_coral_manta import cut  # noqa: E402
 
-RAMP = 12                         # the balls' green
+# The balls: model, sprite, the ball's middle (x, y) and radii (its outline included).
+ORBS = [("gyges_orb_s", 89, (0.5, 1.0), (7.6, 7.1, 6.9)), ("gyges_orb_l", 91, (0.5, 0.5), (10.6, 9.6, 9.4))]
+CORE = 0.94                       # the core's size, of the ball's
+ORB_SHADES = [0xc3, 0xc4, 0xc5, 0xc6, 0xc8, 0xca, 0xcd]
+GLOW_OF = {0xc3: 0.05, 0xc4: 0.07, 0xc5: 0.1, 0xc6: 0.14, 0xc8: 0.22, 0xca: 0.34, 0xcd: 0.6}
+LOWER_RIGHT = np.array([0.6, -0.8])
+CRESCENT = (0.84, 0.085, 0.62, 8.5)      # how far out it lies (of the ball), its half-width, how far round, its shades
+UNDER_GLARE = (np.array([-0.3, 0.42, 0.86]), 2.2, 0.1)     # towards it, how many shades, how broad
+SHELL_ALPHA, SHELL_SHADE = 0.2, 0xc9
+RIBS, WINDING, RIB_LIGHT = 3, 0.066, 1.5          # the ribs: how many, their thickness (of the ball's size), how much lighter
 
-# The balls: model, sprite, the ball's middle (x, y) and radii (its outline included), the glare's middle (x, y) and
-# size's scale, the body's shade, the glare's shades (edge, middle, core) and scale, the crescent's shades (outer, core)
-# and scale (polish_balls.BALL_FRAMES' terms).
-ORBS = [("gyges_orb_s", 89, (0.5, 1.0), (7.6, 7.1, 6.9), (-1.6, 3.6), 0.78, 7, (12, 13, 15), 0.78, (12, 14), 0.85),
-        ("gyges_orb_l", 91, (0.5, 0.5), (10.6, 9.6, 9.4), (-1.9, 3.4), 1.0, 5, (11, 13, 15), 0.62, (10, 13), 0.9)]
 
+def orb(centre, radii):
+    """A glass ball: its core wound with ribs, its clear shell. Its middle at z 0."""
+    rx, ry, rz = radii
+    size = (rx + ry) / 2
+    core = fs.Flesh()
+    core.ball((0, 0, 0), (rx * CORE, ry * CORE, rz * CORE))
+    pole = Vector((-0.62, 0.55, 0.56)).normalized()          # they run from the glare's side round to the crescent's
+    u = pole.cross(Vector((0, 0, 1))).normalized()
+    v = pole.cross(u)
+    ribs = []
+    for n in range(RIBS):
+        line = []
+        for i in range(17):
+            t = i / 16
+            a, turn = math.pi * (0.13 + 0.74 * t), 2 * math.pi * n / RIBS + 2.6 * t
+            p = pole * math.cos(a) + (u * math.cos(turn) + v * math.sin(turn)) * math.sin(a)
+            w = WINDING * size * math.sin(math.pi * (0.06 + 0.88 * t)) ** 0.8
+            line.append((rx * CORE * p.x * 0.985, ry * CORE * p.y * 0.985, rz * CORE * p.z * 0.985, w))
+        core.limb(line, blend=0.1 * size)
+        ribs.append(fs.Limb(line))
 
-def ball(name, centre, radii, glare_at, glare_size, body, glare, glare_scale, crescent, crescent_scale):
-    """polish_balls.ball() on its own ellipsoid, the glare where this sprite draws it."""
-    saved = pb.BALL, pb.GLARE, pb.GLARE_SIZE
-    try:
-        pb.BALL = pb.Ellipsoid((centre[0], centre[1], radii[2]), radii)
-        pb.GLARE = Vector(glare_at)
-        pb.GLARE_SIZE = Vector((2.6, 2.0)) * glare_size
-        # (No painted glare, the crescent a thin rim light glowing in its own green, as polish_balls' balls since
-        # 2026-12-19: the two orbs had a painted glare beside the sun's glint and a grey crescent patch, and the third
-        # ball of the three, h 127, which is ball_dark, had neither.)
-        pb.ball(name, body, glare, glare_scale, crescent, crescent_scale, RAMP, painted_glare=False)
-    finally:
-        pb.BALL, pb.GLARE, pb.GLARE_SIZE = saved
-    obj = bpy.data.objects[name]
-    # Its middle at z 0 (the game draws it centred in height anyway).
-    obj.data.transform(Matrix.Translation((0.0, 0.0, -radii[2])))
-    return obj
+    def tone(ink, P, N, folds):
+        E = P / (np.array(radii) * CORE)
+        E = E / np.maximum(np.linalg.norm(E, axis=1), 1e-9)[:, None]
+        out = np.hypot(E[:, 0], E[:, 1])
+        s = 5.3 - 2.6 * out ** 3 - 0.9 * (E[:, :2] @ LOWER_RIGHT)
+        way, shades, broad = UNDER_GLARE
+        s = s + shades * np.exp(-(1.0 - E @ way) / broad)
+        near = np.min([rib(P) for rib in ribs], 0)
+        s = s + RIB_LIGHT * np.clip(1.0 - near / (0.05 * size), 0.0, 1.0)
+        at, half, round_, shades = CRESCENT
+        turn = np.clip((E[:, :2] @ LOWER_RIGHT) / np.maximum(out, 1e-6), -1.0, 1.0)
+        thin = np.clip((turn - round_) / (1.0 - round_), 0.0, 1.0) ** 0.6
+        return s + shades * thin * np.exp(-((out - at) / half) ** 2) * (E[:, 2] > 0)
+    mats = {("skin", s): k.material("orb_%x" % s, palette=s, metallic=0.0, roughness=0.3, emission=k.level_palette()[s],
+                                    emission_strength=GLOW_OF[s]) for s in ORB_SHADES}
+    surface = core.sculpt(1700, tone, {"skin": ORB_SHADES}, h=size / 14.0, ground=None)
+    glass = k.material("orb_glass", palette=SHELL_SHADE, metallic=0.0, roughness=0.06, alpha=SHELL_ALPHA)
+    shell = k.smooth(k.ellipsoid("shell", (0, 0, 0), radii, glass, segments=32, rings_count=14), 80)
+    parts = [core.finish(surface, "core", mats), shell]
+    mk.transform(parts, Matrix.Translation((centre[0], centre[1], 0.0)))
+    return parts
 
 
 # --- The spike -----------------------------------------------------------------------------------------------------
@@ -303,12 +339,11 @@ def build():
     if "check" in options:
         sheets = options["check"]
         sheet = os.path.join(sheets, "enemy_H.png") if os.path.isdir(sheets) else sheets
-    for name, sprite, centre, radii, glare_at, glare_size, body, glare, gscale, crescent, cscale in ORBS:
+    for name, sprite, centre, radii in ORBS:
         if only is not None and name not in only:
             continue
         k.reset()
-        obj = ball(name, centre, radii, glare_at, glare_size, body, glare, gscale, crescent, cscale)
-        triangulate([obj])
+        obj = join(triangulate(orb(centre, radii)), name)
         bpy.context.scene.view_settings.view_transform = "Standard"
         if sheet:
             mk.compare("%s (h %d)" % (name, sprite), mk.coverage([obj], 24, 28), k.sprite_mask(sheet, sprite))

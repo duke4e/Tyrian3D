@@ -33,9 +33,16 @@ with it once wave3_ar_beasts.py's hatch frames are gone; wave3_n_art.py's BUNKER
 wave3_ar_beasts.py's hatch section (HATCH_TOP, HATCH_BOTTOM, DOOR_Z, hatch_bunker(), HATCH and its n.model loop);
 hatch_bunker_18.glb is no longer used (18 is hatch_bunker itself).
 
+The model critic's finding (2026-12-22, marks 5.9, form 4: "flat"): the hatch was a plate 2.75 pixels high with two thin
+wires on it. Now the collar is 3.1 high, its walls slant in further and carry buttresses; the red frame stands on it with
+rounded edges (4.0), a boss with a bolt in each corner and a hinge knuckle either side; the doors lie more than two
+pixels below the frame's rim, each folded up along its rib (the sprites' two triangles a door) with a lip along the
+slit between them; the sensor rises as much higher. Foot, opening, frames and height bounds are as they were.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each frame's silhouette
 against the hatch, columns 2-21 of rows 2-24), --preview <prefix>, --only <name,...>.
 """
+import math
 import os
 import sys
 
@@ -51,19 +58,23 @@ from polish_machine_kit import k  # noqa: E402
 # The collar: its foot's plan (x0, x1, y0, y1: the hatch's recess, columns 2-21 of rows 2-24), its top's (inset:
 # the outer walls slope), its height.
 COLLAR_FOOT = (-10.0, 10.0, -11.0, 12.0)
-COLLAR_TOP = (-9.4, 9.2, -10.2, 11.6)
-COLLAR_H = 2.0
+COLLAR_TOP = (-9.1, 8.3, -9.4, 11.2)
+COLLAR_H = 3.1
 # The red frame on the collar (columns 3-19 of rows 3-22) round the opening (columns 4-18 of rows 4-21).
 FRAME_OUT = (-9.0, 8.0, -9.0, 11.0)
 OPENING = (-8.0, 7.0, -8.0, 10.0)
-FRAME_TOP = 2.75
+FRAME_TOP = 4.0
+FRAME_CROWN = 0.36                 # how far the frame's edges are rounded
+GUSSETS = ((-6.0, 0.0, 6.0), (-7.6, 0.9, 9.0))   # the buttresses down the collar's walls: x along the front, y down the sides
 PIT_FLOOR = 0.12
 # The doors: their plane (bottom, top), where they meet when shut (y), their ribs ((x, y) from, to; shut).
-DOOR_Z = (1.62, 2.02)
+DOOR_Z = (1.35, 1.75)
+DOOR_FOLD = 0.85                   # how far each door is folded up along its rib
 SEAM_Y = 0.5
+SEAM_GAP = 0.34                    # half the slit between the shut doors
 RIB_UP = ((-4.6, 1.3), (6.0, 6.8))
 RIB_DOWN = ((-6.6, -3.2), (3.6, -7.4))
-RIB_R = 0.34
+RIB_R = 0.42
 # The sensor: its middle (x, y), the dome's radius and height, the eye's radii (across, up the screen, height).
 SENSOR = (-0.5, 1.0)
 DOME_R, DOME_H = 3.45, 2.7
@@ -74,9 +85,9 @@ PIN_Z = 7.6
 # the eye (palette index, glow), its heart's).
 FRAMES = [
     ("hatch_bunker", 18, 0.0, None, (0x74, 0.6), (0x7a, 1.0)),
-    ("hatch_bunker_56", 56, 2.25, 1.5, (0x75, 1.1), (0x7b, 1.8)),
-    ("hatch_bunker_94", 94, 4.25, 3.6, (0x76, 1.4), (0x7b, 2.2)),
-    ("hatch_bunker_284", 284, 6.6, 4.7, (0x77, 1.6), (0x7c, 2.6)),
+    ("hatch_bunker_56", 56, 2.25, 1.9, (0x75, 1.1), (0x7b, 1.5)),
+    ("hatch_bunker_94", 94, 4.25, 4.4, (0x76, 1.4), (0x7b, 1.5)),
+    ("hatch_bunker_284", 284, 6.6, 5.6, (0x77, 1.5), (0x7c, 1.5)),
 ]
 
 
@@ -90,15 +101,15 @@ def materials(eye, hot):
         return k.material(name, palette=index, metallic=0.0, roughness=roughness, emission=glow[index],
                           emission_strength=strength)
     return {
-        "collar": mat("hatch_collar", 0x05, 0.4, 0.5),
-        "collar_top": mat("hatch_collar_top", 0x06, 0.4, 0.45),
+        "collar": mat("hatch_collar", 0x06, 0.25, 0.55),
+        "collar_top": mat("hatch_collar_top", 0x08, 0.25, 0.5),
         "wall": mat("hatch_wall", 0x02, 0.3, 0.6),
         "pit": mat("hatch_pit", 0x01, 0.2, 0.7),
         "frame": mat("hatch_frame", 0x49, 0.45, 0.35),
         "frame_top": mat("hatch_frame_top", 0x4b, 0.45, 0.3),
-        "door": mat("hatch_door", 0x05, 0.45, 0.4),
+        "door": mat("hatch_door", 0x05, 0.3, 0.48),
         "door_edge": mat("hatch_door_edge", 0x02, 0.5, 0.45),
-        "rib": mat("hatch_rib", 0x07, 0.45, 0.32),
+        "rib": mat("hatch_rib", 0x08, 0.35, 0.42),
         "sensor": mat("hatch_sensor", 0x0a, 0.35, 0.28),
         "sensor_dark": mat("hatch_sensor_dark", 0x04, 0.45, 0.42),
         "eye": lit(f"hatch_eye_{eye[0]:x}", eye[0], eye[1]),
@@ -134,6 +145,20 @@ def collar(m):
             return m["collar_top"]
         return None
     mk.paint(body, pick)
+    # Buttresses down the outer walls, a round head on each: along the front and the back, down both sides.
+    across, along = GUSSETS
+    walls = [("front", x, (fy0, ty0), "x") for x in across] + [("back", x, (fy1, ty1), "x") for x in across] + \
+            [("left", y, (fx0, tx0), "y") for y in along] + [("right", y, (fx1, tx1), "y") for y in along]
+    for i, (_, at, (foot, top), axis) in enumerate(walls):
+        out = 1 if foot > top else -1
+        outline = [(foot, 0.0), (foot, 0.5), (top + out * 0.35, COLLAR_H + 0.25), (top - out * 0.3, COLLAR_H + 0.25),
+                   (top - out * 0.3, 0.0)]
+        if axis == "x":
+            rib = mk.prism(f"gusset{i}", outline, at - 0.6, at + 0.6, m["collar_top"], axis="x")
+        else:
+            rib = mk.prism(f"gusset{i}", outline, at - 0.6, at + 0.6, m["collar_top"], axis="y")
+        mk.bevel(rib, 0.2, 1, 35)
+        mk.shade(rib, 35)
     return body
 
 
@@ -145,9 +170,21 @@ def frame(m):
     hole = mk.box("frame_hole", ox0, ox1, oy0, oy1, 0.0, FRAME_TOP + 1.0)
     mk.boolean(ring, hole, "DIFFERENCE")
     mk.cleanup(ring)
-    mk.bevel(ring, 0.22, 2, 35)
-    mk.shade(ring, 35)
-    mk.paint(ring, lambda c, n: m["frame_top"] if n.z > 0.9 else None)
+    mk.bevel(ring, FRAME_CROWN, 3, 35)
+    mk.shade(ring, 40)
+    mk.paint(ring, lambda c, n: m["frame_top"] if n.z > 0.75 else None)
+    # A bolt head in each corner of the frame, a hinge knuckle at the middle of each side.
+    for i, (x, y) in enumerate((((x0 + ox0) / 2, (y0 + oy0) / 2), ((x1 + ox1) / 2, (y0 + oy0) / 2),
+                                ((x1 + ox1) / 2, (y1 + oy1) / 2), ((x0 + ox0) / 2, (y1 + oy1) / 2))):
+        mk.lathe(f"frame_boss{i}", [(0.78, COLLAR_H - 0.2), (0.78, FRAME_TOP - 0.1), (0.6, FRAME_TOP + 0.15),
+                                    (0.42, FRAME_TOP + 0.15), (0.4, FRAME_TOP + 0.3), (0.2, FRAME_TOP + 0.42)],
+                 (x, y), m["frame"], 12)
+    for i, x in enumerate(((x0 + ox0) / 2, (x1 + ox1) / 2)):
+        for j, y in enumerate((SEAM_Y - 1.15, SEAM_Y + 1.15)):
+            rings = [[Vector((x + 0.72 * f * math.cos(2 * math.pi * q / 12), y + dy,
+                              FRAME_TOP - 0.2 + 0.72 * f * math.sin(2 * math.pi * q / 12))) for q in range(12)]
+                     for dy, f in ((-0.95, 0.8), (-0.8, 1.0), (0.8, 1.0), (0.95, 0.8))]
+            k.smooth(k.loft(f"knuckle{i}{j}", rings, m["rib"]), 40)
     return ring
 
 
@@ -169,37 +206,54 @@ def clip_y(obj, y_min, y_max):
     return obj
 
 
+def fold(obj, a, b, z_top, lift):
+    """Folds a plate up along the line through a and b (x, y): cuts it there and lifts the cut's points on its top."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    d = Vector((b[0] - a[0], b[1] - a[1], 0.0)).normalized()
+    normal = Vector((-d.y, d.x, 0.0))
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=(a[0], a[1], 0.0),
+                           plane_no=normal)
+    for v in bm.verts:
+        if v.co.z > z_top - 0.05 and abs((v.co - Vector((a[0], a[1], v.co.z))).dot(normal)) < 1e-3:
+            v.co.z += lift
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if f.normal.z > 0.5])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
 def doors(m, drawn):
-    """The two doors, each drawn back `drawn` from the seam under the frame (rolled up there): plates in the
-    opening from the frame's edge to their leading edge, their ribs moved with them and cut off at the frame."""
+    """The two doors, each drawn back `drawn` from the seam under the frame (rolled up there): steel leaves folded up
+    along their ribs (the sprites' lighter and darker triangles), a rounded rib on the fold, a lip along the leading
+    edge, a dark slit between the lips; what has drawn back under the frame is cut off."""
     ox0, ox1, oy0, oy1 = OPENING
     z0, z1 = DOOR_Z
     made = []
-    for name, lead, far, rib, sign in (("door_up", SEAM_Y + 0.07 + drawn, oy1 + 0.6, RIB_UP, 1),
-                                       ("door_down", SEAM_Y - 0.07 - drawn, oy0 - 0.6, RIB_DOWN, -1)):
-        if sign * (far - lead) < 0.4:
+    for name, lead, far, rib, sign in (("door_up", SEAM_Y + SEAM_GAP, oy1 + 0.6, RIB_UP, 1),
+                                       ("door_down", SEAM_Y - SEAM_GAP, oy0 - 0.6, RIB_DOWN, -1)):
+        if sign * (far - lead) - drawn < 0.4:
             continue
         ya, yb = sorted((lead, far))
-        plate = mk.box(name, ox0 - 0.4, ox1 + 0.4, ya, yb, z0, z1, m["door"])
-        mk.bevel(plate, 0.16, 2, 35)
-        mk.shade(plate, 35)
-        mk.paint(plate, lambda c, n: m["door_edge"] if n.z < 0.6 else None)
-        made.append(plate)
-        # The rib: a rounded bar on the door, moved with it, cut to its visible part.
-        (ax, ay), (bx, by) = rib
-        a = Vector((ax, ay + sign * drawn, z1 + 0.02))
-        b = Vector((bx, by + sign * drawn, z1 + 0.02))
-        bar = mk.tube(f"{name}_rib", [tuple(a.lerp(b, t / 8)) for t in range(9)], RIB_R, m["rib"], 10)
-        for v in bar.data.vertices:  # half sunk: a ridge
-            if v.co.z < z1:
-                v.co.z = z1 - 0.05
+        a, b = rib
+        leaf = mk.box(name, ox0 - 0.4, ox1 + 0.4, ya, yb, z0, z1, m["door"])
+        fold(leaf, a, b, z1, DOOR_FOLD)
+        k.smooth(leaf, 5)
+        mk.paint(leaf, lambda c, n: m["door_edge"] if n.z < 0.6 else None)
+        bar = mk.tube(f"{name}_rib", [(a[0] + (b[0] - a[0]) * t / 6, a[1] + (b[1] - a[1]) * t / 6, z1 + DOOR_FOLD)
+                                      for t in range(7)], RIB_R, m["rib"], 10)
         k.smooth(bar, 50)
-        lo, hi = (lead + 0.25, oy1 - 0.1) if sign > 0 else (oy0 + 0.1, lead - 0.25)
-        clip_y(bar, lo, hi)
-        if bar.data.polygons:
-            made.append(bar)
-        else:
-            bpy.data.objects.remove(bar)
+        lip_y = sorted((lead, lead + sign * 0.62))
+        lip = mk.box(f"{name}_lip", ox0 - 0.3, ox1 + 0.3, lip_y[0], lip_y[1], z0, z1 + 0.42, m["rib"])
+        mk.bevel(lip, 0.2, 2, 35)
+        mk.shade(lip, 35)
+        for obj in (leaf, bar, lip):
+            obj.data.transform(Matrix.Translation((0.0, sign * drawn, 0.0)))
+            clip_y(obj, *((lead, oy1 + 0.4) if sign > 0 else (oy0 - 0.4, lead)))
+            if obj.data.polygons:
+                made.append(obj)
+            else:
+                bpy.data.objects.remove(obj)
     return made
 
 

@@ -80,6 +80,12 @@ v.pieced("coral_manta_damaged", ...) registration, its docstring paragraph) and 
 (wave3_v_art.py's MANTA, MANTA_WING_MID, MANTA_WING_UP; wave3_ap_art.py's MANTA_DMG): remove them so that they don't
 overwrite these models.
 
+2026-12-22 (the model critic's finding on the wings, 4.0: "flat"): they were an even plate 2 pixels thick with one blue
+streak. Now each is a ray's wing (wing()): arched up from the body and drooping to its tip, 4-5 pixels thick along its
+front edge and thinning to its rear one, five cartilage rays standing out under its skin; lighter, mottled with the
+sprite's blue patches (MOTTLE), the gold fringe a shade brighter. Nothing changes within 12.5 pixels of the axis, where
+the back and the head meet them (their fringe's shade but); the flapping frames are the same wing bent up.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of each
 pose's whole and of each piece against enemy_T.png), --preview <prefix> (each pose's whole: top and 3/4 views; with
 --pieces 1 each piece's too), --only <model,...>, --poses <rest,flap1,flap2,blow1,blow2,blow3,wreck> (default all),
@@ -261,6 +267,14 @@ CAMBER = 0.3                 # the middle of the wing above its edges
 TRUNK_W = [(-11.0, 7.4), (-6.0, 8.2), (0.0, 8.8), (8.0, 8.8), (13.0, 8.0), (17.0, 6.6), (20.0, 5.4), (22.0, 4.8)]
 TRUNK_H = [(-11.0, 1.0), (-8.0, 1.8), (-4.0, 2.6), (0.0, 3.0), (6.0, 3.2), (11.0, 3.8), (15.0, 4.3), (18.5, 3.7),
            (21.0, 2.4), (22.0, 2.0)]
+# the wings beyond the back's and the head's cuts (2026-12-22): a ray's, arched up and drooping to their tips, thick
+# along their front edge and thin behind (FOIL: how much thicker by the body and at the tips), RAYS: the shares of the
+# way from the front edge to the rear one along which a cartilage ray stands out under the skin (height, half-width)
+WING_FROM = (12.6, 25.0)     # (from the axis: nothing changes at the cuts, all of it from here on)
+FOIL = (3.1, 0.7)
+WING_ARCH = 1.5
+RAYS = (0.15, 0.33, 0.51, 0.69, 0.86)
+RAY_H, RAY_W = 0.5, 0.75
 BELLY = 0.5
 UNDER_FLAT = 4.0             # (degrees) the underside's faces merged where they meet flatter than this
 # the windows: set into the back, either side of WIN_AXIS (half-width from it, rows)
@@ -303,6 +317,22 @@ def pane_sd(x, y):
     return np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - PANE_R
 
 
+def wing(shape, x, y):
+    """The wings' own shape at arrays x, y: (its weight, the foil's height, the arch's, the rays (0-1), the share of the
+    way from the front edge to the rear one)."""
+    u = np.abs(x - AXIS)
+    w = sstep(*WING_FROM, u)
+    dl = np.maximum(shape.distance(x, y, ["lead", "front"]), 0.0)
+    dt = np.maximum(shape.distance(x, y, ["trail", "hump"]), 0.0)
+    chord = np.maximum(dl + dt, 1e-6)
+    f = dl / chord
+    out = np.clip((u - WING_FROM[0]) / (36.0 - WING_FROM[0]), 0.0, 1.0)
+    foil = (FOIL[0] + (FOIL[1] - FOIL[0]) * out) * np.maximum(f, 0.0) ** 0.6 * np.maximum(1.0 - f, 0.0) / 0.35
+    arch = WING_ARCH * np.sin(np.pi * out ** 0.85)
+    ray = sum(np.exp(-((f - r) * chord / RAY_W) ** 2) for r in RAYS) * sstep(2.5, 6.0, chord)
+    return w, foil, arch, np.minimum(ray, 1.0), f
+
+
 def surface(shape, x, y, recess=True):
     """(top, bottom, d) of the body at arrays x, y; d: how far inside the outline."""
     x, y = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(y, float))
@@ -319,9 +349,11 @@ def surface(shape, x, y, recess=True):
         sstep(KEEL_Y[1], KEEL_Y[1] - 2.0, y)
     ribs = sum(RIB_H * np.exp(-((y - r) / RIB_W) ** 2) for r in RIBS) * sstep(10.0, 6.0, u)
     top = zm + ht * edge + trunk + keels + ribs
+    w, foil, arch, ray, _ = wing(shape, x, y)
+    top = top + w * (foil * edge + arch + RAY_H * ray * edge)
     if recess:
         top = top - RECESS * sstep(0.45, -0.45, pane_sd(x, y))
-    bottom = zm - UNDER * ht * edge - BELLY * trunk / 3.0
+    bottom = zm - UNDER * ht * edge - BELLY * trunk / 3.0 + w * 0.9 * arch
     if DAMAGED["on"]:
         depth = CRATER[2] * sstep(0.0, 0.45, crater_field(x, y))
         top = np.maximum(top - depth, bottom + 0.35)
@@ -444,10 +476,10 @@ def pose_normal(p, n, pose):
 def materials():
     pal = k.level_palette()
     m = {}
-    skin = dict(metallic=0.25, roughness=0.38)
+    skin = dict(metallic=0.25, roughness=0.46)
     for i in range(0x63, 0x6b):
         m[i] = k.material("manta_skin", palette=i, **skin)
-    for i in (0xa2, 0xa3, 0xa4, 0xa5, 0x17):
+    for i in (0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0x17, 0x18):
         m[i] = k.material("manta_gold", palette=i, metallic=0.4, roughness=0.36)
     m["glass"] = k.material("manta_glass", palette=0x30, metallic=0.3, roughness=0.07)
     m["frame"] = k.material("manta_frame", palette=0x60, metallic=0.4, roughness=0.3)
@@ -461,7 +493,7 @@ def materials():
         m["energy", i] = k.material("manta_spark", palette=i, metallic=0.0, roughness=0.2, emission=pal[i],
                                     emission_strength=glow)
     m["mouth"] = k.material("manta_mouth", palette=0x30, metallic=0.0, roughness=0.6)
-    for i in (0x35, 0x37):
+    for i in (0x36, 0x38, 0x3a):
         m[i] = k.material("manta_skin", palette=i, **skin)
     for i in (0x03, 0x08):
         m[i] = k.material("manta_burnt", palette=i, metallic=0.05, roughness=0.75)
@@ -600,13 +632,15 @@ MOUTH = (0.75, 6.4)               # the dark mouth along the front edge: how far
 GREY_BANDS = [(-99, 0x63), (4.2, 0x64), (5.2, 0x65), (6.2, 0x66), (7.2, 0x67), (8.2, 0x68), (9.2, 0x69)]
 THROAT_BANDS = [(-99, 0x82), (0.4, 0x84), (0.72, 0x86)]
 THROAT_LIT_BANDS = [(-99, 0x84), (0.55, 0x86)]   # (while it blows: two, the sparks' two lights need the slots)
-BLUE_BANDS = [(-99, 0x35), (5.4, 0x37)]
+BLUE_BANDS = [(-99, 0x36), (4.9, 0x38), (7.0, 0x3a)]
 SOOT_BANDS = [(-99, "mouth"), (3.0, 0x03)]                       # the hole: black, dark grey up its walls
 SCORCH_BANDS = [(-99, 0x64), (4.0, 0x03), (5.4, 0x08)]           # round it: dark skin, grey, ash
 STREAKS = (5.4,)                  # the wings' blue streak: how far in from the leading edge
 STREAK_W = 0.85                   # its half-width
 STREAK_NOISE = (0.35, 2.4)
-GOLD_BANDS = [(-99, 0xa4), (5.2, 0xa5), (6.6, 0x17)]
+MOTTLE = (0.95, 3.4, 0.45, 1.7, 0.36)   # the wings' blue patches: two noises (how much, pixels across), how few
+WING_LIFT = 1.9                   # the wings' grey lighter than the body's fall-off left them, their rays more
+GOLD_BANDS = [(-99, 0xa5), (4.8, 0xa6), (6.2, 0x18)]
 TRAIL_BANDS = [(-99, 0xa2), (3.6, 0xa3)]
 CAPE_BANDS = [(-99, 0xa2), (3.0, 0xa3), (4.4, 0xa4), (5.8, 0xa5), (7.4, 0x17)]
 
@@ -630,11 +664,16 @@ def zone_fields(shape, rest_pts):
     streak = np.full(len(x), -9.0)
     for c in STREAKS:
         streak = np.maximum(streak, (STREAK_W + STREAK_NOISE[0] * wobble) * taper - np.abs(dl - c) - 0.05)
+    a1, s1, a2, s2, few = MOTTLE
+    mottle = a1 * ragged(x, y, s1, 3.3) + a2 * ragged(x, y, s2, 7.7) - few + 0.25 * sstep(15.0, 24.0, u)
+    streak = np.maximum(streak, mottle * sstep(13.0, 17.0, u) - 0.6 * sstep(17.0, 13.0, u))
     pane = pane_sd(x, y)
     glass = -0.46 - pane
     frame = 0.34 - pane
     mouth = np.minimum(MOUTH[0] - shape.distance(x, y, ["front"]), MOUTH[1] - u)
     base = 8.1 - 3.0 * np.clip((u - 6.0) / 29.0, 0.0, 1.0) ** 0.8 + 0.7 * sstep(2.0, -6.0, y) * sstep(10.0, 4.0, u)
+    w, _, _, ray, _ = wing(shape, x, y)
+    base = base + w * (WING_LIFT + 0.9 * ray)
     if DAMAGED["on"]:
         soot = crater_field(x, y) + 0.12
         (sx, sy), (srx, sry), (amount, scale) = SCORCH

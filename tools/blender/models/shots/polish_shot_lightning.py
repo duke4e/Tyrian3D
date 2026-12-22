@@ -63,6 +63,14 @@ round them. 384-1264 triangles a piece, 5-7 materials. Each band glows in its ow
 0.31-0.62). Each shot line's glow= (in place of the automatic glow, 13 pixels at 0.7 in the sprite's brightest colour,
 a white haze) is a light blue halo (0x9d), weak (0.3-0.42) because the segments' halos overlap along a column.
 
+2026-12-22, the bolts 191-200 (the models' critic: "an even pipe", soft elbows, white on one stub only, 199 "a blue
+worm"): each path is traced again with few points and hard corners, a small kick back between the long runs, as
+lightning jumps; the tube is rounder (0.85 of its half-width high), widest at its middle and pinched to PINCH of that
+where it leaves the cell (the same for every frame, so that segments still meet), its shading broken at the corners;
+a pale core runs along its whole length and flashes white where the sprite's does, in a light blue band of its own;
+and at the two bends a thin fork springs off (FORK: tapering to a point; at other places in each frame, so that the
+frames crackle). The big column is as it was. 5-6 materials, under 700 triangles.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; the origin at the
 sprite's centre (pixel 6, 7 of the cell: column c is x = c + 0.5 - 6, row r is y = 6.5 - r, its top edge y = 7 - r);
 the bolts stand on z = 0 (the game centres shot models in height on the player's layer; the column's pieces are drawn
@@ -149,13 +157,17 @@ class Section:
 
 
 # The bolts' section: 2.9 pixels wide (where the bolt is hottest; down to 0.84 of it where it is dim), a half-ellipse
-# 0.62 times as high as wide, a core ridge 0.4 of the half-width either side of the middle standing 0.36 pixels out of
-# it; bands out from the core: blue (0x9a), dark blue at the edge (0x95); the core light blue (0x9d), lighter (0x9f)
-# and white (0x8f) by the heat traced with the path (in the shades of ramp 9; 16 = white).
-BOLT = Section(1.45, 0.62, 0.4, 0.36, ((0.0, None), (0.4, 0x9a), (0.74, 0x95)),
-               ((-99.0, 0x9d), (10.5, 0x9f), (14.0, 0x8f)), extra=(0.88,))
-THIN = Section(1.15, 0.62, 0.42, 0.3, ((0.0, None), (0.42, 0x9a), (0.76, 0x95)),
-               ((-99.0, 0x9d), (10.5, 0x9f), (14.0, 0x8f)), extra=(0.88,))
+# 0.85 times as high as its half-width, a core ridge 0.34 of the half-width either side of the middle standing 0.3
+# pixels out of it; bands out from the core: light blue (0x9d), blue (0x9a), dark blue at the edge (0x95); the core light
+# blue (0x9c), sky blue (0x9f), pale (0x8d) and white (0x8f, the flashes only) by the heat traced with the path (in the
+# shades of ramp 9; 16 = white).
+BOLT_BANDS = ((0.0, None), (0.34, 0x9d), (0.58, 0x9a), (0.82, 0x95))
+BOLT_CORE = ((-99.0, 0x9c), (9.5, 0x9f), (12.5, 0x8d), (14.5, 0x8f))
+BOLT = Section(1.45, 0.85, 0.34, 0.3, BOLT_BANDS, BOLT_CORE)
+THIN = Section(1.2, 0.85, 0.36, 0.28, BOLT_BANDS, BOLT_CORE)
+PINCH, PINCH_LENGTH = 0.6, 4.0  # (a bolt's width at its ends, of its full width, and over how many pixels it grows)
+FORK_ROOT, FORK_TIP = 0.95, 0.14  # (a fork's width at its root and its tip, of its full width)
+BOLT_SMOOTH = 34  # (degrees: the corners stay hard)
 # The column's strands: a white core (0x3f, 0x3e where it dims, light blue 0x9e where the sprite's strand is blue),
 # light blue (0x9d) round it.
 STRAND = Section(1.2, 0.6, 0.45, 0.3, ((0.0, None), (0.45, 0x9d)),
@@ -202,13 +214,31 @@ def resample(points, heats, section, step=None):
     return out
 
 
-def tube(name, points, heats, section, materials, width=1.0, base=None, underside=True, step=None):
+def pinched(x, total):
+    """A bolt's width x pixels along it of total: PINCH at both ends."""
+    f = min(min(x, total - x) / PINCH_LENGTH, 1.0)
+    return PINCH + (1.0 - PINCH) * f
+
+
+def forked(x, total):
+    """A fork's width x pixels along it: from its root to its tip."""
+    return FORK_ROOT + (FORK_TIP - FORK_ROOT) * x / total
+
+
+def tube(name, points, heats, section, materials, width=1.0, base=None, underside=True, step=None, along=None,
+         angle=62):
     """A tube along the path (points [(x, y)], heats per point), its section `section` at `width` times its half-width,
     mitred at the corners, its ends rounded; lying on z = 0 or (base) on a surface base(x, y) -> z, sunk a little into
-    it; closed underneath (underside) or open. materials: {palette index: material}. Returns the object."""
+    it; closed underneath (underside) or open. along(x, total): its width x pixels along it, of its full width; angle:
+    the smooth shading's. materials: {palette index: material}. Returns the object."""
     w = section.half * width
     pts = resample(points, heats, section, step)
     widths = [w * thickness(heat) for _, _, heat, _ in pts]
+    if along is not None:
+        way = [0.0]
+        for p, q in zip(pts, pts[1:]):
+            way.append(way[-1] + math.hypot(q[0] - p[0], q[1] - p[1]))
+        widths = [v * along(x, way[-1]) for v, x in zip(widths, way)]
     n = len(pts)
     # Each ring's direction (the corners' bisector), its normal (to the left of the way along), its mitre.
     dirs = []
@@ -319,7 +349,7 @@ def tube(name, points, heats, section, materials, width=1.0, base=None, undersid
         k.recalc_normals(obj)
     else:
         orient_up(obj)
-    return k.smooth(obj, 62)
+    return k.smooth(obj, angle)
 
 
 def orient_up(obj):
@@ -344,38 +374,47 @@ def stroke(*points):
 
 BOLTS = {
     # 191: from the top out to the right (its core lighting up), back to the left (white at rows 8-9), down.
-    191: [stroke((*TOP_PIN, 11), (6.2, 0.6, 9), (8.2, 2.3, 11), (9.5, 4.0, 12), (9.1, 5.1, 15), (8.2, 6.1, 11),
-                 (6.4, 7.1, 13), (5.3, 8.1, 16), (4.2, 9.2, 16), (5.0, 10.3, 12), (5.1, 11.6, 10), (*BOTTOM_PIN, 11))],
+    191: [stroke((*TOP_PIN, 11), (7.1, 1.2, 10), (6.8, 2.1, 11), (9.6, 4.3, 15), (6.5, 6.4, 12), (6.9, 7.2, 13),
+                 (3.9, 9.3, 16), (5.7, 11.2, 12), (5.0, 12.0, 10), (*BOTTOM_PIN, 11)),
+          ("fork", stroke((9.2, 4.2, 12), (10.6, 5.7, 11), (10.2, 6.8, 11), (11.3, 8.4, 9))),
+          ("fork", stroke((4.2, 9.1, 13), (2.4, 10.3, 11), (2.7, 11.3, 11), (1.3, 12.8, 9)))],
     # 192: out to the left and back (white at rows 4-5 and a light knee at row 8).
-    192: [stroke((*TOP_PIN, 11), (6.6, 0.8, 9), (6.2, 2.4, 11), (6.8, 4.1, 16), (5.6, 5.2, 16), (4.3, 6.1, 12),
-                 (2.6, 7.0, 11), (1.6, 8.2, 15), (1.9, 9.6, 12), (3.2, 11.0, 11), (4.4, 12.3, 9), (*BOTTOM_PIN, 11))],
+    192: [stroke((*TOP_PIN, 11), (6.5, 1.3, 10), (5.9, 2.2, 11), (7.3, 4.4, 16), (4.2, 5.9, 13), (4.6, 6.8, 12),
+                 (1.4, 8.6, 15), (3.4, 10.6, 12), (2.9, 11.5, 10), (*BOTTOM_PIN, 11)),
+          ("fork", stroke((6.9, 4.4, 13), (8.8, 5.4, 11), (8.5, 6.6, 11), (10.1, 8.0, 9))),
+          ("fork", stroke((1.8, 8.6, 12), (0.4, 10.2, 11), (0.9, 11.2, 11), (0.0, 12.8, 9)))],
     # 193: splits under the top into two strands (an eye) that join again near the bottom: the right strand bright
     # (with the stem and the tail: one tube), the left a thinner branch.
-    193: [stroke((*TOP_PIN, 11), (5.1, 1.2, 10), (5.6, 2.3, 11), (6.3, 3.2, 12), (7.0, 4.2, 15), (7.0, 5.3, 16),
-                 (7.0, 6.6, 14), (6.6, 8.0, 12), (6.1, 9.1, 15), (6.4, 10.1, 11), (6.9, 11.1, 15), (6.3, 12.2, 13),
-                 (*BOTTOM_PIN, 11)),
-          ("branch", 0.85, stroke((5.4, 2.4, 10), (4.2, 3.2, 8), (3.0, 4.1, 10), (2.8, 5.2, 11), (2.1, 6.2, 12),
-                                  (2.1, 7.1, 15), (2.9, 8.1, 13), (3.4, 9.1, 10), (4.4, 10.1, 10), (6.0, 10.9, 11)))],
+    193: [stroke((*TOP_PIN, 11), (5.0, 1.0, 10), (5.6, 2.0, 11), (7.4, 4.3, 15), (6.7, 6.5, 16), (7.0, 7.2, 14),
+                 (6.0, 9.1, 15), (7.3, 11.0, 15), (6.0, 12.2, 13), (*BOTTOM_PIN, 11)),
+          ("branch", 0.8, stroke((5.5, 2.0, 11), (2.7, 4.3, 11), (3.0, 5.3, 12), (1.9, 7.2, 15), (3.3, 9.0, 11),
+                                 (3.3, 9.8, 11), (6.9, 11.0, 12))),
+          ("fork", stroke((7.1, 4.3, 12), (9.1, 5.5, 11), (8.8, 6.6, 11), (10.3, 8.2, 9)))],
     # 194: the wide diagonal bolt: from the top left corner a bright run down to a white knot (rows 4-5), on down to the
     # bottom right; a dim arch over the knot.
-    194: [stroke((*TL_PIN, 12), (0.2, 1.0, 14), (1.0, 2.1, 14), (1.8, 3.3, 12), (2.9, 4.6, 15), (4.2, 5.1, 16),
-                 (5.5, 4.5, 15), (6.7, 5.0, 15), (7.3, 6.1, 12), (7.8, 7.2, 13), (8.5, 8.2, 15), (9.2, 9.2, 15),
-                 (9.7, 10.3, 13), (10.3, 11.2, 14), (10.8, 12.2, 11), (*BR_PIN, 11)),
-          ("branch", 0.8, stroke((3.4, 4.3, 9), (4.4, 3.1, 10), (6.0, 2.9, 10), (7.2, 3.5, 9), (7.4, 4.6, 11)))],
+    194: [stroke((*TL_PIN, 12), (1.7, 1.3, 13), (1.5, 2.5, 13), (3.9, 5.1, 16), (6.8, 4.6, 15), (7.5, 7.1, 12),
+                 (9.6, 8.7, 15), (9.3, 10.1, 13), (10.9, 11.9, 12), (*BR_PIN, 11)),
+          ("branch", 0.72, stroke((3.6, 4.6, 11), (4.6, 2.6, 10), (6.9, 2.9, 10), (7.0, 4.7, 11))),
+          ("fork", stroke((3.9, 4.8, 13), (3.4, 6.7, 11), (4.6, 7.4, 11), (4.1, 9.4, 9))),
+          ("fork", stroke((9.4, 8.7, 13), (11.2, 8.2, 11), (11.5, 9.2, 9)))],
     # 195: the thin diagonal bolt (dim, a light flash at its first bend and one low down).
-    195: [stroke((*TL_PIN, 9), (0.1, 1.0, 6), (0.3, 2.1, 9), (1.1, 3.0, 12), (2.4, 3.4, 9), (4.2, 3.9, 6),
-                 (6.0, 4.1, 13), (7.0, 5.0, 12), (7.4, 6.1, 11), (8.1, 7.1, 7), (8.0, 8.2, 5), (7.2, 9.1, 8),
-                 (7.2, 10.1, 12), (8.1, 11.0, 9), (9.6, 11.8, 5), (10.6, 12.5, 5), (*BR_PIN, 9))],
+    195: [stroke((*TL_PIN, 9), (0.4, 2.2, 10), (1.3, 2.3, 11), (2.6, 3.8, 12), (5.9, 3.6, 13), (7.7, 6.2, 12),
+                 (6.9, 8.7, 10), (7.9, 9.4, 12), (8.4, 11.3, 10), (10.2, 11.9, 10), (*BR_PIN, 9)),
+          ("fork", stroke((5.7, 3.7, 11), (7.5, 2.6, 11), (8.5, 3.2, 10), (10.0, 2.2, 9))),
+          ("fork", stroke((7.1, 8.5, 10), (5.6, 9.8, 11), (5.9, 10.8, 10), (4.4, 12.2, 9)))],
     # 198-200: the sideways bolts, left to right.
-    198: [stroke((*LEFT_PIN, 11), (0.3, 7.4, 11), (1.1, 6.8, 12), (2.0, 6.0, 16), (3.1, 6.0, 15), (4.1, 7.0, 12),
-                 (5.0, 8.1, 15), (6.0, 8.9, 15), (7.1, 8.8, 13), (8.2, 8.0, 13), (9.2, 7.7, 11), (10.2, 7.0, 11),
-                 (11.0, 6.7, 9), (*RIGHT_PIN, 10))],
-    199: [stroke((*LEFT_PIN, 10), (0.4, 6.9, 9), (1.1, 6.0, 11), (2.0, 5.1, 12), (3.1, 5.2, 7), (4.2, 5.7, 6),
-                 (5.2, 6.8, 10), (6.1, 8.0, 12), (7.1, 8.6, 11), (8.1, 8.6, 8), (9.1, 8.1, 7), (10.1, 7.9, 9),
-                 (11.0, 7.4, 6), (*RIGHT_PIN, 10))],
-    200: [stroke((*LEFT_PIN, 10), (0.3, 6.0, 6), (1.1, 5.1, 9), (2.6, 4.6, 8), (4.0, 4.3, 11), (5.1, 5.1, 12),
-                 (6.0, 6.1, 10), (6.7, 7.0, 6), (7.9, 7.6, 6), (9.0, 7.9, 12), (10.0, 6.9, 11), (11.0, 6.1, 8),
-                 (*RIGHT_PIN, 10))],
+    198: [stroke((*LEFT_PIN, 11), (0.8, 7.5, 11), (2.4, 5.4, 16), (4.4, 7.9, 13), (5.2, 7.7, 13), (6.6, 9.5, 15),
+                 (8.3, 7.5, 13), (9.1, 8.0, 12), (10.6, 6.3, 11), (*RIGHT_PIN, 10)),
+          ("fork", stroke((2.5, 5.8, 13), (4.2, 4.3, 11), (5.1, 4.8, 11), (6.6, 3.2, 9))),
+          ("fork", stroke((6.5, 9.1, 13), (5.0, 10.6, 11), (5.5, 11.4, 11), (4.1, 12.7, 9)))],
+    199: [stroke((*LEFT_PIN, 10), (0.6, 6.6, 11), (2.0, 4.7, 14), (4.0, 6.3, 11), (4.4, 7.2, 12), (6.5, 9.1, 14),
+                 (8.4, 7.9, 11), (9.1, 8.5, 11), (10.5, 6.8, 11), (*RIGHT_PIN, 10)),
+          ("fork", stroke((2.1, 5.1, 12), (3.9, 3.6, 11), (4.9, 4.0, 10), (6.1, 2.5, 9))),
+          ("fork", stroke((6.6, 8.8, 12), (8.0, 10.4, 11), (7.7, 11.3, 10), (9.2, 12.7, 9)))],
+    200: [stroke((*LEFT_PIN, 10), (0.6, 5.6, 10), (1.5, 5.8, 11), (3.9, 3.8, 14), (5.5, 5.9, 12), (5.5, 6.8, 11),
+                 (8.8, 8.6, 14), (9.8, 6.5, 11), (10.6, 6.9, 11), (*RIGHT_PIN, 10)),
+          ("fork", stroke((4.0, 4.2, 12), (5.7, 2.9, 11), (6.6, 3.4, 10), (8.1, 2.2, 9))),
+          ("fork", stroke((8.7, 8.3, 12), (9.8, 9.9, 11), (9.4, 10.8, 10), (10.7, 12.3, 9)))],
 }
 MIRRORED = {196: 195, 197: 194}  # (196 and 197 are 195's and 194's mirror images)
 
@@ -618,11 +657,13 @@ def bolt_parts(sprite, name):
         mats[index] = material(index, section.roughness[0])
     parts = []
     for n, entry in enumerate(BOLTS[source]):
-        width, points = (1.0, entry) if not isinstance(entry, tuple) else (entry[1], entry[2])
+        fork = isinstance(entry, tuple) and entry[0] == "fork"
+        width, points = (1.0, entry) if not isinstance(entry, tuple) else (0.62, entry[1]) if fork else entry[1:]
         cols = [(11.0 - c if mirrored else c) for c, _, _ in points]
         xy = [P(c, r) for c, (_, r, _) in zip(cols, points)]
         heats = [h for _, _, h in points]
-        parts.append(tube(f"{name}_{n}", xy, heats, section, mats, width=width))
+        parts.append(tube(f"{name}_{n}", xy, heats, section, mats, width=width, angle=BOLT_SMOOTH,
+                          along=forked if fork else pinched if not isinstance(entry, tuple) else None))
     return parts
 
 

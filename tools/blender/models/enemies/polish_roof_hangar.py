@@ -52,6 +52,29 @@ Replaces wave3_u_hangar.py (all of it: the hangar was all it built; its kit wave
 with it: nothing else imports them) and wave3_ap_ast.py (all of it: the damaged look was all it built), with
 wave3_ap_art.py's HANGAR_DMG (only it read that).
 
+The model critic's finding (2026-12-22, marks 4.1 for the lower pieces, 5.1 for the far end: a plain house with
+nothing round it, flat plates): the roof's plates stand out of it at their own heights with open seams (they were flat
+with raised strips), the ridge is a round duct with collars, gutters run along the eaves, two vents stand on the far
+band, the near edge has a thick fascia, and the gate, door and wall panels stand twice as far out. The damaged far end
+has the same plates in its grid.
+
+The map's ground stays the map's (the user, 2026-12-22): a terrace under the hangar (kerb pipe, ribbed slope, stones,
+a doorstep), put in that day, is out again, here and in the wreck. The sprites' rim, kerb and apron (columns 4-5, rows
+66-83) are pixel for pixel the map's tiles 421-434, and a piece of its floor in a model never matches the tile beside
+it. The gable front ends at the ground itself.
+
+The model critic's third look (2026-12-22, marks 3 to 5: with the terrace gone "big bare grey walls and slopes, no
+plates, one grey"). On the building itself, all inside its outline: the roof's plates stand 0.9 to 2.4 px out, light and
+dark by turns, with pale chamfers, and slots 1.6 deep are sunk between the far band's; the fascia is a round moulding.
+The front has a frame, nine plates at two depths (light steel on dark iron) under eight brackets, the gateway sunk 3.4
+behind its bars, the doorway as deep with an inner door and two dim panes. The side and far walls (cut_body(), walls())
+have bays 1.4 to 1.6 deep between battered buttresses, filled with slats or a window, a ledge over them and ribs up to
+the eaves. The light rounded ledge the critic asked for at the front and round its corner is the map's kerb (rows 66-70,
+see above) and stays out: a thin light rail round the building's own foot turns the corner there. The "ring" on the far
+piece is a part of the painted 26 and stays paint. Where the pieces are cut the body is hollow with a steel frame in it
+(open_frame()): the critic judges each piece alone and saw plain grey cut faces; in play the pieces meet and hide it.
+The damaged far end has the walls, plates and slots too, less the bays its sag leaves no room for.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's outline from above
 in the picture's plane against its sprite's own pixels), --preview <prefix>, --only <model,...>, --whole <prefix> (the
 uncut hangar and its damaged far end as GLBs, sheared).
@@ -81,6 +104,22 @@ GATE_TOP = -16.0                # the front's band of doors and panels: from the
 NEAR_BAND, FAR_BAND = 7.0, 7.5  # the panel bands' depth from the near and the far edge
 SEAMS = (4.5, 9.0, 13.5)        # the seams of the bands (|x|)
 LIFT = 0.035                    # the decals over the roof
+# The roof's plates: how far each stands out of the roof (from the ridge out; the far band, the near band; the big plate
+# with the numbers between them), the gaps between them, their chamfer.
+FAR_UP, NEAR_UP, MID_UP = (1.1, 2.4, 0.9, 2.0), (1.0, 2.2, 0.9, 1.9), 1.3
+PLATE_GAP, PLATE_BEVEL = 0.3, 0.38
+SLOT_HALF, SLOT_DEEP = 0.42, 1.6         # the slots sunk into the roof along the far band's seams
+# The side walls: bays sunk between posts (y from, to; what fills them), their depth, sill and head; the ledge over them.
+BAY_DEEP, BAY_SILL, BAY_HEAD, LEDGE = 1.6, 1.5, 6.6, 7.4
+SIDE_BAYS = [(-13.1, -9.3, "slats"), (-7.5, -3.7, "window"), (-1.9, 1.9, "slats"), (3.7, 7.5, "window"), (9.3, 13.1, "slats"),
+             (14.9, 18.6, "window"), (20.4, 23.4, "slats")]
+SIDE_POSTS = (-14.0, -8.4, -2.8, 2.8, 8.4, 14.0, 19.5, 24.0)
+# The far wall's bays (|x| from, to; what fills them), their depth and how high they reach (of the roof's height there).
+FAR_BAYS, FAR_DEEP, FAR_HEAD = [(0.9, 5.2, "slats"), (6.6, 10.6, "window"), (12.0, 15.6, "slats")], 1.4, 0.6
+FAR_POSTS = (0.0, 5.9, 11.3, 16.3)
+RAIL_R = 0.6                    # the light rail round the building's foot
+FRAME_DEEP, FRAME_WALL = 1.5, 1.7        # the open frame at a cut: how deep, the walls and the roof round it
+VENTS = [(-6.75, 25.0), (6.75, 25.0)]   # the round vents on the far band
 
 
 def y_far(x):
@@ -105,6 +144,25 @@ def front_z(x, y):
 
 def surface(x, y):
     return roof_z(x) if y >= y_near(x) else front_z(x, y)
+
+
+def panel_lift(x, y):
+    """How far the plates stand over the roof at a point of it (0 in the seams between them)."""
+    ax = abs(x)
+    edges = (0.0,) + SEAMS + (WALL_X + 9.0,)
+    i = min(int(ax // 4.5), 3)
+    if y > y_far(x) - 0.8 or min(abs(ax - e) for e in edges[1:4]) < 0.2:
+        band_seam = True
+    else:
+        band_seam = False
+    far, near = y_far(x) - 0.8 - FAR_BAND, y_near(x) + NEAR_BAND
+    if abs(y - far) < 0.3 or abs(y - near) < 0.3:
+        return 0.0
+    if near < y < far:
+        return MID_UP
+    if band_seam:
+        return -SLOT_DEEP if y > far and y < y_far(x) - 1.2 else 0.0
+    return (FAR_UP if y > far else NEAR_UP)[i]
 
 
 def roof_normal(side):
@@ -156,21 +214,25 @@ NUMBERS = [
 
 # The gable front's parts (plan boxes x0, x1, y0, y1 in the plane, how far they stand out, their material).
 FRONT = [
-    ("gate_back", (-5.0, 3.3, -23.9, -16.7), (-0.25, 0.12), "dark"),
-    ("gate_rail", (-5.2, 3.6, -17.7, -16.3), (0.0, 0.55), "bar"),
-    ("gate_jamb", (3.2, 4.0, -23.9, -16.5), (0.0, 0.5), "panel"),
-    ("door_back", (4.2, 9.9, -23.5, -18.0), (-0.25, 0.1), "dark"),
-    ("door_lintel", (3.9, 10.4, -18.0, -16.3), (0.0, 0.5), "panel"),
-    ("door_jamb", (9.8, 10.4, -23.6, -18.0), (0.0, 0.45), "panel"),
-    ("panel_l1", (-16.7, -13.9, -23.6, -18.6), (0.0, 0.45), "panel"),
-    ("panel_l2", (-13.5, -10.3, -23.6, -18.6), (0.0, 0.45), "panel"),
-    ("panel_l3", (-9.9, -5.8, -23.6, -18.6), (0.0, 0.45), "panel"),
-    ("band_l", (-16.7, -5.8, -18.2, -16.4), (0.0, 0.35), "panel"),
-    ("panel_r1", (10.8, 13.8, -23.6, -19.4), (0.0, 0.45), "panel"),
-    ("panel_r2", (14.2, 16.7, -23.6, -19.4), (0.0, 0.45), "panel"),
-    ("band_r", (10.8, 16.7, -19.0, -16.4), (0.0, 0.35), "panel"),
+    ("gate_rail", (-5.5, 3.6, -17.7, -16.3), (-0.3, 2.6), "bar"),
+    ("gate_jamb_l", (-5.5, -4.8, -23.6, -17.7), (-0.3, 2.2), "bar"),
+    ("gate_jamb", (3.1, 4.1, -23.6, -17.7), (-0.3, 2.2), "bar"),
+    ("door_lintel", (4.1, 10.5, -18.0, -16.3), (-0.3, 3.0), "panel"),
+    ("door_jamb", (9.7, 10.5, -23.6, -18.0), (-0.3, 2.4), "panel"),
+    ("panel_l1", (-16.7, -13.9, -23.3, -18.7), (-0.3, 2.2), "panel"),
+    ("panel_l2", (-13.4, -10.2, -23.3, -18.7), (-0.3, 0.9), "ridge"),
+    ("panel_l3", (-9.7, -6.0, -23.3, -18.7), (-0.3, 2.4), "panel"),
+    ("band_l1", (-16.7, -11.6, -18.2, -16.4), (-0.3, 1.0), "ridge"),
+    ("band_l2", (-11.1, -6.0, -18.2, -16.4), (-0.3, 2.4), "panel"),
+    ("panel_r1", (11.0, 13.6, -23.3, -19.4), (-0.3, 0.9), "ridge"),
+    ("panel_r2", (14.1, 16.7, -23.3, -19.4), (-0.3, 2.3), "panel"),
+    ("band_r1", (11.0, 13.6, -18.9, -16.4), (-0.3, 2.4), "panel"),
+    ("band_r2", (14.1, 16.7, -18.9, -16.4), (-0.3, 1.0), "ridge"),
 ]
-BARS = (-4.5, -2.5, -0.5, 1.5)           # the gate's bars (x)
+# The gateway and the doorway sunk into the front (x from, to; its top edge), how deep under the front.
+OPENINGS, OPEN_DEEP = [(-4.8, 3.1, -17.6), (4.1, 9.7, -17.9)], 3.4
+BARS = (-3.9, -1.9, 0.2, 2.2)            # the gate's bars (x)
+BRACKETS = (-15.2, -10.9, -6.6, -2.2, 2.2, 6.6, 10.9, 15.2)     # the brackets under the near edge (x)
 
 PIECES = [("roof_hangar_tl", 13, (-24.0, 0.0, 14.0, 42.0)), ("roof_hangar_tr", 15, (0.0, 24.0, 14.0, 42.0)),
           ("roof_hangar_ml", 51, (-24.0, 0.0, -14.0, 14.0)), ("roof_hangar_mr", 53, (0.0, 24.0, -14.0, 14.0)),
@@ -194,15 +256,15 @@ EMBERS = [(-3.5, 15.6, 0.8), (9.4, 15.2, 0.7), (-12.5, 14.8, 0.6)]   # embers gl
 def materials(damaged=False):
     def m(name, index, metallic=0.3, roughness=0.55, glow=0.0, glow_index=None):
         return ak.pal("hangar_" + name, index, metallic, roughness, glow, glow_index)
-    out = {"roof": m("roof", 0x09, 0.3, 0.5), "roof_r": m("roof_r", 0x08, 0.3, 0.5), "seam": m("seam", 0x07),
+    out = {"roof": m("roof", 0x09, 0.15, 0.55), "roof_r": m("roof_r", 0x08, 0.15, 0.55), "seam": m("seam", 0x07),
            "ridge": m("ridge", 0x0b, 0.35, 0.45), "trim": m("trim", 0x02, 0.25, 0.6),
            "number": m("number", 0x0d, 0.25, 0.5), "number_r": m("number_r", 0x0c, 0.25, 0.5),
-           "wall": m("wall", 0x07), "gable": m("gable", 0x04), "panel": m("panel", 0x0b),
+           "wall": m("wall", 0x07), "gable": m("gable", 0x05), "panel": m("panel", 0x0e, 0.2, 0.55),
            "bar": m("bar", 0x0a, 0.4, 0.45), "dark": m("dark", 0x01, 0.1, 0.8), "inside": m("inside", 0x03, 0.2, 0.7),
-           "side": m("side", 0x05)}
+           "side": m("side", 0x06), "lamp": m("lamp", 0x0a, 0.0, 0.6, 0.35, 0x0c)}
     if damaged:
         out.update({"soot": m("soot", 0x03, 0.1, 0.8), "char": m("char", 0x01, 0.05, 0.9),
-                    "smudge": m("smudge", 0x05, 0.15, 0.75),
+                    "smudge": m("smudge", 0x05, 0.15, 0.75), "lamp": out["inside"],
                     "ember": m("ember", 0x72, 0.0, 0.6, 0.35, 0x74), "hot": m("hot", 0x75, 0.0, 0.5, 0.5, 0x76)})
     return out
 
@@ -281,7 +343,7 @@ def body(m, damaged):
         for x in xs:
             y, z = row(x)
             if damaged and y > y_near(x) + 0.01:
-                z -= damage_at(x, y)
+                z += panel_lift(x, y) - damage_at(x, y)
             line.append((x, y, z))
         top.append(line)
     obj = ak.grid_solid("hangar_body", top, SKIRT, m["roof"])
@@ -292,12 +354,57 @@ def body(m, damaged):
         if abs(n.z) < 0.2 and (abs(c.x) > WALL_X - 0.01 or c.y > y_far(c.x) - 1.0):
             return m["side"]
         if c.y < y_near(c.x) - 0.02:
-            return m["wall"] if c.y < GATE_TOP else m["gable"]
+            return m["gable"]
         slope = m["roof"] if c.x < 0.0 else m["roof_r"]
         if damaged:
             return paint_damage(m, c) or slope
         return slope
     mk.paint(obj, pick)
+    return cut_body(obj, m, damaged)
+
+
+def far_plan(xa, xb, out0, out1):
+    """A plan along the far wall from xa to xb, from out0 to out1 in front of it."""
+    line = [(x, y_far(x) - 0.8) for x in (xa, xb)]
+    return [(x, y + out0) for x, y in line] + [(x, y + out1) for x, y in reversed(line)]
+
+
+def side_bays(damaged):
+    """The side walls' bays (the damaged far end's sag leaves room only for the last one)."""
+    return [b for b in SIDE_BAYS if not damaged or b[0] > 19.0]
+
+
+def cut_body(obj, m, damaged):
+    """What is sunk into the body: the far band's slots, the bays of the side and far walls, and in the front the
+    gateway, the doorway and a bay in each cheek."""
+    dark = m["inside"]
+    cutters = []
+    for side in (-1, 1):
+        for y0, y1, _ in side_bays(damaged):
+            xs = sorted((side * (WALL_X - BAY_DEEP), side * (WALL_X + 1.0)))
+            cutters.append(mk.box("bay", xs[0], xs[1], y0, y1, BAY_SILL, BAY_HEAD, dark))
+        for a, b, _ in FAR_BAYS:
+            xa, xb = sorted((side * a, side * b))
+            cutters.append(mk.wedge("far_bay", far_plan(xa, xb, -FAR_DEEP, 1.0), BAY_SILL,
+                                    lambda x, y: roof_z(x) * FAR_HEAD, dark))
+        if damaged:
+            continue
+        for s in SEAMS:
+            x = side * s
+            cutters.append(ak.prism_on("slot", [(x - SLOT_HALF, y_far(x) - 7.8), (x + SLOT_HALF, y_far(x) - 7.8),
+                                                (x + SLOT_HALF, y_far(x) - 1.6), (x - SLOT_HALF, y_far(x) - 1.6)],
+                                       lambda x, y: roof_z(x), -SLOT_DEEP, 2.0, m["dark"]))
+        xs = sorted((side * (WALL_X - BAY_DEEP), side * (WALL_X + 1.0)))
+        cutters.append(mk.prism("cheek", [(-20.6, BAY_SILL), (-15.6, BAY_SILL), (-15.6, 7.2), (-20.6, 2.2)], xs[0], xs[1],
+                                dark, axis="x"))
+    if not damaged:
+        for x0, x1, y1 in OPENINGS:
+            mid = (x0 + x1) / 2
+            top = front_z(mid, y1) - OPEN_DEEP
+            foot = FOOT + (y_near(mid) - FOOT) * (OPEN_DEEP + 0.25) / roof_z(mid)   # where its back meets its floor
+            cutters.append(mk.prism("opening", [(-23.7, 0.25), (foot, 0.25), (y1, top), (y1, 24.0), (-23.7, 24.0)], x0, x1,
+                                    m["dark"], axis="x"))
+    mk.boolean(obj, cutters, "DIFFERENCE")
     return obj
 
 
@@ -326,56 +433,254 @@ def on_roof(x, y, lift=0.0):
     return Vector((x, y, roof_z(x) + lift))
 
 
-def trims(m):
+def trims(m, damaged=False):
     parts = []
     # The ridge cap, the fascia along the near edge, the eave and barge trims (the sprites' outline).
     parts.append(ak.beam("ridge_cap", (0.0, y_near(0.0), RIDGE + 0.05), (0.0, y_far(0.0) - 0.45, RIDGE + 0.05),
-                         ak.round_profile(0.75, 10, 0.55, below=0.5), (0, 0, 1), m["ridge"]))
+                         ak.round_profile(1.3, 10, 1.0, below=0.5), (0, 0, 1), m["ridge"]))
+    for i in range(7):   # the ridge's collars
+        y = y_near(0.0) + 1.2 + i * (y_far(0.0) - y_near(0.0) - 3.0) / 6
+        parts.append(ak.beam("ridge_collar%d" % i, (0.0, y - 0.4, RIDGE + 0.05), (0.0, y + 0.4, RIDGE + 0.05),
+                             ak.round_profile(1.6, 10, 1.0, below=0.5), (0, 0, 1), m["roof"]))
     for side in (-1, 1):
         nrm = roof_normal(side)
         x1 = side * EAVE_X
         parts.append(ak.beam("fascia%d" % side, on_roof(0.0, y_near(0.0) + 0.42, 0.0),
-                             on_roof(x1, y_near(x1) + 0.42, 0.0), ak.rect_profile(0.95, 0.32, 0.14, below=0.9),
+                             on_roof(x1, y_near(x1) + 0.42, 0.0), ak.round_profile(0.95, 6, 1.5, below=1.6),
                              nrm, m["ridge"]))
         parts.append(ak.beam("eave%d" % side, on_roof(x1, y_near(x1) + 0.05, 0.0), on_roof(x1, y_far(x1) - 0.4, 0.0),
                              ak.rect_profile(1.0, 0.3, 0.12, below=1.4), nrm, m["trim"]))
         parts.append(ak.beam("barge%d" % side, on_roof(0.0, y_far(0.0) - 0.42, 0.0),
                              on_roof(x1, y_far(x1) - 0.42, 0.0), ak.rect_profile(0.85, 0.3, 0.12, below=1.0),
                              nrm, m["trim"]))
-        # The panel bands: seams up the roof and one across each band.
-        for s in SEAMS:
-            x = side * s
-            parts.append(ak.beam("seam_far%d_%g" % (side, s), on_roof(x, y_far(x) - 0.85), on_roof(x, y_far(x) - 0.8 -
-                                                                                               FAR_BAND),
-                                 ak.rect_profile(0.5, 0.22, 0.1, below=0.2), nrm, m["seam"]))
-            parts.append(ak.beam("seam_near%d_%g" % (side, s), on_roof(x, y_near(x) + 0.9),
-                                 on_roof(x, y_near(x) + NEAR_BAND), ak.rect_profile(0.5, 0.22, 0.1, below=0.2), nrm,
-                                 m["seam"]))
-        xe = side * (WALL_X - 0.2)
-        parts.append(ak.beam("band_far%d" % side, on_roof(0.0, y_far(0.0) - 0.8 - FAR_BAND),
-                             on_roof(xe, y_far(xe) - 0.8 - FAR_BAND), ak.rect_profile(0.5, 0.22, 0.1, below=0.2), nrm,
-                             m["seam"]))
-        parts.append(ak.beam("band_near%d" % side, on_roof(0.0, y_near(0.0) + NEAR_BAND),
-                             on_roof(xe, y_near(xe) + NEAR_BAND), ak.rect_profile(0.5, 0.22, 0.1, below=0.2), nrm,
-                             m["seam"]))
+        # The gutter along the eaves.
+        gx = side * (EAVE_X + 0.1)
+        gutter = ak.beam("gutter%d" % side, on_roof(gx, y_near(gx) + 0.2, 0.1), on_roof(gx, y_far(gx) - 0.6, 0.1),
+                         ak.round_profile(0.85, 8, 0.9, below=0.4), nrm, m["seam"])
+        parts.append(gutter)
+    if not damaged:
+        parts += plates(m)
+    # The round vents on the far band.
+    for i, (x, y) in enumerate(VENTS):
+        z = roof_z(x) + 0.6
+        for name, profile, mat in (("neck", [(1.05, -0.8), (1.05, 1.0), (0.01, 1.0)], m["seam"]),
+                                   ("cap", [(1.0, 0.8), (1.65, 0.95), (1.6, 1.25), (1.1, 1.75), (0.5, 2.0), (0.01, 2.05)], m["ridge"])):
+            obj = mk.lathe("vent_%s%d" % (name, i), [(r, z + h) for r, h in profile], (x, y), mat, 14)
+            k.recalc_normals(obj)
+            parts.append(obj)
+    return parts
+
+
+def plates(m):
+    """The roof's plates, each standing out of the roof its own height, with open seams between them."""
+    parts = []
+    g = PLATE_GAP
+    for side in (-1, 1):
+        mat = m["roof"] if side < 0 else m["roof_r"]
+        edges = (0.55,) + SEAMS + (WALL_X - 0.15 + g,)
+        spans = [("far", i, edges[i], edges[i + 1], FAR_UP[i]) for i in range(4)]
+        spans += [("near", i, edges[i], edges[i + 1], NEAR_UP[i]) for i in range(4)] + [("mid", 0, edges[0], edges[4], MID_UP)]
+        for band, i, xa, xb, up in spans:
+            xa, xb = side * (xa + g), side * (xb - g)
+
+            def ys(x):
+                far, near = y_far(x) - 0.8 - FAR_BAND, y_near(x) + NEAR_BAND
+                return {"far": (far + g, y_far(x) - 0.9 - g), "near": (y_near(x) + 0.95 + g, near - g), "mid": (near + g, far - g)}[band]
+            outline = [(xa, ys(xa)[0]), (xb, ys(xb)[0]), (xb, ys(xb)[1]), (xa, ys(xa)[1])]
+            if side < 0:
+                outline.reverse()
+            obj = ak.prism_on("plate_%s%d_%d" % (band, side, i), outline, lambda x, y: roof_z(x), -0.3, up, mat)
+            mk.bevel(obj, PLATE_BEVEL, 1, 35)
+            dull = m["roof_r"] if side < 0 else m["seam"]
+            light, up_n = m["number"] if side < 0 else m["ridge"], roof_normal(side)
+            top = dull if band != "mid" and i % 2 == 0 else mat
+            mk.paint(obj, lambda c, n, top=top, light=light, up_n=up_n:
+                     top if n.dot(up_n) > 0.95 else light if n.dot(up_n) > 0.4 else m["side"])
+            parts.append(obj)
     return parts
 
 
 def front(m):
-    """The gable front's gate, doorway and panels, standing out of its surface."""
+    """The gable front's frame, bars and plates standing out of it at two depths, their edges light; the brackets under
+    the roof's edge; the inner door with its window in the sunk doorway."""
     parts = []
+
+    def slab(name, outline, z0, z1, mat, bevel=0.35):
+        """A plate with square corners, its face's edges chamfered; the chamfers to the light (up and left) pale."""
+        (xa, ya), (xb, yb) = outline[0], outline[2]
+        inner = [(xa + bevel, ya + bevel), (xb - bevel, ya + bevel), (xb - bevel, yb - bevel), (xa + bevel, yb - bevel)]
+        sections = [[(x, y, front_z(x, y) + z0) for x, y in outline],
+                    [(x, y, front_z(x, y) + z1 - 1.6 * bevel) for x, y in outline],
+                    [(x, y, front_z(x, y) + z1) for x, y in inner]]
+        obj = ak.section_loft(name, sections, mat)
+        k.recalc_normals(obj)
+
+        def pick(c, n):
+            on_face = xa + bevel < c.x < xb - bevel and ya + bevel < c.y < yb - bevel
+            if on_face or n.z < 0.05 and abs(n.x) < 0.9:
+                return None
+            return m["number"] if c.y > yb - bevel or c.x < xa + bevel and n.z > 0.05 else m["side"]
+        mk.paint(obj, pick)
+        parts.append(obj)
     for name, (x0, x1, y0, y1), (z0, z1), mat in FRONT:
-        outline = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-        parts.append(ak.prism_on(name, outline, front_z, z0, z1, m[mat]))
+        slab(name, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z0, z1, m[mat])
     for i, x in enumerate(BARS):
-        outline = [(x - 0.36, -23.9), (x + 0.36, -23.9), (x + 0.36, -17.4), (x - 0.36, -17.4)]
-        parts.append(ak.prism_on("gate_bar%d" % i, outline, front_z, 0.0, 0.5, m["bar"]))
+        slab("gate_bar%d" % i, [(x - 0.4, -23.4), (x + 0.4, -23.4), (x + 0.4, -17.5), (x - 0.4, -17.5)], -0.6, 0.9, m["bar"],
+             0.15)
+    for i, x in enumerate(BRACKETS):
+        top = y_near(x) + 0.2
+        slab("bracket%d" % i, [(x - 0.45, -16.3), (x + 0.45, -16.3), (x + 0.45, top), (x - 0.45, top)], -0.3, 1.8, m["wall"],
+             0.15)
+    x0, x1, y1 = OPENINGS[1]
+    leaf = [(x0 + 0.7, -21.0), (x1 - 0.7, -21.0), (x1 - 0.7, y1 - 0.5), (x0 + 0.7, y1 - 0.5)]
+    parts.append(ak.prism_on("door_leaf", leaf, front_z, -OPEN_DEEP - 0.6, -OPEN_DEEP + 0.9, m["side"]))
+    for xa, xb in ((x0 + 1.4, x0 + 2.6), (x1 - 2.6, x1 - 1.4)):       # two small lit panes in it
+        lit = [(xa, -19.9), (xb, -19.9), (xb, -19.0), (xa, -19.0)]
+        parts.append(ak.prism_on("door_light", lit, front_z, -OPEN_DEEP, -OPEN_DEEP + 1.1, m["lamp"]))
     return parts
+
+
+def walls(m, damaged):
+    """The side and far walls' own parts: the buttresses, what fills the bays (slats, or a window with its mullions and a
+    dim light), the ledge over them with short ribs up to the eaves, and the light rail round the building's foot."""
+    parts = []
+
+    def add(obj, mat=None):
+        k.recalc_normals(obj)
+        if mat is None:
+            mk.paint(obj, lambda c, n: m["ridge"] if n.z > 0.5 else None)
+        parts.append(obj)
+    for side in (-1, 1):
+        def slab(name, y0, y1, out0, out1, z0, z1, mat, side=side):
+            xs = sorted((side * (WALL_X + out0), side * (WALL_X + out1)))
+            return mk.box(name, xs[0], xs[1], y0, y1, z0, z1, m[mat])
+        for y in SIDE_POSTS:
+            if damaged and y < 19.0:
+                continue
+            section = [(side * x, z) for x, z in ((WALL_X - 0.2, 9.0), (WALL_X + 0.25, 9.0), (WALL_X + 0.75, 1.0),
+                                                  (WALL_X + 0.75, SKIRT), (WALL_X - 0.2, SKIRT))]
+            add(mk.prism("buttress", section, y - 0.55, y + 0.55, m["bar"], axis="y"))
+        for y0, y1, fill in side_bays(damaged):
+            if fill == "slats":
+                for i in range(4):
+                    z = BAY_SILL + 0.5 + i * 1.2
+                    add(slab("slat", y0 - 0.1, y1 + 0.1, -BAY_DEEP + 0.3, -0.35, z, z + 0.5, "wall"))
+            else:
+                mid = (y0 + y1) / 2
+                add(slab("pane", y0 + 0.5, y1 - 0.5, -BAY_DEEP - 0.1, -BAY_DEEP + 0.15, 3.4, 5.6, "lamp"), 0)
+                for y in (y0 + 0.25, mid, y1 - 0.25):
+                    add(slab("mullion", y - 0.25, y + 0.25, -BAY_DEEP - 0.1, -0.7, BAY_SILL - 0.1, BAY_HEAD + 0.1, "bar"))
+                add(slab("sill", y0 - 0.2, y1 + 0.2, -0.5, 0.45, BAY_SILL - 0.6, BAY_SILL, "bar"))
+        ya, yb = (18.2 if damaged else -14.9), y_far(WALL_X) - 0.9
+        add(slab("ledge", ya, yb, -0.2, 0.5, LEDGE, LEDGE + 0.6, "bar"))
+        y = ya + 1.0
+        while y < yb - 0.5:
+            add(slab("rib", y - 0.25, y + 0.25, -0.2, 0.35, LEDGE + 0.5, EAVES - 0.7, "wall"))
+            y += 1.4
+        # The far wall.
+        for x in FAR_POSTS[0 if side > 0 else 1:]:
+            x *= side
+            h = roof_z(x) * 0.66
+            post = mk.wedge("far_post", far_plan(x - 0.6, x + 0.6, -0.2, 0.7), SKIRT,
+                            lambda px, py, h=h: h if py > y_far(px) - 0.5 else h + 0.8, m["bar"])
+            add(post)
+        for a, b, fill in FAR_BAYS:
+            xa, xb = sorted((side * a, side * b))
+            head = roof_z(b) * FAR_HEAD
+            if fill == "slats":
+                n = int((head - BAY_SILL - 0.4) / 1.3)
+                for i in range(n):
+                    z = BAY_SILL + 0.5 + i * 1.3
+                    add(mk.prism("far_slat", far_plan(xa - 0.1, xb + 0.1, -FAR_DEEP + 0.2, -0.35), z, z + 0.55, m["wall"]))
+            else:
+                add(mk.prism("far_pane", far_plan(xa + 0.5, xb - 0.5, -FAR_DEEP - 0.1, -FAR_DEEP + 0.15), head - 3.4, head - 0.9,
+                             m["lamp"]), 0)
+                for x in (xa + 0.25, (xa + xb) / 2, xb - 0.25):
+                    add(mk.prism("far_mullion", far_plan(x - 0.25, x + 0.25, -FAR_DEEP - 0.1, -0.6), BAY_SILL - 0.1,
+                                 roof_z(x) * FAR_HEAD + 0.1, m["bar"]))
+        x1 = side * WALL_X
+        step = [mk.wedge("far_ledge", far_plan(*sorted((0.0, x1)), -0.2, 0.75), 0.0, lambda x, y: roof_z(x) * 0.66 + 0.7,
+                         m["bar"], bottom=lambda x, y: roof_z(x) * 0.66)]
+        for x in range(1, 7):
+            x = side * (x * 2.5 - 0.6)
+            if damaged and damage_at(x, y_far(x) - 1.0) > 0.0:
+                continue
+            step.append(mk.wedge("far_rib", far_plan(x - 0.3, x + 0.3, -0.2, 0.45), 0.0, lambda x, y: roof_z(x) - 0.9, m["wall"],
+                                 bottom=lambda x, y: roof_z(x) * 0.66 + 0.5))
+        for obj in step:
+            add(obj)
+    # The rail: along the side walls, round the front's corners, along the front's foot.
+    x, y, r = WALL_X + 0.3, FOOT + 0.45, RAIL_R
+    end = y_far(WALL_X) - 0.9
+    if damaged:
+        for side in (-1, 1):
+            parts.append(k.smooth(mk.tube("rail", [(side * x, 14.0, 0.7), (side * x, end, 0.7)], r, m["ridge"], 8), 50))
+    else:
+        bend = [(x - 1.6 * (1 - math.sin(a)), y + 1.6 * (1 - math.cos(a))) for a in (0.0, 0.4, 0.8, 1.2, math.pi / 2)]
+        path = [(-px, py, 0.7) for px, py in reversed(bend)] + [(px, py, 0.7) for px, py in bend]
+        parts.append(k.smooth(mk.tube("rail", [(-x, end, 0.7)] + path + [(x, end, 0.7)], r, m["number"], 8), 50))
+    return parts
+
+
+def open_frame(parts, box, m):
+    """The hangar's frame at a piece's cuts: the body hollowed there (FRAME_DEEP; its walls and roof FRAME_WALL thick), in
+    the hollow the posts, the tie beam and the braces of a steel frame. The pieces meet face to face, so none of this
+    shows until one stands alone."""
+    x0, x1, y0, y1 = box
+    side = -1 if x1 <= 0.0 else 1
+    dark, steel = m["inside"], m["bar"]
+    lo, hi = 0.9, WALL_X - FRAME_WALL
+    cutters, members = [], []
+
+    def bar(name, a, b, w=0.8):
+        d = (Vector(b) - Vector(a)).normalized()
+        up = Vector((0, 0, 1)) if abs(d.z) < 0.9 else Vector((1, 0, 0))
+        members.append(ak.beam(name, a, b, ak.rect_profile(w, w / 2, 0.0, below=w / 2), up, steel))
+    for yc, s in ((y0, 1), (y1, -1)):
+        if abs(yc) > 14.5:
+            continue
+        ys = sorted((yc - s, yc + s * FRAME_DEEP))
+
+        def top(x):
+            return min(surface(x, yc), surface(x, yc + s * FRAME_DEEP)) - FRAME_WALL
+        xs = sorted((side * lo, side * hi))
+        cutters.append(mk.wedge("hollow", [(xs[0], ys[0]), (xs[1], ys[0]), (xs[1], ys[1]), (xs[0], ys[1])], 0.8,
+                                lambda x, y: top(x), dark))
+        y = yc + s * 0.7
+        tie = top(side * hi) - 0.8
+        bar("tie", (side * (lo - 0.3), y, tie), (side * (hi + 0.3), y, tie), 1.0)
+        for x in (5.6, 10.6):
+            bar("post", (side * x, y, 0.6), (side * x, y, top(side * x) + 0.4))
+        bar("brace", (side * 5.6, y, tie), (side * (lo + 0.4), y, top(side * lo) - 0.2), 0.7)
+        bar("brace", (side * 5.6, y, tie), (side * 10.6, y, top(side * 10.6) + 0.2), 0.7)
+        bar("brace", (side * 10.6, y, 1.0), (side * hi, y, tie), 0.7)
+    # Along the ridge.
+    xs = sorted((-side, side * FRAME_DEEP))
+    x = side * 0.7
+    if y0 < -20.0:                          # the front's piece: under the gateway
+        cutters.append(mk.prism("hollow", [(-19.6, 0.8), (-16.4, 0.8), (-16.4, 5.6)], xs[0], xs[1], dark, axis="x"))
+    else:
+        ya, yb = y0 + lo, min(y1 - lo, y_far(0.0) - 0.8 - FAR_DEEP - 1.0)
+        top = RIDGE - FRAME_WALL - 0.8
+        shoulder = [(ya, front_z(1.5, ya) - 2.4), (-9.4, top)] if y0 < 0.0 else [(ya, top)]     # behind the gable front
+        cutters.append(mk.prism("hollow", [(ya, 0.8), (yb, 0.8), (yb, top)] + shoulder[::-1], xs[0], xs[1], dark, axis="x"))
+        n = max(2, round((yb - ya) / 5.5))
+        bar("tie", (x, ya - 0.3, 9.0), (x, yb + 0.3, 9.0), 1.0)
+        for i in range(n):
+            ca, cb = ya + (yb - ya) * i / n, ya + (yb - ya) * (i + 1) / n
+            if i:
+                bar("post", (x, ca, 0.6), (x, ca, top + 0.2))
+            za, zb = (top, 9.0) if i % 2 else (9.0, top)
+            bar("brace", (x, ca, za), (x, cb, zb), 0.7)
+    mk.boolean(parts[0], cutters, "DIFFERENCE")
+    mesh = parts[0].data
+    mesh.normals_split_custom_set([(0.0, 0.0, 0.0)] * len(mesh.loops))
+    return parts + members
 
 
 def numbers(m, damaged):
     """The numbers as decals on the roof (the right slope's a shade darker, as the sprites paint its light)."""
-    obj = ak.decal("numbers", NUMBERS, lambda x, y: roof_z(x), LIFT, m["number"])
+    obj = ak.decal("numbers", NUMBERS, lambda x, y: roof_z(x) + MID_UP, LIFT, m["number"])
     mk.paint(obj, lambda c, n: m["number_r"] if c.x > 0.0 else None)
     return obj
 
@@ -439,15 +744,16 @@ def sample_along(obj, step=0.5):
 
 def build_whole(damaged):
     m = materials(damaged)
-    solids = [body(m, damaged)] + trims(m) + front(m)
+    solids = [body(m, damaged)] + trims(m, damaged) + front(m)
     decals = [numbers(m, damaged)]
     if damaged:
         dense(solids[1:] + decals, 0.7)
     deform(solids[1:] + decals, damaged)
     if damaged:
         burn(solids[1:] + decals, m)
+    solids += walls(m, damaged)
     for o in solids:
-        k.smooth(o, 30)
+        k.smooth(o, 60 if o.name.startswith(("gutter", "ridge_c", "vent")) else 30)
     bpy.context.view_layer.update()
     return m, solids, decals
 
@@ -481,9 +787,11 @@ def export_pieces(specs, damaged, options, out, results):
         ak.triangulate(view)
         mk.export(view, options["whole"] + ("hangar_damaged.glb" if damaged else "hangar.glb"))
         ak.remove(view)
-    cap = m["char"] if damaged else m["inside"]
+    cap = m["char"] if damaged else m["side"]
     for name, sprite, box in specs:
         parts = ak.piece(solids, box, cap, decals)
+        if not damaged:
+            parts = open_frame(parts, box, m)
         ak.hide(solids + decals)
         centre = ((box[0] + box[1]) / 2, (box[2] + box[3]) / 2)
         mask = piece_mask(box, options["check"], sprite) if "check" in options else None

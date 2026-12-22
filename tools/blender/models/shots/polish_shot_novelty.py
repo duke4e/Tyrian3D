@@ -41,9 +41,12 @@ stand upright: leant, a plain ball read as a flat button):
   its right round to its bottom, where the sprite brightens: the light through the glass; glowing 0.3-0.4), round a
   green lens (0xc3 round 0xc6, glowing 0.45-0.55) with a raised crosshair (an upright pale bar, 0xdd, a level one in the
   lens's green). 5 materials.
-- shot_gum (23), shot_gum_mauve (24), shot_gum_pink (25), shot_gum_blue (26): a glossy gum ball flattened underneath,
-  its shell in rings round the vertical: a top a shade lighter, the colour, a foot two or three shades darker (each
-  glowing a little in its own colour: a ball reads black from the slanted camera otherwise); the sun gives the glint.
+- shot_gum (23), shot_gum_mauve (24), shot_gum_pink (25), shot_gum_blue (26): a whole ball of stirred sugar
+  (painted_ball.py): a white highlight at its upper right where the sprites draw it, its bands wound into one another
+  (GUM_WIND), one of them a lighter stripe, near black red at its lower left (each glowing a little in its own colour: a
+  ball reads black from the slanted camera otherwise). (2026-12-22, the models' critic: until then a half ball with a
+  lighter disc on top, "a push button"; the blue and the mauve, greys in the game's light, glow in a purer blue and
+  violet.)
 - the fist (shot_punch_b155, _b157, _b159, _b160, _b161, _b162): a red boxing glove built whole: a padded mitt (a puffed
   outline of the sprite's), a thumb along its upper left, the knuckles' creases, a dark cuff (a half-ring), and a jet of
   fire out of the cuff (half-cones, 0x78 round 0x7b in the first frame, 0x77 round 0x79 in the second); cut into the
@@ -64,7 +67,7 @@ Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z 
 origin at its centre (pixel 6, 7 of the cell); the four-piece objects are built round the pieces' shared corner (column
 c, row r of the 24 x 28 whole: x = c + 0.5 - 12, y = 13.5 - r), each piece moved onto its own sprite's centre.
 
-Triangles: 960 (the disc, 5 materials), 288 (each gum ball, 3), the fist's pieces 358-958 (2-6 materials; 1 706 the
+Triangles: 960 (the disc, 5 materials), 540 (each gum ball, 8), the fist's pieces 358-958 (2-6 materials; 1 706 the
 whole), the pretzel's 1 036-1 172 (2-3; 3 600 the whole).
 
 models.cfg: --cfg <file> writes the block (MODELS, GROUPS and TITLE below: the model lines, the shot lines).
@@ -89,6 +92,7 @@ import polish_shot_ordnance as po  # noqa: E402  (the kit: materials, half-bodie
 from polish_shot_ordnance import k, mk, s, pal, finish, half_revolve, flame, triangulate, view  # noqa: E402
 from polish_shot_ordnance import Model, lean  # noqa: E402
 from polish_shot_ordnance import LEAN, upright_copies, remove_copies  # noqa: E402
+import painted_ball as pb  # noqa: E402  (beside the sidekicks' kit)
 
 
 # === The Beno Protron System -B-'s disc (28) ==========================================================================
@@ -208,19 +212,37 @@ def benob():
 
 # === The Bubble Gum-Gun's gum balls (23-26) ===========================================================================
 
-GUM_CENTRE, GUM_RADIUS, GUM_HEIGHT = (-0.5, -0.5), 5.25, 4.85
-# Each colour: (top, body, foot) palette indices, glows; the sprite's.
-GUM = {"shot_gum": ((0x7a, 0x79, 0x76), (0.38, 0.33, 0.26)),
-       "shot_gum_mauve": ((0x5c, 0x5b, 0x58), (0.38, 0.33, 0.26)),
-       "shot_gum_pink": ((0x4c, 0x4b, 0x48), (0.38, 0.33, 0.26)),
-       "shot_gum_blue": ((0x3c, 0x3b, 0x38), (0.38, 0.33, 0.26))}
-GUM_BANDS = (0.0, 24.0, 72.0)  # where the top, the colour and the foot begin (degrees from the top)
+GUM_CENTRE, GUM_RADIUS, GUM_SQUASH = (-0.5, -0.5, 0.0), 5.25, 0.9
+# The light comes from the upper right, 42 degrees off the top, where the sprites draw their highlight; the bands (up to
+# this angle from it, how many shades off the ball's own colour); the highlight's own pale ring (None).
+GUM_AXIS = (0.45, 0.47, 0.76)
+GUM_BANDS = ((15.0, None), (31.0, 2), (50.0, 1), (68.0, 0), (77.0, 2), (96.0, 0), (111.0, -1), (127.0, -3), (180.0, -4))
+GUM_WIND = (9.0, 3, 0.75)  # (the bands wound into one another, as stirred sugar)
+GUM_GLOW = {2: 0.42, 1: 0.38, 0: 0.33, -1: 0.28, -3: 0.24, -4: 0.2}
+# Each colour: (its shade, the highlight's two), the ramp its glow takes (its own, or for the two whose own
+# is a grey a purer one of the same hue, the glow's shade so many off the ball's), how strong that is.
+GUM = {"shot_gum": ((0x79, 0x7f, 0x7d), None, 1.0),
+       "shot_gum_mauve": ((0x5a, 0x5f, 0x5d), (150, 50, 180), 0.55),
+       "shot_gum_pink": ((0x4b, 0x4f, 0x4e), None, 1.0),
+       "shot_gum_blue": ((0x3a, 0x3f, 0x3d), (20, 90, 235), 0.75)}
 
 
 def gum(name):
-    (top, body, foot), (et, eb, ef) = GUM[name]
-    mats = [pal("gum", top, et, 0.2), pal("gum", body, eb, 0.22), pal("gum", foot, ef, 0.3)]
-    return [dome_z("gum_ball", GUM_CENTRE, GUM_RADIUS, GUM_HEIGHT, list(zip(GUM_BANDS, mats)), segments=24)]
+    (body, white, pale), glow, strength = GUM[name]
+
+    def shade(off, emit, roughness=0.16):
+        index = body + off
+        if glow is None:
+            return pal("gum", index, emit, roughness)
+        return k.material(f"gum_{index:02x}", palette=index, roughness=roughness, emission=glow,
+                          emission_strength=strength * emit * (1.0 + 0.12 * off))
+    mats = {off: shade(off, emit) for off, emit in GUM_GLOW.items()}
+    mats[None] = pal("gum_light", pale, 0.5, 0.25)
+    parts = [pb.ball("gum_ball", GUM_CENTRE, GUM_RADIUS - 0.14, GUM_AXIS, [(a, mats[off]) for a, off in GUM_BANDS],
+                     squash=GUM_SQUASH, segments=24, step=19.0, wind=GUM_WIND)]
+    parts.append(pb.lens("gum_light", GUM_CENTRE, GUM_RADIUS - 0.14, GUM_AXIS,
+                         [(9.5, pal("gum_light", white, 0.6, 0.3))], squash=GUM_SQUASH, lift=0.3, segments=12))
+    return parts
 
 
 # === The Flying Punch's fist (shots2 155-162) =========================================================================

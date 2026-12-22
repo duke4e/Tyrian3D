@@ -11,8 +11,8 @@ out, 85 87 89 at (x, y), (x + 24, y), (x + 48, y), 47 49 51 28 pixels above them
 composer brings only the head there, none of DREAD-NOT's other parts). One frame each, no damaged look (dgr 0), nothing
 launched (313's launch, enemy 337, needs a launch frequency no event gives it). The sprites overlap: 10 and 28, 12 and
 32 share a tile; 28 and 32 reach into 47 and 51's rows; each region is kept by one piece: 10 and 12 the dome's top
-(columns 12-59, rows 0-27), 28 and 32 only its sides (columns 0-11 and 60-71 of rows 14-27), the others their whole
-boxes. No other sprite of any sheet is these pixels mirrored, turned or in other ramps (the head is symmetric about the
+(columns 12-59 of rows 0-13, 24-47 of rows 14-27), 28 and 32 its flanks with the brows on them (columns 0-23 and 48-71 of
+rows 14-27; until 2026-12-22 only its outermost 12 columns), the others their whole boxes. No other sprite of any sheet is these pixels mirrored, turned or in other ramps (the head is symmetric about the
 middle of column 35 in outline, 99.5 %, but lit from the upper left); no other enemy shows them: built symmetric.
 What stands on it: UNDERDELI puts its lilac capsule (9 123, polish_deli_capsule.py) on the jaw's middle (columns 23-46,
 rows 57-84) and, a tick before the head, the pulsing blob (5 121, blob_big, 10.9 pixels tall, its bottom lifted to 0.3)
@@ -52,6 +52,13 @@ Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z 
 The whole's origin is the picture's middle (column 36, row 42): column c is x = c + 0.5 - 36, row r is y = 41.5 - r; a
 piece whose sprite's top left pixel is (c0, r0) has its origin at (c0 - 24, 28 - r0) (models.cfg origin).
 
+2026-12-22, the model critic's marks (dome_head_28 4.8, dome_head_32 3.8: "a thin upright shell with a red foot, near
+black on its outer face"): those two pieces were slivers of the dome's sides, 4 to 12 pixels wide, and showed the bare
+crown, its dark wall and its black cuts. They keep the upper half of their sprites' boxes now (PIECES), half a brow, a panel and
+the rim; 10 and 12 keep the rest (the ten pieces always stand together). The dome has a rolled rim now with a seam behind it (FLANGE) and rivets on it (RIVETS),
+its outline stands 2.4 high; its wall and the jaw's are grey steel, the cuts grey (red in the brows). Nothing stands
+more than 0.2 over the old surface, so what DREAD-NOT and UNDERDELI lay on the head still fits. All ten pieces exported.
+
 models.cfg: unchanged (the ten model lines dome_head_<sprite> enemies/dome_head_<sprite>.glb origin; the sprite lines
 with height=-4: on the terrain, in LAVA RUN's sky 4 pixels lower, under background 3).
 
@@ -83,11 +90,14 @@ MID_C = 35.5                      # its column
 
 MATS = {   # palette index, metallic, roughness, emission (in its own colour)
     "armour": (0x08, 0.3, 0.32, 0.0),     # the painted steel of the dome, its ribs, the jaw, its lip and ridge
-    "dark": (0x03, 0.3, 0.5, 0.0),        # the slots' floor, the sockets; the cuts' insides
+    "dark": (0x03, 0.3, 0.5, 0.0),        # the slots' floor, the sockets
+    "wall": (0x07, 0.3, 0.45, 0.0),       # the dome's and the jaw's outer walls
+    "cut": (0x06, 0.3, 0.55, 0.0),        # the steel parts' insides at the cuts
+    "rivet": (0x0b, 0.55, 0.3, 0.0),      # the rivets on the dome's rim
     "pipe": (0x05, 0.6, 0.12, 0.0),       # the black pipes
     "steel": (0x09, 0.6, 0.2, 0.0),       # the knob and the rings
     "red": (0x47, 0.12, 0.13, 0.05),      # the brows and the pads
-    "redcut": (0x43, 0.1, 0.4, 0.0),      # their insides
+    "redcut": (0x45, 0.1, 0.4, 0.0),      # their insides
     "bulb": (0x48, 0.05, 0.14, 0.16),     # the red glass bulbs
 }
 
@@ -95,7 +105,12 @@ MATS = {   # palette index, metallic, roughness, emission (in its own colour)
 DOME_C = (35.5, 29.0)             # the crown's middle
 DOME_R = (33.0, 22.0, 34.0)       # its radii: across, up the screen, down
 DOME_Z = (3.2, 13.0)              # its height at its rim and at its middle
-DOME_EDGE = (1.2, 2.4)            # its outline's height, how far in it rolls up to the crown
+DOME_EDGE = (2.4, 2.2)            # its outline's height, how far in it rolls up to the crown
+FLANGE = (2.7, 3.4, 0.3, 0.75)    # its rolled rim: this wide, the seam behind it ends here; how far the rim lies under
+                                  # the crown, how far the seam's floor
+SEAM_SIDE = 0.22                  # how wide the seam's sides are (cut along contours: they stay even)
+RIVETS = (1.5, 6.2, 23.6, (0.72, 0.5))      # the rim's rivets: this far in from the outline, this far apart, above this row (the
+                                  # brows lie below it); their radius and height
 PANEL = ((26.4, 22.5), (4.4, 5.2, 2.7), 0.5)     # the inset panel: middle, half width, half height, corner; its depth
 PANEL_GROOVE = 0.24               # the dark seam round it: half its width
 SLOT_Z = 3.4                      # the slots' floor
@@ -131,9 +146,10 @@ BULBS = [(14.6, 60.6, 4.6, 5.8, 10.0), (26.1, 66.8, 4.6, 6.2, 12.0)]   # (column
 BULB = (3.3, 1.3, 0.85)           # the bulbs' half height, how far their middle lies under the jaw's surface; how far the
                                   # sockets reach round them
 
-# The pieces: sprite -> (top left pixel of its box, the part of the picture it keeps: columns c0 c1, rows r0 r1).
+# The pieces: sprite -> (top left pixel of its box, the part of the picture it keeps: columns c0 c1, rows r0 r1); where two
+# parts overlap the later piece has it (dk.own_rects()).
 PIECES = {10: ((12, 0), (12, 36, 0, 28)), 12: ((36, 0), (36, 60, 0, 28)),
-          28: ((0, 14), (0, 12, 14, 28)), 32: ((48, 14), (60, 72, 14, 28)),
+          28: ((0, 14), (0, 24, 14, 28)), 32: ((48, 14), (48, 72, 14, 28)),
           47: ((0, 28), None), 49: ((24, 28), None), 51: ((48, 28), None),
           85: ((0, 56), None), 87: ((24, 56), None), 89: ((48, 56), None)}
 
@@ -266,6 +282,12 @@ def dome_top(x, y, d):
     z -= PANEL[2] * dk.sstep(0.2, -0.2, s)
     # the slots under the brows
     a = slot_amount(x, y)
+    # the rolled rim round it and the seam behind it (never higher than the crown: the parts of DREAD-NOT lie on it)
+    rim, inner, low, floor = FLANGE
+    if d < inner:
+        # (a little inside the contours: a vertex cut a hair off one would dent the plate beside the seam)
+        into, out = (min(1.0, max(0.0, (e - 0.04) / (SEAM_SIDE - 0.08))) for e in (d - rim, inner - d))
+        z -= (low + (floor - low) * into) * out * (1.0 - a)
     return z + (min(z, SLOT_Z) - z) * a
 
 
@@ -359,13 +381,33 @@ def dome(m, ol):
     groove = PANEL_GROOVE
 
     def paint(x, y, d):
-        return "dark" if slot_amount(x, y) > 0.5 or abs(panel_sd(x, y)) < groove else "top"
-    shell = dk.plate("dome_shell", ol.dome, dome_top, m["armour"], side=m["dark"], mats={"dark": m["dark"]},
+        return "dark" if slot_amount(x, y) > 0.5 or abs(panel_sd(x, y)) < groove or FLANGE[0] < d < FLANGE[1] else "top"
+    shell = dk.plate("dome_shell", ol.dome, dome_top, m["armour"], side=m["wall"], mats={"dark": m["dark"]},
                      paint=paint, borders=[(lambda x, y, d: slot_amount(x, y), 0.5),
                                            (lambda x, y, d: -panel_sd(x, y), -groove),
-                                           (lambda x, y, d: -panel_sd(x, y), groove)],
-                     bottom=0.0, spacing=0.55, band=2.6, smooth_angle=55.0)
+                                           (lambda x, y, d: -panel_sd(x, y), groove),
+                                           (lambda x, y, d: d, FLANGE[0]), (lambda x, y, d: d, FLANGE[0] + SEAM_SIDE),
+                                           (lambda x, y, d: d, FLANGE[1] - SEAM_SIDE), (lambda x, y, d: d, FLANGE[1])],
+                     bottom=0.0, spacing=0.55, band=2.6, smooth_angle=36.0)
     parts = [shell]
+    # the rim's rivets, over the brows, mirrored about the middle
+    inset, apart, low_row, (rr, rh) = RIVETS
+    outline = max(ol.dome, key=len)
+    side = [p for p in outline if CR(*p)[0] < MID_C - 2.0 and CR(*p)[1] < low_row]
+    side.sort(key=lambda p: math.atan2(CR(*p)[1] - 24.0, CR(*p)[0] - MID_C) % (2 * math.pi))
+    walked, last = apart * 0.7, side[0]
+    for p in side:
+        walked += math.dist(p, last)
+        last = p
+        if walked < apart:
+            continue
+        walked = 0.0
+        cx, cy = P(MID_C, 26.0)
+        ln = math.hypot(cx - p[0], cy - p[1])
+        x, y = p[0] + (cx - p[0]) * inset / ln, p[1] + (cy - p[1]) * inset / ln
+        z = dome_top(x, y, inset)
+        for sx in (x, 2 * AXIS - x):
+            parts.append(dk.ball("dome_rivet%d" % len(parts), (sx, y, z), (rr, rr, rh), m["rivet"], segments=8, rings=5))
     # the seam's stem
     c0, (r0, r1) = STEM
     stem_poly = dk.rounded_poly([(c0, r1), (c0, r0 + 1.0), (c0 + 0.6, r0), (2 * MID_C - c0 - 0.6, r0),
@@ -461,7 +503,7 @@ def jaw(m, ol):
                                 0.0, z - 2.2, m["dark"]))
         bulbs.append(dk.ball("bulb%d" % i, (x, y, z - BULB[1]), (rx, ry, BULB[0]), m["bulb"], segments=28, rings=14,
                              angle=tilt))
-    plate = dk.plate("jaw", ol.jaw + holes, jaw_top, m["armour"], side=m["dark"], bottom=0.0, spacing=0.55, band=3.4,
+    plate = dk.plate("jaw", ol.jaw + holes, jaw_top, m["armour"], side=m["wall"], bottom=0.0, spacing=0.55, band=3.4,
                      smooth_angle=70.0)
     parts = [plate] + sockets + bulbs
     # the ridge down its middle
@@ -506,7 +548,9 @@ def cap_of(m):
         name = src.name
         if name.startswith(("brow", "pad", "bulb")):
             return m["redcut"]
-        return m["dark"]
+        if name.startswith(("socket", "pipe")):
+            return m["dark"]
+        return m["cut"]
     return cap
 
 
@@ -519,7 +563,12 @@ def pieces():
     rects = dk.own_rects(boxes, list(PIECES))
     out = []
     for sprite, ((c0, r0), keep) in PIECES.items():
-        out.append(("dome_head_%d" % sprite, rects[sprite], (c0 - 24.0, 28.0 - r0), dk.sprite_mask_of(art, c0, r0, keep)))
+        own = art.copy()                              # its own pixels: those no later piece has
+        for later in list(PIECES)[list(PIECES).index(sprite) + 1:]:
+            (lc, lr), lkeep = PIECES[later]
+            a, b, c, d = lkeep if lkeep is not None else (lc, lc + 24, lr, lr + 28)
+            own[c:d, a:b] = -1
+        out.append(("dome_head_%d" % sprite, rects[sprite], (c0 - 24.0, 28.0 - r0), dk.sprite_mask_of(own, c0, r0, keep)))
     return out
 
 

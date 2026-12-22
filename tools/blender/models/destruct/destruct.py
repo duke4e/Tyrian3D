@@ -8,6 +8,16 @@ The origin is the middle of the unit's foot (the bottom of its 12 x 14 sprite). 
 barrel, a rail, a tube, an emitter) has its origin at its pivot and points along +X; destruct.c's
 units turn it by their angle (render_gpu.c present_destruct places it at the pivot below).
 Out: assets/models/destruct/<name>.glb (models.cfg's destruct_* lines).
+
+2026-12-22 (the models' critic: the wall "a dark cube with three blue rectangles on one side", the laser's base "bare",
+the rotor "a flat strip with a disc"), each after its sprite (newsh~.shp 42, 68 and 87, 153):
+- the wall: rounded stones in the sprite's four (two tall ones over a small and a wide one), two deep, in three blues,
+  joints all round and on top, each front stone with a paler dressed face;
+- the laser: a base of two bevelled tiers on four coloured feet (the sprites' red and mauve), a hatch and vents on its
+  slopes, four braces up to a ringed post, a dark socket at its top where the head sits (laser_head: as it was);
+- the rotor: it had one blade: the second was turned onto the first. Two now, tapered, twisted along their length, a
+  yellow band at each rounded tip, on a stepped hub with a cap (8.4 pixels each, not 10.6: the sprite's rotor is
+  hardly wider than its helicopter).
 """
 import math
 import os
@@ -15,6 +25,7 @@ import sys
 
 import bmesh
 import bpy
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 import tyrkit as k  # noqa: E402
@@ -233,11 +244,52 @@ def magnet(m):
     lamp(m, -3.4, 2.0)
 
 
+def frustum(name, z0, z1, base, top, mat, bevel=0.3, at=(0.0, 0.0)):
+    """A four-sided block with sloping sides: half-sizes (x, y) at its foot and its top."""
+    verts = [(at[0] + sx * hx, at[1] + sy * hy, z) for z, (hx, hy) in ((z0, base), (z1, top))
+             for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    faces = [(3, 2, 1, 0), (4, 5, 6, 7)] + [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)]
+    obj = k.mesh_object(name, verts, faces, mat)
+    if bevel > 0:
+        k.bevel(obj, bevel, 2)
+    return k.smooth(obj, 35)
+
+
 def laser(m):
-    pedestal(m)
-    cylinder("column", (0, 0, 3.4), (0, 0, 8.4), 1.4, m["body"], 18)
-    torus("collar", (0, 0, 8.4), 1.4, 0.4, m["trim"], axis="z")
-    lamp(m, -3.2, 2.0)
+    feet = k.material("feet_" + ("l" if m["body"].name.endswith("_l") else "r"),
+                      (186, 92, 78) if m["body"].name.endswith("_l") else (140, 114, 152), metallic=0.25, roughness=0.45)
+    # The base: four feet, a low tier, a steeper one on it.
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            frustum("foot", 0.0, 1.7, (1.5, 1.35), (1.15, 1.05), feet, 0.25, at=(sx * 3.75, sy * 2.6))
+    frustum("tier", 0.5, 2.2, (4.7, 3.5), (4.2, 3.0), m["dark"], 0.3)
+    frustum("tier_edge", 2.05, 2.55, (4.3, 3.1), (4.1, 2.9), m["trim"], 0.12)
+    frustum("slope", 2.4, 4.6, (3.7, 2.6), (2.1, 1.75), m["body"], 0.3)
+    # On its slopes: a hatch in front, two vents beside it, vents on the sides.
+    lean = (2.6 - 1.75) / 2.2  # (the front slope's: how far it goes back a pixel up)
+
+    def front(x, z, w, h, mat, proud):
+        y = -2.6 + lean * (z - 2.4)
+        obj = block("panel", (0, 0, 0), (w, 0.5, h), mat, 0.08)
+        obj.rotation_euler = (-math.atan(lean), 0, 0)
+        obj.location = (x, y - proud + 0.25, z)
+    front(0.0, 3.45, 1.7, 1.5, m["dark"], 0.18)
+    front(0.0, 3.5, 1.25, 1.1, m["trim"], 0.32)
+    for x in (-1.75, 1.75):
+        for z in (3.0, 3.45, 3.9):
+            front(x * (1.0 - 0.16 * (z - 3.0)), z, 0.95, 0.22, m["track"], 0.2)
+    for sx in (-1, 1):
+        for z in (3.05, 3.65):
+            block("side_vent", (sx * (3.72 - 0.727 * (z - 2.4)), 0, z), (0.35, 2.0, 0.28), m["track"], 0.0)
+    # The post, ringed, with four braces up to it; the collar and the dark socket at its top.
+    cylinder("column", (0, 0, 4.2), (0, 0, 8.3), 1.25, m["body"], 16)
+    cylinder("post_foot", (0, 0, 4.4), (0, 0, 5.0), 1.65, m["dark"], 16)
+    torus("joint", (0, 0, 6.5), 1.25, 0.36, m["steel"], axis="z", segments=20)
+    for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        cylinder("brace", (sx * 2.2, sy * 1.7, 4.3), (sx * 0.85, sy * 0.85, 6.9), 0.32, m["trim"], 8)
+    torus("collar", (0, 0, 8.3), 1.45, 0.45, m["trim"], axis="z", segments=24)
+    cylinder("socket", (0, 0, 8.0), (0, 0, 8.42), 1.25, m["track"], 16)
+    lamp(m, -3.75, 2.35, y=-3.1, r=0.45)
 
 
 def laser_head(m):
@@ -291,25 +343,67 @@ def heli(m):
     lamp(m, -11.0, 10.6, y=0, r=0.4)
 
 
+ROTOR = 8.4  # (a blade's length from the mast)
+
+
+def rotor_blade(name, m, tip_band, turn):
+    """A blade along +X, turned by `turn` degrees: tapered, twisted from 14 degrees at its root to 4 at its rounded
+    tip, a yellow band before the tip."""
+    stations = [(0.9, 0.5), (1.6, 0.62), (2.4, 0.95), (4.4, 0.9), (6.6, 0.8), (6.9, 0.78), (7.7, 0.74), (8.1, 0.58),
+                (8.32, 0.36), (ROTOR, 0.12)]
+    section = [(-1.0, 0.0), (-0.45, 0.17), (0.35, 0.24), (1.0, 0.0), (0.35, -0.1), (-0.45, -0.08)]  # (chord, thickness)
+    rings = []
+    for x, w in stations:
+        a = math.radians(14.0 - 10.0 * x / ROTOR)
+        c, s = math.cos(a), math.sin(a)
+        rings.append([Vector((x, u * w * c - t * s, u * w * s + t * c - 0.1 * (x / ROTOR) ** 2)) for u, t in section])
+    obj = k.loft(name, rings, m["steel"])
+    obj.data.materials.append(tip_band)
+    for poly in obj.data.polygons:
+        if 6.9 < poly.center.x < 7.7:
+            poly.material_index = 1
+    k.recalc_normals(obj)
+    k.smooth(obj, 40)
+    obj.data.transform(Matrix.Rotation(math.radians(turn), 4, "Z"))
+    return obj
+
+
 def heli_rotor(m):
-    cylinder("hub", (0, 0, -0.3), (0, 0, 0.3), 0.7, m["gun"], 12)
-    for a in (0, 180):
-        r = math.radians(a)
-        block("blade", (math.cos(r) * 5.5, math.sin(r) * 5.5, 0), (10.2 if a == 0 else 10.2, 0.9, 0.15), m["gun"], 0.05).rotation_euler = (0, 0, r)
+    band = k.material("tip_band", (244, 196, 52), roughness=0.5, emission=(240, 180, 40), emission_strength=0.35)
+    for turn in (0, 180):
+        rotor_blade("blade", m, band, turn)
+        r = math.cos(math.radians(turn))
+        cylinder("grip", (r * 0.5, 0, 0.05), (r * 1.9, 0, 0.05), 0.34, m["gun"], 8)
+    cylinder("hub", (0, 0, -0.45), (0, 0, 0.25), 1.15, m["gun"], 14)
+    cylinder("boss", (0, 0, 0.2), (0, 0, 0.7), 0.78, m["steel"], 14)
+    ball("cap", (0, 0, 0.7), (0.55, 0.55, 0.4), m["glass"], 12, 6)
 
 
 def wall(m):
-    """A block of stone the size of the game's wall sprite (12 x 14), two courses, mortar between."""
-    stone = k.material("stone", (92, 118, 152), metallic=0.05, roughness=0.7)
-    mortar = k.material("mortar", (40, 48, 64), roughness=0.95)
-    block("core", (0, 0, 7.0), (11.6, 11.0, 13.8), mortar, 0.0)
-    for course, z0 in enumerate((0.15, 7.05)):
-        if course == 0:
-            spans = [(-5.7, 5.7)]
-        else:
-            spans = [(-5.7, -0.15), (0.15, 5.7)]
-        for x0, x1 in spans:
-            block("stone", ((x0 + x1) / 2, 0, z0 + 3.35), (x1 - x0, 11.2, 6.7), stone, 0.6)
+    """A block of dressed stone the size of the game's wall sprite (12 x 14): its four stones (two tall ones above, a
+    small and a wide one below), two deep, the joints dark all round and on top; the front ones' faces paler."""
+    shades = [k.material("stone_" + n, c, metallic=0.05, roughness=0.72)
+              for n, c in (("a", (124, 156, 190)), ("b", (98, 130, 166)), ("c", (78, 108, 142)))]
+    face = k.material("stone_face", (158, 188, 214), metallic=0.05, roughness=0.65)
+    mortar = k.material("mortar", (34, 48, 70), roughness=0.95)
+    block("core", (0, 0, 6.9), (10.6, 10.0, 13.0), mortar, 0.0)
+    gap = 0.24
+    # (x0, x1, z0, z1, its shade): the front row's; the back row's joints elsewhere.
+    front = [(-5.8, -1.9, 0.0, 6.0, 2), (-1.9, 5.8, 0.0, 6.0, 1), (-5.8, -0.5, 6.0, 14.0, 0), (-0.5, 5.8, 6.0, 14.0, 1)]
+    back = [(-5.8, 1.6, 0.0, 6.0, 1), (1.6, 5.8, 0.0, 6.0, 2), (-5.8, 0.9, 6.0, 14.0, 2), (0.9, 5.8, 6.0, 14.0, 0)]
+    for stones, y0, y1 in ((front, -5.6, 0.2), (back, 0.2, 5.6)):
+        for x0, x1, z0, z1, shade in stones:
+            w, d, h = x1 - x0 - gap, y1 - y0 - gap, z1 - z0 - gap
+            centre = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+            obj = k.box("stone", centre, (w, d, h), shades[shade])
+            k.bevel(obj, 0.85, 3)
+            k.smooth(obj, 60)
+            # Its dressed face, the lighter patch the sprite draws at its upper left; the top's, on the upper stones.
+            if stones is front:
+                pw, ph = w - 2.3, h - 2.4
+                k.smooth(block("face", (centre[0] - 0.25, y0 + 0.02, centre[2] + 0.3), (pw, 0.7, ph), face, 0.3), 60)
+            if z1 > 10:
+                k.smooth(block("top", (centre[0], centre[1], z1 - 0.2), (w - 2.3, d - 2.3, 0.6), shades[0], 0.28), 60)
 
 
 # The models: (name, builder, by side).

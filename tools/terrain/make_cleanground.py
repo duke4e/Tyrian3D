@@ -29,7 +29,7 @@ the 3D view draws the enemy as a model, so the painting showed under and round t
   can, without colours the ground round the part doesn't have where it can (else in smaller parts).
 - A piece is erased only where something 3D takes its place: its stand-in, a 3D palm, or nothing at all in
   the side columns. Looks without a model, and the models in cleanground.json's "keep" (and "keep_maps"
-  for one map), keep their painting.
+  for one map), keep their painting; "floor_maps" keep it as the floor their models and stand-ins stand on.
 - Stand-ins (assets/terrain/<map>.std, src/tyrian2.c draw_standins): for every erased piece, the model of
   what the map painted there, drawn while no ground enemy of its looks (alive, dead, coming or what it turns
   into) covers its place: its own model where the map paints the object as it is; the look the game leaves
@@ -403,7 +403,30 @@ def stats(tileset):
     return _stats[tileset]
 
 
+def named_tiles(key):
+    """{(tileset, tile)} of one of cleanground.json's lists of tiles by tileset."""
+    if key not in _named_tiles:
+        named = json.load(open(OVERRIDES)).get(key, {}) if os.path.exists(OVERRIDES) else {}
+        _named_tiles[key] = {(ts, t) for ts, tiles_ in named.items() for t in tiles_}
+    return _named_tiles[key]
+
+
+_named_tiles = {}
+
+
+def named_floor(tileset, s):
+    """Whether cleanground.json's "own_tiles" names a tile: an object's own under its enemy, floor elsewhere."""
+    return (tileset, s) in named_tiles("own_tiles")
+
+
+def named_own(tileset, s):
+    """Whether cleanground.json names a tile as an object's own ("own_tiles", or "object_tiles": nowhere floor)."""
+    return named_floor(tileset, s) or (tileset, s) in named_tiles("object_tiles")
+
+
 def plain(tileset, s):
+    if named_own(tileset, s):
+        return False
     total, under = stats(tileset)
     n, u = total.get(s, 0), under.get(s, 0)
     return (n >= PLAIN_COMMON and u <= 0.5 * n) or (n >= PLAIN_MIN and u <= PLAIN_UNDER * n)
@@ -411,6 +434,8 @@ def plain(tileset, s):
 
 def own_tile(tileset, s):
     """Whether a tile is an object's own (not plain, and mostly under objects where the maps use it)."""
+    if named_own(tileset, s):
+        return True
     total, under = stats(tileset)
     return not plain(tileset, s) and under.get(s, 0) >= 0.5 * total.get(s, 0) > 0
 
@@ -616,6 +641,7 @@ class Cleaner:
         strong, weak, inside = np.zeros((H, W), bool), np.zeros((H, W), bool), np.zeros((H, W), bool)
         exact = np.zeros((H, W), bool)   # (art against a cell's plain tile)
         own = np.zeros((H, W), bool)     # (the cells of the object's own tiles)
+        named = np.zeros((H, W), bool)   # (those named so: their art ends at the tile's edge, whatever is beside)
         hist = self.ground_hist(cells, occupied)
         land = self.landscape_hist(cells, occupied)
         for r, c in cells:
@@ -623,6 +649,7 @@ class Cleaner:
             inside[y:y + TILE_H, x:x + TILE_W] = True
             s = int(self.shapes[r, c])
             own[y:y + TILE_H, x:x + TILE_W] = own_tile(self.tileset, s)
+            named[y:y + TILE_H, x:x + TILE_W] = named_own(self.tileset, s)
             g, bm = self.cell_base(r, c, occupied) or (None, None)
             if g == s:
                 continue
@@ -681,7 +708,8 @@ class Cleaner:
         for k in range(1, n + 1):   # (in the object's own tiles all its art, in the tiles round it what it hides)
             comp = lab == k
             mine = (comp & own).any() or (comp & covered).sum() >= 0.5 * comp.sum()
-            if mine and self.goes_on(comp, inside, X0, Y0, hist, occupied) < CONTINUE:
+            if mine and (not (comp & ~named).any() or
+                         self.goes_on(comp, inside, X0, Y0, hist, occupied) < CONTINUE):
                 out |= comp
         lab, n = parts(weak)
         grown = ndimage.binary_dilation(out, iterations=1)
@@ -999,6 +1027,12 @@ def standin_spec(letter, sprite, painted_as_is, overrides):
     return letter, sprite, "placeholder", covers
 
 
+def on_painted_floor(p, overrides, name):
+    """Whether the map's painting under a piece is the floor it stands on ("floor_maps")."""
+    model, _ = fpr.model_of(p.letter, p.sprite)
+    return model is not None and any(model.startswith(k) for k in overrides.get("floor_maps", {}).get(name, []))
+
+
 def for_map(overrides, name):
     """The overrides for one map: its own "keep_maps" entry added to "keep"."""
     out = dict(overrides)
@@ -1123,6 +1157,15 @@ def build(name, overrides, object_tiles, report):
         if not cells:
             continue
         specs = []
+        # Looks standing on a floor the map paints (cleanground.json's "floor_maps": TYRIAN's purple pads): the
+        # painting stays whole, floor and all, and their stand-ins stand on it.
+        stays = [p for p in g if touch is None and on_painted_floor(p, overrides, name)]
+        if stays:
+            group = len(standins) + 1
+            for p in stays:
+                sl, ss, mode, covers = standin_spec(p.letter, p.sprite, False, overrides)
+                standins.append((p.x, p.y, sl, ss, p.large, mode, group, sorted(covers)))
+                stats_out["on their floor"] += 1
         mask, box = cl.object_mask(g, cells, occupied | set(cells), touch)
         if not mask.any():
             continue
@@ -1130,7 +1173,8 @@ def build(name, overrides, object_tiles, report):
         sprites = sprites_mask(g, box) if touch is None else None
         for p in g:
             share = piece_erased_share(p, mask, box, sprites) if touch is None else 1.0
-            spec = standin_spec(p.letter, p.sprite, piece_painted_as_is(p, mask, box), overrides)
+            spec = (None if p in stays else
+                    standin_spec(p.letter, p.sprite, piece_painted_as_is(p, mask, box), overrides))
             if spec is None:
                 # its painting stays: the art under its sprite is not erased
                 X0, Y0, W, H = box
@@ -1397,7 +1441,7 @@ def learn_object_tiles(learn_from, overrides):
     for ts, table in object_tiles.items():
         for shape in list(table):
             art = float(np.median(table[shape][1]))
-            if plain(ts, shape) or art < 0.3 or (not own_tile(ts, shape) and (art < 0.5 or len(table[shape][1]) < 2)):
+            if named_floor(ts, shape) or plain(ts, shape) or art < 0.3 or (not own_tile(ts, shape) and (art < 0.5 or len(table[shape][1]) < 2)):
                 del table[shape]
             else:
                 table[shape] = table[shape][0]

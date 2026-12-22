@@ -53,6 +53,14 @@ and hook are of a lighter, less mirror-like steel (tow_link 0x0c and tow_link_da
 is matte now and glows 0.35 in its own colour. Exported: miners_tow_ring, miners_tow_hook and the four miners_ore
 pieces; the tug's halves are as they were.
 
+2026-12-22, the model critic's marks (the four miners_ore pieces, 4.9: "berries with paint blotches"). The ore was one
+surface melted out of ellipsoids, its light and mottle painted over it in patches. It is a heap of separate nuggets now
+(NUGGETS, one for each lump of the sprite, read off it again): each a solid cut by planes (nugget(): a top facing the
+light, five sloping facets, six sides), its edges bevelled, standing 2 to 4 pixels out of a dark bed (BED) so that the
+gaps between them are real and dark; every facet one shade by how it faces the light (the tops pink, 0x4a, the sides
+turned away 0x44, their feet 0x42), the sprite's darker lumps a shade down; small stones round the rim (GRIT). The
+quarters' cuts are closed in the rock's dark red (they were the tug's grey).
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the ground; a pixel edge
 (column c, row r) of the tug's 48 x 28 picture is (c - 24, 14 - r); of the ore's 48 x 56 picture (c - 24, -14 - r).
 
@@ -68,6 +76,7 @@ wholes' silhouettes against enemy_L.png), --preview <prefix> (the assembly's and
 """
 import math
 import os
+import random
 import sys
 
 import bmesh
@@ -79,6 +88,8 @@ sys.path.insert(0, HERE)
 import polish_machine_kit as mk  # noqa: E402
 from polish_machine_kit import k  # noqa: E402
 from polish_arch import cut  # noqa: E402
+from polish_deli_boss import join  # noqa: E402
+from polish_k_pod import triangulate  # noqa: E402
 from polish_redjet import Curve, naca, smoothstep  # noqa: E402
 from polish_ring_machine import ccw, chaikin, relief, round_edge  # noqa: E402
 
@@ -120,10 +131,11 @@ def materials():
         "link": k.material("tow_link", palette=0x0c, metallic=0.25, roughness=0.5),        # the ring and the hook
         "link_dark": k.material("tow_link_dark", palette=0x0a, metallic=0.25, roughness=0.5),
         "blade": lit("tow_blade", 0x8c, 0.5, 0.35),
-        "ore": lit("ore_red", 0x46, 0.92, 0.22),
-        "ore_mid": lit("ore_red_mid", 0x45, 0.92, 0.22),
-        "ore_light": lit("ore_red_light", 0x48, 0.9, 0.22),
-        "ore_dark": lit("ore_red_dark", 0x44, 0.95, 0.15),
+        "ore_glint": lit("ore_red_glint", 0x4a, 0.5, 0.2),
+        "ore_light": lit("ore_red_light", 0x48, 0.6, 0.2),
+        "ore": lit("ore_red", 0x46, 0.7, 0.2),
+        "ore_mid": lit("ore_red_mid", 0x44, 0.8, 0.2),
+        "ore_dark": lit("ore_red_dark", 0x42, 0.95, 0.12),
         "ore_rim": k.material("ore_rim", palette=0xa2, metallic=0.0, roughness=0.95),
         "seam": k.material("tow_seam", palette=0x03, metallic=0.3, roughness=0.6),
     }
@@ -393,26 +405,24 @@ def crescent(m, ore_hit, zc):
 
 
 # --- The ore ------------------------------------------------------------------------------------------------------
-# Nodules, read off the 4x upscale (the ore's 48 x 56 picture): the middle (column, row), the long and the short
-# half-length, the long axis's angle (degrees from the picture's x, turning down the picture). The sprite paints them
-# as rounded pebbles lit at their upper left, dark creases between them.
-NODULES = [(19.0, 23.6, 5.9, 3.5, 66), (21.0, 12.6, 3.9, 2.9, 25), (30.0, 11.0, 3.6, 2.6, 20),
-           (28.6, 18.0, 4.4, 2.8, 14), (28.6, 24.2, 4.3, 3.1, 58), (34.0, 23.2, 3.3, 2.3, 72),
-           (29.1, 31.0, 4.4, 3.1, 42), (35.0, 30.5, 3.0, 2.3, 62), (22.0, 34.6, 4.0, 2.9, 42),
-           (27.5, 38.0, 4.1, 2.8, 18), (13.0, 17.0, 3.6, 2.7, 62), (11.6, 24.0, 3.2, 2.5, 82),
-           (13.0, 30.6, 3.6, 2.7, 30), (17.6, 29.6, 3.1, 2.5, 45), (17.2, 35.6, 3.1, 2.3, 18),
-           (16.2, 12.2, 2.9, 2.1, 18), (24.0, 22.0, 2.9, 2.3, 72), (25.6, 14.0, 2.8, 2.1, 8),
-           (34.0, 35.0, 2.5, 2.1, 30), (23.0, 39.6, 2.6, 2.0, 10), (36.5, 26.6, 2.3, 1.9, 80),
-           (31.6, 14.6, 2.6, 2.0, 30), (10.6, 28.0, 2.4, 1.9, 70)]
-NODULE_HEIGHT = 0.7     # their height, of their short half-length
-NODULE_GROW = 0.8       # their half-lengths grown by this: they run into each other
-ORE_VOXEL, ORE_SMOOTH, ORE_DECIMATE = 0.3, 28, 0.12
-# The mass the nodules lie on: its middle (column, row), half-lengths, height; and its core, inside.
-MASS_C, MASS_RX, MASS_RY, MASS_H = (24.5, 25.0), 16.5, 17.0, 10.0
-CORE_SCALE = 0.8
-CREVICE_FAR, CREVICE_GAP, CREVICE_IN = 1.3, 0.1, 0.95  # crevice(): farther than this from every nodule; or within
-#                                                       this of two, beyond this into them
-RIM_Z = 1.0
+# The nuggets, read off the sprite (the ore's 48 x 56 picture): the middle (column, row), the long and the short
+# half-length, the long axis's angle (degrees from the picture's x, turning down the picture), the height of its top
+# over the bed under it, how many shades darker than its light (the sprite's darker lumps).
+NUGGETS = [(19.6, 23.9, 7.2, 3.9, 62, 5.0, 0), (21.8, 14.4, 4.4, 3.9, 60, 4.2, 0), (30.2, 12.2, 3.9, 3.1, 45, 3.4, 1),
+           (28.6, 17.9, 4.2, 2.7, 8, 4.2, 0), (28.9, 23.9, 4.1, 3.1, 60, 4.0, 0), (34.3, 24.4, 3.3, 2.3, 60, 3.2, 0),
+           (29.2, 31.0, 5.0, 4.2, 45, 4.8, 0), (36.0, 30.7, 3.7, 2.9, 42, 3.4, 1), (21.4, 35.0, 4.9, 3.4, 30, 4.4, 0),
+           (28.6, 38.6, 4.1, 2.8, 12, 3.4, 1), (13.9, 17.2, 3.3, 2.8, 62, 3.4, 1), (12.9, 30.7, 3.4, 2.6, 52, 3.4, 1),
+           (11.9, 24.6, 2.6, 1.9, 84, 2.6, 1)]
+GRIT = [(16.6, 12.2, 1.9, 1.5, 20, 2.0, 1), (25.9, 11.3, 1.8, 1.5, 0, 2.0, 1), (33.6, 17.4, 2.1, 1.7, 50, 2.4, 1),
+        (34.0, 35.4, 2.3, 1.8, 30, 2.4, 1), (17.2, 36.8, 2.1, 1.7, 40, 2.2, 1), (24.6, 28.7, 1.7, 1.3, 70, 1.6, 2),
+        (24.6, 19.4, 1.6, 1.3, 30, 1.6, 2), (10.4, 20.2, 1.6, 1.3, 70, 1.8, 2), (32.8, 39.6, 1.6, 1.3, 20, 1.8, 2),
+        (23.0, 40.4, 1.7, 1.3, 10, 1.8, 2), (38.4, 27.0, 1.5, 1.2, 60, 1.8, 2)]
+# The bed they lie in: its middle (column, row), half-lengths, height, how rough.
+BED_C, BED_RX, BED_RY, BED_H, BED_ROUGH = (24.4, 25.4), 15.6, 15.6, 7.6, 0.9
+NUGGET_GROW = 1.1                               # (the planes cut their half-lengths by about this)
+NUGGET_BEVEL = 0.13                             # the edges' bevel, of the short half-length
+SHADES = ("ore_glint", "ore_light", "ore", "ore_mid", "ore_dark")       # from the lit facets to the feet
+ORE_LIGHT = Vector((-0.45, 0.5, 0.74)).normalized()     # the sprite's light: from the upper left
 
 
 def ore_px(c, r):
@@ -420,129 +430,107 @@ def ore_px(c, r):
     return (c - 24.0, -14.0 - r)
 
 
-def mass_height(x, y):
-    cx, cy = ore_px(*MASS_C)
-    u = ((x - cx) / MASS_RX) ** 2 + ((y - cy) / MASS_RY) ** 2
-    return MASS_H * math.sqrt(max(0.0, 1.0 - u)), u
+def bed_height(x, y):
+    cx, cy = ore_px(*BED_C)
+    u = ((x - cx) / BED_RX) ** 2 + ((y - cy) / BED_RY) ** 2
+    return BED_H * math.sqrt(max(0.0, 1.0 - u))
 
 
-def nodules():
-    """The nodules as (centre, radii, angle): their tops on the mass's surface; those beyond its rim on the ground."""
-    out = []
-    for c, r, a, b, ang in NODULES:
-        x, y = ore_px(c + 0.5, r + 0.5)
-        h, u = mass_height(x, y)
-        height = b * NODULE_HEIGHT
-        z = max(h - height * 0.92, height * 0.45)
-        # Down the picture is -y here: the angle turns the other way.
-        out.append((Vector((x, y, z)), Vector((a + NODULE_GROW, b + NODULE_GROW, height)), -math.radians(ang)))
-    return out
+def nugget(name, spec, seed, m):
+    """A nugget of ore: the ellipsoid's box cut by planes touching it (their normals: a top turned to the light, a ring
+    of sloping facets, a ring of sides, each a little at random), its edges bevelled, a shade a facet."""
+    c, r, a, b, ang, rise, dark = spec
+    a, b = a * NUGGET_GROW, b * NUGGET_GROW
+    rng = random.Random(seed * 131 + 7)
+    x, y = ore_px(c, r)
+    ground = bed_height(x, y)
+    top = ground + rise
+    foot = max(-0.6, ground - 2.6)
+    # (its lower half inside the bed: the ellipsoid's middle a little above it)
+    rz = max(rise * 0.85, (top - foot) * 0.55)
+    centre = Vector((x, y, top - rz))
+    turn = Matrix.Rotation(-math.radians(ang), 3, "Z")
+
+    def support(n):
+        q = turn.transposed() @ n
+        return math.sqrt((q.x * a) ** 2 + (q.y * b) ** 2 + (q.z * rz) ** 2)
+    planes = [(Vector((-0.3 + rng.uniform(-0.1, 0.1), 0.3 + rng.uniform(-0.1, 0.1), 1.0)).normalized(), 0.9)]
+    start = rng.uniform(0.0, 2 * math.pi)
+    for ring_, (count, low, high, near, far) in enumerate(((5, 0.75, 1.05, 0.9, 0.97), (6, 0.05, 0.35, 0.86, 0.98))):
+        for i in range(count):
+            t = start + 2 * math.pi * (i + 0.5 * ring_ + rng.uniform(-0.18, 0.18)) / count
+            q = turn @ Vector((math.cos(t) * b, math.sin(t) * a, 0.0))         # even round the long shape's sides
+            n = Vector((q.x, q.y, 0.0)).normalized()
+            up = rng.uniform(low, high)
+            planes.append((Vector((n.x, n.y, up)).normalized(), rng.uniform(near, far)))
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=60.0)
+    bmesh.ops.translate(bm, verts=bm.verts, vec=centre)
+    for n, f in planes + [(Vector((0, 0, -1)), None)]:
+        at = Vector((x, y, foot)) if f is None else centre + n * support(n) * f
+        res = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=at, plane_no=n,
+                                     clear_outer=True)
+        edges = [e for e in res["geom_cut"] if isinstance(e, bmesh.types.BMEdge) and e.is_valid]
+        if edges:
+            bmesh.ops.holes_fill(bm, edges=edges, sides=0)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.12)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.data.materials.append(m["ore"])
+    mk.bevel(obj, NUGGET_BEVEL * b, 2, 12.0)
+    mk.apply(obj)
+    # The foot dark: cut along a line just over the bed.
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    mk.split_along(bm, {v: v.co.z - (bed_height(v.co.x, v.co.y) + 0.35 + 0.1 * rise) for v in bm.verts}, 0.0)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    bm.to_mesh(obj.data)
+    bm.free()
+
+    def pick(p, n):
+        if p.z < bed_height(p.x, p.y) + 0.35 + 0.1 * rise:
+            return m["ore_dark"]
+        d = n.dot(ORE_LIGHT)
+        level = 0 if d > 0.93 else 1 if d > 0.74 else 2 if d > 0.42 else 3
+        return m[SHADES[min(3, level + dark)]]
+    mk.paint(obj, pick)
+    mk.shade(obj, 28.0)
+    return obj
 
 
-def nodule_object(name, centre, radii, angle, mat):
-    obj = k.ellipsoid(name, (0.0, 0.0, 0.0), tuple(radii), mat, 24, 14)
-    obj.data.transform(Matrix.Translation(centre) @ Matrix.Rotation(angle, 4, "Z"))
+def bed(m):
+    """The rock the nuggets lie in: a low rough mass, dark, darkest and brown at the ground."""
+    cx, cy = ore_px(*BED_C)
+    count, rings_ = 40, 7
+    verts = [(cx, cy, BED_H)]
+    for i in range(1, rings_ + 1):
+        f = i / rings_
+        for j in range(count):
+            t = 2 * math.pi * j / count
+            wob = 1.0 + 0.09 * noise.noise(Vector((math.cos(t) * 2.3, math.sin(t) * 2.3, 1.7))) * f
+            x, y = cx + BED_RX * f * wob * math.cos(t), cy + BED_RY * f * wob * math.sin(t)
+            z = BED_H * math.sqrt(max(0.0, 1.0 - f * f)) + (0.0 if i == rings_ else
+                                                          BED_ROUGH * noise.noise(Vector((x * 0.55, y * 0.55, 3.3))))
+            verts.append((x, y, z - (0.5 if i == rings_ else 0.0)))
+    faces = [(0, 1 + j, 1 + (j + 1) % count) for j in range(count)]
+    for i in range(rings_ - 1):
+        a, b = 1 + i * count, 1 + (i + 1) * count
+        faces += [(a + j, b + j, b + (j + 1) % count, a + (j + 1) % count) for j in range(count)]
+    faces.append(tuple(1 + (rings_ - 1) * count + j for j in reversed(range(count))))
+    obj = k.mesh_object("ore_bed", verts, faces, m["ore_dark"])
+    k.recalc_normals(obj)
+    k.smooth(obj, 50)
+    mk.paint(obj, lambda c, n: m["ore_rim"] if c.z < 2.4 else m["ore_dark"])
     return obj
 
 
 def ore(m):
-    cx, cy = ore_px(*MASS_C)
-    parts = [k.ellipsoid("ore_core", (cx, cy, 0.0), (MASS_RX * CORE_SCALE, MASS_RY * CORE_SCALE, MASS_H * 0.86),
-                         m["ore"], 40, 24)]
-    nods = nodules()
-    for i, (c, radii, ang) in enumerate(nods):
-        parts.append(nodule_object(f"nodule{i}", c, radii, ang, m["ore"]))
-    with bpy.context.temp_override(selected_editable_objects=parts, selected_objects=parts, active_object=parts[0],
-                                   object=parts[0]):
-        bpy.ops.object.join()
-    rock = parts[0]
-    rock.name = "ore"
-    mk.soften(rock, voxel=ORE_VOXEL, iterations=ORE_SMOOTH, factor=0.6)
-    # Flat on the ground.
-    bm = bmesh.new()
-    bm.from_mesh(rock.data)
-    res = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=(0, 0, 0.0),
-                                 plane_no=(0, 0, -1), clear_outer=True)
-    edges = [e for e in res["geom_cut"] if isinstance(e, bmesh.types.BMEdge) and e.is_valid and len(e.link_faces) == 1]
-    if edges:
-        bmesh.ops.holes_fill(bm, edges=edges, sides=0)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(rock.data)
-    bm.free()
-    dec = rock.modifiers.new("decimate", "DECIMATE")
-    dec.ratio = ORE_DECIMATE
-    mk.apply(rock)
-    k.smooth(rock, 70)
-    paint_ore(rock, m, nods)
-    rock.data.validate(clean_customdata=False)  # (a face the bottom's fill duplicates, now and then)
-    return rock
-
-
-def nodule_distances(p, nods):
-    """The two smallest of p's distances to the nodules, each in its own radii (1: on its surface)."""
-    best, second = 1e9, 1e9
-    for c, r, ang in nods:
-        d = p - c
-        ca, sa = math.cos(-ang), math.sin(-ang)
-        lx, ly = d.x * ca - d.y * sa, d.x * sa + d.y * ca
-        v = math.sqrt((lx / r.x) ** 2 + (ly / r.y) ** 2 + (d.z / r.z) ** 2)
-        if v < best:
-            best, second = v, best
-        elif v < second:
-            second = v
-    return best, second
-
-
-def crevice(p, nods):
-    """Below 0 in a crevice: about as far out of one nodule as of the next, or away from all of them."""
-    s1, s2 = nodule_distances(p, nods)
-    # (Not between every two: where a slow noise is low the lumps run into each other without a crease.)
-    gap = CREVICE_GAP * max(0.0, min(1.0, 0.5 + 2.2 * noise.noise(Vector((p.x * 0.16 + 3.1, p.y * 0.16, 0.4)))))
-    return min(CREVICE_FAR - s1, max(s2 - s1 - gap, CREVICE_IN - s1))
-
-
-ORE_LIGHT = Vector((-0.45, 0.45, 0.77)).normalized()    # the sprite's light: from the upper left
-
-
-def nodule_top(p, normal, nods):
-    """Below 0 on a nodule's lit shoulder (its upper left, as the sprite lights the lumps)."""
-    s1, _ = nodule_distances(p, nods)
-    return max(s1 - 1.15, 0.9 - normal.dot(ORE_LIGHT))
-
-
-def mottle(p):
-    """Below 0 in the rock's darker patches (a noise two to three pixels across)."""
-    return noise.noise(Vector((p.x * 0.33, p.y * 0.33, p.z * 0.45 + 7.3))) - 0.08
-
-
-def paint_ore(rock, m, nods):
-    """The rim at the ground darkest, the crevices between the nodules dark, the nodules' tops light: the faces cut
-    along those fields' contours first, so that the colours meet along smooth lines."""
-    bm = bmesh.new()
-    bm.from_mesh(rock.data)
-    fields = (lambda v: v.co.z - RIM_Z, lambda v: crevice(v.co, nods), lambda v: nodule_top(v.co, v.normal, nods),
-              lambda v: mottle(v.co))
-    for field in fields:
-        bm.normal_update()
-        values = {v: field(v) for v in bm.verts}
-        mk.split_along(bm, values, 0.0)
-    bmesh.ops.triangulate(bm, faces=bm.faces[:])
-    bm.normal_update()
-    slots = {key: mk.slot_of(rock, m[key]) for key in ("ore", "ore_mid", "ore_light", "ore_dark", "ore_rim")}
-    for f in bm.faces:
-        c = f.calc_center_median()
-        if c.z < RIM_Z or f.normal.z < -0.35:
-            key = "ore_rim"
-        elif crevice(c, nods) < 0:
-            key = "ore_dark"
-        elif nodule_top(c, f.normal, nods) < 0:
-            key = "ore_light"
-        else:
-            key = "ore_mid" if mottle(c) < 0 else "ore"
-        f.material_index = slots[key]
-    bm.to_mesh(rock.data)
-    bm.free()
-    k.smooth(rock, 70)
+    """The heap: the bed, the nuggets on it, the small stones between them and round the rim."""
+    return [bed(m)] + [nugget(f"nugget{i}", spec, i, m) for i, spec in enumerate(NUGGETS + GRIT)]
 
 
 # --- Checks and build ---------------------------------------------------------------------------------------------
@@ -567,7 +555,7 @@ def build():
     k.reset()
     m = materials()
     groups = {}
-    groups["ore"] = [ore(m)]
+    groups["ore"] = ore(m)
     ore_hit = mk.surface(groups["ore"])
     groups["tug"] = tug(m)
     groups["ring"] = ring(m)
@@ -605,7 +593,11 @@ def build():
                 bpy.context.scene.collection.objects.link(copy)
                 pieces.append(copy)
         else:
-            pieces = [p for p in (cut(src, box, m["seam"]) for src in groups[source]) if p is not None]
+            cap = m["ore_mid"] if source == "ore" else m["seam"]
+            pieces = [p for p in (cut(src, box, cap) for src in groups[source]) if p is not None]
+            if source == "ore":
+                triangulate(pieces)
+                pieces = [join(pieces, name)]
         mk.transform(pieces, Matrix.Translation((-centre[0], -centre[1], 0)))
         bpy.context.view_layer.update()
         for src in everything:

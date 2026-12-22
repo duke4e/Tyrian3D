@@ -11,7 +11,8 @@ above 273 277: 2659-2668, 2995-3004), three wide without the middle row (279 281
 middle (279 283 / 279 . . 283 / 273 . . 277 / 273 277, 2892-2920). They lie on background 3's outcrops, exactly over
 map tiles 156-158, 166, 150, 168, 176-178 (and 159, 160, 169, 170 inside the ring), which draw the same panel wrecked
 (cracked pads, the eye broken): the sprites' grey cobbles and tan stones round the purple are those tiles' own pixels,
-the map's ground, so the models leave them out (their silhouettes are checked against the purple and blue only).
+the map's ground, so the models leave them out; and since 2026-12-22 the purple floor between the pads too (its slabs
+and studs: below). A model is its pad alone, or the housing with the eye.
 
 None of the nine is another's pixels mirrored, turned or in other ramps (the left and right ones are nearly mirror
 images, but the light from the upper left shades them differently: 273 / 277 match 70%). What the art is instead is
@@ -33,25 +34,21 @@ crescent inside its lower right), a tab in the frame's top (columns 11-13), and 
 slanting in like cheeks (columns 1-7 and 17-22 of rows 16-22) either side of a grille (columns 8-16 of rows 18-24): a
 lit lip over four teeth in a dark slot.
 
-Built as a machined panel (polish_machine_kit): the floor one plate (the union of the junctions' bands, the strips
-between the pads and the fills under the pads' cut corners) with bevelled edges; the pads octagonal prisms with
-chamfered tops; the blocks rounded prisms; the bosses turned studs; the housing an octagonal block with the eye's
-socket and the grille's slot cut into it by exact booleans, a rounded bezel ring round the socket, a glass dome in it
+Built as machined blocks (polish_machine_kit): the pads octagonal, lofted; the housing an octagonal block with the eye's socket and
+the grille's slot cut into it by exact booleans, a rounded bezel ring round the socket, a glass dome in it
 (the crescent painted in a band as polish_balls.painted_ball paints, the glint thin turned dabs on the dome, a white
 core in a light blue halo; the glass glowing a little, well under 1), the capsules lofted glass lozenges with a light
-streak, the teeth and the lip rounded bars. Every junction is the same (built from one function at each of the four
-corners), so a piece's edges are the same wherever it lies: built whole as the full panel and cut along the sprites'
-edges (polish_arch.py's cut(): the pieces keep the whole's shading across the cuts), each piece moved so its sprite's
-centre is its origin, they meet in every layout above (checked in the game camera's view, each layout assembled).
+streak, the teeth and the lip rounded bars. Built whole as the full panel and cut along the sprites' edges (polish_arch.py's
+cut()), each piece moved so its sprite's centre is its origin.
 Every mesh is triangulated before the export (polish_k_pod.triangulate: the same split every run).
 
 Where it stands: the top layer's enemies are drawn 6 pixels above background 3 (layer heights 38 and 32), whose
 outcrops are a solid with its plane at its layer's height (polish_hood_turret.py); "height=-6" on the sprite lines sets
-the panel on that plane (the plate reaches SKIRT below it).
+the panel on that plane (the walls reach SKIRT below it).
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from background 3's plane (z = 0);
 the whole's origin is the middle of the picture (the middle of 169): column c's left edge is x = c - 36, row r's top
-edge y = 42 - r. A junction's own coordinates (u, v) are from its corner: x = X + u, y = Y + v.
+edge y = 42 - r.
 
 Replaces wave3_p_ground.py's panel: remove OCTAGON, purple_mats(), purple_floor(), octagon_pad(), pad_tile(), the loop
 registering purple_pad_tl ... purple_pad_br, PX() (only eye_block() uses it), eye_block() with its @model("eye_block",
@@ -59,6 +56,18 @@ registering purple_pad_tl ... purple_pad_br, PX() (only eye_block() uses it), ey
 PAD_TL, PAD_TM, PAD_TR, PAD_BL, PAD_BM and PAD_BR (only wave3_p_ground.py reads them), so that they don't overwrite
 these models. The gold domes, the gold pyramid and the red works stay in wave3_p_ground.py (np, ramp(), shade(), art
 and the kit's helpers with them).
+
+The model critic's finding (2026-12-22, marks 4.1): the pads were bare plates, flat octagons with a thin chamfer on a
+flat floor. Now each pad is a block with battered walls, a rim standing round a sunk deck with a bolt in each corner.
+Outlines, places and colours as they were; the wreck (207's) is broken from these.
+
+The map's ground stays the map's (the user, 2026-12-22): the purple floor between the pads (a plate with the raised
+slabs A and B, the light slabs and the round studs on it) is out of the models, though the first ones had it. It is
+pixel for pixel what the map's tiles 156-178 paint in the same places, the pads and the eye broken on it, and a piece
+of it in a model never matches the tile beside it. (The 3D view's clean ground shows cobbles there: the pads stand on
+them, each by itself, 1:3 at t2700.) So a pad is its octagon alone, its walls down to SKIRT. The pad's middle, which
+rose to a crown that read as a cut gem, is a plain sunk deck now with a ring laid into it as a landing mark
+(PAD_MARK).
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the whole
 and of each piece against enemy_2.png's purple and blue), --preview <prefix> (the whole's and each piece's top and 3/4
@@ -88,33 +97,19 @@ PIECES = [("purple_pad_tl", 279, (-36.0, -12.0, 14.0, 42.0)), ("purple_pad_t", 2
           ("purple_pad_br", 277, (12.0, 36.0, -42.0, -14.0))]
 LAYOUT = [[279, 281, 283], [245, 169, 207], [273, 275, 277]]
 PAD_SPRITES = (279, 281, 283, 245, 207, 273, 275, 277)
-JUNCTIONS = [(-12.0, 14.0), (12.0, 14.0), (-12.0, -14.0), (12.0, -14.0)]   # the corners where four sprites meet
 
-SKIRT = -0.5                 # how far everything reaches below background 3's plane
-FLOOR_TOP = 1.2              # the floor plate
-PAD_TOP = 4.4                # the pads
-BLOCK_TOP = 2.65             # blocks A and B
-BOSS_TOP = 2.55              # the bosses
-TONGUE_TOP = 2.0             # the light block between the lower pads
+SKIRT = -3.0                 # how far everything reaches below background 3's plane
+PAD_TOP = 5.4                # the pads: their rim
 # The pad: its plan about its sprite's centre (pixel edges: columns 3-21, rows 4-20, the corners cut through the
 # middles of the stair-stepped corner pixels), the chamfer round its top.
 PAD = [(-3.5, 10.0), (3.5, 10.0), (9.0, 4.5), (9.0, -0.5), (3.5, -6.0), (-3.5, -6.0), (-9.0, -0.5), (-9.0, 4.5)]
-PAD_CHAMFER = 0.85
-# A junction (u, v from its corner): the band between the pad rows, the strip between the pad columns (from the upper
-# pads' middles to the lower ones'), the fills under the pads' cut corners (hidden by them), the blocks A and B, the
-# boss (its middle, radius) and the light block (tongue) between the lower pads.
-BAND_V = (-4.0, 9.0)
-STRIP_U, STRIP_V = 3.0, (-11.0, 17.0)
-FILL_UP = [(-3.0, 17.0), (3.0, 17.0), (11.5, 8.5), (-11.0, 8.5)]
-FILL_DOWN = [(-10.0, -4.0), (10.0, -4.0), (3.0, -11.0), (-3.0, -11.0)]
-BLOCK_A = (-11.0, -4.3, -4.0, 8.0)
-BLOCK_B = (5.0, 11.75, -4.0, 8.0)
-BOSS_AT, BOSS_R = (0.0, 0.85), 4.05
-TONGUE = [(-4.9, -4.8), (4.9, -4.8), (3.0, -6.7), (3.0, -10.85), (-3.0, -10.85), (-3.0, -6.7)]
-# The panel's floor reaches from block A's left edge in the left column to column 12 of the right column (in the
-# middle right sprite 207, where B's shadow is drawn beside it, to column 13: BAND_207).
-BAND_X = (-23.0, 24.0)
-BAND_207 = 25.0
+# The pad from its foot up: (how far in from its plan, height, material): a battered wall, the outer bevel, the rim, its
+# inner slope, the sunk deck.
+PAD_PROFILE = [(0.0, SKIRT, "wall"), (0.0, 1.0, "wall"), (0.75, 4.3, "wall"), (1.05, 4.95, "bevel"), (1.45, PAD_TOP, "rim"),
+               (2.2, PAD_TOP, "rim"), (2.5, 5.1, "inner"), (2.85, 4.4, "inner"), (4.6, 4.4, "deck"), (5.6, 4.4, "deck")]
+PAD_MIDDLE = (0.0, 2.0)      # the pad's middle (its plan's)
+PAD_BOLTS = (3.6, 4.4, 0.45)  # the bolts on the sunk deck, one a corner: how far in, their foot, their radius
+PAD_MARK = (2.55, 3.15, 0.14)  # the ring laid on the deck, a landing mark: its inner and outer radius, its height
 # The housing (the middle sprite's own coordinates): its plan, its top; the eye's socket (middle, radii, depth); the
 # tab in the frame's top; the eye's glass dome (radii, its middle's height); the grille's slot (x0, x1, y0, y1, depth),
 # its lip and teeth; the capsules (ends, radius, height).
@@ -171,10 +166,6 @@ def ccw(pts):
     return pts if area > 0 else pts[::-1]
 
 
-def moved(points, dx, dy):
-    return [(x + dx, y + dy) for x, y in points]
-
-
 def rrect(x0, x1, y0, y1, r, steps=4):
     """A rectangle's plan with its corners rounded (radius r)."""
     pts = []
@@ -222,81 +213,57 @@ def slab(name, outline, z0, z1, m, chamfer, segments=2, mat="top", **paint):
 
 # --- The parts ------------------------------------------------------------------------------------------------------
 
-def floor_plate(m):
-    """The floor: the union of the junctions' bands, strips and fills, one plate with bevelled edges; its top end
-    (row 11 of the upper sprites) and its lower end lit, as drawn."""
-    parts = []
-    for i, (X, Y) in enumerate(JUNCTIONS):
-        parts.append(mk.prism(f"strip{i}", ccw([(X - STRIP_U, Y + STRIP_V[0]), (X + STRIP_U, Y + STRIP_V[0]),
-                                               (X + STRIP_U, Y + STRIP_V[1]), (X - STRIP_U, Y + STRIP_V[1])]),
-                              SKIRT, FLOOR_TOP))
-        parts.append(mk.prism(f"fill_up{i}", ccw(moved(FILL_UP, X, Y)), SKIRT, FLOOR_TOP))
-        parts.append(mk.prism(f"fill_down{i}", ccw(moved(FILL_DOWN, X, Y)), SKIRT, FLOOR_TOP))
-    for i, Y in enumerate(sorted({Y for _, Y in JUNCTIONS})):
-        parts.append(mk.box(f"band{i}", BAND_X[0], BAND_X[1], Y + BAND_V[0], Y + BAND_V[1], SKIRT, FLOOR_TOP))
-        y0, y1 = max(Y + BAND_V[0], -14.0), min(Y + BAND_V[1], 14.0)      # its part in 207
-        parts.append(mk.box(f"band207_{i}", BAND_X[1] - 0.5, BAND_207, y0, y1, SKIRT, FLOOR_TOP))
-    plate = parts[0]
-    plate.name = "floor"
-    mk.boolean(plate, parts[1:], "UNION")
-    mk.cleanup(plate)
-    plate.data.materials.clear()
-    plate.data.materials.append(m["floor"])
-    mk.bevel(plate, 0.45, 2, 50)
-    mk.shade(plate, 35)
-
-    def pick(c, n):
-        if n.z > 0.92:
-            return m["floor"]
-        if n.z > 0.3:
-            if n.y > 0.25 or n.x < -0.25:
-                return m["lit"]
-            if n.y < -0.25:                  # the lower ends between the bottom pads: lit, as drawn
-                return m["lit"]
-            return m["top"]
-        if n.z < -0.5:
-            return m["seam"]
-        return m["wall"] if n.y < -0.35 else m["dark"]
-    mk.paint(plate, pick)
-    return plate
+def inset(points, d):
+    """A counter-clockwise plan moved in by d along its corners' bisectors."""
+    out = []
+    for i, p in enumerate(points):
+        p0, p1, p2 = Vector(points[i - 1]), Vector(p), Vector(points[(i + 1) % len(points)])
+        e1, e2 = (p1 - p0).normalized(), (p2 - p1).normalized()
+        n1, n2 = Vector((-e1.y, e1.x)), Vector((-e2.y, e2.x))
+        mv = (n1 + n2).normalized()
+        out.append(tuple(p1 + mv * (d / mv.dot(n1))))
+    return out
 
 
 def pads(m):
+    """The pads: each lofted through its plan moved in ring by ring (PAD_PROFILE), so that it is a battered block with
+    a raised rim round a sunk deck, a bolt in each corner of the deck and a ring laid on its middle; the rim lit where it
+    faces the upper left (the sprites' light edge)."""
+    plan = ccw(list(PAD))
+    bolt_in, bolt_z, bolt_r = PAD_BOLTS
     for sprite in PAD_SPRITES:
         cx, cy = sprite_centre(sprite)
-        slab(f"pad{sprite}", moved(PAD, cx, cy), SKIRT, PAD_TOP, m, PAD_CHAMFER, 3, mat="top", mid="floor")
+        rings = [[Vector((x + cx, y + cy, z)) for x, y in inset(plan, d)] for d, z, _ in PAD_PROFILE]
+        mid = (PAD_MIDDLE[0] + cx, PAD_MIDDLE[1] + cy)
+        pad = k.loft(f"pad{sprite}", rings, m["top"], start_point=(*mid, SKIRT), end_point=(*mid, PAD_PROFILE[-1][1]))
+        mk.shade(pad, 25)
+        r_in = PAD_PROFILE[7][0]
 
-
-def boss(name, centre, m):
-    """A turned stud: a short cylinder, its top edge rounded, a shallow crown."""
-    profile = [(BOSS_R, FLOOR_TOP - 0.3), (BOSS_R, BOSS_TOP - 0.55), (BOSS_R - 0.12, BOSS_TOP - 0.3),
-               (BOSS_R - 0.45, BOSS_TOP - 0.08), (BOSS_R - 0.95, BOSS_TOP), (0.6, BOSS_TOP + 0.08),
-               (0.02, BOSS_TOP + 0.09)]
-    obj = mk.lathe(name, profile, centre, m["top"], 40)
-    k.smooth(obj, 50)
-
-    def pick(c, n):
-        if n.z > 0.95:
-            return m["top"]
-        if n.z > 0.2:
-            return m["lit"] if (n.x < -0.2 or n.y > 0.2) else m["dark"] if (n.x > 0.2 and n.y < -0.1) else m["floor"]
-        return m["wall"] if n.y < -0.35 else m["dark"]
-    mk.paint(obj, pick)
-    return obj
-
-
-def junction(i, X, Y, m):
-    """Blocks A and B on the band, the boss on the corner, the light block between the lower pads."""
-    a0, a1, av0, av1 = BLOCK_A
-    slab(f"block_a{i}", rrect(X + a0, X + a1, Y + av0, Y + av1, 0.7), FLOOR_TOP - 0.3, BLOCK_TOP, m, 0.42, 2,
-         mat="floor")
-    b0, b1, bv0, bv1 = BLOCK_B
-    slab(f"block_b{i}", rrect(X + b0, X + b1, Y + bv0, Y + bv1, 0.7), FLOOR_TOP - 0.3, BLOCK_TOP, m, 0.42, 2,
-         mat="light")
-    boss(f"boss{i}", (X + BOSS_AT[0], Y + BOSS_AT[1]), m)
-    tongue = slab(f"tongue{i}", moved(TONGUE, X, Y), FLOOR_TOP - 0.3, TONGUE_TOP, m, 0.38, 2, mat="light")
-    # Its lower end is drawn lit (row 38).
-    mk.paint(tongue, lambda c, n: m["lit"] if (0.3 < n.z < 0.92 and n.y < -0.3) else None)
+        def pick(c, n, cx=cx, cy=cy):
+            lit = n.x < -0.2 or n.y > 0.3
+            x, y = c.x - cx, c.y - cy
+            # How far in from the plan's edge the face lies.
+            d = min((Vector((x, y)) - Vector(p)).dot(Vector((-(q[1] - p[1]), q[0] - p[0])).normalized())
+                    for p, q in zip(plan, plan[1:] + plan[:1]))
+            if n.z < -0.5:
+                return m["seam"]
+            if d < 0.95 and n.z < 0.6:
+                return m["wall"] if n.y < -0.35 else m["dark"]
+            if d < 1.5:
+                return m["lit"] if lit else m["top"]
+            if d < 2.25:
+                return m["light"]
+            if d < r_in + 0.01:                  # the rim's inner slope: in shadow at the upper left
+                return m["dark"] if (n.x > 0.2 or n.y < -0.3) else m["floor"]
+            return m["top"]                      # the sunk deck
+        mk.paint(pad, pick)
+        for i, (x, y) in enumerate(inset(plan, bolt_in)):
+            mk.dome(f"pad_bolt{sprite}_{i}", (x + cx, y + cy), (bolt_r, bolt_r, 0.45), bolt_z - 0.05, m["lit"], 8, 2)
+        r0, r1, h = PAD_MARK
+        z = PAD_PROFILE[-1][1]
+        ring = mk.lathe(f"pad_mark{sprite}", [(r1, z - 0.1), (r1, z + h * 0.5), (r1 - 0.12, z + h), (r0 + 0.12, z + h),
+                                              (r0, z + h * 0.5), (r0, z - 0.1)], mid, m["lit"], 32)
+        mk.shade(ring, 40)
 
 
 def housing(m):
@@ -429,16 +396,22 @@ def capsule(name, a, b, m):
 # --- Build ----------------------------------------------------------------------------------------------------------
 
 def build_whole(m):
-    floor_plate(m)
     pads(m)
-    for i, (X, Y) in enumerate(JUNCTIONS):
-        junction(i, X, Y, m)
     housing(m)
     whole = mk.meshes()
     for obj in whole:
         mk.apply(obj)
     bpy.context.view_layer.update()
     return [o for o in whole if len(o.data.polygons) > 0]
+
+
+def inside(points, x, y):
+    """Whether a point lies in a plan."""
+    hit = False
+    for (ax, ay), (bx, by) in zip(points, points[1:] + points[:1]):
+        if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
+            hit = not hit
+    return hit
 
 
 def object_mask(sheet, sprite):
@@ -455,7 +428,9 @@ def object_mask(sheet, sprite):
         if 0 <= x < w and 0 <= y < h and not keep[y][x] and not outside[y][x]:
             outside[y][x] = True
             todo += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
-    return [[keep[y][x] or not outside[y][x] for x in range(w)] for y in range(h)]
+    plan = PAD if sprite in PAD_SPRITES else HOUSING        # (the floor between them is the map's too)
+    return [[(keep[y][x] or not outside[y][x]) and inside(plan, x + 0.5 - 12.0, 14.0 - y - 0.5) for x in range(w)]
+            for y in range(h)]
 
 
 def whole_mask(sheet):

@@ -79,6 +79,16 @@ the camera sees it against the sprite: the whole 0.986 (0.999 with the pixels' s
 smooth curve rounds the flanges' one-pixel tips. 15 materials a piece at most. Exported: grey_capsule_tl, _tr, _ml,
 _mr, _bl, _br.
 
+The capsule rebuilt, 2026-12-22 (the model critic's marks: grey_capsule_tl 4.8, "one soft lump with a slot", _tr 3.8,
+"torn dents"): the heightfield is gone and everything above about it with it. It is built from solids as the halves are
+(capsule_parts; exported by the same polish_fleet_walker.export_pieces), read off the sprites: the wide rounded head
+with its two vents (a pocket each, three slats in it) on a neck; the fuselage's upper bullet and its flared foot with a
+rib down them (CAP_TURNED: the turned parts), the block between them with its round dark hatch; the red channels either
+side, five cells each between dark bridges, a lamp at the top of each bright one; the side pods with their seam and lit
+strip; over each pod's shoulder the pipe that arches from the neck out and down into it and the smaller one inside it
+(the sprite's hooks: L 3's was the torn part); the yoke over the throat, the two red lamps beside it, the two flanges
+round the waist and the glowing exhaust. Height -8.9 to 9.1, as it was. All six pieces exported again.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera. A half's origin is
 its picture's middle (its pixel edge 36, 28): column c's left edge is x = c - 36, row r's top edge y = 28 - r; its
 pieces' origins are their sprites' middles: half B's end (-24, 0), 7 (0, 14), 9 (24, 14), 45 (0, -14), 47 (24, -14);
@@ -96,7 +106,6 @@ import os
 import sys
 
 import bpy
-import numpy as np
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -105,15 +114,12 @@ sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
 import polish_fleet_walker as fw  # noqa: E402  (export_pieces: cut, check, shear, origin, join, export)
-import polish_gyges_wall as gw  # noqa: E402  (the capsule only: Plate, the shear to the camera, the faces' light)
 from polish_ring_machine import relief  # noqa: E402
 from polish_orb_red import band_split  # noqa: E402
 from polish_k_pod import triangulate  # noqa: E402
-from polish_green_shell import limit_materials  # noqa: E402  (the capsule only)
 
 W, H = 72, 56                     # a half's picture (L 24 beside 7 9 above 45 47); its origin its middle, pixel edge (36, 28)
 LEFT, TOP = -36.0, 28.0
-S = 4                             # the capsule's fine grid: S cells a pixel
 AXIS_R = 27.5                     # the axle's axis (a pixel-edge row)
 
 
@@ -591,292 +597,213 @@ def build_halves(options, only, sheet):
     return results
 
 
-# --- TIME WAR's grey capsule: round 36's (a heightfield over its sprites' pixels, painted by their shades; round 38
-# left it as it was), its outline, panel lines and paint made again 2026-12-19 (the docstring) ----------------------
-
-WALL = ("metal", 0x05)            # the sides (seen off the screen's middle)
-LIT_MEAN = 0.72
-
-
-def pal(prefix, index, metallic, roughness, glow=0.0):
-    extra = dict(emission=k.level_palette()[index], emission_strength=glow) if glow > 0 else {}
-    return k.material("%s_%x" % (prefix, index), palette=index, metallic=metallic, roughness=roughness, **extra)
-
-
-def assign(obj, keys):
-    keys = limit_materials(keys)
-    order = sorted(set(keys), key=lambda key: str(key))
-    slot = {key: i for i, key in enumerate(order)}
-    mesh = obj.data
-    mesh.materials.clear()
-    for key in order:
-        mesh.materials.append(cap_mat_of(key))
-    mesh.polygons.foreach_set("material_index", [slot[key] for key in keys])
-    mesh.update()
-
-
 # --- TIME WAR's grey capsule (L 1 3 above 39 41 above 77 79: one 48 x 84 picture) ---------------------------------------
-
-CW, CH = 48, 84                   # its picture; its origin its middle, the pixel edge (24, 42)
-CAP_AXIS = 24.5                   # its axis (a pixel-edge column: x 0.5)
-CAP_SQUASH = 0.62                 # its sections: this flat (as the station's)
-CAP_SLOT = 0.55                   # its red slots and lights sunk this deep into the hull
-CAP_GROOVE = 0.4                  # its panel lines creased this deep
-CAP_LINE = (2.5, 1.5, 3)          # a panel line: dark pixels in a line up to two pixels wide, this many shades darker
-                                  # than the hull round them (a dark panel, the hull's dark side are no lines), the
-                                  # line's other pixels that are the second number darker; of this many pixels or more
-CAP_OUTLINE = 0.9                 # its outline: its mask's contour smoothed this much (pixels; gw.Contour)
-CAP_SLIT = 3                      # the sprite's slits (see-through pixels inside that outline, a pixel wide) of this
-                                  # many pixels or more stay open; a smaller one is closed and painted as a panel line
-CAP_LAMP = 5                      # the channels' lamps: the reds from this shade up
-CAP_SHADE_BLUR = 2.0              # the hull's greys: the sprite's shades smoothed this much (even panels)
-CAP_RIM = (0.25, 0.5, 1.5)        # beside a panel line (from this much of it up to where it is painted) the grey runs
-                                  # down this many shades
-CAP_INKS = {   # shades, (metallic, roughness), glow strengths by shade, lift, comp
-    "metal": (list(range(0x03, 0x10)), (0.3, 0.32), {}, 1.6, 2.0),
-    "red": ([0x71, 0x72, 0x73, 0x74, 0x75], (0.6, 0.7), {0x71: 0.2, 0x72: 0.25, 0x73: 0.3, 0x74: 0.35, 0x75: 0.4},
-            0.75, 0.0),
-    "lamp": ([0x77, 0x78, 0x79, 0x7a], (0.1, 0.45), {0x77: 0.4, 0x78: 0.5, 0x79: 0.58, 0x7a: 0.65}, 2.0, 0.0),
-    "line": ([0x01], (0.0, 0.8), {}, 0.0, 0.0),
-}
-
-
-class CapFrame:
-    """The capsule's picture in the plane (what polish_gyges_wall's Contour reads of a Pic)."""
-    left, top, w, h = -24.0, 42.0, CW, CH
-
-
-def cap_mat_of(key):
-    _, (met, rough), glows, _, _ = CAP_INKS[key[0]]
-    return pal("capsule_" + key[0], key[1], met, rough, glows.get(key[1], 0.0))
-
-
-def big_enough(mask, least):
-    """mask without its groups (pixels touching, corners too) of fewer than `least` pixels."""
-    out = np.zeros_like(mask)
-    seen = np.zeros_like(mask)
-    h, w = mask.shape
-    for r0, c0 in zip(*np.nonzero(mask)):
-        if seen[r0, c0]:
-            continue
-        group, todo = [], [(r0, c0)]
-        seen[r0, c0] = True
-        while todo:
-            r, c = todo.pop()
-            group.append((r, c))
-            for rr in range(max(0, r - 1), min(h, r + 2)):
-                for cc in range(max(0, c - 1), min(w, c + 2)):
-                    if mask[rr, cc] and not seen[rr, cc]:
-                        seen[rr, cc] = True
-                        todo.append((rr, cc))
-        if len(group) >= least:
-            for r, c in group:
-                out[r, c] = True
-    return out
-
-
-class Capsule:
-    """The capsule lying along the screen, nose up: a body turned about its axis whose half-width row by row is the
-    sprite's (smoothed), its red slots sunk into it, its dark lines creased; tops and bases (mirrored) over its middle
-    plane; the sprite's holes left open."""
-
-    def __init__(self, a):
-        self.a = a
-        xs = -24.0 + (np.arange(CW * S) + 0.5) / S
-        ys = 42.0 - (np.arange(CH * S) + 0.5) / S
-        X, Y = np.meshgrid(xs, ys)
-        opaque = a >= 0
-        widths = np.zeros(CH)
-        for r in range(CH):
-            cs = np.nonzero(opaque[r])[0]
-            if len(cs):
-                widths[r] = max(CAP_AXIS - cs.min(), cs.max() + 1 - CAP_AXIS)
-        wf = np.repeat(widths, S)
-        k_ = np.exp(-0.5 * (np.arange(-4, 5) / 2.0) ** 2)
-        wf = np.convolve(np.pad(wf, 4, mode="edge"), k_ / k_.sum(), mode="valid")
-        R = np.maximum(wf[:, None] + 0.4, 0.5) + np.zeros_like(X)
-        dx = np.abs(X - (CAP_AXIS - 24.0))
-        hull = CAP_SQUASH * np.sqrt(np.clip(R * R - dx * dx, 0.0, None))
-        ramp = np.where(a >= 0, a >> 4, -1)
-        shade = np.where(a >= 0, a & 15, 0)
-        # Its outline a smooth curve (what the Plate's outline takes). The sprite's slits a pixel wide close in it:
-        # they are cut out again cell by cell (straight along the pixels, as the sprite has them).
-        self.outline = gw.Contour(CapFrame, opaque, sigma=CAP_OUTLINE)
-        soft = self.outline.soft > 0.5          # (Contour's fine grid is this one: S cells a pixel)
-        PX, PY = np.meshgrid(-24.0 + np.arange(CW) + 0.5, 42.0 - np.arange(CH) - 0.5)
-        gap = ~opaque & (self.outline.value(PX, PY) > 0.5)
-        self.slit = big_enough(gap, CAP_SLIT)
-        slit = gap & ~self.slit                 # (the closed ones)
-        # The panel lines: the dark pixels in lines up to two pixels wide, clearly darker than the hull round them,
-        # inside the outline (the sprite's dark outline is the hull's edge, no line), and the slits.
-        dark = ((a == 1) | ((ramp == 0) & (shade <= 2))) & opaque
-        hull_shade = gw.blur(gw.fill(shade.astype(float), (ramp == 0) & (shade >= 3)), 1.5)
-        inner = gw.erode(opaque | slit, 1)
-        thin = dark & ~gw.dilate(gw.erode(dark, 1), 1) & inner
-        line = thin & (hull_shade - shade >= CAP_LINE[0])
-        for _ in range(4):               # (along the line: its pixels that stand out less)
-            line |= gw.dilate(line, 1, diagonal=False) & thin & (hull_shade - shade >= CAP_LINE[1])
-        self.line = big_enough(line | slit, CAP_LINE[2])
-        self.lamp = (ramp == 7) & (shade >= CAP_LAMP)
-        red = gw.blur(up_c(ramp == 7).astype(float), 0.4 * S)
-        groove = gw.blur(up_c(self.line).astype(float), 0.4 * S)
-        top = hull - CAP_SLOT * np.clip(red * 1.5, 0.0, 1.0) - CAP_GROOVE * np.clip(groove * 1.3, 0.0, 1.0)
-        top = np.where(soft, np.maximum(top, 0.0), 0.0)
-        self.top_f = CapField(top)
-        self.hull_f = CapField(hull)
-        self.base_f = CapField(np.where(soft, -hull, 0.0))
-
-    def cells(self, cx, cy):
-        c = np.clip(np.floor(cx + 24.0).astype(int), 0, CW - 1)
-        r = np.clip(np.floor(42.0 - cy).astype(int), 0, CH - 1)
-        return self.outline.inside(cx, cy) & ~self.slit[r, c]
-
-    def hull_normals(self, Xa, Ya, e=0.25):
-        """The smooth hull's normals (without its slots and grooves)."""
-        f = self.hull_f
-        n = np.stack([-(f(Xa + e, Ya) - f(Xa - e, Ya)) / (2 * e), -(f(Xa, Ya + e) - f(Xa, Ya - e)) / (2 * e),
-                      np.ones(len(Xa))], -1)
-        return n / np.linalg.norm(n, axis=-1)[:, None]
-
-    def heights(self, Xa, Ya):
-        return self.top_f(Xa, Ya)
-
-    def bases(self, Xa, Ya):
-        return np.minimum(self.base_f(Xa, Ya), self.top_f(Xa, Ya) - 0.05)
-
-
-def up_c(m):
-    return np.repeat(np.repeat(m, S, 0), S, 1)
-
-
-class CapField:
-    """Values on the capsule's fine grid, sampled bilinearly."""
-
-    def __init__(self, values):
-        self.v = values
-
-    def __call__(self, Xa, Ya):
-        h, w = self.v.shape
-        fc = np.clip((np.asarray(Xa, float) + 24.0) * S - 0.5, 0.0, w - 1.0)
-        fr = np.clip((42.0 - np.asarray(Ya, float)) * S - 0.5, 0.0, h - 1.0)
-        c0 = np.minimum(np.floor(fc).astype(int), w - 2)
-        r0 = np.minimum(np.floor(fr).astype(int), h - 2)
-        tc, tr = fc - c0, fr - r0
-        v = self.v
-        return ((v[r0, c0] * (1 - tc) + v[r0, c0 + 1] * tc) * (1 - tr) +
-                (v[r0 + 1, c0] * (1 - tc) + v[r0 + 1, c0 + 1] * tc) * tr)
-
-
-class CapPaint:
-    """The capsule's paint, read at the middle of each face's cell: the hull the sprite's greys smoothed over
-    CAP_SHADE_BLUR (its panel lines left out of them), lighter where the game's sun lights the smooth hull less (not
-    each face: the grooves' sides would be flecks), running down a little beside the lines; the lines black; the
-    channels dark red, their lamps (the reds from shade CAP_LAMP up) orange and glowing."""
-
-    def __init__(self, a, cap):
-        self.cap = cap
-        shade = np.where(a >= 0, a & 15, 0).astype(float)
-        ramp = np.where(a >= 0, a >> 4, -1)
-        red = ramp == 7
-        self.metal = gw.blur(gw.fill(shade, (ramp == 0) & (a >= 1) & ~cap.line), CAP_SHADE_BLUR)
-        self.red = gw.blur(gw.fill(shade, red & ~cap.lamp), 0.6)
-        self.lamp = gw.blur(gw.fill(shade, cap.lamp), 0.6)
-        self.red_w = CapField(gw.blur(up_c(red).astype(float), 0.5 * S))
-        self.lamp_w = CapField(gw.blur(up_c(cap.lamp).astype(float), 0.45 * S))
-        self.line_w = CapField(gw.blur(up_c(cap.line).astype(float), 0.45 * S))
-
-    def keys(self, Xa, Ya):
-        lit_by = gw.sun_on(self.cap.hull_normals(Xa, Ya))
-        red_w, lamp_w, line_w = self.red_w(Xa, Ya), self.lamp_w(Xa, Ya), self.line_w(Xa, Ya)
-
-        def pick(ink, field, extra=0.0):
-            shades, _, _, lift, comp = CAP_INKS[ink]
-            return gw.nearest(self.sample(field, Xa, Ya) + lift + comp * (LIT_MEAN - lit_by) + extra, shades)
-        metal = pick("metal", self.metal, -CAP_RIM[2] * gw.smoothstep(CAP_RIM[0], CAP_RIM[1], line_w))
-        red, lamp = pick("red", self.red), pick("lamp", self.lamp)
-        out = []
-        for i in range(len(Xa)):
-            if lamp_w[i] > 0.4:
-                out.append(("lamp", int(lamp[i])))
-            elif red_w[i] > 0.5:
-                out.append(("red", int(red[i])))
-            elif line_w[i] > CAP_RIM[1]:
-                out.append(("line", 0x01))
-            else:
-                out.append(("metal", int(metal[i])))
-        return out
-
-    def sample(self, field, Xa, Ya):
-        fc = np.clip(np.asarray(Xa, float) + 24.0 - 0.5, 0.0, CW - 1.0)
-        fr = np.clip(42.0 - np.asarray(Ya, float) - 0.5, 0.0, CH - 1.0)
-        c0 = np.minimum(np.floor(fc).astype(int), CW - 2)
-        r0 = np.minimum(np.floor(fr).astype(int), CH - 2)
-        tc, tr = fc - c0, fr - r0
-        return ((field[r0, c0] * (1 - tc) + field[r0, c0 + 1] * tc) * (1 - tr) +
-                (field[r0 + 1, c0] * (1 - tc) + field[r0 + 1, c0 + 1] * tc) * tr)
-
-
-def parse_capsule(text, first_row=4):
-    a = -np.ones((CH, CW), int)
-    for i, line in enumerate(text.split()):
-        for c in range(CW):
-            t = line[2 * c:2 * c + 2]
-            if t != "..":
-                a[first_row + i, c] = int(t, 16)
-    return a
-
-
+# Its picture's origin is its middle, the pixel edge (24, 42); its axis the pixel-edge column 24.5; z from its axis up.
+CAP_AXIS = 24.5
 CAPSULE_PIECES = [("grey_capsule_tl", 1, (-24.0, 0.0, 14.0, 42.0)), ("grey_capsule_tr", 3, (0.0, 24.0, 14.0, 42.0)),
                   ("grey_capsule_ml", 39, (-24.0, 0.0, -14.0, 14.0)), ("grey_capsule_mr", 41, (0.0, 24.0, -14.0, 14.0)),
                   ("grey_capsule_bl", 77, (-24.0, 0.0, -42.0, -14.0)),
                   ("grey_capsule_br", 79, (0.0, 24.0, -42.0, -14.0))]
+# key: (palette index, metallic, roughness, emission strength in its own colour)
+CAP_MATS = {
+    "hull": (0x0a, 0.45, 0.3, 0.0),        # the head, the fuselage, the flanges
+    "lit": (0x0c, 0.45, 0.28, 0.0),        # the ribs, rims and pipes
+    "pod": (0x08, 0.45, 0.34, 0.0),        # the side pods, the neck, the waist
+    "dark": (0x05, 0.4, 0.42, 0.0),        # the shoulders' housings, the grooves' floors
+    "line": (0x02, 0.2, 0.6, 0.0),         # the vents' pockets, the chassis under the channels
+    "glass": (0x04, 0.4, 0.1, 0.0),        # the hatch's window
+    "red": (0x73, 0.2, 0.45, 0.32),        # the channels
+    "red_dim": (0x71, 0.3, 0.6, 0.2),      # their dimmer cells
+    "lamp": (0x78, 0.0, 0.35, 0.5),        # their lamps, the exhaust
+    "hot": (0x7b, 0.0, 0.3, 0.65),         # the exhaust's middle
+    "cap": (0x03, 0.2, 0.6, 0.0),          # cut faces
+}
+# The turned parts: name, material, how flat (their height of their radius), profile (row edge, radius).
+CAP_TURNED = [
+    ("head", "hull", 0.66, [(4.85, 0.05), (4.9, 5.4), (5.15, 8.2), (5.8, 10.6), (6.9, 12.3), (8.4, 13.3), (10.0, 13.5),
+                            (10.9, 13.45), (11.05, 13.0), (11.55, 12.9), (11.7, 13.2), (12.6, 12.6), (13.6, 11.4),
+                            (14.4, 9.8), (14.9, 8.4), (15.0, 0.05)]),
+    ("neck", "pod", 0.62, [(14.6, 0.05), (14.7, 8.6), (15.0, 9.6), (16.4, 9.6), (16.7, 8.7), (17.0, 7.9), (18.0, 7.6),
+                           (18.2, 0.05)]),
+    ("fuse_top", "hull", 1.25, [(17.3, 0.05), (17.35, 4.5), (17.7, 5.0), (30.2, 5.15), (31.6, 4.85), (32.6, 4.1),
+                                (33.2, 2.8), (33.4, 0.05)]),
+    ("fuse_low", "hull", 1.2, [(45.5, 0.05), (45.6, 2.8), (46.2, 4.1), (47.2, 4.9), (48.6, 5.15), (54.6, 5.15), (56.4, 5.6),
+                               (57.8, 6.6), (58.9, 7.7), (59.6, 7.7), (59.9, 7.2), (60.0, 0.05)]),
+    ("throat", "dark", 0.85, [(59.6, 0.05), (59.7, 6.6), (63.4, 6.6), (63.5, 0.05)]),
+    ("flange_a", "hull", 0.66, [(62.7, 0.05), (62.8, 6.8), (63.1, 9.2), (63.9, 11.1), (65.2, 12.2), (66.9, 12.5),
+                                (67.7, 12.2), (68.0, 11.4), (68.1, 0.05)]),
+    ("waist", "pod", 0.66, [(67.6, 0.05), (67.7, 10.0), (69.4, 10.0), (69.6, 9.3), (70.3, 9.3), (70.5, 10.0), (72.2, 10.0),
+                            (72.3, 0.05)]),
+    ("flange_b", "lit", 0.66, [(71.7, 0.05), (71.8, 9.6), (72.1, 11.4), (72.9, 12.2), (74.1, 12.1), (75.2, 11.0),
+                               (76.1, 9.0), (76.4, 7.6), (76.5, 0.05)]),
+    ("nozzle", "dark", 0.7, [(76.0, 0.05), (76.1, 7.0), (77.4, 7.0), (77.5, 0.05)]),
+    ("exhaust", "lamp", 0.7, [(76.9, 0.05), (77.0, 7.2), (77.3, 7.7), (78.3, 7.7), (78.8, 7.2), (78.9, 5.9), (78.5, 5.5),
+                              (78.4, 0.05)]),
+    ("exhaust_hot", "hot", 0.7, [(78.2, 0.05), (78.3, 5.4), (78.75, 4.6), (79.0, 2.6), (79.1, 0.05)]),
+]
+VENT_COLS = [(19.0, 23.4), (25.6, 30.0)]                    # the head's two vents: columns
+VENT_ROWS = (5.7, 11.0)                                     # their rows; three slats each
+CHANNELS = [(16.2, 19.4), (29.6, 32.8)]                     # the red channels: columns
+CHANNEL_CELLS = [(23.2, 31.6, "red"), (32.5, 36.2, "red_dim"), (37.1, 41.4, "red"), (42.3, 46.0, "red_dim"),
+                 (46.9, 57.6, "red")]                       # their cells: rows; dark ribs between them
+CHANNEL_LAMPS = [24.2, 38.2, 48.1]                          # a lamp at the top of each bright cell: row
+PODS = [(11.9, 16.1), (32.9, 37.1)]                         # the side pods: columns
+HATCH = ((24.5, 39.6), 4.6, 6.0, 6.7)                       # the block in the middle: centre, half width, half length, top
 
 
-def cell_middles(obj):
-    """The middle (x, y) of each face's cell of the plate's grid: read there, a cell's two triangles take the same
-    colour (read at each triangle's own middle, with its own normal, a border between two shades was a comb of
-    triangles: jagged patches)."""
-    centres, _ = gw.face_data(obj)
-    centres = np.round(centres, 4)
-    return ((np.floor(centres[:, 0] / gw.STEP) + 0.5) * gw.STEP, (np.floor(centres[:, 1] / gw.STEP) + 0.5) * gw.STEP)
+def cap_x(c):
+    return c - 24.0
 
 
-def check_capsule(cap, sheet):
-    covered = gw.own_coverage(lambda Xa, Ya: cap.cells(Xa, Ya), CW, CH, -24.0, 42.0)
-    mask = [[False] * CW for _ in range(CH)]
-    for _, sprite, box in CAPSULE_PIECES:
-        c0, r0 = int(box[0] + 24.0), int(42.0 - box[3])
-        for r, line in enumerate(k.sprite_mask(sheet, sprite)):
-            for c, v in enumerate(line):
-                if v:
-                    mask[r0 + r][c0 + c] = True
-    mk.compare("the grey capsule (its 48 x 84 picture)", covered, mask)
-    for name, sprite, box in CAPSULE_PIECES:
-        c0, r0 = int(box[0] + 24.0), int(42.0 - box[3])
-        sub_c = [row[c0:c0 + 24] for row in covered[r0:r0 + 28]]
-        sub_m = [row[c0:c0 + 24] for row in mask[r0:r0 + 28]]
-        both = sum(p and q for rp, rq in zip(sub_c, sub_m) for p, q in zip(rp, rq))
-        either = sum(p or q for rp, rq in zip(sub_c, sub_m) for p, q in zip(rp, rq))
-        print("silhouette overlap %s (l %d): %.3f" % (name, sprite, both / max(1, either)))
+def cap_y(r):
+    return 42.0 - r
+
+
+def cap_materials():
+    pal = k.level_palette()
+    m = {}
+    for key, (index, metallic, roughness, glow) in CAP_MATS.items():
+        extra = dict(emission=pal[index], emission_strength=glow) if glow > 0 else {}
+        m[key] = k.material("capsule_%s" % key, palette=index, metallic=metallic, roughness=roughness, **extra)
+    return m
+
+
+def cap_turned(name, profile, mat, flat, segments=36):
+    """A part turned about the capsule's axis (along y), its sections flattened."""
+    rings = [[Vector((cap_x(CAP_AXIS) + rad * math.cos(2 * math.pi * j / segments), cap_y(r),
+                      flat * rad * math.sin(2 * math.pi * j / segments))) for j in range(segments)] for r, rad in profile]
+    obj = k.loft(name, rings, mat, start_point=(cap_x(CAP_AXIS), cap_y(profile[0][0]), 0.0),
+                 end_point=(cap_x(CAP_AXIS), cap_y(profile[-1][0]), 0.0))
+    return k.smooth(obj, 38)
+
+
+def cap_top(name, c, r):
+    """The height of a turned part's top at the picture's column and row."""
+    _, _, flat, profile = next(t for t in CAP_TURNED if t[0] == name)
+    rad = profile[0][1]
+    for (r0, a), (r1, b) in zip(profile, profile[1:]):
+        if r0 <= r <= r1:
+            rad = a + (b - a) * (r - r0) / max(r1 - r0, 1e-6)
+    return flat * math.sqrt(max(0.0, rad * rad - (c - CAP_AXIS) ** 2))
+
+
+def cap_box(name, c0, c1, r0, r1, z0, z1, mat, bevel=0.4, segments=2):
+    obj = mk.box(name, cap_x(c0), cap_x(c1), cap_y(r1), cap_y(r0), z0, z1, mat)
+    if bevel > 0:
+        mk.bevel(obj, bevel, segments, 35)
+    mk.shade(obj, 40)
+    return obj
+
+
+def cap_pipe(name, points, mat, segments=12):
+    """A round pipe along (column, row, z, radius), its bends rounded."""
+    obj = mk.smooth_tube(name, [(cap_x(c), cap_y(r), z, rad) for c, r, z, rad in points], mat, segments, 2)
+    return k.smooth(obj, 55)
+
+
+def capsule_parts(m):
+    parts = []
+    for name, key, flat, profile in CAP_TURNED:
+        if name in ("head", "flange_a", "flange_b"):                # (their curves finer)
+            profile = mk.chaikin(profile, 1, closed=False)
+        parts.append(cap_turned(name, profile, m[key], flat))
+    head = parts[0]
+    # The head's vents: a pocket sunk into it, three slats across it, each lit along its edge.
+    pockets = [mk.box("vent_cut%d" % i, cap_x(c0), cap_x(c1), cap_y(VENT_ROWS[1]), cap_y(VENT_ROWS[0]), 4.6, 20.0,
+                      m["line"]) for i, (c0, c1) in enumerate(VENT_COLS)]
+    mk.boolean(head, pockets, "DIFFERENCE")
+    mk.shade(head, 38)
+    step = (VENT_ROWS[1] - VENT_ROWS[0]) / 3
+    for i, (c0, c1) in enumerate(VENT_COLS):
+        for j in range(3):
+            r = VENT_ROWS[0] + step * (j + 0.5)
+            top = cap_top("head", (c0 + c1) / 2, r)
+            parts.append(cap_box("vent%d%d" % (i, j), c0 + 0.15, c1 - 0.15, r - 0.55, r + 0.55, 4.4, top + 0.15, m["lit"],
+                                 0.25))
+    # The ribs down the head's and the fuselage's middle.
+    for name, base, r0, r1, rad in (("rib_top", "fuse_top", 18.2, 31.0, 0.5), ("rib_low", "fuse_low", 47.4, 56.6, 0.5),
+                                    ("rib_head", "head", 6.4, 14.0, 0.55)):
+        pts = []
+        for i in range(7):
+            r = r0 + (r1 - r0) * i / 6
+            pts.append((cap_x(CAP_AXIS), cap_y(r), cap_top(base, CAP_AXIS, r) + 0.05))
+        rib = mk.tube(name, pts, rad, m["lit"], 10)
+        parts.append(k.smooth(rib, 55))
+    # The chassis under the channels, the channels' cells and lamps.
+    parts.append(cap_box("chassis", 16.0, 33.0, 19.0, 58.4, -4.0, 1.9, m["line"], 0.6))
+    for i, (c0, c1) in enumerate(CHANNELS):
+        for j, (r0, r1, key) in enumerate(CHANNEL_CELLS):
+            parts.append(cap_box("cell%d%d" % (i, j), c0, c1, r0, r1, 1.0, 2.9, m[key], 0.5))
+        for j, r in enumerate(CHANNEL_LAMPS):
+            c = c1 - 0.95 if i == 0 else c0 + 0.95
+            parts.append(k.smooth(k.ellipsoid("lamp%d%d" % (i, j), (cap_x(c), cap_y(r), 3.0), (0.75, 1.0, 0.6),
+                                              m["lamp"], 12, 7), 70))
+        # dark ribs over the channel between its cells
+        for j, (a, b) in enumerate(zip(CHANNEL_CELLS, CHANNEL_CELLS[1:])):
+            r = (a[1] + b[0]) / 2
+            parts.append(cap_box("bridge%d%d" % (i, j), c0 - 0.2, c1 + 0.2, r - 0.4, r + 0.4, 0.0, 3.7, m["dark"], 0.2, 1))
+    # The side pods: a long rounded body, a seam near its foot, a lit strip along its top; the shoulder's housing over
+    # it, and the two pipes arching over that: from the neck out and down into the pod.
+    for i, (c0, c1) in enumerate(PODS):
+        side = -1.0 if i == 0 else 1.0
+        parts.append(cap_box("pod%d" % i, c0, c1, 28.6, 50.8, -5.4, 5.6, m["pod"], 1.5, 4))
+        parts.append(cap_box("pod_foot%d" % i, c0 + 0.1, c1 - 0.1, 51.2, 57.2, -5.0, 5.1, m["pod"], 1.4, 4))
+        parts.append(cap_box("pod_core%d" % i, c0 + 0.8, c1 - 0.8, 27.0, 56.0, -4.0, 3.6, m["line"], 0.0))
+        mid = (c0 + c1) / 2
+        strip = cap_pipe("pod_strip%d" % i, [(mid, 31.0, 5.45, 0.42), (mid, 49.0, 5.45, 0.42)], m["lit"], 8)
+        parts.append(strip)
+        parts.append(cap_box("shoulder%d" % i, min(mid - side * 3.6, mid + side * 1.4), max(mid - side * 3.6, mid + side * 1.4),
+                             20.6, 28.4, -4.6, 2.6, m["dark"], 0.9, 3))
+        out = mid + side * 0.7
+        parts.append(cap_pipe("arch%d" % i, [(CAP_AXIS + side * 3.2, 18.9, 4.6, 1.25), (CAP_AXIS + side * 8.4, 18.9, 5.0, 1.25),
+                                             (out - side * 0.6, 19.1, 5.2, 1.25), (out + side * 0.2, 20.6, 5.2, 1.25),
+                                             (out, 24.0, 5.0, 1.25), (out, 28.4, 4.2, 1.25), (out, 30.0, 3.2, 1.2)], m["lit"], 14))
+        for j, r in enumerate((21.6, 26.6)):                      # its clamps
+            parts.append(cap_box("arch_clamp%d%d" % (i, j), out - 1.55, out + 1.55, r - 0.45, r + 0.45, 1.5, 6.55, m["pod"],
+                                 0.3))
+        inner = mid - side * 2.4
+        parts.append(cap_pipe("hook%d" % i, [(CAP_AXIS + side * 4.4, 21.2, 3.2, 0.85), (inner - side * 1.0, 21.1, 4.0, 0.85),
+                                             (inner, 21.6, 4.2, 0.85), (inner, 24.4, 3.6, 0.85), (inner, 26.6, 2.2, 0.85)],
+                              m["hull"], 12))
+    # The block in the middle: a rim round a dark round hatch.
+    (hc, hr), hw, hl, top = HATCH
+    parts.append(cap_box("block", hc - hw, hc + hw, hr - hl, hr + hl, -4.0, top, m["hull"], 0.9, 3))
+    ring = mk.lathe("hatch_ring", [(3.1, top - 0.4), (3.2, top + 0.35), (3.5, top + 0.55), (3.85, top + 0.35), (4.0, top - 0.4)],
+                    (cap_x(hc), cap_y(hr)), m["lit"], 32, squash=(1.0, 1.28))
+    parts.append(k.smooth(ring, 50))
+    glass = mk.lathe("hatch_glass", [(0.02, top + 0.55), (1.2, top + 0.5), (2.3, top + 0.3), (3.3, top - 0.1), (3.3, top - 0.6)],
+                     (cap_x(hc), cap_y(hr)), m["glass"], 28, squash=(1.0, 1.28))
+    parts.append(k.smooth(glass, 60))
+    # The yoke from the fuselage's foot over the throat onto the flange; the two red lamps beside it.
+    y = [(CAP_AXIS - 1.3, 57.0), (CAP_AXIS + 1.3, 57.0), (CAP_AXIS + 3.4, 60.0), (CAP_AXIS + 3.4, 64.4),
+         (CAP_AXIS + 5.0, 65.6), (CAP_AXIS - 5.0, 65.6), (CAP_AXIS - 3.4, 64.4), (CAP_AXIS - 3.4, 60.0)]
+    yoke = mk.prism("yoke", [(cap_x(c), cap_y(r)) for c, r in y][::-1], 0.0, 8.7, m["lit"])
+    mk.bevel(yoke, 0.55, 3, 30)
+    mk.shade(yoke, 40)
+    parts.append(yoke)
+    for i, side in enumerate((-1.0, 1.0)):
+        parts.append(k.smooth(k.ellipsoid("side_lamp%d" % i, (cap_x(CAP_AXIS + side * 5.4), cap_y(61.5), 3.6), (1.1, 1.1, 1.0),
+                                          m["lamp"], 14, 8), 70))
+    for obj in parts:
+        mk.apply(obj)
+        k.recalc_normals(obj)
+    return parts
 
 
 def build_capsule(options, only, out, sheet):
-    a = parse_capsule(CAPSULE)
-    cap = Capsule(a)
-    if sheet and only is None:
-        check_capsule(cap, sheet)
-    plate = gw.Plate((-24.0, 24.0, -42.0, 42.0), cap.heights, base=cap.bases, cells=cap.cells, bottom=False,
-                     outline=cap.outline.signed)
-    paint = CapPaint(a, cap)
-    for name, sprite, box in CAPSULE_PIECES:
-        if only is not None and name not in only:
-            continue
-        k.reset()
-        obj, kinds, _ = plate.mesh(name, gw.piece_owner(box))
-        top = paint.keys(*cell_middles(obj))
-        keys = [top[i] if kinds[i] == 0 else WALL for i in range(len(kinds))]
-        assign(obj, keys)
-        gw.finish_piece(name, [obj], box, out, options)
+    if only is not None and not any(name in only for name, _, _ in CAPSULE_PIECES):
+        return
+    k.reset()
+    m = cap_materials()
+    parts = capsule_parts(m)
+    triangulate(parts)
+    bpy.context.view_layer.update()
+    bpy.context.scene.view_settings.view_transform = "Standard"
+    low, high = mk.bounds(parts)
+    print("== the capsule: %d triangles, x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f" % (
+        mk.triangles(parts), low.x, high.x, low.y, high.y, low.z, high.z))
+    lst = [(name, sprite, box, ((box[0] + box[1]) / 2, (box[2] + box[3]) / 2)) for name, sprite, box in CAPSULE_PIECES]
+    fw.export_pieces(parts, lst, cap_key(m), options, sheet, "L", only)
 
 
 def build():
@@ -893,89 +820,6 @@ def build():
             if score is not None:
                 print("overlap %-28s %.3f" % (name, score))
     build_capsule(options, only, out, sheet)
-
-
-# --- The capsule's pixels ---------------------------------------------------------------------------------------------
-# Each pixel its palette index as two hex digits ('..' none), rows top to bottom (the picture's empty rows left out).
-
-CAPSULE = """
-............................................010101..............................................
-..............................05060606040605050204040505040101030302............................
-..........................0406070708070409080803060408070601030504030201........................
-........................0406070a0a0908050504040307040404030304060504030202......................
-......................0406070a0c0b0908070908080407050a0908020406050403020303....................
-......................040507080909080807060607050806060606040506050403020305....................
-......................040507080808080808080909060807080909060706050403020306....................
-......................040506080808080808070707070807070707060706050403020406....................
-......................030405070808080808080808080808080707070605040302040705....................
-........................03040506070707070707070707070707060605040302040705......................
-..........................0303030304040505050505050505050505040404050605........................
-..............................03040505050505050506040404040405050606............................
-..............................04050506060606060607040404040404030404............................
-..............................0202020304040404050704020203030302................................
-..........................03050506070808080903060804020a0605040403020202........................
-........................04040402010202020202010608040201010101......020202......................
-......................01050703070a0303030304050708040402010101010504..0302......................
-......................0305090306080305050506070708040403020202010604..030202....................
-......................030407030608030403050607070804040302......0604..030202....................
-......................030406030608037303050607070804040302..72..0504..040202....................
-......................030406030202037503060607070804040303..72........040202....................
-......................030406030271737703070607070804040303..727371..02050202....................
-......................020305040372737603070607070804040403..727371..02040202....................
-........................0204040574747403090606070804040403..727371..020202......................
-........................0102020273747403090606070804040403..727371..010101......................
-........................0104060771747403080606070705040403..72737106040303......................
-........................0204040671737403070606070605040302..72737104020202......................
-........................0304040670727403050606060605030301..72737104020202......................
-........................0404040670707002020405050504030201..70707004020202......................
-........................0404040571717102020202030202010101..70717004020202......................
-........................04040405717372040b0807070706060607..71727004020202......................
-........................0404040571737203070504030303040505..71727004020202......................
-........................0404040571717103070403030303030405..70717104020202......................
-........................0404040571737803070303030303030305..73757204020202......................
-........................04040405727376030703030303030303040172737104020202......................
-........................04040405727375030703030303030303040172737104020202......................
-........................04040405727374030703030303030303040172737104020202......................
-........................04040405707274030703030303030303040171737104020202......................
-........................0404040570707003070403030303030404..70707004020202......................
-........................0404040571727103060504030303040405..71717004020202......................
-........................0404040571737203060505040404040505..71727004020202......................
-........................04040405717372..0101010102010101....71727004020202......................
-........................0404040571717101010304050402030101..70717104020202......................
-........................0304040571737801030606050503040401..73757204020202......................
-........................0204040572737602060607090804040403..72737104020202......................
-........................0204040572737503080708090906040403..72737104020202......................
-........................0204040572737403090708090906040403..72737103020101......................
-........................0103030172737403090708080805040403..727371..010101......................
-........................0204040373737403090607070804040403..72737103030303......................
-........................0204040474747403090606070804040403..72737101020202......................
-........................0204040574747403090606070804040403..727371..020202......................
-........................0204040574747403090606070804040403..727371..020202......................
-..........................0204057474040806060607080404040403..7270..0102........................
-..............................01730308050506060709050404040303..72..............................
-..................................090605060606070a05030404040304................................
-..................................060506060606090a08060204050606................................
-......................................0204060907070708050301020101..............................
-....................................73760509070707070708047571..................................
-..................................02050506090707070707090504030201..............................
-............................040707070707090a07070707070a08060606050403..........................
-..........................040707080808090a0a0707070707090a09090706040404........................
-........................04060708090909090907060606070706070607070605040304......................
-........................05070709090909080203030303030303040606060605040306......................
-........................060708090b0d0b080304040404040404040606060605040306......................
-..................................010204030606060505040301020101010101..........................
-................................04050807070706060505050505060302020305..........................
-............................010204050807070706060505050505060302020304..........................
-..............................0101010405060606050404030302010101010202..........................
-........................030607090b0d0f0f0e0d0c0b0a090808070606050403030303......................
-........................03050606060606060707070707060606060505040303040603......................
-..........................0304050505050505050505050505050504030303040602........................
-..............................04040404040404040404040404030403040505............................
-....................................010203030505040302020201....................................
-..................................7173767a7977757575757778767472................................
-..................................717275777877767575747475757371................................
-..............................................0101..............................................
-"""
 
 
 

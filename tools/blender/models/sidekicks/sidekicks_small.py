@@ -9,14 +9,14 @@
 - sk_canister (165): Atom Bombs, Buster Rocket, MicroBomb, 8-Way MicroBomb and Post-It Mine, a bronze
   bomb (a bottle with a round belly) in a bronze hoop
 - sk_phoenix (171): Phoenix Device, a fireball (unlit: it only glows)
-- sk_plasma (224): Plasma Storm, a green plasma bell on a grey saucer
+- sk_plasma (224): Plasma Storm, a bottle of green plasma in rings, clamped to a stepped silver foot
 - sk_minimissile (163): Mini-Missile, a grey cup on a round foot holding a glowing warhead, a red core
   in its stem
 - sk_zica_super (3): Zica SuperCharger, a steel-blue cage round a glowing egg, a neck on top, claws below
 - sk_zica_flame (87): Zica Flamethrower, a ribbed barrel between two curved blades
 - sk_sideship (245): Side Ship, a little blue fighter with a cyan canopy and a glowing exhaust
 - sk_mint (112), sk_cherry (113): Mint-O-Ship and Tropical Cherry Companion, swirled candy gems
-- sk_marlo (152): Satellite Marlo, a small red orb with a glowing window
+- sk_marlo (152): Satellite Marlo, a small ball of fire, yellow at its lower right, a dark dimple at its upper left
 - sk_bubblegum (95): Bubble Gum-Gun, a dark glass globe of gum balls in a steel-blue rim, a nozzle on top
 - sk_punch (2): Flying Punch, a red fist, knuckles up the screen
 
@@ -39,6 +39,14 @@
   its own glow (1.0 to 1.2) and matt: no light, no shade, no shine. Silhouette overlap 0.938 (0.980 with the round
   rim: the licks' gaps); 5 materials.
 
+2026-12-22 (the models' critic):
+- sk_marlo ("a red cherry with a wart"): the ball is painted as the sprite's fire (painted_ball.py): yellow at its
+  lower right falling through orange and red to near black at its upper left, the bands' borders licking into one
+  another; the sprite's hole there is a shallow dark dimple, the fire catching its lip.
+- sk_plasma ("a green bowler hat on a cushion"): the sprite is a machine: a glass bottle 6 wide (rows 1-7) with three
+  lighter rings and a bright end, a silver clamp on it (rows 5-7), a stepped foot (rows 8-12: a bright collar with two
+  green windows, a dark slot, a grey sill on dark lugs).
+
 Pixel (column c, row r) of a sprite covers x = c - 6 .. c - 5, y = 6 - r .. 7 - r (sx, sy: its centre).
 Run: Blender -b --factory-startup -P sidekicks_small.py -- [--only ...] [--preview <dir>] [--check <sheets dir>]
 """
@@ -51,6 +59,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sidekick_kit as s  # noqa: E402
+import painted_ball as pb  # noqa: E402
 from sidekick_kit import k, model  # noqa: E402
 
 
@@ -371,29 +380,37 @@ def phoenix():
 
 @model("sk_plasma", "ships", 224)
 def plasma():
-    """A green plasma bell (columns 2-8, rows 1-7) on a grey saucer (columns 0-10, rows 8-12), a grey
-    clasp up its front (rows 5-7)."""
-    green = s.pal("plasma_green", 0xc4, metallic=0.1, roughness=0.06, glow=(20, 230, 70), strength=0.18)
-    bright = s.light("plasma_bright", (150, 255, 170), 2.0)
-    grey = s.pal("plasma_grey", 0x0a, metallic=0.45, roughness=0.22)
-    pale = s.pal("plasma_pale", 0x0d, metallic=0.5, roughness=0.15)
-    dark = s.pal("plasma_dark", 0x04, metallic=0.4, roughness=0.4)
-    cx = -0.5
-    saucer = s.lathe_y("saucer", [(-6.0, 0.0), (-5.9, 2.0), (-5.4, 3.0), (-4.2, 3.45), (-3.0, 3.35), (-2.0, 2.7),
-                                  (-1.3, 1.6), (-1.1, 0.0)], grey, x=cx, z=1.2, squash=0.6, segments=32)
-    saucer.data.transform(Matrix.Translation((cx, 0, 0)) @ Matrix.Diagonal((1.62, 1.0, 1.0, 1.0)) @
-                          Matrix.Translation((-cx, 0, 0)))
-    s.hoop("rim", (cx, -3.5, 1.2), 5.2, 2.0, 0.42, pale, 48, 8)
-    s.lathe_y("bell", [(-2.6, 0.0), (-2.5, 2.4), (-1.6, 3.25), (0.5, 3.45), (3.0, 3.2), (4.6, 2.6), (5.6, 1.7),
-                       (6.1, 0.8), (6.25, 0.0)], green, x=cx, z=1.7, squash=0.92, segments=32)
-    s.sphere("bell_glow", (cx - 0.2, 4.4, 3.95), (1.1, 0.9, 0.45), bright, 14, 8)
-    s.lathe_y("bell_ring", [(-1.0, 3.3), (-0.9, 3.55), (-0.5, 3.6), (-0.4, 3.35)], dark, x=cx, z=1.7, squash=0.92,
-              segments=32)
-    # The clasp: a grey strap from the saucer up the bell's front, a stud on it.
-    strap = s.catmull([(cx, -2.6, 3.0), (cx, -1.0, 4.4), (cx, 0.8, 4.9), (cx, 2.0, 4.85)], 0.3)
-    s.tube("clasp", strap, [0.95, 1.0, 0.85, 0.6], pale, 12, squash=0.5)
-    s.sphere("stud", (cx, -0.4, 4.85), (0.9, 0.9, 0.5), grey, 14, 8)
-    s.rbox("slot", (cx, -4.6, 2.2), (4.0, 0.6, 0.6), dark, bevel=0.25)
+    """A bottle of green plasma (columns 2-8, rows 0-7) in rings, a silver clamp up its front (columns 4-6, rows 5-7),
+    on a stepped foot (columns 0-10, rows 8-12) with a dark slot across it."""
+    pal = k.level_palette()
+    green = s.pal("plasma_green", 0xc4, metallic=0.05, roughness=0.12, glow=pal[0xc5], strength=0.35)
+    ring = s.pal("plasma_ring", 0xc9, metallic=0.0, roughness=0.2, glow=pal[0xca], strength=0.55)
+    bright = s.pal("plasma_bright", 0xce, metallic=0.0, roughness=0.25, glow=pal[0xcf], strength=0.85)
+    grey = s.pal("plasma_grey", 0x0a, metallic=0.35, roughness=0.35)
+    pale = s.pal("plasma_pale", 0x0e, metallic=0.4, roughness=0.3)
+    dark = s.pal("plasma_dark", 0x03, metallic=0.3, roughness=0.5)
+    cx, z = -0.5, 2.9
+    # The bottle, its three rings of light (rows 3, 5 and 7) and its bright rounded end.
+    s.lathe_y("bottle", [(-2.4, 0.0), (-2.4, 2.45), (4.0, 2.45), (4.7, 2.3), (5.1, 2.0)], green, x=cx, z=z, segments=20)
+    s.lathe_y("bottle_end", [(4.7, 2.2), (5.0, 2.25), (5.5, 1.95), (6.1, 1.3), (6.45, 0.6), (6.55, 0.0)], bright, x=cx,
+              z=z, segments=20)
+    for y in (3.6, 1.6, -0.4):
+        s.lathe_y("bottle_ring", [(y - 0.6, 2.4), (y - 0.35, 2.85), (y + 0.35, 2.85), (y + 0.6, 2.4)], ring, x=cx, z=z,
+                  segments=20)
+    # The clamp: a silver block over the bottle, a rib down its middle, held by a strap round it.
+    s.rbox("clamp", (cx, 0.55, z + 2.45), (3.1, 2.9, 1.7), grey, bevel=0.4)
+    s.rbox("clamp_top", (cx - 0.1, 0.55, z + 3.25), (2.0, 2.0, 0.7), pale, bevel=0.28)
+    for side in (-1, 1):
+        s.rbox("strap", (cx + side * 2.55, 0.55, z + 0.4), (0.8, 1.5, 3.4), dark, bevel=0.25)
+    # The foot: a bright collar the bottle stands in, green windows in it, a dark slot, the sill below, three lugs.
+    s.rbox("collar", (cx, -2.1, 2.5), (9.6, 2.5, 5.0), pale, bevel=0.7)
+    s.rbox("collar_step", (cx, -2.3, 1.5), (11.2, 1.9, 3.0), grey, bevel=0.6)
+    for x in (-1.5, 0.5):
+        s.rbox("window", (x, -1.7, 5.0), (0.8, 1.5, 0.5), ring, bevel=0.15)
+    s.rbox("slot", (cx, -3.6, 1.5), (8.6, 1.0, 2.4), dark, bevel=0.15)
+    s.rbox("sill", (cx, -4.6, 1.7), (9.4, 1.6, 3.2), grey, bevel=0.5)
+    for x in (-3.6, -0.5, 2.6):
+        s.rbox("lug", (x, -5.6, 1.2), (1.7, 1.2, 2.0), dark, bevel=0.3)
 
 
 # --- Mini-missile ---------------------------------------------------------------------------------
@@ -590,13 +607,25 @@ def cherry():
 
 @model("sk_marlo", "ships", 152)
 def marlo():
-    """A small red orb (columns 2-9, rows 2-9) with a glowing window lower right."""
-    red = s.pal("marlo", 0x74, metallic=0.3, roughness=0.15, glow=(150, 10, 0), strength=0.3)
-    window = s.pal("marlo_window", 0x79, metallic=0.1, roughness=0.15, glow=(255, 130, 20), strength=1.0)
-    hot = s.light("marlo_hot", (255, 225, 120), 2.4)
-    s.sphere("orb", (0, 1, 2.6), (3.9, 3.9, 3.5), red, 28, 14)
-    s.sphere("window", (1.4, -0.5, 2.6 + 2.75), (1.9, 1.5, 0.75), window, 16, 8)
-    s.sphere("window_hot", (1.6, -0.7, 2.6 + 3.3), (0.9, 0.7, 0.35), hot, 12, 6)
+    """A small ball of fire (columns 2-9, rows 2-9): brightest at column 8, row 7, its dimple at column 4, row 4."""
+    pal = k.level_palette()
+    fire = {i: s.pal(f"marlo_{i:02x}", i, metallic=0.0, roughness=0.35, glow=pal[i], strength=g)
+            for i, g in ((0x7d, 0.95), (0x7b, 0.85), (0x79, 0.75), (0x77, 0.6), (0x75, 0.45), (0x73, 0.34), (0x71, 0.25))}
+    centre, axis, r = Vector((0.0, 1.0, 2.6)), (0.56, -0.38, 0.74), 3.85
+    pb.ball("orb", centre, r, axis, [(13.0, fire[0x7d]), (27.0, fire[0x7b]), (45.0, fire[0x79]), (64.0, fire[0x77]),
+                                     (86.0, fire[0x75]), (112.0, fire[0x73]), (180.0, fire[0x71])],
+            squash=0.92, segments=24, step=17.0, wind=(9.0, 3, 1.1))
+    pb.lens("flare", centre, r, axis, [(9.0, s.light("marlo_hot", (255, 236, 150), 1.1)), (20.0, fire[0x7d])],
+            squash=0.92, lift=0.45, stretch=1.3)
+    # The dimple: a shallow dark crater in a red lip, the fire catching the lip's outer side (the sprite's two orange
+    # pixels up and left of the hole).
+    way = Vector((-0.42, 0.42, 0.81)).normalized()
+    foot = centre + way * (r * 0.95 - 0.27)
+    s.lathe_axis("dimple_lip", [(0.0, 1.5), (0.24, 1.36), (0.36, 1.12), (0.34, 0.95), (0.24, 0.85)], fire[0x75], foot, way,
+                 segments=16)
+    s.lathe_axis("dimple", [(0.24, 1.0), (0.32, 0.9), (0.34, 0.0)], fire[0x71], foot, way, segments=16)
+    pb.crescent("dimple_light", centre, r + 0.02, way, 25.0, 6.0, 75.0, fire[0x79], squash=0.95, lift=0.16, steps=10,
+                middle=270.0)
 
 
 # --- Bubble gum gun -------------------------------------------------------------------------------

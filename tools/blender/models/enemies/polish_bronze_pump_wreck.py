@@ -28,6 +28,9 @@ Coordinates as polish_bronze_pump.py's: 1 unit = 1 game pixel, +X right, +Y up t
 whole's origin is the corner where the four pump sprites meet; E(c, r) is the picture's pixel corner, at(c, r, z) the
 point at height z the camera shows there.
 
+The model critic's finding (2026-12-22): exported again with the live pump's new house, rounder arm and leg and yoke; the
+yoke burns with the pump's other parts (PUMP_PARTS).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --preview <prefix>, --only <name,...>.
 """
 import math
@@ -109,7 +112,7 @@ def materials():
     return m
 
 
-PUMP_PARTS = ("arm", "lobe", "tower", "cabinet", "leg", "shaft")
+PUMP_PARTS = ("arm", "lobe", "tower", "cabinet", "leg", "shaft", "yoke")
 GOLD_TO_BRONZE = {"gold": "bz", "gold_lit": "bz", "gold_dark": "bz_dark", "lamp": "bz_deep"}
 
 

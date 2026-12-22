@@ -23,6 +23,14 @@ patch of bright green, both glowing. Its shot lines take a glow= of their own, a
 the orb (the automatic glow was the sprite's cell's, 13 pixels: hardly wider than the orb). The Protron Z's and the
 Wild Ball's green orbs are the same model. The RetroBall's marbles are as they were.
 
+2026-12-22, the RetroBall's marbles and the steel ball (the models' critic: "a plain green billiard ball", "a plain matt
+blue ball that does not read as steel"): both were a sphere in one colour. Now painted as their sprites are
+(painted_ball.py: whole balls, their bands rings round the light, no face cut): the marble a white highlight at the
+upper right standing proud in a pale ring, greens a step darker each towards the lower left, a brighter band of light
+thrown back inside that rim, a dark green ring round its middle; the steel ball a white highlight at the upper left,
+steel falling to near black at the right, the pale crescent along the lower right rim, a dark ring as the sprite's
+outline (still darker than its flashing frames, polish_shot_special.py's 127 and 128). Sizes and places as before.
+
 Run: Blender -b --factory-startup -P shots_objects.py -- [--only ...] [--sheets <dir>] [--preview <dir>]
      [--cfg <dir>] [--out <dir>]
 """
@@ -35,6 +43,7 @@ from mathutils import Matrix, Vector, noise
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import shot_kit as sk  # noqa: E402
 from shot_kit import model, s  # noqa: E402
+import painted_ball as pb  # noqa: E402  (beside the sidekicks' kit, which shot_kit puts on the path)
 
 
 # --- Atomic RailGun ---------------------------------------------------------------------------------------
@@ -206,9 +215,19 @@ def shuriken():
 @model("shot_steel_ball", ("shots", 126), [("shots", 126, 0, "", "Wild Ball")],
        note="polished steel ball")
 def steel_ball():
-    """Columns 0-10, rows 2-12: a ball centred at (-0.5, -0.5) inside a dark outline."""
-    steel = sk.pal("sb_steel", 0x3b, metallic=0.5, roughness=0.12)
-    s.sphere("sb_ball", (-0.5, -0.5, 0), (5.3, 5.3, 5.0), steel, 24, 12)
+    """Columns 0-10, rows 2-12: a ball centred at (-0.5, -0.5) inside a dark outline: its highlight at column 3, rows
+    5-6, near black at the right, a pale crescent along the lower right rim."""
+    centre, axis = (-0.5, -0.5, 0.0), (-0.42, 0.36, 0.83)
+    steel = {i: sk.pal(f"sb_steel_{i:02x}", i, metallic=0.35, roughness=0.22, glow=sk.k.level_palette()[i], strength=g)
+             for i, g in ((0x3e, 0.5), (0x3d, 0.42), (0x3b, 0.36), (0x39, 0.3), (0x37, 0.24), (0x35, 0.2), (0x33, 0.18))}
+    white = sk.pal("sb_white", 0x3f, metallic=0.0, roughness=0.3, glow=(255, 255, 255), strength=0.7)
+    rim = sk.pal("sb_rim", 0x34, metallic=0.2, roughness=0.6)
+    bands = [(17.0, 0x3e), (28.0, 0x3d), (42.0, 0x3b), (56.0, 0x39), (68.0, 0x37), (86.0, 0x35), (180.0, 0x33)]
+    pb.ball("sb_ball", centre, 5.1, axis, [(a, steel[i]) for a, i in bands], segments=20)
+    pb.crescent("sb_bounce", centre, 5.1, axis, 96.0, 13.0, 68.0, steel[0x39], lift=0.08)
+    pb.crescent("sb_bounce_hot", centre, 5.17, axis, 97.0, 6.5, 50.0, steel[0x3d], lift=0.08)
+    pb.lens("sb_light", centre, 5.1, axis, [(11.5, white)], lift=0.3)
+    s.hoop("sb_rim", centre, 4.88, 4.88, 0.42, rim, segments=24, sides=5)
 
 
 def marble(prefix, centre, radius, base, bright, glow, crescent=True):
@@ -248,16 +267,33 @@ def green_orb():
     s.sphere("go_heart", (cx + hx, cy + hy, hz - 0.3), (1.45, 1.45, 0.75), heart, 14, 8)
 
 
+def retro_marble(prefix, radius):
+    """The RetroBall's marble, `radius` with its dark ring: the sprites' white highlight at the upper right, 40 degrees
+    off the top, in a pale ring; greens a step darker each towards the lower left; the light thrown back inside the rim
+    there."""
+    centre, axis, r = (0.0, 0.0, 0.0), (0.44, 0.47, 0.765), radius - 0.2
+    green = {i: sk.pal(f"{prefix}green_{i:02x}", i, metallic=0.05, roughness=0.14, glow=sk.k.level_palette()[i],
+                       strength=g)
+             for i, g in ((0xcf, 0.6), (0xcd, 0.5), (0xcb, 0.44), (0xc9, 0.36), (0xc7, 0.3), (0xc5, 0.24))}
+    white = sk.pal(prefix + "white", 0x2f, metallic=0.0, roughness=0.3, glow=(240, 255, 235), strength=0.85)
+    rim = sk.pal(prefix + "rim", 0xc5, metallic=0.0, roughness=0.6)
+    bands = [(26.0, 0xcf), (40.0, 0xcd), (56.0, 0xcb), (78.0, 0xc9), (140.0, 0xc7), (180.0, 0xc5)]
+    pb.ball(prefix + "ball", centre, r, axis, [(a, green[i]) for a, i in bands], squash=0.92, segments=20)
+    pb.crescent(prefix + "bounce", centre, r, axis, 101.0, 9.0, 66.0, green[0xcb], squash=0.92)
+    pb.lens(prefix + "light", centre, r, axis, [(17.0, white)], squash=0.92, lift=0.45, stretch=1.2, segments=16)
+    s.hoop(prefix + "rim", centre, radius - 0.46, radius - 0.46, 0.46, rim, segments=26, sides=5)
+
+
 @model("shot_retroball", ("shots2", 20), [("shots2", 20, 0, "", "RetroBall")],
-       note="bright green marble")
+       note="bright green marble, a white highlight, greens in steps")
 def retroball():
-    marble("rb_", (0.0, 0.0), 5.8, 0xc9, 0xcd, (30, 230, 60), crescent=False)
+    retro_marble("rb_", 5.8)
 
 
 @model("shot_retroball_s", ("shots2", 1), [("shots2", 1, 0, "", "RetroBall")],
        note="bright green marble, smaller")
 def retroball_s():
-    marble("rbs_", (0.0, 0.0), 4.85, 0xc9, 0xcd, (30, 230, 60), crescent=False)
+    retro_marble("rbs_", 4.85)
 
 
 if __name__ == "__main__":

@@ -280,30 +280,69 @@ def generator_16():
 
 
 def generator_17():
-    """Gencore Custom MR-12 (picture 17, 28 x 29): a steel helmet over a glowing blue visor, wings
-    to the sides, a blue arch below on a dark base."""
+    """Gencore Custom MR-12 (picture 17, 28 x 29): a steel helmet of three shells over a glowing blue visor, pointed
+    wings to the sides, a second blue arch below in a body split down its middle, a lobe at each of its sides. Until
+    2026-12-22 the lower half was an empty flat plate with two blue handles on it (the models' critic); the body, its
+    lobes, the wells under the arches, the collar and the helmet's shells are new, the arches stand up as arches."""
     p = a.Picture(PICTURES["store_generator_17"])
     v = p.view()
-    a.slab("base", v.outline(rows=(16, 28), epsilon=1.0), -1.5, 2.0, M["steel_dark"], bevel=1.0, segments=2)
-    a.slab("wings", v.outline(rows=(10, 16), epsilon=1.0), -1.0, 2.6, M["steel"], bevel=1.0, segments=2)
-    left = [a.ellipsoid("wing_tip", v.at(1.6, 11.8, 1.6), (1.8, 1.4, 1.4), M["steel_light"], 12, 6)]
-    mirrored(left, v.xe(14))
-    # The visor: a thick arch of blue light under the helmet's brow (rows 12-17).
-    visor = v.poly([(7.0, 12.2), (20.0, 12.2), (20.0, 17.6), (17.8, 17.6), (17.4, 16.0), (9.6, 16.0), (9.2, 17.6),
-                    (7.0, 17.6)])
-    a.slab("visor", visor, 0.0, 3.9, M["energy"], bevel=1.2, segments=3)
-    shine = path(v, [(9.4, 13.6), (11.0, 13.0), (13.5, 12.8), (15.6, 13.0)], [4.5, 4.7, 4.7, 4.6])
-    a.tube("visor_shine", shine, 0.5, M["energy_hot"], 8, radii=[0.2, 0.5, 0.5, 0.2])
-    # The helmet (rows 0-11), with a seam to the right of its crown.
-    a.dome("helmet", v.xe(14), v.ye(6.2), 1.0, 9.6, 6.2, 4.4, M["steel"], 28, 8, skirt=2.0)
-    a.dome("helmet_crown", v.xe(14), v.ye(5.0), 4.2, 3.6, 3.0, 1.3, M["steel_light"], 16, 5)
-    seam = path(v, [(17.6, 1.6), (18.0, 4.0), (18.0, 7.0), (17.6, 9.6)], [3.8, 4.8, 4.8, 3.8])
-    a.tube("seam", seam, 0.35, M["black"], 6)
-    # The blue arch (rows 20-23) round a dark core.
-    arch = path(v, [(9.0, 23.8), (9.0, 21.8), (10.6, 20.8), (13.5, 20.6), (16.4, 20.8), (18.0, 21.8), (18.0, 23.8)],
-                [2.4, 2.8, 3.0, 3.0, 3.0, 2.8, 2.4])
-    a.tube("arch", arch, 1.2, M["energy"], 10, radii=[1.0, 1.2, 1.3, 1.3, 1.3, 1.2, 1.0], squash=0.8)
-    a.block("arch_core", v.xe(11.6), v.xe(15.6), v.ye(21.4), v.ye(25), 0.0, 2.8, M["steel_mid"], 0.4)
+    cx = v.xe(14)
+    # The floor under it all, dark, and the lower body (rows 17-28): two rounded halves, a trench between them.
+    a.slab("base", v.outline(rows=(11, 28), epsilon=1.0), -1.5, 1.4, M["steel_dark"], bevel=0.8, segments=1)
+    a.block("trench", v.xe(11.4), v.xe(15.6), v.ye(19), v.ye(28.4), 0.0, 1.9, M["black"], 0.2, 1)
+    left = [a.loft_y("half", [a.section(v.ye(r), v.xe(c), w, -0.6, z, power=3.2, segments=18) for r, c, w, z in
+                              ((28.6, 9.9, 1.4, 1.6), (28.0, 9.7, 2.4, 3.0), (26.4, 9.0, 3.3, 4.3), (24.4, 8.6, 3.8, 4.7),
+                               (22.0, 8.4, 4.0, 3.4), (19.6, 8.4, 4.0, 3.6), (17.2, 8.4, 3.8, 3.2))], M["steel_mid"])]
+    # The side lobes (columns 3-6, rows 19-26), each with a band and a pale stud.
+    left.append(a.ellipsoid("lobe", v.at(4.4, 22.4, 1.9), (2.1, 4.3, 2.9), M["steel"], 14, 9))
+    left.append(a.tube("lobe_band", [v.at(4.4 + 2.15 * math.cos(math.radians(d)), 22.4,
+                                          1.9 + 2.95 * math.sin(math.radians(d))) for d in range(0, 181, 30)],
+                       0.45, M["steel_dark"], 6))
+    left.append(a.ellipsoid("lobe_stud", v.at(4.2, 20.2, 4.2), (0.8, 0.9, 0.6), M["steel_light"], 8, 5))
+    # The pale cheeks holding the arches (columns 6-7 and 19-20, rows 17-24).
+    left.append(a.tube("cheek", [v.at(6.7, 17.0, 3.0), v.at(6.5, 19.0, 3.6), v.at(6.9, 21.8, 3.7), v.at(7.4, 24.4, 3.2)],
+                       0.8, M["steel_light"], 7, radii=[0.7, 0.95, 0.95, 0.7]))
+    # The wings (rows 11-18): fins sweeping up to pale points, a groove along each.
+    wing = [v.at(6.6, 14.4, 1.6), v.at(4.4, 14.2, 2.4), v.at(2.4, 13.2, 3.0), v.at(0.9, 11.9, 3.4)]
+    left.append(a.tube("wing", wing, 2.0, M["steel"], 10, radii=[3.2, 2.7, 1.8, 0.9], squash=0.75))
+    left.append(a.ellipsoid("wing_tip", v.at(0.7, 11.4, 3.5), (0.95, 0.85, 0.8), M["steel_light"], 10, 6))
+    left.append(a.tube("wing_edge", [v.at(5.0, 12.4, 3.6), v.at(3.2, 11.9, 3.9), v.at(1.4, 11.2, 3.8)], 0.5,
+                       M["steel_light"], 6, radii=[0.3, 0.55, 0.4]))
+    mirrored(left, cx)
+    # The upper arch (rows 12-17): a thick arch of blue glass standing over a black well, its light brightest at the
+    # upper left; the lamp between its feet (row 17).
+    a.block("well", v.xe(7.0), v.xe(20.0), v.ye(12.4), v.ye(18.8), 0.6, 2.2, M["black"], 0.5, 1)
+    visor = path(v, [(8.1, 17.2), (8.0, 15.4), (9.2, 13.8), (11.4, 13.2), (13.5, 13.1), (15.6, 13.2), (17.8, 13.8),
+                     (19.0, 15.4), (18.9, 17.2)], [2.2, 3.8, 4.9, 5.5, 5.7, 5.5, 4.9, 3.8, 2.2])
+    a.tube("visor", visor, 1.6, M["energy"], 12, radii=[1.3, 1.5, 1.65, 1.75, 1.75, 1.75, 1.65, 1.5, 1.3])
+    a.tube("visor_core", [(x, y, z + 1.25) for x, y, z in visor[1:8]], 0.7, M["energy_hot"], 8,
+           radii=[0.25, 0.75, 0.95, 0.9, 0.7, 0.55, 0.2])
+    a.lathe_axis("lamp_socket", v.at(13.5, 17.6, 1.6), v.at(13.5, 17.6, 3.2), [(0, 1.9), (0.8, 1.9), (1, 1.5)],
+                 M["steel"], 12)
+    a.ellipsoid("lamp", v.at(13.5, 17.6, 3.1), (1.3, 1.1, 0.9), M["energy_hot"], 10, 6)
+    # The lower arch (rows 20-23), smaller, over a well of its own; the core in the trench below it.
+    a.block("well_low", v.xe(8.4), v.xe(18.6), v.ye(20.2), v.ye(24.6), 1.0, 3.9, M["black"], 0.5, 1)
+    arch = path(v, [(9.2, 23.4), (9.2, 22.0), (10.6, 21.0), (13.5, 20.6), (16.4, 21.0), (17.8, 22.0), (17.8, 23.4)],
+                [3.4, 4.7, 5.7, 6.2, 5.7, 4.7, 3.4])
+    a.tube("arch", arch, 1.4, M["energy"], 12, radii=[1.2, 1.35, 1.45, 1.5, 1.45, 1.35, 1.2])
+    a.tube("arch_core", [(x, y, z + 1.05) for x, y, z in arch[1:6]], 0.6, M["energy_hot"], 8,
+           radii=[0.3, 0.7, 0.65, 0.5, 0.2])
+    a.lathe_axis("core", v.at(13.5, 24.4, 2.6), v.at(13.5, 28.2, 2.2), [(0, 0.9), (0.2, 1.3), (0.9, 1.3), (1, 0.9)],
+                 M["steel"], 10)
+    # The helmet (rows 0-11): a middle shell high over two side shells, a dark seam either side of it, a rolled collar
+    # round its foot.
+    a.dome("helmet", cx, v.ye(6.0), 1.4, 9.6, 6.1, 4.0, M["steel"], 28, 7, skirt=1.8)
+    crown = [a.section(v.ye(r), v.xe(13.6), w, 1.0, z, power=2.4, segments=18)
+             for r, w, z in ((0.2, 2.6, 3.0), (1.0, 3.5, 4.8), (2.6, 4.0, 6.3), (4.8, 4.2, 7.1), (7.2, 4.1, 6.9),
+                             (9.2, 3.8, 5.7), (10.6, 3.2, 3.8))]
+    a.loft_y("crown", list(reversed(crown)), M["steel_light"], 60)
+    for c in (8.9, 18.1):
+        seam = path(v, [(c + (0.6 if c < 13 else -0.6), 0.9), (c, 3.0), (c - (0.1 if c < 13 else -0.1), 5.6), (c, 8.2),
+                        (c + (0.5 if c < 13 else -0.5), 10.4)], [3.0, 4.6, 5.2, 4.6, 2.9])
+        a.tube("seam", seam, 0.42, M["black"], 6)
+    collar = path(v, [(4.6, 7.4), (5.6, 9.4), (8.2, 10.9), (11.0, 11.5), (13.5, 11.6), (16.0, 11.5), (18.8, 10.9),
+                      (21.4, 9.4), (22.4, 7.4)], [2.4, 2.6, 2.9, 3.4, 3.6, 3.4, 2.9, 2.6, 2.4])
+    a.tube("collar", collar, 0.9, M["steel_light"], 8, radii=[0.5, 0.8, 0.95, 1.0, 1.0, 1.0, 0.95, 0.8, 0.5])
 
 
 def generator_18():

@@ -31,6 +31,15 @@ stone_plant_stalk (J 39, 2026-11-07): the stalk under the plant and its two legs
 enemy shows (drawn on the jungle: the GBC JUNGLE's turret legs, episode 7, J 1 over J 39); the same stone, low on
 the ground. models.cfg: sprite j 39 stone_plant_stalk yaw=0.
 
+2026-12-22, the stalk made again (the critic's marks: 4.1, "a pair of tongs"): two smooth legs had come out of it. Now a
+trunk of gnarled roots (ROOTS, root()): one down each side as the sprite draws them, 4 thick, a third winding over them
+and ending between them, a thin one beside it, their bark in ribs that wind round them, knots on them, paler on
+their upper edges (the plant's own stone and rims); up to 6 high, 4,500 triangles (was 8,000).
+Left out: the jungle, the whole rest of the sprite, which is the map's, and so two thin roots that ran out over it at
+the sides and a mound at the top, which the sprite does not draw (the user, 2026-12-22: no piece of the map's ground in a
+model). The maps of TORM, JUNGLE and JUNGLE II paint nearly this sprite (all but 44 of its pixels) as a stump of rock on
+the open jungle too; the map episode 7's JUNGLE has now paints none, there the stalk is the turret's own.
+
 Origin at the sprite's centre (pixel 12, 14); +Y up the sprite, +Z towards the camera.
 
 Replaces wave3_ap_torm.py's stone_plant_damaged() (its @w.model("stone_plant_damaged", [(J, 3, True)]) function, the
@@ -62,6 +71,7 @@ from polish_squid_ship import catmull, tube  # noqa: E402
 # The fused surface: the remesh's voxel size, the smoothing, the triangles kept; the fillets painted dark where a
 # face lies further than CREVICE outside every part; the rims pale where the normal faces LIGHT more than RIM.
 VOXEL, SMOOTH_ITERATIONS, TRIANGLES = 0.18, 2, 8000
+STALK_TRIANGLES = 4500
 CREVICE = 0.09
 LIGHT = Vector((-0.5, 0.45, 0.74)).normalized()
 RIM, PALE = 0.8, 0.9
@@ -264,26 +274,53 @@ def build_parts(m, damaged=False):
     teardrop("bud_petal", P(8.1, 10.3, 7.0), P(9.6, 3.5, 10.6), 2.35, m["stone"], squash=0.8, belly=0.3, seed=19.0)
 
 
+# The stalk's roots (J 39): (name, whose start is its tone in TONES; path in pixels (column, row, z); radius at its start
+# and end; how many ribs its bark has, how far it twists in turns; knots (how far along, radius, over its radius)).
+ROOTS = [
+    ("curl_leaf_left", [(9.4, -0.8, 1.9), (10.6, 2.6, 2.6), (10.4, 6.2, 2.5), (9.4, 9.8, 2.1), (8.9, 13.4, 1.6), (8.0, 16.4, 1.1),
+                        (7.6, 18.6, 0.5)], 2.15, 0.75, 4, 0.8, [(0.36, 0.6), (0.7, 0.45)]),
+    ("curl_leaf_right", [(14.6, -0.8, 1.9), (14.2, 2.8, 2.7), (15.4, 6.2, 2.8), (16.2, 9.6, 2.3), (15.9, 12.6, 1.7), (16.6, 15.2, 0.8)],
+     2.3, 0.85, 4, -0.8, [(0.3, 0.65), (0.66, 0.5)]),
+    ("stalk_middle", [(15.2, 0.2, 3.4), (13.0, 2.4, 4.7), (11.6, 5.0, 4.5), (12.2, 8.0, 3.4), (13.2, 10.6, 2.3), (12.8, 12.6, 1.2)],
+     1.6, 0.7, 3, 0.9, [(0.42, 0.5)]),
+    ("stalk_thin", [(15.6, 7.6, 2.6), (14.6, 10.4, 2.0), (14.3, 13.0, 1.4), (14.9, 15.8, 0.5)], 0.95, 0.4, 3, 0.6, []),
+]
+
+
+def root(name, points, r0, r1, ribs, turns, knots, mat, seed, segments=24):
+    """A gnarled root along a path: its bark in ribs that wind round it, swelling at its knots, its end a blunt point."""
+    path = catmull([P(*p) for p in points], 0.45)
+    n = len(path)
+    rings = []
+    for i, p in enumerate(path):
+        t = i / (n - 1)
+        d = (path[min(i + 1, n - 1)] - path[max(i - 1, 0)]).normalized()
+        side = d.cross(Vector((0.0, 0.0, 1.0))).normalized()
+        up = side.cross(d).normalized()
+        r = r0 + (r1 - r0) * t ** 0.9
+        for at, more in knots:
+            r += more * math.exp(-((t - at) / 0.055) ** 2)
+        r *= 1.0 + 0.1 * math.sin(9.0 * t + seed)
+        ring = []
+        for j in range(segments):
+            a = 2 * math.pi * j / segments
+            q = r * (0.8 + 0.4 * abs(math.cos(ribs / 2 * (a + 2 * math.pi * turns * t))))
+            ring.append(p + side * (q * math.cos(a)) + up * (q * math.sin(a)))
+        rings.append(ring)
+    end = path[-1] + (path[-1] - path[-2]).normalized() * r1
+    obj = k.loft(name, rings, mat, start_point=path[0], end_point=end)
+    k.recalc_normals(obj)
+    return roughen(obj, 0.16, scale=0.8, seed=seed)
+
+
 def build_stalk_parts(m):
-    """The plant's stalk and legs (J 39, under J 1: the GBC JUNGLE's turret legs, episode 7): the stem going on from the
-    plant's foot at the cell's top (columns 6-16 of row 0) and parting into two legs, the left one down to column 8 of
-    row 19, the right one down to column 17 of row 17, each ending in a small foot; lying low on the ground towards
-    the camera, as the sprite draws it below the plant (its black pixels round them the shadow, which the 3D view
-    casts). The sprite's jungle round them is not the stalk's."""
-    blob("stalk_top", P(11.5, 1.8, 0.4), (5.4, 3.0, 1.9), m["stone"], 28, 12, amount=0.18, seed=31.0, flat=0.0)
-    legs = [
-        ([(10.5, 2.5, 1.7), (10.0, 6.5, 1.5), (9.6, 10.5, 1.3), (9.0, 14.5, 1.0), (8.4, 18.0, 0.7)], 2.4, 1.1, 33.0),
-        ([(13.0, 2.5, 1.7), (14.6, 6.0, 1.5), (15.6, 9.5, 1.3), (16.2, 13.0, 1.0), (16.8, 16.5, 0.7)], 2.6, 1.1, 37.0),
-    ]
-    for i, (pts, w0, w1, seed) in enumerate(legs):
-        path = catmull([P(*p) for p in pts], 0.5)
-        n = len(path)
-        w = taper(path, w0, w1)
-        h = [0.9 * x for x in taper(path, 1.6, 0.8)]
-        blade(f"stalk{i}", path, w, h, m["stone"], seed=seed)
-        end = path[-1]
-        blob(f"mound_foot{i}", (end.x, end.y - 0.4, 0.3), (1.9, 1.5, 1.0), m["stone"], 20, 10, amount=0.12,
-             seed=seed + 1.0, flat=0.0)
+    """The plant's stalk (J 39, under J 1: the GBC JUNGLE's turret legs, episode 7): the stem going on from the plant's
+    foot at the cell's top and parting into gnarled roots (ROOTS): a thick one down each side, a third winding over them
+    from the right and ending between them, a thin one beside it, the ones the sprite draws in grey; lying on the ground towards the camera, as the sprite
+    draws it below the plant (its black pixels round them the shadow, which the 3D view casts). The sprite's jungle
+    round them is not the stalk's."""
+    for i, (name, points, r0, r1, ribs, turns, knots) in enumerate(ROOTS):
+        root(f"{name}{i}", points, r0, r1, ribs, turns, knots, m["stone"], 33.0 + 4 * i)
 
 
 def tone_of(name):
@@ -318,9 +355,10 @@ def fuse(m):
     mk.apply(obj)
     obj.data.calc_loop_triangles()
     count = len(obj.data.loop_triangles)
-    if count > TRIANGLES:
+    keep = getattr(fuse, "triangles", TRIANGLES)
+    if count > keep:
         decimate = obj.modifiers.new("decimate", "DECIMATE")
-        decimate.ratio = TRIANGLES / count
+        decimate.ratio = keep / count
         mk.apply(obj)
     for v in obj.data.vertices:  # it stands on the ground
         v.co.z = max(v.co.z, 0.0)
@@ -395,6 +433,7 @@ def build():
         else:
             build_parts(m, damaged)
         fuse.hollow = None
+        fuse.triangles = STALK_TRIANGLES if name == "stone_plant_stalk" else TRIANGLES
         if damaged:
             stump = bpy.data.objects["stalk_stump"]
             fuse.hollow = sum((v.co for v in stump.data.vertices), Vector()) / len(stump.data.vertices)

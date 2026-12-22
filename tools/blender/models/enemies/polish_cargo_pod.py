@@ -88,6 +88,12 @@ CRATE_DMG, SEAM, taper_to_seam(), crate_wreck() and its wkit.pieced("cargo_pod_w
 cargo_pod_wreck bullet of its docstring); and the pixels only those read: wave3_w_art.py's CRATE, wave3_ao_art.py's
 CRATE_DMG.
 
+The model critic's finding (2026-12-22, marks 5.0 for the front pieces, "dark"; 5.9 for the rest, "bare", "dull"): the
+house under the pod is polish_block_house.py's new one; the dock's floor, vents, clamps and sill stand higher and a shade
+or two lighter, a round rail runs round it as the sprites' lit line does (both front corners; the two flat lips are
+gone); the pod's corrugation and ribs are twice as deep, its end frames have corner castings, its front lock rods; the
+trestles have foot plates, collars and braces.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes as the game's
 camera sees them, relative to the roof, of the whole and of each piece against the sprites' pixels, the floor they
 paint round the house left out), --preview <prefix> (each piece's top and 3/4 views), --whole <prefix> (the uncut pod
@@ -151,11 +157,11 @@ Y0 = E(0, 55.5)[1]           # its front's foot on the roof (row 55.5)
 Y1 = E(0, 14.0)[1] - S(Z_TOP + PROUD - BACK_CHAMFER)   # its back: the camera sees the back chamfer's foot at row 14
 FRONT_FRAME = (Y0, Y0 + (51.86 - 48.5))   # the front cap (the camera sees its top over rows 48.5-52.7)
 BACK_FRAME = (Y1 - 5.5, Y1)               # the back cap (rows 14-19)
-CORRUGATION = 0.3            # the top's ribs: how deep
+CORRUGATION = 0.55           # the top's ribs: how deep
 RIDGES = [-9.5 + 2 * i for i in range(10)]      # their crests (columns 14, 16, ... 32: 0x0a; the valleys 0x09)
 RIBS_L = [-15.5, -13.5, -11.5]                   # the chamfers' ribs (columns 8, 10, 12 and 35, 37, 39)
 RIBS_R = [11.5, 13.5, 15.5]
-RIB_H, RIB_W = 0.3, 0.6
+RIB_H, RIB_W = 0.6, 0.75
 
 # The number painted on the top, "812" turned along the pod (the sprite's 0x0c and 0x0d pixels, columns 14-31 of rows
 # 22-46).
@@ -400,6 +406,35 @@ def pod(m):
         mk.shade(cap, 35)
         paint_frame(cap, m)
         parts.append(cap)
+        parts += castings(name, y_out, y_in, m)
+    # Lock rods down the front end, a keeper at the foot and the head of each.
+    for i, x in enumerate((-8.6, -4.4, 3.4, 7.6)):
+        rod = mk.tube("pod_rod%d" % i, [(x, Y0 - PROUD - 0.25, H + 0.6), (x, Y0 - PROUD - 0.25, Z_TOP - FRONT_CHAMFER - 0.2)], 0.42,
+                      g[0x0a], 8)
+        parts.append(k.smooth(rod, 60))
+        for j, z in enumerate((H + 3.2, Z_TOP - FRONT_CHAMFER - 0.9)):
+            keeper = mk.box("pod_keeper%d%d" % (i, j), x - 0.8, x + 0.8, Y0 - PROUD - 0.85, Y0 + 0.3, z - 0.4, z + 0.4, g[0x07])
+            parts.append(keeper)
+    return parts
+
+
+def castings(name, y_out, y_in, m):
+    """The corner castings of an end frame: a rounded block over each of its four corners, standing out of it."""
+    g = m["grey"]
+    parts = []
+    step = 1.0 if y_in > y_out else -1.0
+    ya, yb = sorted((y_out + step * 1.7, y_in + step * 0.35))
+    for i, (x, z, lean) in enumerate(((X_TL, Z_TOP, 24.0), (X_TR, Z_TOP, -22.0), (X_L, Z_KNEE, 66.0), (X_R, Z_KNEE, -66.0))):
+        block_ = mk.box("%s_casting%d" % (name, i), -1.5, 1.5, ya, yb, -0.6, PROUD + 0.75, g[0x0a])
+        mk.bevel(block_, 0.4, 2, 35)
+        block_.data.transform(Matrix.Translation((x, 0.0, z)) @ Matrix.Rotation(-math.radians(lean), 4, "Y"))
+        mk.shade(block_, 35)
+        # (the right side's lie in its shade: their upper edge would be a white fleck beside it)
+        if x > 0 and z == Z_KNEE:
+            mk.paint(block_, lambda c, n: g[0x06])
+        else:
+            mk.paint(block_, lambda c, n: g[0x0c] if n.dot(LIGHT) > 0.8 else g[0x07] if n.dot(LIGHT) < 0.1 else None)
+        parts.append(block_)
     return parts
 
 
@@ -437,44 +472,51 @@ def dock(m):
     parts = []
     y_front = E(0, 66.0)[1]
     parts.append(paint_lit(block("dock_floor", -17.4, 17.4, y_front, Y0 + 0.2, H - 0.3, H + 0.12, g[0x02]),
-                           g[0x02], g[0x02], g[0x02]))
-    parts.append(paint_lit(block("dock_lip_l", X_L - 0.4, X_L + 0.6, E(0, 69.0)[1], Y0 + 0.2, H - 0.3, H + 0.8,
-                                 g[0x0a], 0.25), g[0x0a], g[0x0c], g[0x06]))
-    parts.append(paint_lit(block("dock_lip_r", X_R - 0.6, X_R + 0.4, E(0, 69.0)[1], Y0 + 0.2, H - 0.3, H + 0.6,
-                                 g[0x03], 0.25), g[0x03], g[0x04], g[0x02]))
+                           g[0x03], g[0x03], g[0x02]))
+    # the light rail round it (the sprites' lit line down its left, round both front corners and along the front)
+    z = H + 0.75
+    xl, xr, yf, r = X_L - 0.3, X_R + 0.3, E(0, 69.6)[1] - S(z), 3.6
+    path = [(xl, Y0 + 0.4, z)]
+    path += [(xl + r - r * math.cos(t), yf + r - r * math.sin(t), z) for t in (math.radians(15 * i) for i in range(7))]
+    path += [(xr - r + r * math.sin(t), yf + r - r * math.cos(t), z) for t in (math.radians(15 * i) for i in range(7))]
+    path += [(xr, Y0 + 0.4, z)]
+    rail = k.smooth(mk.tube("dock_rail", path, 0.95, g[0x0a], 10), 60)
+    mk.paint(rail, lambda c, n: g[0x0c] if n.dot(LIGHT) > 0.62 else g[0x07] if n.dot(LIGHT) < 0.0 else None)
+    parts.append(rail)
     # the clamps against the pod's foot (columns 19-26 and 28-35 of rows 56-58)
     for i, (c0, c1) in enumerate(((19, 27), (28, 36))):
         x0, x1 = E(c0, 0)[0], E(c1, 0)[0]
-        parts.append(paint_lit(block("dock_clamp%d" % i, x0, x1, E(0, 58.8)[1], Y0 + 0.1, H - 0.2, H + 2.0, g[0x03],
-                                     0.3), g[0x03], g[0x05], g[0x02], front=g[0x04]))
+        parts.append(paint_lit(block("dock_clamp%d" % i, x0, x1, E(0, 58.8)[1], Y0 + 0.1, H - 0.2, H + 2.9, g[0x05],
+                                     0.6), g[0x05], g[0x08], g[0x03], front=g[0x04]))
     # the vents (columns 14-21 and 24-31 of rows 59-64): a dark frame round a black slot, a slat across its top
     for i, (c0, c1) in enumerate(((14, 22), (24, 32))):
         x0, x1 = E(c0, 0)[0], E(c1, 0)[0]
         ya, yb = E(0, 65.0)[1], E(0, 59.0)[1]
-        parts.append(paint_lit(block("vent%d" % i, x0, x1, ya, yb, H - 0.2, H + 0.75, g[0x03], 0.2),
-                               g[0x03], g[0x04], g[0x02]))
-        parts.append(paint_lit(block("vent%d_slot" % i, x0 + 0.6, x1 - 0.6, ya + 0.6, yb - 0.6, H + 0.7, H + 0.8,
+        parts.append(paint_lit(block("vent%d" % i, x0, x1, ya, yb, H - 0.2, H + 1.55, g[0x04], 0.35),
+                               g[0x05], g[0x08], g[0x03]))
+        parts.append(paint_lit(block("vent%d_slot" % i, x0 + 0.6, x1 - 0.6, ya + 0.6, yb - 0.6, H + 1.45, H + 1.6,
                                      g[0x01]), g[0x01], g[0x01], g[0x01]))
-        slat = block("vent%d_slat" % i, x0 + 0.7, x1 - 0.7, E(0, 62.0)[1], E(0, 61.0)[1], H + 0.7, H + 1.25, g[0x06],
-                     0.2)
-        mk.paint(slat, lambda c, n, x0=x0: g[0x09] if (c.x < x0 + 1.6 and n.z > -0.5) else
-                 (g[0x06] if n.z > 0.3 or n.dot(LIGHT) > 0.4 else g[0x04]))
-        parts.append(slat)
+        for j, (ra, rb) in enumerate(((61.3, 60.0), (63.6, 62.4))):
+            slat = block("vent%d_slat%d" % (i, j), x0 + 0.7, x1 - 0.7, E(0, ra)[1], E(0, rb)[1], H + 1.3, H + 2.1, g[0x07],
+                         0.35)
+            mk.paint(slat, lambda c, n, x0=x0: g[0x0a] if (c.x < x0 + 1.9 and n.z > -0.5) else
+                     (g[0x08] if n.z > 0.3 or n.dot(LIGHT) > 0.4 else g[0x04]))
+            parts.append(slat)
     parts.append(paint_lit(block("vent_rib", E(22, 0)[0] + 0.15, E(24, 0)[0] - 0.15, E(0, 65.0)[1], E(0, 59.0)[1],
-                                 H - 0.2, H + 0.6, g[0x04], 0.2), g[0x05], g[0x05], g[0x03]))
+                                 H - 0.2, H + 1.1, g[0x05], 0.3), g[0x06], g[0x08], g[0x03]))
     for i, (c, r) in enumerate(((11, 62), (9, 63), (34, 62), (36, 63))):
         x, y = E(c + 0.5, r + 0.5)
-        bolt = mk.dome("dock_bolt%d" % i, (x, y - S(H + 0.5)), (0.35, 0.35, 0.35), H + 0.12, g[0x06], 10, 3)
+        bolt = mk.dome("dock_bolt%d" % i, (x, y - S(H + 0.5)), (0.55, 0.55, 0.5), H + 0.12, g[0x08], 8, 3)
         parts.append(bolt)
     # the sill (rows 66-68): three plates, a groove at columns 18 and 27; a lit post at columns 16 and 34
     ya, yb = E(0, 69.0)[1], E(0, 66.0)[1]
     for i, (x0, x1) in enumerate(((-17.4, E(18, 0)[0]), (E(19, 0)[0], E(27, 0)[0]), (E(28, 0)[0], 17.4))):
-        parts.append(paint_lit(block("sill%d" % i, x0 + 0.1, x1 - 0.1, ya, yb, H - 0.3, H + 0.55, g[0x06], 0.2),
-                               g[0x06], g[0x08], g[0x04], front=g[0x05]))
+        parts.append(paint_lit(block("sill%d" % i, x0 + 0.1, x1 - 0.1, ya, yb, H - 0.3, H + (1.0, 1.45, 1.0)[i], g[0x07],
+                                     0.35), g[0x07], g[0x0a], g[0x04], front=g[0x05]))
     for i, c in enumerate((16, 34)):
         x0, x1 = E(c, 0)[0], E(c + 1, 0)[0]
-        parts.append(paint_lit(block("sill_post%d" % i, x0, x1, ya + 0.3, yb - 0.3, H - 0.3, H + 1.0, g[0x08], 0.2),
-                               g[0x09], g[0x0a], g[0x05]))
+        parts.append(paint_lit(block("sill_post%d" % i, x0, x1, ya + 0.3, yb - 0.3, H - 0.3, H + 1.9, g[0x08], 0.3),
+                               g[0x0a], g[0x0c], g[0x05]))
     return parts
 
 
@@ -495,6 +537,15 @@ def cradle(m):
         mk.bevel(obj, 0.4, 2, 35)
         mk.shade(obj, 35)
         parts.append(paint_lit(obj, g[0x04], g[0x05], g[0x03]))
+        # its foot plate, a collar under the pod, a brace in towards the middle
+        for j, (grow, z0, z1) in enumerate(((1.1, 0.0, 1.0), (0.6, H - 1.3, H - 0.1))):
+            plate = mk.box("cradle%d_plate%d" % (i, j), x0 - grow, x1 + grow, CRADLE_Y[0] - 0.3, CRADLE_Y[1] + grow, z0, z1, g[0x06])
+            mk.bevel(plate, 0.3, 1, 35)
+            parts.append(paint_lit(plate, g[0x06], g[0x08], g[0x04]))
+        xi, step = (x1, 1) if i == 0 else (x0, -1)
+        brace = mk.tube("cradle%d_brace" % i, [(xi - step * 0.4, CRADLE_Y[0] + 2.0, 2.0), (xi + step * 6.4, CRADLE_Y[0] + 2.0, H - 1.0)],
+                        0.8, g[0x05], 10)
+        parts.append(k.smooth(brace, 60))
     beam = mk.box("cradle_beam", -15.5, 15.5, CRADLE_Y[0] + 0.8, CRADLE_Y[1] - 0.8, H - 2.0, H, g[0x03])
     mk.bevel(beam, 0.3, 2, 35)
     mk.shade(beam, 35)

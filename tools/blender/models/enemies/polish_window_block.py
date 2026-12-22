@@ -45,6 +45,13 @@ Replaces wave3_m_ground.py's window block: remove BLOCK_ORIGIN, block_whole() (i
 registration), block_piece() and the four model("window_block_..") lines; greys(), wedge(), rect() and inside() stay
 (the field gun, the lens pad and the eye orb use greys(); the others are the file's helpers).
 
+The model critic's finding (2026-12-22, marks 5.0 for the right half: "blocky", "dark", plain boxes): the vent housing's
+fins are round pipes bending over its edges, the louvres rise twice as high, the duct is rounder with collars at its
+joints and raised plates; down the block's right side a ledge on ribs with a pipe; on the plinth a pale parapet along its
+lower and right edge with a corner block, and a stepped well in a frame beside the duct, armour plates over
+the battered front; the greys are less metal and the
+walls a shade lighter. The tower, its windows and their frames, and the wing (marked 8.0) are as they were.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the whole
 and of each piece against the building's own pixels, written below), --preview <prefix> (the whole's and each piece's
 top and 3/4 views), --only <model,...>.
@@ -181,7 +188,8 @@ RB_FRONT, RB_FOOT = 33.0, 36.4
 CHAMFER_C = 36.0
 CAP = [(26.0, 7.0), (37.0, 7.0), (39.6, 9.6), (39.6, 14.0), (26.0, 14.0)]
 CAP_BACK, CAP_FRONT = 12.9, 12.1
-FINS = [(26.8, 28.7), (29.9, 31.8), (33.7, 35.6)]
+FINS = [27.6, 30.2, 32.8, 35.4]        # the vent housing's pipes (their middle columns), their radius and axis' height
+FIN_R, FIN_Z = 1.22, 13.3
 LOUVRES = [(14.4, 19.0), (19.5, 24.0), (24.5, 30.0), (30.5, 33.4)]   # rows of the louvres (left half, columns 26.3-30.3)
 LOUVRE_C = (26.3, 30.3)
 # The duct: columns, from its back (abutting the vent housing) to its end on the plinth; its top over the block and
@@ -198,18 +206,23 @@ CHANNELS = [(13.7, 15.0, 36.2, 41.9), (13.7, 25.2, 37.6, 38.9)]
 CHANNEL_D = 1.1
 HATCH = (15.4, 24.6, 39.2, 42.2)
 HATCH_INNER = (17.0, 23.0, 39.9, 41.8)
-PIPE = (26.2, 36.9, 42.7, 0.62)   # column of its axis, rows from-to, radius
+# The stepped well in the plinth's top at the right (column, column, row, row; depth under the top), the frame round it.
+WELL = [((27.3, 30.7, 37.3, 41.9), 1.0), ((28.0, 30.0, 38.2, 41.0), 3.2)]
+WELL_RIM = (26.75, 31.2, 36.75, 42.45, 0.9)
+# The pale parapet along the plinth's lower and right edge: its width and height, the block at its corner.
+PARAPET_W, PARAPET_H, CORNER_H = 1.9, 1.15, 1.9
+PIPE = (26.0, 36.9, 42.4, 0.62)   # column of its axis, rows from-to, radius
 
 
 def materials():
-    def mat(name, index, metallic=0.45, roughness=0.42):
-        return k.material(name, palette=index, metallic=metallic, roughness=roughness)
+    def mat(name, index, metallic=0.2, roughness=0.5):
+        return k.material(name, palette=index, metallic=min(metallic, 0.2), roughness=max(roughness, 0.46))
     return {
         "slot": mat("wblock_slot", 0x03, 0.3, 0.6),
         "dark": mat("wblock_dark", 0x04, 0.4, 0.5),
         "panel": mat("wblock_panel", 0x05, 0.4, 0.48),
-        "wall": mat("wblock_wall", 0x06, 0.45, 0.45),
-        "rim": mat("wblock_rim", 0x07, 0.45, 0.42),
+        "wall": mat("wblock_wall", 0x07, 0.45, 0.45),
+        "rim": mat("wblock_rim", 0x08, 0.45, 0.42),
         "deck": mat("wblock_deck", 0x09, 0.45, 0.4),
         "top": mat("wblock_top", 0x0a, 0.45, 0.38),
         "lit": mat("wblock_lit", 0x0b, 0.45, 0.34),
@@ -303,6 +316,8 @@ def plinth(m):
     mk.boolean(body, plane_box("glacis", batter(PL_H, LIP_R, 0.0, FOOT_R)), "INTERSECT")
     for i, (c0, c1, r0, r1) in enumerate(CHANNELS):
         mk.boolean(body, mk.box(f"channel{i}", X(c0), X(c1), Y(r1), Y(r0), PL_H - CHANNEL_D, PL_H + 2.0), "DIFFERENCE")
+    for i, ((c0, c1, r0, r1), depth) in enumerate(WELL):
+        mk.boolean(body, mk.box(f"well{i}", X(c0), X(c1), Y(r1), Y(r0), PL_H - depth, PL_H + 2.0), "DIFFERENCE")
     # The seams between the armour plates of its front.
     glacis = batter(PL_H, LIP_R, 0.0, FOOT_R)
     n = Vector((0.0, -PL_H, Y(LIP_R) - Y(FOOT_R))).normalized()   # out of the front
@@ -312,10 +327,15 @@ def plinth(m):
         mk.boolean(body, mk.prism(f"glacis_seam{i}", profile, X(c) - 0.17, X(c) + 0.17, axis="x"), "DIFFERENCE")
     finish(body, 0.32)
     chans = [box_of(*ch) for ch in CHANNELS]
+    well = [box_of(*b) for b, _ in WELL]
 
     def pick(c, n):
         if c.z < PL_H - 0.05 and any(inside_rect(c, b, 0.02) for b in chans):
             return m["slot"]
+        if c.z < PL_H - 0.05 and inside_rect(c, well[0], 0.02):
+            if n.z < 0.9:
+                return m["dark"]
+            return m["slot"] if c.z < PL_H - 2.0 else m["wall"]
         if n.z > 0.95:
             return None
         if any(abs(c.x - X(sc)) < 0.2 for sc in GLACIS_SEAMS) and c.y < Y(LIP_R) and abs(n.x) > 0.5:
@@ -327,6 +347,54 @@ def plinth(m):
         return m["wall"]
     mk.paint(body, pick)
     return body
+
+
+def slab(name, box, z0, z1, m, key, bevel):
+    """A chamfered plate over a pixel-edge box, its edges lit towards the sun and dark away from it."""
+    c0, c1, r0, r1 = box
+    obj = mk.box(name, X(c0), X(c1), Y(r1), Y(r0), z0, z1, m[key])
+    finish(obj, bevel, 2)
+    mk.paint(obj, lambda c, n: m["edge"] if (0.3 < n.z < 0.95 and (n.y > 0.25 or n.x < -0.25)) else
+             m["rim"] if 0.3 < n.z < 0.95 else m["wall"] if n.z < 0.3 else None)
+    return obj
+
+
+def parapet(m):
+    """The pale parapet along the plinth's lower and right edges with a block at its corner; the frame round the well
+    beside it."""
+    w = PARAPET_W
+    lip, right = LIP_R - 0.15, 38.7
+    slab("parapet_low", (4.5, right - 1.2, lip - w, lip), PL_H - 0.4, PL_H + PARAPET_H, m, "lit", 0.45)
+    slab("parapet_right", (right - w, right, 36.8, lip - 1.2), PL_H - 0.4, PL_H + PARAPET_H, m, "lit", 0.45)
+    slab("parapet_corner", (right - 2.7, right + 0.1, lip - 2.7, lip + 0.1), PL_H - 0.4, PL_H + CORNER_H, m, "lit", 0.6)
+    for i, c in enumerate((9.4, 14.4, 19.8, 25.0, 30.6)):      # clamps over it, at the seams of the front
+        slab(f"parapet_clamp{i}", (c - 0.65, c + 0.65, lip - w - 0.3, lip + 0.15), PL_H - 0.4, PL_H + PARAPET_H + 0.4, m, "deck", 0.25)
+    # Armour plates bolted over the battered front, between its seams.
+    front = batter(PL_H, LIP_R, 0.0, FOOT_R)
+    edges = (4.9,) + GLACIS_SEAMS + (38.2,)
+    for i, (a, b) in enumerate(zip(edges, edges[1:])):
+        plate = mk.wedge(f"glacis_plate{i}", rect(a + 0.8, b - 0.8, LIP_R + 0.45, FOOT_R - 0.35), -1.0, lambda x, y: front(x, y) + 1.0,
+                         m["deck"], bottom=lambda x, y: front(x, y) - 0.4)
+        finish(plate, 0.22, 2, 30)
+        mk.paint(plate, lambda c, n: m["wall"] if n.z < 0.1 or n.x > 0.5 else None)
+    c0, c1, r0, r1, high = WELL_RIM
+    for i, box in enumerate(((c0, c1, r0, r0 + 0.7), (c0, c1, r1 - 0.7, r1), (c0, c0 + 0.7, r0 + 0.5, r1 - 0.5),
+                             (c1 - 0.7, c1, r0 + 0.5, r1 - 0.5))):
+        slab(f"well_rim{i}", box, PL_H - 0.3, PL_H + high, m, "top", 0.22)
+
+
+def gallery(m):
+    """Down the right block's side wall: a ledge on brackets with a pipe under the roof's edge."""
+    x, r0, r1 = X(37.8), 15.0, 34.6
+    ledge = mk.box("gallery", x - 0.3, x + 1.5, Y(r1), Y(r0), 7.2, 7.9, m["deck"])
+    finish(ledge, 0.25, 2)
+    for i in range(6):
+        y = Y(r0 + 1.0 + i * (r1 - r0 - 2.0) / 5)
+        rib = mk.wedge(f"gallery_rib{i}", [(x - 0.3, y - 0.45), (x + 1.3, y - 0.45), (x + 1.3, y + 0.45), (x - 0.3, y + 0.45)],
+                       SKIRT, lambda px, py: 7.4 - 1.2 * (px - x) / 1.3 + 0.1, m["wall"])
+        finish(rib, 0.2, 1)
+    k.smooth(mk.smooth_tube("gallery_pipe", [(x + 0.3, Y(r0), 9.0, 0.6), (x + 0.3, Y((r0 + r1) / 2), 9.0, 0.6), (x + 0.3, Y(r1), 9.0, 0.6)],
+                            m["rim"], 8), 50)
 
 
 def plinth_details(m):
@@ -553,15 +621,20 @@ def right_block(m):
             return m["edge"] if (n.y > 0.25 or n.x < -0.25) else m["dark"]
         return m["wall"]
     mk.paint(cap, cap_pick)
-    for i, (c0, c1) in enumerate(FINS):
-        fin = mk.wedge(f"fin{i}", rect(c0, c1, 7.5, 13.7), CAP_FRONT - 1.0, lambda x, y: cap_top(x, y) + 0.75, m["top"])
-        finish(fin, 0.3, 2, 30)
-        mk.paint(fin, lambda c, n: m["edge"] if (n.z > 0.2 and n.z < 0.95 and (n.y > 0.25 or n.x < -0.25)) else
-                 m["wall"] if n.z < 0.2 else None)
+    # The pipes over the housing: round, bending down over its back edge and down its front into the roof.
+    for i, c in enumerate(FINS):
+        x = X(c)
+        pts = [(x, Y(7.2), RB_H - 1.0, FIN_R), (x, Y(7.35), CAP_BACK - 0.6, FIN_R), (x, Y(8.6), FIN_Z + 0.35, FIN_R),
+               (x, Y(12.0), FIN_Z, FIN_R), (x, Y(13.9), CAP_FRONT - 0.3, FIN_R), (x, Y(14.6), RB_H - 0.8, FIN_R)]
+        fin = k.smooth(mk.smooth_tube(f"fin{i}", pts, m["top"], 12), 60)
+        mk.paint(fin, lambda c, n: m["edge"] if n.x < -0.35 and n.z > 0.45 else m["wall"] if n.x > 0.6 or n.z < 0.0 else None)
+        band = [[Vector((x + (FIN_R + g) * math.cos(2 * math.pi * j / 12), Y(10.6) + dy, FIN_Z + 0.12 + (FIN_R + g) * math.sin(2 * math.pi * j / 12)))
+                 for j in range(12)] for dy, g in ((-0.45, 0.02), (-0.35, 0.28), (0.35, 0.28), (0.45, 0.02))]
+        k.smooth(k.loft(f"fin_band{i}", band, m["wall"]), 40)
     # The louvres across the left half: plates sloping down the screen, their back edges raised and lit.
     for i, (r0, r1) in enumerate(LOUVRES):
         ya, yb = Y(r0), Y(r1)
-        hi, lo = RB_H + 0.75, RB_H + 0.2
+        hi, lo = RB_H + 1.5, RB_H + 0.25
         louvre = mk.wedge(f"louvre{i}", rect(LOUVRE_C[0], LOUVRE_C[1], r0, r1), RB_H - 0.4,
                           lambda x, y, ya=ya, yb=yb: lo + (hi - lo) * (y - yb) / (ya - yb), m["rim"])
         finish(louvre, 0.22, 2, 30)
@@ -583,7 +656,17 @@ def duct(m):
         z = (DUCT_TOP if r < RB_FRONT else DUCT_LOW) - 0.38
         mk.boolean(body, mk.box(f"duct_joint{i}", X(c0) - 1.0, X(c1) + 1.0, Y(r) - 0.2, Y(r) + 0.2, z, DUCT_TOP + 2.0),
                    "DIFFERENCE")
-    finish(body, 0.4, 2, 30)
+    finish(body, 0.85, 3, 30)
+    # Raised plates on every other length of it, collars at its joints: the roof steps up and down along it.
+    joints = (DUCT_R[0],) + DUCT_JOINTS[:3] + (RB_FRONT - 0.4,)
+    for i, (ra, rb) in enumerate(zip(joints, joints[1:])):
+        high = (0.75, 0.3, 0.95, 0.0)[i]
+        if high:
+            slab(f"duct_plate{i}", (c0 + 0.7, c1 - 0.7, ra + 0.7, rb - 0.7), DUCT_TOP - 0.3, DUCT_TOP + high, m, "top" if i % 2 else "lit", 0.28)
+    slab("duct_plate_low", (c0 + 0.8, c1 - 0.8, 39.3, 41.5), DUCT_LOW - 0.3, DUCT_LOW + 0.6, m, "top", 0.25)
+    for i, r in enumerate(DUCT_JOINTS):
+        z = DUCT_TOP if r < RB_FRONT else DUCT_LOW
+        slab(f"duct_collar{i}", (c0 - 0.35, c1 + 0.35, r - 0.45, r + 0.45), z - 1.9, z + 0.32, m, "deck", 0.28)
 
     def pick(c, n):
         if any(abs(c.y - Y(r)) < 0.21 for r in DUCT_JOINTS) and abs(n.y) > 0.8:
@@ -604,6 +687,8 @@ def duct(m):
 def build_whole(m):
     plinth(m)
     plinth_details(m)
+    parapet(m)
+    gallery(m)
     tower(m)
     wing(m)
     right_block(m)

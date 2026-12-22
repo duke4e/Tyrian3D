@@ -96,6 +96,18 @@ tan under it (GUN_ART: M 235's shades of ramp 10; polish_rock_column.mottle() an
 got the same day), in the body's rig_stone materials (0xa5-0xac). Only rig_gun_post.glb was exported again (--only
 rig_gun_post; 10 materials).
 
+2026-12-22, the model critic's marks (drill_rig_tm and _bm 3.8, _bl and _br 4.8, "broken": the pipes and lights were
+faces of the hollows' floors painted by their pixels, torn into shards by the coarse mesh; the ring's paint a
+patchwork; rig_torch_l and _r 5.1, "a lollipop"): the hollows are lined now (cup(), recess_parts(): a wall, a level
+floor in 0xa4, a rounded rim over the carved edge) and what the sprite draws in them stands on their floors as parts:
+in the pit the blue pipe, one in five bends, with two red valves (pit_parts), a low sill closing it over the socket
+(the egg's end lies over it); in the socket the blue pipe, the grey ones, their orange and yellow lamps and the red
+pipe (socket_parts); in the recesses the red ball in its seat with pipe bits round it (recess_parts; the recesses are
+level alcoves now, the hatches stand on their floors). All of it lies inside the egg, the drill and the hatches while
+they stand. The ring is one steel with a lit lip and bolts. The stone's shades are 4-11 (15 materials a piece). The
+torches: a jointed arm (a stout lower length, a thin upper one, a steel knuckle), a square lamp housing with bands
+and vents, a round lens in a steel bezel in its outer side. All six pieces and both torches exported again.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's and part's
 silhouette as the camera sees it against its sprite's pixels), --preview <prefix>, --whole <prefix> (the rig with all
 its parts: views and GLB), --only <name,...>.
@@ -266,9 +278,9 @@ SAW_LEFT, SAW_RIGHT, SAW_AMP = -27.5, 15.5, 2.3     # the corrugation's ridges (
 FRONT = (-20.6, -10.5)                              # the wings' fronts: from the ground (row 46.6) to their tops (row 36.5)
 SOCKET_SLOPE = (-21.6, 1.2)                         # the middle's slope: the ground at row 47.6, the top at row 24.8
 SOCKET = dict(x=-0.5, y=-11.5, rx=12.4, ry=10.4, ring=1.9, bore=(10.0, 8.6))
-PIT = dict(x=-0.5, y=12.4, rx=8.6, ry=12.9)
+PIT = dict(x=-0.5, y=12.45, rx=8.6, ry=12.4)
 RECESSES = [(-33.2, -18.2, -19.6, -11.0), (18.2, 33.2, -19.6, -11.0)]   # (x0, x1, y0, y1)
-RECESS_DEPTH = 2.6
+RECESS_FLOOR = 0.6                                  # the recesses' floors: alcoves cut level into the wings' fronts
 FLOOR = -0.3                                        # the hollows' floors (the pit's: the ground, where the egg rests)
 SKIRT = 1.5
 NOISE = ((0.12, 2.6), (0.05, 1.1))
@@ -282,8 +294,11 @@ YS = Y0 + H * np.arange(NY)
 ZS = Z0 + H * np.arange(NZ)
 MID, KEEP, DETAIL, DITHER = 8.4, 0.6, 0.9, 0.3
 CAP = 0xa4
-HOLLOW, CIRCUIT, LIGHT_RED = 0xa1, 0xd5, 0x78
-TARGET = 5200
+HOLLOW, CIRCUIT, LIGHT_RED = 0xa1, 0xd7, 0x78
+STONE = (4, 11)                                     # the stone's shades of ramp 10 (15 materials a piece)
+TARGET = {"drill_rig_bm": 3300, "drill_rig_bl": 4600, "drill_rig_br": 4600, "drill_rig_tm": 4400}   # else 5200
+PIT_FLOOR, SILL_TOP = 2.6, 5.4                      # the pit's floor; the sill that closes it over the socket
+BORE_FLOOR = 0.9                                    # the socket's floor
 
 
 def smoothstep(e0, e1, x):
@@ -292,11 +307,9 @@ def smoothstep(e0, e1, x):
 
 
 def art():
-    """The rig's arrays (52 x 72): the tan shades (nan elsewhere), the outline mask, the blue lines and the lights."""
+    """The rig's arrays (52 x 72): the tan shades (nan elsewhere), the outline mask."""
     shade = np.full((52, 72), np.nan)
     own = np.zeros((52, 72), bool)
-    blue = np.zeros((52, 72), bool)
-    red = np.zeros((52, 72), bool)
     for r, line in enumerate(ART.strip("\n").split("\n")):
         for c, ch in enumerate(line):
             if ch == ".":
@@ -306,11 +319,11 @@ def art():
                 shade[r, c] = int(ch, 16)
             elif ch in "ghijklmnopqrstuv":
                 shade[r, c] = 3.0
-            elif ch == "B":
-                shade[r, c], blue[r, c] = 1.0, True
+            elif ch == "B":                          # (the pipes and the lights: pit_parts, socket_parts, recess_parts)
+                shade[r, c] = 1.0
             elif ch == "R":
-                shade[r, c], red[r, c] = 2.0, True
-    return shade, own, blue, red
+                shade[r, c] = 2.0
+    return shade, own
 
 
 def sample(a, x, y, pad=0.0):
@@ -366,7 +379,7 @@ def contour(f, level=0.5):
 
 
 def fields():
-    shade, own, blue, red = art()
+    shade, own = art()
     body = own.copy()
     body[47:, :] = False                                 # (the clamps under the wings are parts of their own)
     gx, gy = np.meshgrid(XS, YS, indexing="ij")
@@ -380,9 +393,7 @@ def fields():
     fine, mid, broad = blur(s_px, 0.5), blur(s_px, 1.6), blur(s_px, 4.5)
     local = blur(s_px, 0.6)
     paint = MID + (broad - MID) * KEEP + DETAIL * (local - broad)
-    return {"side": side, "paint": paint, "relief": fine - mid, "own": own, "body": body,
-            "blue": blur(sample(blue.astype(np.float64), gx, gy), 0.35),
-            "red": blur(sample(red.astype(np.float64), gx, gy), 0.35)}
+    return {"side": side, "paint": paint, "relief": fine - mid, "own": own, "body": body}
 
 
 def saw(x):
@@ -416,7 +427,7 @@ def hollows(gx, gy, gz, tops):
     holes = np.maximum(np.minimum(pit, bore), FLOOR - gz)
     for x0, x1, y0, y1 in RECESSES:
         box = np.maximum(np.maximum(x0 - gx, gx - x1), np.maximum(y0 - gy, gy - y1))
-        holes = np.minimum(holes, np.maximum(box, (tops - RECESS_DEPTH) - gz))
+        holes = np.minimum(holes, np.maximum(box, RECESS_FLOOR - gz))
     return holes
 
 
@@ -454,7 +465,10 @@ def mat(name, index, metallic=0.3, roughness=0.45, glow=None):
 
 def materials():
     m = {i: mat("rig_stone", i, 0.1, 0.62) for i in range(0xa3, 0xad)}
-    m.update({HOLLOW: mat("rig_hollow", HOLLOW, 0.1, 0.8), CIRCUIT: mat("rig_circuit", CIRCUIT, glow=0.25),
+    m.update({HOLLOW: mat("rig_hollow", HOLLOW, 0.1, 0.8), CIRCUIT: mat("rig_pipe_blue", CIRCUIT, 0.2, 0.35),
+              "blue_lit": mat("rig_pipe_blue_lit", 0xda, 0.2, 0.32), "lamp": mat("rig_lamp", 0x7c, glow=0.6),
+              "valve": mat("rig_valve", 0x76, glow=0.16),
+              "lamp_orange": mat("rig_lamp_orange", 0x7a, glow=0.5),
               LIGHT_RED: mat("rig_light", LIGHT_RED, glow=0.4),
               "steel": mat("rig_steel", 0x07, 0.45, 0.32), "steel_lit": mat("rig_steel_lit", 0x0b, 0.45, 0.3),
               "tan": mat("rig_tan", 0xa8, 0.25, 0.45), "tan_lit": mat("rig_tan_lit", 0xab, 0.25, 0.42),
@@ -474,12 +488,9 @@ def shades(centres, normals, fl, tops):
     s = sample_grid(fl["paint"], x, py)
     s = s + DITHER * noise3(x / 1.1, py / 1.1, z / 1.1, 37)
     s = np.where(normals[:, 2] < -0.35, np.minimum(s, 4.0), s)
-    idx = 0xa0 + np.clip(np.round(s), 3, 12).astype(int)
+    idx = 0xa0 + np.clip(np.round(s), *STONE).astype(int)
     deep = z < sample_grid(tops, x, py) - 1.4                       # inside the pit, the bore, the recesses
     idx = np.where(deep, HOLLOW, idx)
-    up = normals[:, 2] > 0.5
-    idx = np.where(deep & up & (sample_grid(fl["blue"], x, py) > 0.4), CIRCUIT, idx)
-    idx = np.where(deep & up & (sample_grid(fl["red"], x, py) > 0.4), LIGHT_RED, idx)
     return idx
 
 
@@ -493,38 +504,228 @@ def slope_z(y):
     return 1.0 + (TOP_H - 1.0) * min(1.0, max(0.0, (y - SOCKET_SLOPE[0]) / (SOCKET_SLOPE[1] - SOCKET_SLOPE[0])))
 
 
-def ring(m):
-    """The steel ring round the socket: a round tube along an ellipse on the slope, its top lit."""
-    s = SOCKET
-    pts = []
-    n = 72
-    for i in range(n):
-        a = 2 * math.pi * i / n
-        x, y = s["x"] + s["rx"] * math.cos(a), s["y"] + s["ry"] * math.sin(a)
-        pts.append(sheared(Vector((x, y, slope_z(y) + 0.5))))
+def loop_tube(name, pts, radius, mat_, seg=12):
+    """A round tube along a closed loop of points."""
+    n = len(pts)
+    middle = sum(pts, Vector()) / n
     rings = []
-    seg = 14
     for i, p in enumerate(pts):
         t = (pts[(i + 1) % n] - pts[i - 1]).normalized()
-        out = Vector((math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n), 0.0))
+        out = p - middle
+        out.z = 0.0
         a = t.cross(out).normalized()
         if a.z < 0:
             a = -a
         b = t.cross(a).normalized()
-        rings.append([p + (a * math.cos(2 * math.pi * j / seg) + b * math.sin(2 * math.pi * j / seg)) * s["ring"]
+        rings.append([p + (a * math.cos(2 * math.pi * j / seg) + b * math.sin(2 * math.pi * j / seg)) * radius
                       for j in range(seg)])
     verts = [v for r in rings for v in r]
-    faces = []
-    for i in range(n):
-        for j in range(seg):
-            a0, a1 = i * seg + j, i * seg + (j + 1) % seg
-            b0, b1 = ((i + 1) % n) * seg + j, ((i + 1) % n) * seg + (j + 1) % seg
-            faces.append((a0, a1, b1, b0))
-    obj = k.mesh_object("socket_ring", verts, faces, m["steel"])
+    faces = [(i * seg + j, i * seg + (j + 1) % seg, ((i + 1) % n) * seg + (j + 1) % seg, ((i + 1) % n) * seg + j)
+             for i in range(n) for j in range(seg)]
+    obj = k.mesh_object(name, verts, faces, mat_)
     k.recalc_normals(obj)
-    k.smooth(obj, 60)
-    rig_paint_light(obj, m, "steel", "steel_lit", "steel", lit_at=0.5)
-    return obj
+    return k.smooth(obj, 60)
+
+
+def ring(m):
+    """The steel ring round the socket: a round tube along an ellipse on the slope, a lit lip along its inner side and
+    bolts on its crown (a steel each: painted by the light, its facets were a patchwork)."""
+    s = SOCKET
+    out = []
+
+    def at(a, grow, lift):
+        x, y = s["x"] + (s["rx"] + grow) * math.cos(a), s["y"] + (s["ry"] + grow) * math.sin(a)
+        return Vector((x, y, slope_z(y) + lift))
+    n = 44
+    loop = [2 * math.pi * i / n for i in range(n)]
+    out.append(loop_tube("socket_ring", [at(a, 0.0, 0.5) for a in loop], s["ring"], m["steel"], 10))
+    out.append(loop_tube("socket_lip", [at(a, -1.35, 1.75) for a in loop], 0.5, m["steel_lit"], 5))
+    for i in range(12):
+        p = at(2 * math.pi * (i + 0.5) / 12, 0.35, 2.25)
+        bolt = mk.lathe("socket_bolt%d" % i, [(0.02, p.z + 0.55), (0.45, p.z + 0.45), (0.65, p.z + 0.1), (0.65, p.z - 0.6)],
+                        (p.x, p.y), m["steel_lit"], 6)
+        out.append(k.smooth(bolt, 40))
+    return sheared_parts(out)
+
+
+# --- What stands in the hollows ------------------------------------------------------------------------------------------
+# Built in the picture's plane at the sprite's pixels (px(column, row, z)), on floors of their own.
+
+def px(c, r, z):
+    return Vector((c - 36.0, 26.0 - r, z))
+
+
+def bent(name, points, radius, mat_, segments=8, corner=1.1, flange=None):
+    """A round pipe along points, its bends rounded over `corner`; flange: a collar at both ends in this material."""
+    pts = [Vector(p) for p in points]
+    path = [pts[0]]
+    for a, p, b in zip(pts, pts[1:], pts[2:]):
+        u, w = (a - p), (b - p)
+        c = min(corner, 0.49 * u.length, 0.49 * w.length)
+        s0, s1 = p + u.normalized() * c, p + w.normalized() * c
+        for i in range(4):
+            t = i / 3
+            path.append(s0 * (1 - t) ** 2 + p * (2 * t * (1 - t)) + s1 * t ** 2)
+    path.append(pts[-1])
+    out = [k.smooth(mk.tube(name, path, radius, mat_, segments), 60)]
+    if flange is not None:
+        for i, (p, q) in enumerate(((pts[0], pts[1]), (pts[-1], pts[-2]))):
+            d = (q - p).normalized()
+            collar = mk.tube("%s_collar%d" % (name, i), [p - d * 0.2, p, p + d * 0.7, p + d * 0.9], radius, flange, 10,
+                             radii=[radius, radius * 1.55, radius * 1.55, radius])
+            out.append(k.smooth(collar, 40))
+    return out
+
+
+def lamp_ball(name, at, radius, mat_, collar=None):
+    """A round lamp (or valve ball), in a short collar when it has one."""
+    out = [k.smooth(k.ellipsoid(name, tuple(at), (radius, radius, radius), mat_, 12, 7), 70)]
+    if collar is not None:
+        z = at.z
+        ring_ = mk.lathe(name + "_seat", [(radius * 0.7, z - 0.1), (radius * 1.2, z - 0.1), (radius * 1.45, z - 0.5),
+                                          (radius * 1.45, z - 2.0)], (at.x, at.y), collar, 12)
+        out.append(k.smooth(ring_, 40))
+    return out
+
+
+def cup(name, h, floor, tops, wall, floor_mat, n=32):
+    """The lining of an elliptic hollow: a wall from its floor to the stone's top round it, a level floor."""
+    verts, faces = [], []
+
+    def ring_at(grow, z_of):
+        first = len(verts)
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            x, y = h["x"] + (h["rx"] + grow) * math.cos(a), h["y"] + (h["ry"] + grow) * math.sin(a)
+            verts.append(Vector((x, y, z_of(x, y))))
+        return first
+
+    def top_at(x, y):
+        return float(sample_grid(tops, np.array([x]), np.array([y]))[0])
+    loops = [ring_at(0.5, lambda x, y: floor - 0.6), ring_at(0.5, lambda x, y: max(floor, top_at(x, y))),
+             ring_at(-0.15, lambda x, y: max(floor, top_at(x, y))), ring_at(-0.15, lambda x, y: floor)]
+    for a, b in zip(loops, loops[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            faces.append((a + i, a + j, b + j, b + i))
+    sides = len(faces)
+    faces.append(tuple(loops[-1] + i for i in range(n)))
+    faces.append(tuple(loops[0] + i for i in range(n))[::-1])
+    obj = k.mesh_object(name, verts, faces, wall)
+    slot = mk.slot_of(obj, floor_mat)
+    obj.data.polygons[sides].material_index = slot
+    k.recalc_normals(obj)
+    return k.smooth(obj, 40)
+
+
+def rim_points(h, grow, lift, tops, n=36):
+    pts = []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        x, y = h["x"] + (h["rx"] + grow) * math.cos(a), h["y"] + (h["ry"] + grow) * math.sin(a)
+        pts.append(Vector((x, y, float(sample_grid(tops, np.array([x]), np.array([y]))[0]) + lift)))
+    # (evened out along the loop: the stone's own relief under it is rough)
+    for _ in range(6):
+        pts = [Vector((p.x, p.y, (pts[i - 1].z + 2 * p.z + pts[(i + 1) % n].z) / 4)) for i, p in enumerate(pts)]
+    return pts
+
+
+def pit_parts(m, tops):
+    """The pit: its lining and rounded rim, a sill that closes it over the socket (low: the egg's end lies over it), and
+    on its floor the sprite's blue pipe, one pipe in five bends, with two red valves."""
+    blue, lit = m[CIRCUIT], m["blue_lit"]
+    out = [cup("pit", PIT, PIT_FLOOR, tops, m[HOLLOW], m[0xa4]),
+           loop_tube("pit_rim", rim_points(PIT, 0.1, 0.0, tops), 0.75, m[0xa8], 7)]
+    sill = mk.box("pit_sill", -7.4, 6.4, -0.6, 3.0, -1.0, SILL_TOP, m[0xa7])
+    mk.bevel(sill, 0.8, 3, 35)
+    mk.shade(sill, 40)
+    out.append(sill)
+    z = PIT_FLOOR + 1.7
+    out += bent("pit_pipe_a", [px(33.0, 10.6, PIT_FLOOR), px(33.0, 10.6, z), px(38.6, 10.6, z), px(38.6, 14.3, z),
+                               px(36.2, 14.3, z)], 0.95, blue)
+    out += bent("pit_pipe_b", [px(36.6, 14.3, z), px(32.4, 14.3, z + 0.3), px(32.4, 17.5, z), px(35.0, 17.5, z)], 1.0, lit)
+    out += bent("pit_pipe_c", [px(34.6, 17.5, z), px(39.5, 17.5, z), px(39.5, 20.2, z), px(37.0, 20.2, z)], 0.95, blue)
+    out += bent("pit_pipe_d", [px(37.4, 20.2, z), px(32.4, 20.2, z), px(32.4, 22.4, z - 0.4), px(32.4, 22.4, PIT_FLOOR)],
+                1.0, lit)
+    for i, (c, r) in enumerate(((36.4, 14.3), (34.8, 17.5), (37.2, 20.2))):     # the pipe's joints
+        d = Vector((0.55, 0.0, 0.0))
+        joint = mk.tube("pit_joint%d" % i, [px(c, r, z + 0.1) - d, px(c, r, z + 0.1) + d], 1.4, m[0xa8], 12)
+        mk.bevel(joint, 0.2, 1, 40)
+        out.append(k.smooth(joint, 40))
+    out += lamp_ball("pit_valve0", px(35.4, 12.45, PIT_FLOOR + 2.6), 1.15, m["valve"], m[0xa8])
+    out += lamp_ball("pit_valve1", px(36.6, 22.2, PIT_FLOOR + 1.6), 1.2, m["valve"], m[0xa8])
+    return sheared_parts(out)
+
+
+def socket_parts(m, tops):
+    """The socket: its lining, the light blue pipe across it, the grey ones beside it, their lamps, and the red pipe on
+    the left, as the sprite draws them (the drill's back hides them while it stands)."""
+    hole = dict(x=SOCKET["x"], y=SOCKET["y"], rx=SOCKET["bore"][0], ry=SOCKET["bore"][1])
+    f = BORE_FLOOR
+    out = [cup("bore", hole, f, tops, m[HOLLOW], m[0xa4])]
+    steel, lit = m["steel"], m["steel_lit"]
+    out += bent("bore_blue", [px(38.6, 35.6, f + 3.4), px(38.4, 37.6, f + 3.4), px(35.3, 38.8, f + 3.2),
+                              px(34.6, 43.2, f + 2.8), px(34.6, 43.2, f)], 1.05, m[CIRCUIT], flange=lit)
+    out += bent("bore_grey0", [px(29.3, 37.4, f), px(29.3, 37.4, f + 1.6), px(34.6, 37.4, f + 1.6), px(34.6, 34.4, f + 1.8),
+                               px(36.6, 34.4, f + 2.0)], 0.8, steel, flange=lit)
+    out += bent("bore_grey1", [px(32.4, 37.4, f + 1.5), px(32.4, 42.6, f + 1.5), px(32.4, 42.6, f)], 0.75, steel)
+    out += bent("bore_grey2", [px(36.6, 39.4, f + 1.5), px(39.4, 37.8, f + 1.5), px(42.5, 37.8, f + 1.6), px(42.5, 34.8, f + 1.6),
+                               px(42.5, 34.8, f)], 0.8, steel, flange=lit)
+    out += bent("bore_grey3", [px(39.2, 37.9, f + 1.4), px(39.2, 41.6, f + 1.4), px(37.5, 43.3, f + 1.4)], 0.75, steel)
+    out += bent("bore_red", [px(28.5, 38.6, f + 1.5), px(28.6, 40.4, f + 1.5), px(32.2, 40.4, f + 2.2)], 0.85, m[LIGHT_RED])
+    for i, (c, r, z, rad, key) in enumerate(((38.6, 35.4, 3.6, 1.0, "lamp"), (36.8, 34.4, 2.1, 0.95, "lamp_orange"),
+                                            (28.5, 38.3, 1.6, 0.95, "lamp"), (29.6, 42.0, 0.8, 0.95, "lamp_orange"),
+                                            (37.5, 43.5, 1.5, 0.95, "lamp_orange"), (32.4, 44.0, 0.7, 0.9, LIGHT_RED))):
+        out += lamp_ball("bore_lamp%d" % i, px(c, r, f + z), rad, m[key], lit if i in (3, 5) else None)
+    return sheared_parts(out)
+
+
+def recess_parts(m, tops):
+    """The recesses the hatches stand in: alcoves cut into the wings' fronts, lined, with a level floor; on it the
+    sprite's red ball in its seat and the pipe bits round it."""
+    out = []
+    for i, (x0, x1, y0, y1) in enumerate(RECESSES):
+        f = RECESS_FLOOR + 0.35
+
+        def top_at(x, y):
+            return float(sample_grid(tops, np.array([x]), np.array([y]))[0])
+        floor = mk.box("recess_floor%d" % i, x0 - 0.3, x1 + 0.3, y0 - 0.3, y1 + 0.3, -0.6, f, m[0xa4])
+        back = mk.box("recess_back%d" % i, x0 - 0.3, x1 + 0.3, y1 - 0.15, y1 + 0.4, -0.6,
+                      min(top_at(x, y1 + 0.5) for x in np.linspace(x0, x1, 7)), m[HOLLOW])
+        out += [floor, back]
+        ys = np.linspace(y0 - 0.3, y1 + 0.3, 7)
+        for j, x in enumerate((x0, x1)):
+            line = [(y, top_at(x + (0.4 if j else -0.4), y)) for y in ys]
+            for _ in range(2):
+                line = [line[0]] + [(b[0], (a[1] + 2 * b[1] + c[1]) / 4) for a, b, c in zip(line, line[1:], line[2:])] + \
+                    [line[-1]]
+            rail = [Vector((x, y, z + 0.05)) for y, z in line]
+            wall = mk.prism("recess_side%d%d" % (i, j), [(y0 - 0.3, -0.6), (y1 + 0.3, -0.6)] + line[::-1],
+                            x - 0.25, x + 0.25, m[HOLLOW], axis="x")
+            out.append(wall)
+            out.append(k.smooth(mk.tube("recess_rail%d%d" % (i, j), rail, 0.55, m[0xa6], 8), 60))
+        for j, y in enumerate((y0 - 0.1, y1 + 0.2)):
+            xs = np.linspace(x0 - 0.2, x1 + 0.2, 9)
+            zs = [top_at(x, y + (0.4 if j else -0.3)) for x in xs]
+            for _ in range(3):
+                zs = [zs[0]] + [(a + 2 * b + c) / 4 for a, b, c in zip(zs, zs[1:], zs[2:])] + [zs[-1]]
+            out.append(k.smooth(mk.tube("recess_lintel%d%d" % (i, j), [Vector((x, y, z + 0.05)) for x, z in zip(xs, zs)],
+                                        0.6, m[0xa8 if j else 0xa6], 8), 60))
+        side = -1.0 if i == 0 else 1.0
+        cx = 9.9 if i == 0 else 61.2                          # the red ball's column
+        row = 40.7
+        out += lamp_ball("recess_ball%d" % i, px(cx, row, f + 1.7), 1.95, m["valve"], m["steel"])
+        # (columns and rows about the ball)
+        out += bent("recess_blue%d" % i, [px(cx + 1.8, row + side * 0.4, f + 1.1), px(cx + 3.6, row - side * 1.4, f + 1.1),
+                                          px(cx + 3.8, row - side * 1.4, f)], 0.7, m[CIRCUIT])
+        out += bent("recess_grey%d" % i, [px(cx - 1.6, row - 0.3, f + 1.1), px(cx - 4.4, row - 0.3, f + 1.1),
+                                          px(cx - 4.4, row + 2.0, f + 1.0), px(cx - 4.4, row + 2.0, f)], 0.7, m["steel"],
+                    flange=m["steel_lit"])
+        out += bent("recess_tan%d" % i, [px(cx + 0.2, row + 1.6, f + 1.0), px(cx + 0.2, row + 3.0, f + 0.9),
+                                         px(cx + 5.4, row + 3.0, f + 0.9), px(cx + 5.4, row - 0.4, f + 0.9)], 0.65, m[0xa9])
+        out += bent("recess_steel%d" % i, [px(cx + 0.4, row - 1.6, f + 1.0), px(cx + 0.4, row - 2.7, f + 0.9),
+                                           px(cx - 3.2, row - 2.7, f + 0.9)], 0.65, m["steel_lit"])
+    return sheared_parts(out)
 
 
 def clamps(m):
@@ -687,24 +888,62 @@ def drill(m, at, turn=0.0):
 
 
 def torch(m, at, side):
-    """A torch beside the rig (M 275, side -1; 277 is its mirror image): a tan pole leaning back from its foot on the
-    rail, a lamp head at its top, its flame glowing on its outer side."""
+    """A torch beside the rig (M 275, side -1; 277 is its mirror image): a tan arm in two lengths, a stout lower one
+    standing on the rail and a thin upper one, a steel knuckle between them; on it a square lamp housing with a steel
+    band at each end, and in the housing's outer side the lamp, a round lens in a steel bezel."""
     ax, ay = at
-    x = ax - side * 1.0
-    foot = Vector((x, ay - 12.6, 0.0))
-    neck = Vector((x, ay + 3.6, 10.0))
-    head_c = Vector((x - side * 0.2, ay + 8.7, 12.4))
-    pole = mk.tube("torch_pole", [foot, foot.lerp(neck, 0.5), neck], 1.9, m["tan"], 14, radii=[1.7, 1.9, 2.1])
-    k.smooth(pole, 50)
-    rig_paint_light(pole, m, "tan", "tan_lit", "tan_dark", lit_at=0.5)
-    collar = mk.ball("torch_collar", tuple(neck + Vector((0.0, 0.6, 0.4))), (2.6, 1.8, 2.0), m["tan_dark"], 16, 8)
-    head = mk.ball("torch_head", tuple(head_c), (3.3, 4.8, 3.0), m["tan"], 20, 10)
-    rig_paint_light(head, m, "tan", "tan_lit", "tan_dark", lit_at=0.55)
-    flame = mk.ball("torch_flame", tuple(head_c + Vector((side * 2.6, 0.0, 0.3))), (1.7, 3.8, 2.2),
-                    mat("rig_flame", 0x78, glow=0.4), 16, 8)
-    core = mk.ball("torch_core", tuple(head_c + Vector((side * 3.4, 0.2, 0.4))), (0.9, 2.4, 1.4),
-                   mat("rig_flame_core", 0x7c, glow=0.55), 12, 6)
-    return sheared_parts([pole, collar, head, flame, core])
+    steel, lit = m["steel"], m["steel_lit"]
+
+    def p(x, y, z):                                       # from the sprite's middle; x towards the rig
+        return Vector((ax - side * x, ay + y, z))
+    foot, knee, neck = p(0.2, -12.4, 0.2), p(0.8, -3.6, 6.4), p(1.1, 4.6, 11.0)
+    parts = []
+
+    def length(name, a, b, stops, mat_, seg=14):          # a turned length of the arm: (how far along it, radius)
+        obj = mk.tube(name, [a.lerp(b, t) for t, _ in stops], 1.0, mat_, seg, radii=[r for _, r in stops])
+        parts.append(k.smooth(obj, 38))
+    length("torch_foot", foot, knee, [(-0.02, 0.35), (0.06, 1.1), (0.2, 1.75), (0.3, 1.9), (0.3001, 1.6), (0.36, 1.6)],
+           m["tan_dark"])
+    length("torch_lower", foot, knee, [(0.36, 1.5), (0.3601, 1.95), (0.42, 2.05), (0.62, 2.05), (0.66, 1.95), (0.6601, 1.7),
+                                       (0.72, 1.7), (0.7201, 1.95), (0.76, 2.0), (0.93, 1.75), (0.96, 1.2)], m["tan_lit"])
+    length("torch_upper", knee, neck, [(0.05, 1.1), (0.3, 1.15), (0.34, 1.15), (0.3401, 1.45), (0.44, 1.45), (0.4401, 1.15),
+                                       (1.1, 1.2)], m["tan"])
+    knuckle = mk.tube("torch_knuckle", [knee + Vector((d, 0.0, 0.0)) for d in (-2.0, -1.7, 1.7, 2.0)], 1.7, steel, 16,
+                      radii=[1.2, 1.6, 1.6, 1.2])
+    parts.append(k.smooth(knuckle, 40))
+    pin = mk.tube("torch_pin", [knee + Vector((d, 0.0, 0.0)) for d in (-2.3, 2.3)], 0.7, lit, 10)
+    parts.append(k.smooth(pin, 40))
+    # the housing: columns 11-15 of rows 1-10
+    xa, xb = sorted((ax - side * -1.1, ax - side * 3.3))
+    y0, y1, z0, z1 = ay + 4.3, ay + 12.9, 8.6, 15.4
+    house = mk.box("torch_house", xa, xb, y0 + 0.5, y1 - 0.4, z0, z1, m["tan"])
+    mk.bevel(house, 0.8, 3, 35)
+    mk.shade(house, 40)
+    parts.append(house)
+    for i, (a, b) in enumerate(((y0, y0 + 1.5), (y1 - 1.5, y1))):
+        band = mk.box("torch_band%d" % i, xa - 0.25, xb + 0.25, a, b, z0 - 0.2, z1 + 0.3, m["tan_dark"])
+        mk.bevel(band, 0.5, 2, 35)
+        mk.shade(band, 40)
+        parts.append(band)
+    for i in range(3):                                    # its vents
+        y = (y0 + y1) / 2 + 1.7 * (i - 1)
+        slat = mk.box("torch_vent%d" % i, xa + 1.1, xb - 0.8, y - 0.5, y + 0.5, z1 - 0.4, z1 + 0.35, m["tan_lit"])
+        mk.bevel(slat, 0.2, 1, 35)
+        parts.append(slat)
+    # the lamp in its outer side: turned about an axis across the screen
+    centre = Vector((ax + side * 1.0, ay + 8.55, 12.2))
+
+    def turned(name, profile, mat_, seg=24):              # (how far out, radius)
+        rings = [[centre + Vector((side * out, r * math.cos(2 * math.pi * j / seg), 0.86 * r * math.sin(2 * math.pi * j / seg)))
+                  for j in range(seg)] for out, r in profile]
+        end = centre + Vector((side * profile[-1][0], 0.0, 0.0))
+        obj = k.loft(name, rings, mat_, start_point=centre + Vector((side * profile[0][0], 0.0, 0.0)), end_point=end)
+        k.recalc_normals(obj)
+        parts.append(k.smooth(obj, 55))
+    turned("torch_bezel", [(-0.5, 3.6), (0.0, 4.0), (0.6, 4.0), (0.95, 3.6)], steel)
+    turned("torch_lens", [(0.3, 3.45), (0.95, 3.4), (1.5, 2.95), (1.9, 2.25)], mat("rig_flame", 0x78, glow=0.5))
+    turned("torch_core", [(1.6, 2.35), (1.95, 2.2), (2.35, 1.4), (2.5, 0.5), (2.52, 0.05)], mat("rig_flame_core", 0x7c, glow=0.6))
+    return sheared_parts(parts)
 
 
 def egg(m):
@@ -853,7 +1092,7 @@ def build():
         whole, tops = body(fl)
         centres, normals = face_data(whole)
         assign(whole, shades(centres, normals, fl, tops), m)
-        extras = [ring(m)] + clamps(m)
+        extras = ring(m) + clamps(m) + pit_parts(m, tops) + socket_parts(m, tops) + recess_parts(m, tops)
         for o in extras:
             mk.apply(o)
         print("body: %d triangles" % len(whole.data.polygons))
@@ -884,7 +1123,7 @@ def build():
             pieces = []
             if obj is not None:
                 whole.hide_render = True
-                decimate(obj, rim, TARGET)
+                decimate(obj, rim, TARGET.get(name, 5200))
                 shade_like(obj, source)
                 c2, n2 = face_data(obj)
                 idx = shades(c2, n2, fl, tops)

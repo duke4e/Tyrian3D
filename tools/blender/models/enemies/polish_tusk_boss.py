@@ -55,6 +55,19 @@ cut into the curved lofts are split into triangles at once, every mesh is triang
 (polish_k_pod.triangulate), so the output is the same with and without --check; each piece's parts are joined into
 one mesh. The pieces stand from z -3 to 16 (the body's axis at z 3.5; the sky layer at 0).
 
+2026-12-22, the ratings' finding (48 and 56 marked 5.1, 86 4.1, 94 6.0, 88 and 92 5.1, 128 4.1: flat plates, two loose gold
+blocks for a wing, an egg for its lamp, the jaw's red bar a hollow U):
+- the wing one shoulder plate rising from its outer lower edge to a crest along its inner edge (WING_MAIN, WING_INNER,
+  WING_CREST), a panel standing on it and its lower end a step down, seams between; its lamp a six-sided red block in a grey
+  ring (TIP_POD, TIP_RING);
+- the claw's flat plate two housings 6.8 and 5 high over a dark gap (CLAW_BOXES), their red windows sunk (the lower one cut
+  slantwise, as the sprite draws it) and glowing; the arm's sides round, seams and a lighter panel on it; the hook thicker,
+  from a ring;
+- the yoke ends in a ridged shield (SHIELD), the claw's gold plate is one too;
+- the jaw a rounded snout with ears, gold cheeks and a solid red bar over its middle;
+- the pieces' cuts dark steel instead of near black (capped), the golds a little rougher (their small flats glared).
+polish_tusk_boss_dmg.py and polish_tusk_boss_small.py build from these parts: run them again after a change here.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera. The whole's
 origin is the picture's middle (pixel edge 60, 56: the middle of the edge between the core and 90): column c's left
 edge is x = c - 60, row r's top edge y = 56 - r; the pieces' edges are x = -36, -12, 12, 36 and y = 28, 0, -28. Built
@@ -216,9 +229,9 @@ def materials():
         "steel_lit": mat("steel_lit", 0x0a, 0.32, 0.4),
         "steel_light": mat("steel_light", 0x0d, 0.3, 0.34),
         "gold_dark": mat("gold_dark", 0x16, 0.4, 0.4),
-        "gold": mat("gold", 0x19, 0.42, 0.34),
-        "gold_lit": mat("gold_lit", 0x1b, 0.42, 0.3),
-        "gold_light": mat("gold_light", 0x1d, 0.4, 0.26),
+        "gold": mat("gold", 0x19, 0.42, 0.42),
+        "gold_lit": mat("gold_lit", 0x1b, 0.42, 0.42),
+        "gold_light": mat("gold_light", 0x1d, 0.4, 0.4),
         "brown": mat("brown", 0xa7, 0.3, 0.45),
         # The engines' brown plates: matte and glowing a little in their own colour (the game's light greys a dark
         # brown that shines).
@@ -292,6 +305,23 @@ def paint_steel(obj, m, lit_dir=(-0.55, 0.45, 0.7), dark="steel_dark", base="ste
             pick = base
         else:
             pick = dark
+        if pick not in slots:
+            slots[pick] = mk.slot_of(obj, m[pick])
+        poly.material_index = slots[pick]
+    return obj
+
+
+def paint_slopes(obj, m, lit_dir=(-0.55, 0.45, 0.7), bands=(0.93, 0.76, 0.5)):
+    """Gold of a plate made of slopes: by the light alone (a slope away from it dark, as the sprites shade the right
+    wing), so that each of its faces has a shade of its own."""
+    light = Vector(lit_dir).normalized()
+    keep = m["core"].name
+    slots, mats = {}, obj.data.materials
+    for poly in obj.data.polygons:
+        if mats[poly.material_index].name == keep:
+            continue
+        d = poly.normal.dot(light)
+        pick = "gold_light" if d > bands[0] else "gold_lit" if d > bands[1] else "gold" if d > bands[2] else "gold_dark"
         if pick not in slots:
             slots[pick] = mk.slot_of(obj, m[pick])
         poly.material_index = slots[pick]
@@ -630,10 +660,16 @@ def belly(m):
 
 # The gold yoke (left): the crossbar's half over the neck and the strut from its outer end down to the claw, its foot
 # a shield on the claw's arm; its top (level, then falling along the strut), the red stud on its outer corner.
-YOKE = [(58.2, 43.8), (58.2, 46.6), (54.6, 49.6), (49.2, 50.2), (47.6, 51.4), (43.8, 55.4), (43.6, 56.6),
-        (43.6, 63.4), (42.4, 65.4), (41.4, 68.4), (41.0, 71.0), (39.6, 72.0), (38.2, 71.4), (36.4, 67.6),
-        (34.6, 64.8), (32.6, 61.8), (31.0, 59.4), (31.2, 57.8), (35.6, 56.6), (42.0, 50.4), (42.0, 45.6),
-        (43.6, 44.2), (47.0, 43.8)]
+YOKE = [(58.2, 43.8), (58.2, 46.6), (54.6, 49.6), (49.2, 50.2), (47.6, 51.4), (44.0, 55.2), (43.4, 58.4),
+        (38.4, 58.4), (35.8, 56.4), (42.0, 50.4), (42.0, 45.6), (43.6, 44.2), (47.0, 43.8)]
+# The shield it ends in (2026-12-22): its plan with the sprite's step in its inner edge, a roof falling to both sides
+# of a ridge (its line, its height at the line's start and end; the falls to its left and right), the groove across it.
+SHIELD = [(38.2, 54.8), (43.2, 54.8), (43.6, 56.6), (43.6, 63.2), (42.4, 64.4), (41.2, 64.9), (41.2, 70.8), (40.2, 72.0),
+          (38.4, 71.6), (36.6, 67.4), (34.8, 64.9), (32.6, 62.0), (30.9, 59.9), (31.1, 58.2), (35.6, 56.9)]
+SHIELD_RIDGE = ((39.6, 54.0), (39.2, 72.0), ZC + 8.3, ZC + 5.1)
+SHIELD_FALL = (0.4, 0.42)
+SHIELD_BANDS = (0.93, 0.78, 0.4)      # its shades (paint_slopes)
+SHIELD_GROOVE = [(30.0, 64.2), (44.6, 62.8), (44.6, 63.5), (30.0, 64.9)]
 YOKE_TOP, YOKE_FALL = ZC + 7.6, (50.0, ZC + 7.6, 64.0, ZC + 4.9)
 YOKE_STUD = (45.4, 45.2, 0.8)
 # The fins on the belly (left): the inner rib, the outer rib, the gold panel between them; how high they stand.
@@ -648,20 +684,62 @@ BALL = (50.8, ZC + 3.4)
 # The jaw: the grey chin cap (column, row, half-width, half-length, bottom, top); the hull's left half (from the
 # middle at its back to the middle at its front), its top at its back and its front, the V of its front faces (from
 # a point, falling sideways), the red band down its middle (columns, rows, how high).
-CHIN = (60.5, 76.4, 7.0, 3.9, ZC - 2.0, ZC + 4.6)
-JAW = [(60.5, 76.6), (54.4, 76.6), (51.0, 75.6), (48.9, 74.9), (48.8, 77.6), (48.8, 83.4), (49.4, 85.8),
-       (50.4, 87.0), (51.8, 88.4), (53.2, 89.6), (54.6, 90.6), (55.6, 91.6), (60.5, 92.2)]
-JAW_TOP = (77.0, ZC + 3.4, 92.2, ZC - 0.6)
-JAW_V = ((60.5, 79.4), (52.0, 90.4), ZC + 3.4, 0.55)
-JAW_BAND = (58.7, 62.3, 78.4, 90.0, 0.45)
-JAW_V_PLATE = [(57.0, 80.6), (58.7, 80.2), (58.7, 90.2), (55.2, 90.4), (52.8, 87.6), (52.9, 86.0)]
+CHIN = (60.5, 76.2, 6.0, 3.9, ZC - 2.0, ZC + 5.0)
+# The jaw (2026-12-22): a rounded snout falling to its front (stations: row, half-width, bottom, top; its front's tip,
+# in rows), the two grey ears beside it (left: plan, top along the ear's fall), the gold cheeks on it (left's plan,
+# how high; the right one is the darker of the two), the red bar over its middle (stations: row, height of its axis,
+# half-width, half-height).
+JAW = [(76.4, 8.6, ZC - 2.4, ZC + 2.6), (78.0, 10.0, ZC - 2.6, ZC + 3.2), (80.5, 10.4, ZC - 2.7, ZC + 3.5),
+       (83.5, 10.0, ZC - 2.7, ZC + 3.3), (86.0, 8.9, ZC - 2.7, ZC + 2.5), (88.3, 7.2, ZC - 2.6, ZC + 1.3),
+       (90.2, 5.6, ZC - 2.5, ZC - 0.1)]
+JAW_TIP = 1.5
+EAR = [(49.0, 75.0), (50.2, 77.4), (53.6, 77.8), (55.4, 79.6), (54.4, 83.6), (52.4, 86.0), (50.8, 85.4), (49.2, 82.6)]
+EAR_TOP = ((49.0, ZC + 1.6), (55.0, ZC + 4.0))
+CHEEK = ([(57.7, 80.4), (57.7, 89.0), (55.9, 88.6), (54.0, 86.6), (53.3, 84.6), (55.4, 82.0)], 0.6)
+JAW_BAR = [(78.2, ZC + 3.0, 2.0, 1.5), (79.4, ZC + 3.6, 2.2, 1.6), (82.0, ZC + 3.6, 2.25, 1.6), (85.0, ZC + 3.0, 2.25, 1.6),
+           (87.4, ZC + 2.0, 2.25, 1.6), (89.4, ZC + 0.7, 2.2, 1.6), (90.8, ZC - 0.7, 1.9, 1.5)]
+
+
+def roof(ridge, falls):
+    """The two planes of a roof: falling to the left and to the right (falls, per pixel) of a ridge line (a, b in
+    pixel edges, its heights at a and at b)."""
+    a, b, za, zb = ridge
+    ax, ay = P(*a)
+    bx, by = P(*b)
+    dx, dy = bx - ax, by - ay
+    length = math.hypot(dx, dy)
+
+    def side(sign, fall):
+        def z(x, y):
+            along = ((x - ax) * dx + (y - ay) * dy) / length ** 2
+            across = ((x - ax) * dy - (y - ay) * dx) / length
+            return za + (zb - za) * along + sign * fall * across
+        return z
+    return [side(1.0, falls[0]), side(-1.0, falls[1])]
+
+
+def groove(name, outline, depth_from, m, mat="core"):
+    """A cutter for a groove: a plan (pixel edges) from the height depth_from up, its walls dark."""
+    return mk.prism(name, plan(outline), depth_from, 40.0, m[mat])
+
+
+def follow(name, outline, top, depth, m, mat="core"):
+    """A cutter for a groove of one depth in a sloping top (top(x, y): the lowest of the plate's planes)."""
+    pts = densify(plan(outline), 0.7)
+    return mk.wedge(name, pts, 0.0, lambda x, y: 40.0, m[mat], bottom=lambda x, y: top(x, y) - depth)
 
 
 def yoke(m):
-    """The gold yoke (left half): its plan cut by its top and the fall along the strut, bevelled."""
+    """The gold yoke (left half): its plan cut by its top and the fall along the strut, bevelled; the ridged shield
+    it ends in."""
     planes = [level(YOKE_TOP), y_plane(*YOKE_FALL)]
     body = plate("yoke", plan(YOKE, 1), planes, m["gold"], bevel=0.6, segments=3, bottom=ZC + 1.0)
     paint_gold(body, m)
+    planes = roof(SHIELD_RIDGE, SHIELD_FALL)
+    shield = plate("yoke_shield", plan(SHIELD, 1), planes, m["gold"], bevel=0.55, segments=2, bottom=ZC + 0.6,
+                   cutters=[follow("shield_cut", SHIELD_GROOVE, lambda x, y: min(p(x, y) for p in planes), 0.7, m,
+                                   "gold_dark")])
+    paint_slopes(shield, m, bands=SHIELD_BANDS)
     c, r, rad = YOKE_STUD
     stud = k.ellipsoid("yoke_stud", (X(c), Y(r), YOKE_TOP + 0.05), (rad, rad, rad * 0.6), m["red"], 14, 7)
     k.smooth(stud, 70)
@@ -716,35 +794,37 @@ def mouth(m):
 
 
 def jaw(m):
-    """The jaw: a wedge falling to its front, its front faces a V either side of the ridge that the red band rides
-    on; the grey chin cap over its back."""
-    a, b, z0, slope = JAW_V
-    v_left = line_plane(a, b, z0, slope, (40.0, 70.0))
-    v_right = line_plane((121.0 - a[0], a[1]), (121.0 - b[0], b[1]), z0, slope, (81.0, 70.0))
-    planes = [y_plane(*JAW_TOP), v_left, v_right]
-    body = plate("jaw", whole_plan(JAW, 1), planes, m["steel"], bevel=0.4, segments=2, bottom=ZC - 2.4)
+    """The jaw: a rounded snout falling to its front, a grey ear plate either side, the gold cheeks laid on it and the
+    solid red bar over its middle down to its front; the grey chin cap over its back."""
     light = Vector((-0.5, 0.45, 0.74)).normalized()
-
-    def pick(cc, n):
-        if n.z < -0.3:
-            return m["core"]
-        if n.dot(light) > 0.8:
-            return m["steel_lit"]
-        return m["steel"] if n.dot(light) > 0.3 else m["steel_dark"]
-    mk.paint(body, pick)
+    body = loft_rows("jaw", JAW, m["steel_dark"], power=2.6, segments=36, tips=(JAW_TIP, 0.8))
+    ngons_to_triangles(body)
+    k.smooth(body, 60)
+    mk.paint(body, lambda cc, n: m["core"] if n.z < -0.3 else m["steel"] if n.dot(light) > 0.55 else None)
+    for side in ("", "_r"):
+        flip = (lambda pts: pts) if not side else (lambda pts: [(121.0 - c, r) for c, r in pts])
+        (c0, z0), (c1, z1) = EAR_TOP
+        fall = x_plane(c0, z0, c1, z1) if not side else x_plane(121.0 - c0, z0, 121.0 - c1, z1)
+        ear = plate("jaw_ear" + side, plan(flip(EAR), 1), [fall], m["steel"], bevel=0.5, segments=2, bottom=ZC - 1.6)
+        paint_mid(ear, m)
     bpy.context.view_layer.update()
     hit = mk.surface([body])
-    for name, outline, mat in (("jaw_v", JAW_V_PLATE, m["gold_lit"]),
-                               ("jaw_v_r", [(121.0 - c, r) for c, r in JAW_V_PLATE], m["brown"])):
-        v = riser(name, plan(outline, 1), hit, 0.22, mat, sink=0.8, step=0.5)
-        k.smooth(v, 30)
-    c0, c1, r0, r1, h = JAW_BAND
-    band = riser("jaw_band", plan([(c0, r0), (c1, r0), (c1, r1), (c0, r1)], 1), hit, h, m["red"], sink=1.0, step=0.5)
-    mk.bevel(band, 0.2, 2, 30.0)
-    k.smooth(band, 40)
-    mk.paint(band, lambda cc, n: m["red_lit"] if n.dot(light) > 0.75 else m["red"] if n.z > 0.4 else m["red_dark"])
+    outline, rise = CHEEK
+    for side, dark in (("", "gold_dark"), ("_r", "brown")):
+        pts = outline if not side else [(121.0 - c, r) for c, r in outline]
+        cheek = riser("jaw_cheek" + side, mk.chaikin(plan(pts), 1), hit, rise, m["gold"], sink=1.0, step=0.8,
+                      default=ZC - 2.0)
+        mk.bevel(cheek, 0.3, 2, 40.0)
+        k.smooth(cheek, 40)
+        lit, base = ("gold_lit", "gold") if not side else ("gold", "gold_dark")
+        mk.paint(cheek, lambda cc, n: m[lit] if n.dot(light) > 0.86 else m[base] if n.z > 0.62 else m["gold_dark"])
+    # (its end sections on the horn's own cap; its path runs up the screen from the front)
+    bar, _ = horn("jaw_bar", [(0.0, Y(r), z, hw, hh) for r, z, hw, hh in reversed(JAW_BAR)], m["red"], segments=16,
+                  iterations=1)
+    mk.paint(bar, lambda cc, n: m["red_lit"] if n.z > 0.8 and cc.y > Y(86.5) else m["red_dark"]
+             if cc.y < Y(89.0) or n.z < 0.1 else m["red"])
     c, r, hw, hl, zb, zt = CHIN
-    cap = mk.dome("chin", (X(c), Y(r)), (hw, hl, zt - zb), zb, m["steel"], segments=40, steps=10, power=2.3)
+    cap = mk.dome("chin", (X(c), Y(r)), (hw, hl, zt - zb), zb, m["steel"], segments=36, steps=9, power=2.3)
     paint_steel(cap, m, dark="steel", base="steel_lit", lit="steel_light", light=None)
     return body
 
@@ -752,16 +832,24 @@ def jaw(m):
 # --- The wings, the engines, the claws (left; mirrored) ------------------------------------------------------------
 # The wing: its upper plate (plan; top at the tip and at the root; the leading edge's chamfer), the rib along its root
 # (plan, how high over the plate), the lower plate under the rib (plan, top).
-WING = [(5.0, 19.4), (33.6, 33.7), (34.6, 34.6), (41.2, 34.6), (41.2, 38.3), (15.4, 38.3), (8.2, 37.8), (5.6, 35.8),
-        (4.4, 22.0)]
-WING_TOP = ((5.0, ZC + 0.7), (33.0, ZC + 4.6))
-WING_EDGE = ((5.0, 19.4), (33.6, 33.7), ZC + 0.3, 0.85)
-WING_RIB = ([(15.6, 35.0), (41.4, 35.0), (41.4, 38.5), (15.6, 38.5)], 0.7)
-WING_LOW = ([(15.0, 37.6), (33.5, 37.6), (33.5, 50.6), (30.4, 52.5)], ((15.0, ZC + 1.6), (33.5, ZC + 4.0)))
-# The red pod on the wing's tip (centre column, row; half-width, half-length; its foot and top), the grey block
-# beside it (plan, top).
-TIP_POD = (8.4, 31.3, 3.3, 6.0, ZC + 0.6, ZC + 4.0)
-TIP_BLOCK = ([(10.6, 28.4), (14.8, 30.4), (14.8, 37.6), (10.6, 37.6)], ZC + 2.9)
+WING = [(5.0, 19.4), (22.0, 27.9), (33.6, 33.7), (33.6, 41.5), (18.7, 41.5), (15.2, 38.2), (8.2, 37.8), (5.6, 35.8), (4.6, 28.0), (4.4, 22.0)]
+# (2026-12-22: one shoulder plate, not two blocks.) Its slopes: the main one, rising from its outer lower edge (the
+# line, the height there, the rise per pixel); the leading edge's; the ridge along its inner edge (the columns where
+# it starts to fall and ends, the heights there; how high its crest may be); all three parts lie on them: the wing,
+# the panel standing on its inner part, the lower end one step down, over a dark bed that shows in the seams.
+WING_MAIN = ((15.2, 38.4), (30.4, 52.6), ZC + 1.9, 0.42)
+WING_EDGE = ((5.0, 19.4), (33.6, 33.7), ZC + 1.2, 0.85)
+WING_INNER = ((31.4, ZC + 6.6), (33.6, ZC + 3.6))
+WING_CREST = ZC + 6.1
+WING_PANEL = ([(21.9, 28.6), (33.3, 34.3), (33.3, 40.9), (21.9, 40.9)], 0.6)
+WING_LOW = ([(19.2, 42.1), (33.6, 42.1), (33.6, 49.2), (31.4, 52.2), (30.2, 52.4)], -0.35)
+WING_BED = ([(16.4, 36.0), (32.6, 36.0), (32.6, 49.0), (30.3, 51.0)], -1.0)
+WING_RIB = ([(32.6, 34.9), (41.4, 34.9), (41.4, 38.5), (32.6, 38.5)], ZC + 4.7)
+# The red lamp on the wing's tip (its six-sided plan, the heights of its foot and top, how far its top is drawn in),
+# the grey ring it stands in (how much wider, top), the grey block beside it (plan, top).
+TIP_POD = ([(6.0, 27.0), (10.4, 26.2), (12.0, 29.6), (10.7, 36.9), (7.9, 37.2), (6.0, 34.8)], ZC + 0.6, ZC + 4.9, 1.3)
+TIP_RING = (0.75, ZC + 2.6)
+TIP_BLOCK = ([(10.9, 29.9), (15.2, 31.2), (15.2, 37.7), (10.9, 37.7)], ZC + 3.2)
 # The cable from the engine's cap round to the pod (column, row, height), its radius.
 CABLE = [(21.6, 9.6, ZC + 8.0), (18.2, 9.4, ZC + 7.6), (15.0, 9.8, ZC + 7.1), (12.4, 10.8, ZC + 6.5),
          (10.2, 12.3, ZC + 5.9), (8.6, 14.1, ZC + 5.3), (7.4, 16.1, ZC + 4.8), (6.6, 18.2, ZC + 4.4),
@@ -806,51 +894,94 @@ ROOT_BAR = ([(44.6, 40.6), (53.8, 40.6), (53.8, 44.2), (44.6, 44.2)], ZC + 3.4)
 # The claw: the block (plan, top), its red panels (plans) in light frames, the arm to the yoke's foot (plan, top),
 # the gold plate on it (plan, top); the tusk's sleeve (rows, half-width), the tusk and the hook (column, row, height,
 # half-width, half-height).
-CLAW = ([(16.8, 56.6), (24.0, 56.6), (24.0, 80.2), (15.8, 80.2), (15.2, 72.0), (14.0, 70.0), (14.0, 59.8)], ZC + 4.8)
-CLAW_PANELS = [[(15.9, 61.7), (21.9, 61.7), (21.9, 67.7), (15.9, 67.7)],
-               [(17.7, 72.5), (21.7, 72.5), (21.7, 75.6), (19.7, 77.2), (17.7, 75.6)]]
+CLAW = ([(17.0, 57.4), (23.9, 57.4), (23.9, 80.2), (16.6, 80.2), (15.6, 76.0), (15.6, 61.0)], ZC + 2.4)
+# (2026-12-22: two housings on a dark block, a gap between them, not one flat plate.) The knuckle over them (plan,
+# top), the upper housing and the lower one, its corner cut off as the sprite cuts it (plans, tops), the windows sunk
+# in them (plans), how deep, the glass's crown over the window's floor.
+CLAW_HEAD = ([(17.0, 57.0), (23.4, 57.0), (23.4, 61.6), (17.0, 61.6)], ZC + 4.8)
+CLAW_BOXES = [([(14.6, 60.9), (23.3, 60.9), (23.3, 69.2), (14.6, 69.2)], ZC + 6.8),
+              ([(15.6, 71.6), (23.3, 71.6), (23.3, 74.2), (19.8, 78.3), (15.6, 78.3)], ZC + 5.0)]
+CLAW_WINDOWS = [[(16.0, 62.2), (21.9, 62.2), (21.9, 67.9), (16.0, 67.9)],
+                [(16.9, 72.9), (22.0, 72.9), (18.9, 77.1), (16.9, 77.1)]]
+CLAW_SUNK, CLAW_GLASS = 1.5, 0.9
 CLAW_ARM = ([(23.0, 58.0), (30.6, 57.8), (36.8, 61.4), (39.0, 66.0), (41.8, 68.0), (41.8, 72.6), (36.0, 72.6),
-             (34.4, 71.0), (31.6, 71.0), (30.0, 74.6), (28.6, 80.6), (23.6, 80.6)], ZC + 3.6)
-CLAW_GOLD = ([(23.6, 67.8), (28.6, 67.8), (28.6, 74.0), (26.6, 75.6), (23.6, 75.6)], 0.55)
-SLEEVE = (78.6, 86.6, 4.3)
+             (34.4, 71.0), (31.6, 71.0), (30.0, 74.6), (28.6, 80.6), (23.6, 80.6)], ZC + 3.8)
+# The seams cut in the arm (plans), the lighter panel standing on it (plan, how high).
+CLAW_SEAMS = [[(25.2, 56.0), (25.8, 56.0), (25.8, 67.4), (25.2, 67.4)], [(29.4, 68.4), (38.8, 67.4), (38.8, 68.0), (29.4, 69.0)]]
+CLAW_PANEL = ([(26.6, 60.8), (31.6, 60.8), (33.4, 63.4), (33.4, 67.0), (26.6, 67.0)], 0.75)
+# The gold plate over the hook's root: a small shield, a roof like the yoke's.
+CLAW_GOLD = [(23.8, 67.8), (29.2, 67.8), (29.4, 74.2), (27.4, 76.2), (25.4, 77.4), (24.9, 79.4), (23.8, 79.4)]
+CLAW_GOLD_RIDGE = ((26.2, 67.0), (25.2, 79.0), ZC + 6.2, ZC + 4.6)
+SLEEVE = (78.6, 86.6, 4.0)        # (inside the sprite's column 23: a sliver of it stood in the next piece)
 TUSK = [(19.9, 78.6, ZC + 2.4, 3.9, 3.1), (19.9, 84.0, ZC + 2.2, 3.9, 3.0), (19.9, 89.0, ZC + 2.0, 3.9, 2.9),
         (20.4, 92.4, ZC + 1.8, 3.9, 2.8), (21.6, 95.4, ZC + 1.6, 3.8, 2.6), (23.2, 98.0, ZC + 1.4, 3.6, 2.4),
         (25.2, 100.3, ZC + 1.2, 3.3, 2.2), (27.4, 102.2, ZC + 1.0, 2.9, 1.9), (29.8, 103.8, ZC + 0.8, 2.4, 1.6),
         (32.4, 105.0, ZC + 0.6, 1.8, 1.2), (35.2, 105.9, ZC + 0.5, 1.0, 0.7), (38.2, 106.4, ZC + 0.4, 0.15, 0.15)]
-HOOK = [(28.0, 76.0, ZC + 2.8, 2.3, 2.1), (28.8, 79.4, ZC + 2.6, 2.4, 2.1), (30.4, 82.4, ZC + 2.3, 2.4, 2.0),
-        (32.6, 84.9, ZC + 2.0, 2.3, 1.8), (35.2, 86.8, ZC + 1.7, 2.0, 1.5), (38.2, 88.1, ZC + 1.4, 1.6, 1.2),
-        (41.2, 88.9, ZC + 1.1, 1.1, 0.9), (43.6, 89.3, ZC + 0.9, 0.6, 0.5), (45.4, 89.6, ZC + 0.8, 0.12, 0.1)]
+HOOK = [(28.0, 75.4, ZC + 3.0, 2.5, 2.5), (28.8, 79.2, ZC + 2.8, 2.6, 2.5), (30.4, 82.3, ZC + 2.5, 2.6, 2.4),
+        (32.6, 84.9, ZC + 2.2, 2.4, 2.2), (35.2, 86.9, ZC + 1.9, 2.1, 1.9), (38.2, 88.2, ZC + 1.6, 1.7, 1.5),
+        (41.2, 89.0, ZC + 1.2, 1.1, 1.0), (43.6, 89.4, ZC + 0.9, 0.6, 0.5), (45.4, 89.6, ZC + 0.8, 0.12, 0.1)]
+HOOK_RING = ((28.0, 76.2), (28.5, 78.0), 3.0, 2.9)
 
 
 def wing(m):
-    """The gold wing: the upper plate rising to its root, its leading edge chamfered; the rib along its root; the
-    lower plate under the rib, a step lower."""
-    (c0, z0), (c1, z1) = WING_TOP
-    a, b, ze, slope = WING_EDGE
-    planes = [x_plane(c0, z0, c1, z1), line_plane(a, b, ze, slope, (20.0, 36.0))]
-    upper = plate("wing", plan(WING, 1), planes, m["gold"], bevel=0.4, segments=2, bottom=ZC - 1.2)
-    paint_gold(upper, m)
-    outline, rise = WING_RIB
-    rib = plate("wing_rib", plan(outline), [lambda x, y: x_plane(c0, z0, c1, z1)(x, y) + rise], m["gold"], bevel=0.35,
-                segments=2, bottom=ZC - 0.5)
+    """The gold wing, one shoulder plate rising from its outer lower edge to a crest along its inner edge: the wing
+    itself, the panel standing on its inner part, its lower end a step down behind a seam, the dark bed in the seams;
+    the bar from its crest to the body."""
+    a, b, z0, rise = WING_MAIN
+    e0, e1, ze, slope = WING_EDGE
+    (c0, h0), (c1, h1) = WING_INNER
+    slopes = [main_slope(a, b, z0, rise), line_plane(e0, e1, ze, slope, (20.0, 36.0)), x_plane(c0, h0, c1, h1),
+              level(WING_CREST)]
+
+    def raised(d):
+        return [lambda x, y, f=f: f(x, y) + d for f in slopes]
+    parts = []
+    for name, outline, lift, mat, bevel, bottom in (
+            ("wing", WING, 0.0, "gold", 0.45, ZC - 1.2), ("wing_panel", WING_PANEL[0], WING_PANEL[1], "gold", 0.3, ZC),
+            ("wing_low", WING_LOW[0], WING_LOW[1], "gold", 0.45, ZC - 1.3),
+            ("wing_bed", WING_BED[0], WING_BED[1], "gold_dark", 0.0, ZC - 1.0)):
+        body = plate(name, plan(outline), raised(lift), m[mat], bevel=bevel,
+                     segments=2, bottom=bottom)
+        if mat == "gold":
+            paint_slopes(body, m)
+            crest = mk.slot_of(body, m["gold_light"])
+            for poly in body.data.polygons:
+                if poly.normal.z > 0.995 and poly.center.z > ZC + 5.0:
+                    poly.material_index = crest
+        parts.append(body)
+    outline, top = WING_RIB
+    rib = plate("wing_rib", plan(outline), [level(top)], m["gold"], bevel=0.7, segments=3, bottom=ZC - 0.5)
     paint_gold(rib, m)
-    outline, ((l0, h0), (l1, h1)) = WING_LOW
-    low = plate("wing_low", plan(outline, 1), [x_plane(l0, h0, l1, h1)], m["gold"], bevel=0.4, segments=2,
-                bottom=ZC - 1.4)
-    paint_gold(low, m)
-    return [upper, rib, low]
+    return parts + [rib]
+
+
+def main_slope(a, b, z0, rise):
+    """A plane z0 along the line through a and b (pixel edges), rising by rise per pixel to its upper right."""
+    ax, ay = P(*a)
+    bx, by = P(*b)
+    dx, dy = bx - ax, by - ay
+    length = math.hypot(dx, dy)
+    return lambda x, y: z0 + rise * ((x - ax) * -dy + (y - ay) * dx) / length
 
 
 def wing_tip(m):
-    c, r, hw, hl, z0, z1 = TIP_POD
-    pod = mk.dome("tip_pod", P(c, r), (hw, hl, z1 - z0), z0, m["red"], segments=36, steps=10, power=2.8)
+    """The lamp on the wing's tip: a six-sided block of red glass, its walls drawn in to its top, in a grey ring; the
+    grey block beside it."""
+    outline, z0, z1, draw = TIP_POD
+    pts = plan(outline)
+    pod = k.loft("tip_pod", [[Vector((x, y, z)) for x, y in grow(pts, -d)] for z, d in
+                             ((z0, 0.0), (z1 - 1.5, 0.15), (z1 - 0.35, draw * 0.7), (z1, draw))], m["red"])
+    mk.shade(pod, 20.0)
     light = Vector((-0.55, 0.4, 0.73)).normalized()
-    mk.paint(pod, lambda cc, n: m["red_lit"] if n.dot(light) > 0.8 else m["red"] if n.dot(light) > 0.25 else
-             m["red_dark"])
+    mk.paint(pod, lambda cc, n: m["lamp"] if n.z > 0.95 else m["red_lit"] if n.dot(light) > 0.62 else
+             m["red"] if n.dot(light) > 0.1 else m["red_dark"])
+    wider, top = TIP_RING
+    ring = plate("tip_ring", grow(pts, wider), [level(top)], m["steel"], bevel=0.35, segments=2, bottom=ZC - 0.6)
+    paint_steel(ring, m)
     outline, top = TIP_BLOCK
-    block = plate("tip_block", plan(outline, 1), [level(top)], m["steel_dark"], bevel=0.4, segments=2, bottom=ZC - 0.5)
-    paint_steel(block, m, dark="steel_dark", base="steel_dark", lit="steel", light=None)
-    return [pod, block]
+    block = plate("tip_block", plan(outline), [level(top)], m["steel"], bevel=0.6, segments=2, bottom=ZC - 0.5)
+    paint_mid(block, m)
+    return [pod, ring, block]
 
 
 def cable(m):
@@ -998,29 +1129,45 @@ def root_parts(m):
     return [knob, bar]
 
 
+def glass(name, outline, floor, m):
+    """A lamp's glass in a sunk window: a pillow, darker to its left and lighter to its right, as the sprites draw
+    every one of the boss's windows (light in glass comes out on the side away from the lamp)."""
+    pts = plan(outline)
+    crowns = ((floor - 0.4, 0.0), (floor + CLAW_GLASS * 0.45, 0.0), (floor + CLAW_GLASS * 0.85, 0.55), (floor + CLAW_GLASS, 1.4))
+    body = k.loft(name, [[Vector((x, y, z)) for x, y in grow(pts, -d)] for z, d in crowns], m["lamp"])
+    k.smooth(body, 60)
+    mk.paint(body, lambda cc, n: m["red"] if n.x < -0.25 else m["lamp_hot"] if n.x > 0.25 else None)
+    return body
+
+
 def claw(m):
-    """The claw: a grey block, its red panels in light frames; the arm from it to the yoke's foot, the gold plate on
-    it; the tusk in its sleeve under the block; the hook curving down from under the arm."""
+    """The claw: two grey housings, each with a red lamp sunk in its pale frame, on a dark block that shows as the gap
+    between them, the knuckle over them; the arm from it to the yoke's foot, its sides rounded, with its seams and its
+    lighter panel, the gold plate on it; the tusk in its sleeve under the block; the hook curving down from under the
+    arm."""
     outline, top = CLAW
-    light = Vector((-0.5, 0.45, 0.74)).normalized()
-    block = plate("claw", plan(outline, 1), [level(top)], m["steel"], bevel=0.6, segments=3, bottom=ZC - 1.6)
-    paint_mid(block, m)
+    block = plate("claw", plan(outline, 1), [level(top)], m["steel_dark"], bevel=0.5, segments=2, bottom=ZC - 1.6)
     parts = [block]
-    for i, panel in enumerate(CLAW_PANELS):
-        pts = plan(panel)
-        frame = plate(f"claw_frame{i}", mk.chaikin(grow(pts, 0.55), 2), [level(top + 0.3)], m["steel_light"],
-                      bevel=0.25, segments=2, bottom=top - 1.0)
-        paint_steel(frame, m, dark="steel_lit", base="steel_light", lit="steel_light", light=None)
-        red = plate(f"claw_panel{i}", mk.chaikin(pts, 2), [level(top + 0.55)], m["red"], bevel=0.3, segments=2,
-                    bottom=top - 0.6)
-        mk.paint(red, lambda cc, n: m["red_lit"] if n.dot(light) > 0.8 else m["red"] if n.z > 0.5 else m["red_dark"])
-        parts += [frame, red]
+    outline, top = CLAW_HEAD
+    head = plate("claw_head", plan(outline, 1), [level(top)], m["steel"], bevel=1.1, segments=3, bottom=ZC - 1.4)
+    parts.append(paint_steel(head, m))
+    for i, ((outline, top), window) in enumerate(zip(CLAW_BOXES, CLAW_WINDOWS)):
+        floor = top - CLAW_SUNK
+        cutter = mk.prism(f"claw_sink{i}", plan(window), floor, 40.0, m["steel_dark"])
+        box = plate(f"claw_box{i}", plan(outline), [level(top)], m["steel"], bevel=0.75, segments=3, bottom=ZC - 1.0,
+                    cutters=[cutter])
+        paint_steel(box, m, base="steel_lit", lit="steel_lit", light="steel_light", keep=("core", "steel_dark"))
+        parts += [box, glass(f"claw_glass{i}", window, floor, m)]
     outline, top = CLAW_ARM
-    arm = plate("claw_arm", plan(outline, 1), [level(top)], m["steel"], bevel=0.5, segments=2, bottom=ZC - 1.4)
+    arm = plate("claw_arm", plan(outline, 1), [level(top)], m["steel"], bevel=1.3, segments=3, bottom=ZC - 1.4,
+                cutters=[groove(f"arm_cut{i}", seam, top - 0.8, m) for i, seam in enumerate(CLAW_SEAMS)])
     paint_mid(arm, m)
-    outline, rise = CLAW_GOLD
-    gold = plate("claw_gold", plan(outline, 1), [level(top + rise)], m["gold"], bevel=0.3, segments=2, bottom=top - 1.0)
-    paint_gold(gold, m)
+    outline, rise = CLAW_PANEL
+    panel = plate("claw_panel", plan(outline), [level(top + rise)], m["steel"], bevel=0.4, segments=2, bottom=top - 1.0)
+    paint_steel(panel, m, dark="steel_dark", base="steel_lit", lit="steel_lit", light=None)
+    planes = roof(CLAW_GOLD_RIDGE, SHIELD_FALL)
+    gold = plate("claw_gold", plan(CLAW_GOLD), planes, m["gold"], bevel=0.35, segments=2, bottom=ZC + 1.0)
+    paint_slopes(gold, m)
     r0, r1, hw = SLEEVE
     c = TUSK[0][0]
     rings = []
@@ -1032,9 +1179,13 @@ def claw(m):
     tusk, centres = horn("tusk", [(X(c), Y(r), z, hw_, hh) for c, r, z, hw_, hh in TUSK], m["brown"], segments=18)
     banded(tusk, (-0.6, 0.3, 0.75), [(-9.0, m["brown"]), (0.72, m["brown_lit"])])
     hook, centres = horn("hook", [(X(c), Y(r), z, hw_, hh) for c, r, z, hw_, hh in HOOK], m["steel"], segments=16)
-    banded(hook, (-0.6, 0.35, 0.72), [(-9.0, m["steel_dark"]), (0.35, m["steel"]), (0.8, m["steel_lit"]),
-                                       (0.95, m["steel_light"])])
-    return parts + [arm, gold, sleeve, tusk, hook]
+    banded(hook, (-0.6, 0.35, 0.72), [(-9.0, m["steel_dark"]), (0.05, m["steel"]), (0.6, m["steel_lit"]),
+                                       (0.93, m["steel_light"])])
+    (ca, ra), (cb, rb), hw, hh = HOOK_RING
+    ring, _ = horn("hook_ring", [(X(ca), Y(ra), ZC + 2.9, hw, hh), (X(cb), Y(rb), ZC + 2.8, hw, hh)], m["steel"],
+                   segments=16, iterations=0)
+    paint_mid(ring, m)
+    return parts + [arm, panel, gold, sleeve, tusk, hook, ring]
 
 
 def grow(pts, d):
@@ -1152,7 +1303,13 @@ def build_parts(m):
     engine(m)
     root_parts(m)
     claw(m)
-    db.mirror_half(sorted(set(mk.meshes()) - before, key=lambda o: o.name))
+    for obj in db.mirror_half(sorted(set(mk.meshes()) - before, key=lambda o: o.name)):
+        if obj.name == "yoke_shield_r":
+            paint_slopes(obj, m, bands=SHIELD_BANDS)
+        elif obj.name in ("wing_r", "wing_panel_r", "wing_low_r", "claw_gold_r"):
+            paint_slopes(obj, m)
+        elif obj.name.startswith("claw_glass"):
+            mk.paint(obj, lambda cc, n: m["red"] if n.x < -0.25 else m["lamp_hot"] if n.x > 0.25 else m["lamp"])
     floor_plate(m)
     jaw(m)
     mouth(m)
@@ -1171,6 +1328,12 @@ def build_whole(m=None):
         obj.data.update()
     bpy.context.view_layer.update()
     return [o for o in whole if len(o.data.polygons) > 0], m
+
+
+def capped(m, name="steel_dark"):
+    """The materials for db.export_pieces, the cuts' faces in dark steel (2026-12-22): a piece shot free of the others
+    showed them near black. (The core's frames, at 15 materials, in their glossy black.)"""
+    return dict(m, core=m[name])
 
 
 def whole_mask(sheet, layout=None):
@@ -1205,7 +1368,8 @@ def build():
         triangulate(whole)
         mk.export(whole, options["whole"])
     if options.get("only") != "none":
-        db.export_pieces(whole, m, PIECES, options, sheet, label="4")
+        db.export_pieces(whole, capped(m), [p for p in PIECES if p[0] != "tusk_boss_core"], options, sheet, label="4")
+        db.export_pieces(whole, capped(m, "black"), [p for p in PIECES if p[0] == "tusk_boss_core"], options, sheet, label="4")
         export_frames(whole, m, options, sheet)
 
 
@@ -1220,7 +1384,7 @@ def export_frames(whole, m, options, sheet):
             continue
         set_mouth(m, frame, AXIS_X, saved)
         parts = [o for o in mk.meshes() if len(o.data.polygons) > 0]
-        db.export_pieces(parts, m, [(name, frame[0], box)], {k_: v for k_, v in options.items() if k_ != "only"},
+        db.export_pieces(parts, capped(m, "black"), [(name, frame[0], box)], {k_: v for k_, v in options.items() if k_ != "only"},
                          sheet, label="4")
 
 

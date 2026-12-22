@@ -46,6 +46,19 @@ w.WHOLES["core_machine"] entry and the loop registering core_machine_tl ... _br,
 docstring (and "core_machine," in its --whole usage line), and wave3_i_art.py's MACHINE (only machine_whole() reads
 it), so that they don't overwrite these models.
 
+The model critic's finding (2026-12-22, marks 5.0 for the lower right piece, 6.0 for the lower left one: "dark"; the
+leg a flat plate with a ball on it): the greys are a shade up and less metal (the game's light showed them darker than
+the sprite), the reds rougher (the chest plate flashed white in the sun on the critic's board); the thigh and the shin
+are cast shells that round up over their walls (pillow), the shin with a keel down to its tip and a jagged row of small
+blocks round its edge (the sprite's stepped outline), the knee a bolted hinge, a raised ring round its ball.
+
+The model critic's third look (2026-12-22, mark 5 for the lower right piece, "dull"; the lower left one, its mirror image,
+gets the same): the knee is a round boss standing over the shells, a dark bolted foot, a bright steel ring and a dim lens in
+it (0x0a at 0.35: the sprite's pale ball, not a lamp); the thigh's and the shin's shells are a shade lighter, stand on
+dark beds with a gap all round and are cut across by a dark joint (slit()); a second riveted plate steps up along the
+hip's outer edge. The critic's "thin back plate" was the cut at column 24 (the shells' flat cut faces): pockets between
+ribs are sunk into it on these two pieces (pockets()); the neighbours cover it in play.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the
 whole and of each piece against enemy_x5e.png), --preview <prefix> (the whole's and each piece's top and 3/4 views),
 --only <name,...> (pieces to export; "none": none), --whole <file.glb> (the uncut machine as well, for looking at).
@@ -165,13 +178,21 @@ LOWER = [(29.0, 25.9), (39.2, 25.9), (39.2, 27.9), (36.4, 28.2), (34.2, 30.2), (
 LOWER_Z = (5.9, 4.8)            # its top at the chest (column 39) and at its lower left end (row 34)
 # The leg: the dark hip housing, the thigh, the knee ball, the shin with its ridge, the piston.
 HIP = [(13.4, 28.4), (25.8, 28.4), (34.8, 31.6), (34.8, 40.6), (27.8, 40.8), (24.0, 35.0), (16.2, 35.0), (13.4, 31.2)]
-HIP_Z = 3.6
+HIP_Z = 3.4
+HIP_STEP, HIP_STEP_Z = [(14.3, 29.3), (25.4, 29.3), (25.4, 31.2), (16.6, 31.2), (16.2, 34.4), (14.3, 31.4)], 4.6  # a second plate on it,
+#                                 along its outer edge
 THIGH = [(16.0, 31.2), (25.8, 31.2), (26.8, 36.6), (22.4, 39.6), (16.8, 38.6)]
 THIGH_TOP = [(25.8, 31.2, 5.8), (16.0, 31.2, 4.8), (22.4, 39.6, 4.2)]  # three points of its top (column, row, z)
-KNEE = (17.6, 38.6, 3.6, 2.2)   # column, row, z, radius
+KNEE = (17.6, 39.1, 5.4, 2.2)   # column, row, the lens' z, radius
 SHIN = [(18.6, 40.0), (24.8, 37.4), (30.8, 38.8), (30.6, 44.0), (28.6, 47.8), (24.6, 49.0), (21.2, 47.6), (18.4, 43.4)]
-SHIN_TOP = [(30.6, 38.8, 5.6), (18.4, 42.0, 3.7), (24.6, 49.0, 2.5)]  # three points of its top (column, row, z)
-SHIN_RIDGE = [(24.0, 39.6), (26.0, 39.6), (26.2, 47.2), (23.8, 47.4)]
+SHIN_TOP = [(30.6, 38.8, 3.7), (18.4, 42.0, 2.8), (24.6, 49.0, 1.7)]  # three points of its walls' top (column, row, z)
+THIGH_CROWN, SHIN_CROWN = 1.9, 2.7                    # how far the thigh and the shin round up over their walls
+SHIN_KEEL = [(24.6, 38.6, 1.25), (25.4, 41.4, 1.3), (25.4, 44.4, 1.05), (24.8, 47.0, 0.7), (24.4, 49.6, 0.3)]  # the shin's
+#                                 keel, from the piston down to its tip past the foot (column, row, half-width)
+SHIN_TEETH = [(18.7, 42.0, 200.0), (19.4, 44.6, 215.0), (21.0, 46.7, 232.0), (23.0, 48.2, 255.0), (27.0, 48.0, 285.0),
+              (29.2, 46.0, 325.0), (30.4, 43.0, 350.0)]  # small blocks round its edge (column, row, which way they point)
+SLITS = [((14.0, 36.0), (28.0, 34.0)), ((16.0, 43.0), (33.0, 42.0))]  # the dark joints cut across the thigh's and the shin's shell
+SLIT = (0.4, 1.1)               # their half-width, their depth
 PISTON = [(23.4, 32.0, 5.4), (27.4, 40.6, 4.6)]
 # The claw: its talon (column, row, z, radius from its root to its tip), the knuckle it hangs from, its ball.
 CLAW = [(38.6, 36.2, 4.4, 1.5), (39.4, 38.8, 4.1, 1.95), (39.9, 41.8, 3.3, 1.8), (40.0, 44.6, 2.2, 1.3),
@@ -206,18 +227,20 @@ def materials():
         return k.material(name, palette=index, metallic=metallic, roughness=roughness)
     return {
         "black": mat("cm_black", 0x01, 0.2, 0.6),
-        "chassis": mat("cm_chassis", 0x02, 0.4, 0.55),
-        "dark": mat("cm_dark", 0x03, 0.45, 0.5),
-        "steel_dark": mat("cm_steel_dark", 0x05, 0.5, 0.42),
-        "steel": mat("cm_steel", 0x07, 0.55, 0.38),
-        "steel_lit": mat("cm_steel_lit", 0x09, 0.55, 0.34),
-        "steel_light": mat("cm_steel_light", 0x0b, 0.55, 0.3),
-        "red_dark": mat("cm_red_dark", 0x43, 0.35, 0.36),
-        "red_mid": mat("cm_red_mid", 0x45, 0.35, 0.34),
-        "red": mat("cm_red", 0x46, 0.35, 0.32),
-        "plate": mat("cm_plate", 0x48, 0.35, 0.3),
-        "red_light": mat("cm_red_light", 0x4a, 0.3, 0.26),
-        "red_hi": mat("cm_red_hi", 0x4c, 0.25, 0.2),
+        "chassis": mat("cm_chassis", 0x03, 0.25, 0.6),
+        "dark": mat("cm_dark", 0x04, 0.3, 0.55),
+        "steel_dark": mat("cm_steel_dark", 0x06, 0.35, 0.48),
+        "steel": mat("cm_steel", 0x08, 0.35, 0.46),
+        "steel_lit": mat("cm_steel_lit", 0x0a, 0.35, 0.45),
+        "steel_light": mat("cm_steel_light", 0x0c, 0.35, 0.5),
+        "red_dark": mat("cm_red_dark", 0x44, 0.25, 0.45),
+        "red_mid": mat("cm_red_mid", 0x45, 0.25, 0.45),
+        "red": mat("cm_red", 0x46, 0.25, 0.45),
+        "plate": mat("cm_plate", 0x48, 0.2, 0.48),
+        "red_light": mat("cm_red_light", 0x4a, 0.2, 0.42),
+        "red_hi": mat("cm_red_hi", 0x4c, 0.2, 0.36),
+        "lens": k.material("cm_lens", palette=0x09, metallic=0.0, roughness=0.35, emission=k.level_palette()[0x0a],
+                           emission_strength=0.35),
     }
 
 
@@ -330,6 +353,90 @@ def panel(name, outline, d, top, mat, up=None, bevel=0.3, side=None, lit=None):
 def plane_of(points):
     """The plane through three points (column, row, z), as a function z(x, y)."""
     return mk.plane(*[(XE(c), YE(r), z) for c, r, z in points])
+
+
+def pillow(name, outline, side, crown, mat, chaikin=2, steps=5):
+    """A cast shell of a plan (pixel edges, rounded): walls up to side(x, y), rounding over into a dome crown higher."""
+    pts = mk.chaikin(plan(outline), chaikin)
+    cx, cy = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+    rings = [[Vector((x, y, 0.0)) for x, y in pts], [Vector((x, y, side(x, y) * 0.8)) for x, y in pts]]
+    for i in range(steps + 1):
+        a = 0.96 * (math.pi / 2) * i / steps
+        f, up = math.cos(a) ** 0.75, crown * math.sin(a)
+        ring = [(cx + (x - cx) * f, cy + (y - cy) * f) for x, y in pts]
+        rings.append([Vector((x, y, side(x, y) + up)) for x, y in ring])
+    obj = k.loft(name, rings, mat, start_point=(cx, cy, 0.0), end_point=(cx, cy, side(cx, cy) + crown))
+    return k.smooth(obj, 50)
+
+
+def inset_columns(outline, d):
+    """An outline in pixel edges moved in by d."""
+    return [(x + 48.0, 28.0 - y) for x, y in inset_plan(plan(outline), d)]
+
+
+def slit(shell, line, top, mat):
+    """A joint cut across a shell along line (two points in pixel edges), SLIT wide and deep, following its crown."""
+    (xa, ya), (xb, yb) = P(*line[0]), P(*line[1])
+    d = Vector((xb - xa, yb - ya, 0.0)).normalized() * SLIT[0]
+    bpy.context.view_layer.update()
+    hit = mk.surface([shell])
+    steps, low = 14, []
+    for i in range(steps + 1):
+        x, y = xa + (xb - xa) * i / steps, ya + (yb - ya) * i / steps
+        h = hit(x, y)
+        low.append((x, y, (h[0].z if h else 0.6) - SLIT[1]))
+    verts = [Vector((x - d.y * s, y + d.x * s, z)) for x, y, z in low for s in (-1, 1)]
+    verts += [Vector((x - d.y * s, y + d.x * s, top + 4.0)) for x, y, _ in low for s in (-1, 1)]
+    n = 2 * (steps + 1)
+    faces = [(0, 1, n + 1, n), (n - 2, n - 1, 2 * n - 1, 2 * n - 2)]
+    for i in range(steps):
+        a = 2 * i
+        faces += [(a, a + 1, a + 3, a + 2), (n + a, n + a + 1, n + a + 3, n + a + 2), (a, a + 2, n + a + 2, n + a),
+                  (a + 1, a + 3, n + a + 3, n + a + 1)]
+    mesh = bpy.data.meshes.new("slit")
+    mesh.from_pydata(verts, [], faces)
+    mesh.materials.append(mat)
+    cutter = bpy.data.objects.new("slit", mesh)
+    bpy.context.scene.collection.objects.link(cutter)
+    k.recalc_normals(cutter)
+    mk.boolean(shell, cutter, "DIFFERENCE")
+    k.smooth(shell, 50)
+    return shell
+
+
+def pockets(pieces, x, s, m):
+    """Pockets cut into the solids' faces at a piece's cut (the plane x, the piece on its side s) between ribs, as in the
+    back of a casting. The pieces meet face to face: seen only on a piece alone."""
+    solids = [p for p in pieces if min(v.co.x * s for v in p.data.vertices) < x * s + 0.01 and
+              max(v.co.x * s for v in p.data.vertices) > x * s + 2.2]
+    bpy.context.view_layer.update()
+    hit = mk.surface(solids)
+    ys = [v.co.y for p in solids for v in p.data.vertices if abs(v.co.x - x) < 0.01]
+    cutters, y = [], min(ys) + 1.0
+    while y + 2.3 < max(ys) - 0.5:
+        tops = [hit(x + s * dx, y + 2.3 * t) for t in (0.0, 0.5, 1.0) for dx in (0.1, 1.2)]
+        if all(tops):
+            z = min(h[0].z for h in tops) - 1.0
+            if z > 1.9:
+                xs = sorted((x - s, x + s * 1.1))
+                cutters.append(mk.box("pocket", xs[0], xs[1], y, y + 2.3, 0.7, z, m["black"]))
+        y += 3.1
+    for p in solids if cutters else []:
+        source = p.copy()
+        source.data = p.data.copy()
+        shading = mk.NormalSource(source)
+        mk.boolean(p, cutters, "DIFFERENCE", keep=True)
+        mesh = p.data
+        black = [i for i, slot in enumerate(p.material_slots) if slot.material == m["black"]]
+        normals = []
+        for poly in mesh.polygons:
+            for li in poly.loop_indices:
+                n = None if poly.material_index in black else shading.normal(mesh.vertices[mesh.loops[li].vertex_index].co, poly.center)
+                normals.append(tuple(n if n is not None else (0.0, 0.0, 0.0)))
+        mesh.normals_split_custom_set(normals)
+        bpy.data.objects.remove(source)
+    for c in cutters:
+        bpy.data.objects.remove(c)
 
 
 def rivets(m, points, top, radius=0.36, mat=None):
@@ -513,21 +620,69 @@ def plates(m):
 
 
 def legs(m):
-    """The dark hip housing, the thigh, the knee ball, the shin with its ridge and the piston; the claw on its knuckle
-    beside its ball."""
+    """The dark hip housing, the thigh, the knee's hinge, the shin with its keel and teeth, the piston; the claw on its
+    knuckle beside its ball."""
     block("hip", HIP, HIP_Z, m["dark"], bevel=0.5, chaikin=1)
-    thigh = block("thigh", THIGH, plane_of(THIGH_TOP), m["steel_lit"], bevel=0.65, chaikin=1)
-    paint_by_normal(thigh, top=m["steel_lit"], side=m["steel_dark"], under=m["dark"], lit=m["steel_light"])
+    step = block("hip_step", HIP_STEP, HIP_STEP_Z, m["steel_dark"], bevel=0.4)
+    paint_by_normal(step, top=m["steel_dark"], side=m["dark"], lit=m["steel_lit"])
+    rivets(m, [(15.1, 30.4), (18.6, 30.2), (24.4, 30.2)], lambda x, y: HIP_STEP_Z)
+    # The shells stand on dark beds a little wider than they are: a gap all round between them and the plates behind.
+    for name, outline, z in (("thigh_bed", THIGH, 2.9), ("shin_bed", SHIN, 1.3)):
+        mk.prism(name, inset_plan(mk.chaikin(plan(outline), 1), -0.45), 0.0, z, m["black"])
+    thigh_top = plane_of(THIGH_TOP)
+    thigh = pillow("thigh", inset_columns(THIGH, 0.35), lambda x, y: thigh_top(x, y) - 1.2, THIGH_CROWN, m["steel_lit"])
+    sun = Vector((-0.6, 0.6, 0.5)).normalized()
+    mk.paint(thigh, lambda c, n: m["dark"] if n.z < 0.05 and n.dot(sun) < 0.3 else m["steel_light"] if n.dot(sun) > 0.72 else None)
+    slit(thigh, SLITS[0], thigh_top(0.5 * (XE(16.0) + XE(26.0)), YE(35.0)) + THIGH_CROWN - 1.2, m["black"])
+    # The knee: a round boss standing well over the shells, a dark foot with bolts, a bright steel ring, a lit lens in it.
     c, r, z, rad = KNEE
-    mk.ball("knee", (XE(c), YE(r), z), (rad, rad, rad), m["steel"], 20, 10)
-    shin_top = plane_of(SHIN_TOP)
-    shin = block("shin", SHIN, shin_top, m["steel_dark"], bevel=0.6)
-    paint_by_normal(shin, top=m["steel_dark"], side=m["steel_dark"], under=m["dark"], lit=m["steel"])
-    panel("shin_panel", SHIN, 0.7, shin_top, m["steel"], side=m["steel_dark"], lit=m["steel_lit"])
-    rivets(m, [(20.8, 43.0), (28.0, 42.0)], lambda x, y: shin_top(x, y) + PANEL_UP)
-    ridge = block("shin_ridge", SHIN_RIDGE, lambda x, y: shin_top(x, y) + 0.9, m["steel_lit"], bevel=0.35, segments=2,
-                  bottom=1.0)
-    paint_by_normal(ridge, top=m["steel_lit"], side=m["steel"])
+    x, y = XE(c), YE(r)
+    base = mk.lathe("knee_base", [(rad + 0.95, 0.0), (rad + 0.95, 1.5), (rad + 0.75, 1.9), (rad + 0.75, z - 1.9),
+                                  (rad + 0.55, z - 1.6), (rad + 0.1, z - 1.6), (rad + 0.1, z - 0.6)], (x, y),
+                    m["steel_dark"], 24)
+    k.smooth(base, 35)
+    ring = mk.lathe("knee_ring", [(rad + 0.1, z - 0.9), (rad + 0.45, z - 0.6), (rad + 0.45, z + 0.5), (rad + 0.15, z + 0.9),
+                                  (rad - 0.35, z + 0.9), (rad - 0.6, z + 0.3), (0.1, z + 0.3)], (x, y), m["steel_light"], 24)
+    k.smooth(ring, 35)
+    mk.paint(ring, lambda c, n: m["black"] if (c.x - x) ** 2 + (c.y - y) ** 2 < (rad - 0.4) ** 2 else None)
+    mk.dome("knee_lens", (x, y), (rad - 0.95, rad - 0.95, 0.55), z + 0.25, m["lens"], 16, 4)
+    for i in range(6):
+        a = math.radians(60 * i + 15)
+        mk.dome(f"knee_bolt{i}", (x + (rad + 0.5) * math.cos(a), y + (rad + 0.5) * math.sin(a)), (0.32, 0.32, 0.4), z - 1.75,
+                m["steel_light"], 6, 2)
+    # The shin: a cast shell, a keel along it from the piston to its tip, small blocks standing out round its edge.
+    shin_side = plane_of(SHIN_TOP)
+    shin = pillow("shin", inset_columns(SHIN, 0.35), shin_side, SHIN_CROWN, m["steel_lit"])
+    mk.paint(shin, lambda c, n: m["dark"] if n.z < 0.05 and n.dot(sun) < 0.3 else m["steel_light"] if n.dot(sun) > 0.72 else None)
+    hit = mk.surface([shin])
+    path, ups, widths = [], [], []
+    for c, r, w in k.profile([(r, c, w) for c, r, w in SHIN_KEEL], 1.0):
+        c, r = r, c
+        x, y = XE(c), YE(r)
+        h = hit(x, y)
+        path.append(h[0] if h else Vector((x, y, 0.7)))
+        ups.append(h[1] if h and h[1].z > 0.3 else Vector((0.0, -0.3, 0.95)).normalized())
+        widths.append(w)
+    rings = []
+    for i, q in enumerate(path):
+        t = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
+        across = t.cross(ups[i]).normalized()
+        up = across.cross(t).normalized()
+        w = widths[i]
+        rings.append([q + across * (u * w) + up * (v * 0.75 - 0.05) for u, v in
+                      ((1.0, -0.6), (1.0, 0.45), (0.6, 1.0), (-0.6, 1.0), (-1.0, 0.45), (-1.0, -0.6))])
+    slit(shin, SLITS[1], shin_side(XE(24.6), YE(42.5)) + SHIN_CROWN, m["black"])
+    keel = k.smooth(k.loft("shin_keel", rings, m["steel_lit"]), 35)
+    mk.paint(keel, lambda c, n: m["steel_light"] if n.dot(sun) > 0.5 else m["steel_dark"] if n.dot(sun) < 0.0 else None)
+    for i, (c, r, turn) in enumerate(SHIN_TEETH):
+        x, y = XE(c), YE(r)
+        a = math.radians(turn)
+        tooth = mk.prism(f"tooth{i}", [(-1.4, 0.3), (-1.4, 2.9), (0.2, 2.9), (0.95, 1.9), (0.95, 0.3)], -0.62, 0.62,
+                         m["steel_dark"], axis="y")
+        mk.bevel(tooth, 0.18, 1, 35)
+        tooth.data.transform(Matrix.Translation((x, y, 0.0)) @ Matrix.Rotation(a, 4, "Z"))
+        mk.shade(tooth, 35)
+        mk.paint(tooth, lambda c, n: m["steel_lit"] if n.z > 0.8 else None)
     (c0, r0, z0), (c1, r1, z1) = PISTON
     a, b = Vector((XE(c0), YE(r0), z0)), Vector((XE(c1), YE(r1), z1))
     rod = mk.tube("piston", [a, b], 0.7, m["steel_light"], 12)
@@ -706,6 +861,9 @@ def build():
         if only and name not in only:
             continue
         pieces = [p for p in (cut(src, box, m["dark"]) for src in whole) if p is not None]
+        if name in ("core_machine_bl", "core_machine_br"):
+            left = name.endswith("bl")
+            pockets(pieces, box[1] if left else box[0], -1 if left else 1, m)
         mk.transform(pieces, Matrix.Translation((-(box[0] + box[1]) / 2, -(box[2] + box[3]) / 2, 0)))
         bpy.context.view_layer.update()
         for src in whole:

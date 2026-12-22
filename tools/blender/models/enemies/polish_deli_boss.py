@@ -42,6 +42,13 @@ capped) into the twelve pieces, each moved so that its sprite's centre is its or
 the export (polish_k_pod.triangulate), so the output is the same with and without --check, and each piece's parts are
 joined into one mesh (a primitive per material rather than per part and material: the GLBs a sixth smaller).
 
+2026-12-22, the model critic's marks (deli_boss_41 and _47, 4.8: "two loose red balls", "two plain faces" at the
+corner). The claw under the bar was a stem ending in two balls and a tip: it is the sprite's small hand now, two prongs
+into a palm (CLAW_PALM) with three jointed fingers hanging from it (CLAW_FINGERS, their lit tips the sprite's three
+light pixels of row 29). The fin down the flank was a plain strip: it is the sprite's bracket now (FIN: down column 43,
+across under the dark gap of rows 24-30 to the hull), a steel ram standing in the gap (RAM), and the lobe's outer corner
+carries a raised armour rib with a groove beside it (CORNER_RIB).
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera (z = 0 the layer:
 the machine reaches from -6 to 10, under background 3 in the sky). The whole's origin is the corner where T 5, 7, 43
 and 45 meet: column c's left edge is x = c - 72, row r's top edge y = 28 - r. Built about X = x + 0.5 = 0 (the middle
@@ -169,7 +176,12 @@ SPHERE = (58.1, 24.7, 2.0, (7.9, 10.1, 7.8))
 SOCKET = 0.6
 RIM_R = 0.55
 # The fin down the flank: its plan, its top at its ends (rows 24 and 31.6), its bottom.
-FIN = [(42.3, 23.5), (44.3, 23.5), (44.3, 31.0), (43.3, 31.9), (42.3, 31.0)]
+FIN = [(42.3, 23.5), (43.9, 23.5), (43.9, 29.9), (46.9, 29.9), (46.9, 31.9), (43.3, 31.9), (42.3, 31.0)]
+RAM = (45.1, 24.2, 30.4, 3.9, 0.62)          # its column, rows, height, radius
+# The rib along the lobe's outer corner: its ends (column, row, z), half-width, how far it stands out; the groove's
+# offset inside it.
+CORNER_RIB = [(46.9, 33.6, 5.3), (47.6, 36.6, 4.6), (49.4, 39.2, 3.7), (51.6, 40.9, 3.0)]
+CORNER_RIB_R = 0.62
 FIN_Z = (4.8, 3.2, -1.2)
 # The top plate: the spine (whole: columns, rows, top, its back chamfer to z at row 4) and the wings (left; their top,
 # the outer chamfer from column 63.2 down to z at column 60.8).
@@ -201,8 +213,8 @@ NUB = (29.4, 35.3, 3.05, 2.6, 3.0)
 # The beam: the bar (plan, bottom, top), the block on its inner end (plan, top) and its low end under the shoulder
 # (plan; its top slopes from z at a column down to z at another), the grooves across the block (columns), the hump
 # (its path from the hull's corner down the block's back: column, row, top; its half-width along the path, its foot),
-# the claw (the stem and the fork's prongs: column, row, z; their radii; its two knuckles at its foot: column, row, z,
-# radius; its tip), the pin (columns, row, z, radius).
+# the claw (the stem and the fork's prongs: column, row, z; their radii; its palm; its three fingers: column, row, z,
+# radius along each), the pin (columns, row, z, radius).
 BAR = [(9.0, 19.6), (42.7, 19.6), (42.7, 24.0), (31.6, 24.0), (31.0, 23.6), (9.0, 23.6)]
 BAR_Z = (1.0, 5.0)
 BLOCK = [(25.2, 13.0), (38.3, 13.0), (38.3, 16.6), (25.2, 16.6)]
@@ -216,8 +228,10 @@ HUMP_BASE = 3.0
 CLAW_STEM = [(28.6, 23.4, 2.4), (28.5, 25.6, 1.6), (28.4, 28.2, 0.6)]
 CLAW_FORK = [[(26.9, 23.3, 2.6), (27.9, 25.3, 1.9)], [(30.6, 23.3, 2.6), (29.4, 25.3, 1.9)]]
 CLAW_R = (1.25, 0.75)
-CLAW_KNUCKLES = [(27.8, 29.9, -0.2, 1.7), (31.0, 29.9, -0.2, 1.7)]
-CLAW_TIP = (29.4, 31.0, -0.7, 1.0)
+CLAW_PALM = (25.9, 31.9, 26.7, 28.9, -0.9, 1.9)      # its columns, rows, heights
+CLAW_FINGERS = [[(26.9, 28.2, 0.6, 0.85), (26.5, 29.4, 0.5, 0.82), (26.6, 30.5, -0.3, 0.72), (27.0, 31.2, -1.5, 0.45)],
+                [(29.0, 28.2, 0.7, 0.9), (29.0, 29.6, 0.7, 0.87), (29.0, 30.9, -0.2, 0.75), (29.1, 31.7, -1.6, 0.45)],
+                [(31.0, 28.2, 0.6, 0.85), (31.4, 29.4, 0.5, 0.82), (31.4, 30.5, -0.3, 0.72), (31.0, 31.2, -1.5, 0.45)]]
 PIN = (19.6, 26.0, 18.6, 5.1, 0.85)
 # The core under the hull and the beams, dark, filling the seams between the parts: its left half's outline, its
 # bottom and top.
@@ -550,10 +564,24 @@ def sphere(m):
 
 
 def fin(m):
+    """The bracket down the flank (left): a strip and its foot across to the hull round a dark gap, a steel ram in it."""
     body = plate("fin", plan(FIN), [y_plane(24.0, FIN_Z[0], 31.6, FIN_Z[1])], m["red"], bevel=0.3, segments=2,
                  bottom=FIN_Z[2])
     paint_red(body, m)
+    c, r0, r1, z, rad = RAM
+    ram = mk.tube("ram", [(XE(c), YE(r0), z), (XE(c), YE(r1), z)], rad, m["steel"], segments=12)
+    k.smooth(ram, 50)
+    gland = mk.tube("ram_gland", [(XE(c), YE(26.9), z), (XE(c), YE(29.0), z)], rad + 0.32, m["steel_light"], segments=12)
+    k.smooth(gland, 50)
     return body
+
+
+def corner_rib(m):
+    """The raised rib along the lobe's outer corner (left), lit along its top."""
+    bar_ = tube_path("corner_rib", [(XE(c), YE(r), z) for c, r, z in CORNER_RIB], CORNER_RIB_R, m["red"], segments=10,
+                     squash=1.0, ends=0.6)
+    paint_by_normal(bar_, side=m["red"], lit=m["red_lit"], lit_min=0.5, lit_dir=(-0.4, 0.3, 0.85))
+    return bar_
 
 
 def top_plate(m):
@@ -770,17 +798,29 @@ def hump(m):
 
 
 def claw(m):
-    """The small claw hanging from the bar's front: a stem forked at its top, two knuckles at its foot, a tip."""
+    """The small claw hanging from the bar's front: a stem forked at its top, a palm across its foot, three jointed
+    fingers curling down from it, their tips lit."""
     parts = [tube_path("claw_stem", [(XE(c), YE(r), z) for c, r, z in CLAW_STEM], CLAW_R[0], m["red"], segments=12)]
     for i, fork in enumerate(CLAW_FORK):
         parts.append(tube_path(f"claw_fork{i}", [(XE(c), YE(r), z) for c, r, z in fork], CLAW_R[1], m["red"],
                                segments=10, iterations=0))
-    for i, (c, r, z, rad) in enumerate(CLAW_KNUCKLES):
-        parts.append(mk.ball(f"claw_knuckle{i}", (XE(c), YE(r), z), (rad, rad, rad * 0.85), m["red"], 16, 8))
-    c, r, z, rad = CLAW_TIP
-    parts.append(mk.ball("claw_tip", (XE(c), YE(r), z), (rad, rad, rad * 0.9), m["red"], 14, 7))
+    c0, c1, r0, r1, z0, z1 = CLAW_PALM
+    palm = mk.box("claw_palm", XE(c0), XE(c1), YE(r1), YE(r0), z0, z1, m["red"])
+    mk.bevel(palm, 0.6, 3, 30.0)
+    mk.shade(palm, 40.0)
+    parts.append(palm)
     for p in parts:
-        paint_by_normal(p, lit=m["red_lit"], lit_min=0.6, lit_dir=(-0.4, 0.4, 0.8))
+        paint_by_normal(p, side=m["red"], under=m["red_dark"], under_max=-0.2, lit=m["red_lit"], lit_min=0.72,
+                        lit_dir=(-0.4, 0.4, 0.8))
+    for i, finger in enumerate(CLAW_FINGERS):
+        path = [(XE(c), YE(r), z, rad) for c, r, z, rad in finger]
+        body = tube_path(f"claw_finger{i}", path, CLAW_R[1], m["red"], segments=10, iterations=1)
+        tip_y = YE(finger[2][1] - 0.35)
+        mk.paint(body, lambda c, n, y=tip_y: m["red_lit"] if (c.y < y or n.z > 0.86) else
+                 m["red_dark"] if n.z < -0.2 else m["red"])
+        x, y, z, rad = path[1]
+        joint = mk.ball(f"claw_joint{i}", (x, y, z), (rad + 0.2, 0.42, rad + 0.2), m["steel"], 12, 6)
+        parts += [body, joint]
     return parts
 
 
@@ -1016,6 +1056,7 @@ def build_parts(m):
     rim(m)
     sphere(m)
     fin(m)
+    corner_rib(m)
     top_plate(m)
     grille(m)
     jaw(m)

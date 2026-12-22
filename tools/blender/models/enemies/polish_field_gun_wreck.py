@@ -30,6 +30,8 @@ y = 27.5 - r. The pieces' centres: 127 (0, -14), 129 (24, -14).
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --preview <prefix>, --whole <prefix> (the uncut
 wreck too, <prefix>field_gun_wreck.glb).
+
+2026-12-22: burns the base it has now (the mortar's hand mirrored) and the barrel's new fittings.
 """
 import os
 import sys
@@ -84,7 +86,7 @@ SLOT_EMBER = (53.9, 43.2, (0.75, 1.3, 0.35), 0.25)
 SHARDS = [(live.PX(45.4), live.PY(52.0), 1.1, -20.0, 0x10, 0.0), (live.PX(42.6), live.PY(51.0), 0.8, 35.0, 0x02, 0.0),
           (live.PX(51.6), live.PY(51.8), 0.9, -60.0, 0x10, 0.0), (live.PX(44.2), live.PY(50.4), 0.45, 0.0, 0x73, 0.2),
           (live.PX(38.4), live.PY(47.0), 0.7, 70.0, 0x02, 0.0)]
-BASE = ("neck", "foot", "arm", "prong", "block")
+BASE = ("neck", "palm", "hook", "fist", "knuckle", "arm", "prong", "block")
 PIECES = [("breech", "field_gun_breech_wreck"), ("mount", "field_gun_mount_wreck")]
 
 
@@ -115,8 +117,8 @@ def build_whole():
     bpy.data.objects.remove(bar)
     for i, obj in enumerate(whole):
         mk.apply(obj)
-        if obj.name.startswith(BASE) or obj.name == "barrel":
-            burn_part(obj, burns, wm, 60 if obj.name.startswith(("arm", "prong", "neck")) else 40, seed=1.3 * i,
+        if obj.name.startswith(BASE) or obj.name.startswith("barrel"):
+            burn_part(obj, burns, wm, 60 if obj.name.startswith(("arm", "prong", "neck", "hook", "knuckle")) else 40, seed=1.3 * i,
                       embers=EMBERS)
     whole += shards(SHARDS, wm, "fgun_shard")
     c, r, radii, lift = SLOT_EMBER
