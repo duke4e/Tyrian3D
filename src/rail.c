@@ -633,7 +633,7 @@ static const Wave WAVES[] = {
 #define BOSS_TICK T(114.0)
 #define CHECKPOINT_TICK T(56.0)  // a ship lost after it flies on from there (as the long levels' checkpoints)
 
-// Stone arches across the rail to fly through: sets of them one after another (from the haze ahead at their tick, gap
+// Steel arches across the rail to fly through: sets of them one after another (from the haze ahead at their tick, gap
 // apart), each a little to one side (swing); through every one of a set, a bonus. An arch's opening is ARCH_INNER
 // either side of its middle, springing at ARCH_SPRING over its foot, its outer edge ARCH_OUTER
 // (tools/modelkit/make_rail_arch.py).

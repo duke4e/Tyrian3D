@@ -1,189 +1,105 @@
-"""The rock of IXMUCANE's and SAWBLADES' wall (sheet 8 sprites 167 above 205 above 243, 2x2 each: one 24 x 84 column, its
-rock rows 0-69; enemies 112, 113, 114, on the sky, ground or top layer as the events put the wall), polished
-(2026-10-20; it replaces wave3_y_wall.py's rock column, a heightfield of bumps painted from the sprite in odd shades).
-models.cfg (the model lines stay): sprite 8 167 ixm_wall_rock_top yaw=0, sprite 8 205 ixm_wall_rock_mid yaw=0, sprite
-8 243 ixm_wall_rock_low yaw=0 (unchanged). None of the three is another sprite's pixels mirrored or in other ramps.
+"""The rock column of IXMUCANE's and SAWBLADES' wall (sheet 8 sprites 167 above 205 above 243, 2x2 each: one 24 x 84
+column, its rock rows 0-69; enemies 112, 113, 114, on the sky, ground or top layer as the events put the wall; episode
+7's LAVA II shows its two upper pieces). models.cfg: sprite 8 167 ixm_wall_rock_top yaw=0, sprite 8 205
+ixm_wall_rock_mid yaw=0, sprite 8 243 ixm_wall_rock_low yaw=0, the models drawn at their own origin.
 
-The levels build the wall from columns of three sprites, 24 pixels apart: a left end (169 / 207 / 245), a slot (277 /
-203 / 241), one or three of these rock columns, a slot and a right end (161 / 199 / 237) (events 6, 7, 10 or 15).
-wave3_y_wall.py stood the wall up: its top level at HEIGHT (20) from the cliff at y CLIFF (-16.5) back to its rounded
-back edge (about y 22 to 25.5), the cliff upright down to the ground (z 0); every column's left and right edges have
-that section, so the columns meet whatever their neighbours. This column keeps it: within EDGE pixels of its edges
-everything below fades into it, so it meets the slots and ends (still wave3_y_wall.py's) and itself.
+The levels build the wall from columns of three sprites, 24 pixels apart: a left end (169 / 207 / 245,
+polish_ixm_wall_ends.py), a slot (277 / 203 / 241, polish_ixm_wall_slot.py), one or three of these rock columns, a slot
+and a right end (161 / 199 / 237).
 
-As the sprites and their 4x upscales draw it (columns and rows of the 24 x 70 rock; tans of ramp 1): the wall's top
-(rows 0-44) a bed of rounded boulders between dark cracks, lit at their upper left, bumps along the back edge (rows
-0-3); its front (rows 45-69) a cliff of upright ribs and fingers of rock between dark clefts, their feet ragged (rows
-63-69). Mapped as wave3_y_wall.py mapped them: the top's row r at y = 28 - r, the cliff's row r at z = 20 (70.5 - r) /
-26.
+As the sprites and their 4x upscales draw it (columns and rows of the 24 x 84 column; tans of ramp 1): four round
+cobbles standing against the sky (rows 0-9), stones of every size under them with dark clefts between, the largest lying
+across the middle (rows 13-24) and below it to the right (rows 23-39), glints on the crests; a front row of taller
+stones (rows 36-52), and from under it a curtain of upright splinters with pointed lower ends at different heights (rows
+45-69).
 
-Built as weathered layered sandstone matching the tan rock of the level's ridges (its tile map paints them in the same
-ramp, 14-19, lighter on top) and polish_rock_arch.py's arch: a signed distance on a grid STEP pixels apart, its
-surface extracted (polish_rock_arch.surface_nets) and smoothed: the slab of the wall's section; on its top a bed of
-cobbles, one round each light blob of the sprite's top (a Voronoi diagram of the blobs, its cells' borders wavering:
-the cracks), each a dome BOULDER high rising from the cracks (lighter blobs a little higher), the cracks sunk; out of
-its cliff the ribs, rounded bars standing out between the sprite's clefts (RIB), the clefts sunk into it, their feet
-where the sprite's end; sandstone's bedding: grooves round the steep faces every STRATA pixels, the layers' colours
-banded; smooth noise. Its colours are the sprite's own shades under each face (the top's from rows 0-44, the cliff's
-from rows 45-69), their broad shading lifted towards the middle (the game's light adds it again), their fine shading
-kept, grained a little, the cliff's a little lighter (it faces away from the sun), the undersides dark, the flat strip
-at the edges dark as a crack (where the columns meet, a joint). The whole is reduced, then cut into its three pieces
-along the sprites' edges (y 14 and -14; the cuts capped), each piece's triangles reduced to about TARGET with the
-vertices on its cuts kept where they are (pieces meet exactly) and its normals those of the dense whole, then moved so
-its sprite's centre is its origin.
+Built 2026-12-22 (the critic's finding: "the upper row of stones is a stretched smear from above and the front below is
+bare planes", "torn stripes on the side wall", "stones' flat tops with steps", form 5-6 of 10): each of those stones and
+splinters is a solid of its own, listed in stones() where the sprite has it, belonging to one of the three pieces. How a
+stone is made, the joint with the next column and the colours: polish_ixm_wall_stones.py. Heights: the cobbles 23 to 25,
+the big stones 22 to 23, the small ones between them 17 to 20, the front row 17 to 18, the splinters falling from 16 to
+the ground 12 pixels in front of them. Under the front of the top piece lie stones that only show when it is seen alone
+(the critic's boards). Before that (2026-10-20) the wall was one weathered slab with a bed of domes 2 pixels high on it
+and an upright cliff, cut into pieces by planes.
 
-Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the ground (z = 0); the
-column's whole is wave3_y_wall.py's column: x -12..12, the middle piece's centre at y 0 (the top piece's at y 28, the
-low piece's at y -28).
+This file also keeps the helpers that polish_ixm_maw.py and polish_claw_dome.py take from it (fill, sample, blur2,
+decimate, shade_like, assign).
 
-Replaces wave3_y_wall.py's rock pieces: in its PIECES loop over COLUMNS skip the rock column (if _name == "rock":
-continue), so that it no longer exports ixm_wall_rock_top/_mid/_low, and drop the ixm_wall_rock lines of its
-docstring. Keep the rock column in COLUMNS and build_wall(): every piece is cut from the one whole wall and each
-column's heightfield reaches 6 pixels past its edges, so the slots' pieces (and wave3_ap_ixm.py's damaged slot, which
-builds the same whole with build_wall(stand=False)) keep the rock column's overlap; removing it would change them.
-
-Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of each
-piece's top view against the sprites, where the rock lies: the top pieces' lower half and the low piece's upper
-half), --preview <prefix>, --whole <prefix> (the whole column's views), --only <model,...>.
+Options after "--": --outdir <dir> (default assets/models/enemies), --only <model,...>.
 """
 import math
 import os
 import sys
-import time
 
-import bmesh
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
-from polish_rock_arch import face_data, finish_whole, mesh_object, noise3, smax, smoothstep, surface_nets  # noqa: E402
+import polish_ixm_wall_stones as st  # noqa: E402
+from polish_ixm_wall_stones import boulder, splinter  # noqa: E402
 
-# The rock's pixels (8 167 above 205 above 243, rows 0-69): each its shade in ramp 1 (palette index 0x10 + digit;
-# 0 also for the near-black clefts of ramp 0), '.' none.
-ART = """
-.............000........
-..00..000...05670.000...
-.07800ba80.05cbb007640..
-08a969ea9705bfbb36bb840.
-88d858bb9836bdcb58bba740
-8dc656999534adba58bb7624
-8a638a5332228ca758b97645
-6642ceb73412698456777568
-7315ba875531463222366488
-850387766652254674345579
-9542566666645147a9438967
-668536666645641162589997
-898822666457a96223899aaa
-9988534435adba851689aaa8
-8887643479ca999834787777
-887764478aba999764677777
-777765788ab9998663367777
-777667888ab9987664345677
-775688889aba866663653356
-544799889aa8666654666325
-6558a999aa86666446787736
-66599aaa9766664258888757
-773455666666545547887667
-876445555544468874766668
-9887433444367ab985455379
-aa98632334479a898843358b
-99998457775a9888887657ab
-98899547884a888888877599
-88888746883a888888886568
-88888753773a888888876548
-88887653354a888888866547
-887666632258888888766545
-876666445334888887666535
-666654767753677766666535
-566547888873666666666445
-356478888763476666663356
-546488877434256666642477
-644468853476335666416988
-76633448ab98315543169a88
-877218ab9988433026259bc9
-98516ab98887333479649bb7
-7613bb88887345268b846765
-6408cb98884277357a942455
-6319cdc98647975257741255
-6327accb735bb76024652155
-63279987526dc85211453055
-541456664049841342010013
-541245554046411565300355
-553233554034304795542465
-654421253012017865543595
-a542001230000587554424a5
-b541000000230596544413a5
-954000000133158544430285
-954001100363157544520185
-953012210483257544510165
-853023320493257445601265
-753023320483257445601365
-763023420373257456502265
-663023520273157467202255
-653023520063058576002245
-553023520012047664023245
-553023520100047660023235
-551023620130047740124115
-542023720232135520234103
-541023700344423301334112
-500013500244641212335212
-000023300244632012335200
-0...0310003473212335510.
-....030..02472212345300.
-.....0...0145210235500..
-"""
+TARGET = {"top": 4600, "mid": 5400, "low": 3000}      # triangles
+NAMES = {"top": "ixm_wall_rock_top", "mid": "ixm_wall_rock_mid", "low": "ixm_wall_rock_low"}
 
-# The pieces: (name, sprite, the box it covers (y0, y1)); all span x -12..12.
-PIECES = [("ixm_wall_rock_top", 167, (14.0, 42.0)), ("ixm_wall_rock_mid", 205, (-14.0, 14.0)),
-          ("ixm_wall_rock_low", 243, (-42.0, -14.0))]
-
-# The wall's section (wave3_y_wall.py's, upright): its top, its cliff, its back's rounding (the back at BACK[0] at
-# the top, BACK[0] + BACK[1] at the ground, an ellipse between).
-HEIGHT, CLIFF, BACK = 20.0, -16.5, (22.0, 3.5)
-TOP_ROWS, FACE_ROWS = 44.5, (44.5, 70.5)   # the sprite's rows: the top above TOP_ROWS, the cliff between FACE_ROWS
-EDGE = (10.7, 11.85)       # |x| where the relief starts fading and where it is gone (the shared section)
-# The relief: the boulders on the top (their height over the slab, the distance from a crack at which they reach it,
-# how much deeper the cracks are, how much the sprite's light adds); the ribs out of the cliff (likewise).
-BOULDER = (1.9, 1.9, 1.1, 0.25)
-COBBLE_GAP = 3.4        # the least distance between two boulders' middles
-RIB = (1.7, 1.5, 1.0, 0.3)
-CRACK_FACE = 2.6         # the sprite's shades up to which a cliff's pixel is a cleft          # the sprite's shades up to which a pixel is a crack / a cleft
-ROUND = 0.9                # the rounding of the top's front edge (fading to none at the edges)
-NOISE = ((0.1, 2.4), (0.045, 0.9))
-STRATA = (0.3, 2.3)        # the bedding: groove depth, spacing
-DARK_KEEP, DETAIL, DITHER, BANDS = 0.5, 0.7, 0.1, 0.45
-FACE_LIFT = 1.0            # the cliff's colours this much lighter (it faces away from the sun)
-JOINT_DARK = 2.0           # how much darker the edges' flat strip is (where the columns meet: a joint)
-CAP = 0x16                 # the cuts (where the pieces and the neighbouring columns meet)
-TARGET = 4400              # triangles per piece (fewer where the piece holds less rock)
-WHOLE_TARGET = 30000       # the whole's triangles before it is cut
-
-# The grid the solid is sampled on.
-STEP = 0.2
-X0, NX = -12.6, 127
-Y0, NY = -20.0, 238
-Z0, NZ = -0.6, 125
-XS = X0 + STEP * np.arange(NX)
-YS = Y0 + STEP * np.arange(NY)
-ZS = Z0 + STEP * np.arange(NZ)
+# The dark core behind the stones: blocks (x0, x1, y0, y1, z0, z1).
+CORES = {
+    "top": [(-12.0, 12.0, 3.5, 21.0, 1.0, 15.5)],
+    "mid": [(-12.0, 12.0, -14.5, 1.0, 1.0, 14.5)],
+    "low": [(-12.0, 12.0, -22.5, -15.0, 0.0, 6.0)],
+}
 
 
-# --- The sprite's fields ----------------------------------------------------------------------------------------------
+def stones():
+    """The column's own stones (columns c0-c1, rows r0-r1 of the sprite, crest), piece by piece."""
+    return [
+        # The skyline: four cobbles standing free at the back.
+        ("top", boulder(0.4, 4.4, 1.6, 7.6, 22.9, 5, 24, 0x18, 6, (0.05, 0.05), glint=(2.0, 5.0, 0.8), seed=11)),
+        ("top", boulder(4.7, 10.3, 1.0, 6.9, 24.4, 5, 0, 0x19, 7, (0.05, 0.0), glint=(6.7, 3.4, 0.8), seed=12)),
+        ("top", boulder(11.2, 16.3, 0.2, 8.6, 25.6, 5, 0, 0x19, 7, (0.08, -0.05), glint=(13.4, 3.2, 1.0), seed=13)),
+        ("top", boulder(16.2, 22.2, 1.0, 9.6, 24.6, 5, 8, 0x19, 7, (-0.05, 0.05), glint=(18.6, 4.0, 0.5), seed=14)),
+        # The second row, and the big stone lying across the middle.
+        ("top", boulder(3.1, 11.8, 5.6, 14.2, 21.4, 3, 20, 0x17, 7, (0.05, 0.1), glint=(5.5, 7.4, 0.7), seed=15)),
+        ("top", boulder(14.4, 18.6, 7.6, 11.9, 21.2, 5, 0, 0x18, 6, seed=16, glint=(16.3, 9.4, 0.4))),
+        ("top", boulder(1.6, 18.6, 12.8, 23.8, 23.0, 2, 33, 0x18, 8, (-0.06, 0.12), 0.5, glint=[(12.0, 14.0, 0.8),
+                        (10.2, 17.4, 0.4)], seed=17, cracks=[(75, 2.2, 0.32, 0.9), (20, -2.6, 0.26, 0.7)])),
+        ("top", boulder(15.8, 23.0, 17.2, 25.0, 19.8, 3, -20, 0x17, 7, (-0.1, 0.1), glint=(18.5, 19.4, 0.3), seed=18)),
+        # Seen only when the piece stands alone: the stones under its front.
+        ("top", boulder(-0.5, 7.5, 21.0, 31.0, 13.0, 0, 8, 0x17, 7, (0.0, 0.15), seed=26, slope=0.08)),
+        ("top", boulder(6.6, 15.4, 20.5, 32.0, 14.6, 0, -6, 0x17, 7, (0.0, 0.15), seed=27, slope=0.06)),
+        ("top", boulder(14.6, 24.4, 21.0, 30.6, 12.4, 0, 10, 0x17, 7, (0.0, 0.15), seed=28, slope=0.08)),
+        ("mid", boulder(3.6, 8.4, 21.4, 29.6, 16.6, 3, 10, 0x17, 6, (0.0, 0.05), seed=25)),
+        ("mid", boulder(6.6, 11.0, 23.6, 30.6, 18.2, 3, -8, 0x17, 6, (0.0, 0.1), seed=19)),
+        ("mid", boulder(10.2, 22.8, 22.8, 39.4, 21.8, 2, 0, 0x18, 8, (0.02, 0.09), 0.55, glint=(13.8, 25.6, 0.7),
+                        seed=20, cracks=[(105, 2.4, 0.32, 1.0), (30, -4.2, 0.28, 0.8)])),
+        ("mid", boulder(3.4, 11.4, 31.0, 38.6, 18.9, 2, 14, 0x18, 7, (0.0, 0.12), glint=(6.2, 33.2, 0.5), seed=21)),
+        # The front row: stones stepping down and forward between the splinters.
+        ("mid", boulder(2.4, 12.0, 36.6, 52.4, 17.9, 3, -14, 0x18, 7, (0.02, 0.3), glint=[(5.4, 42.4, 1.0),
+                        (9.0, 38.8, 0.4)], seed=22, cracks=[(100, -1.6, 0.3, 0.9)])),
+        ("mid", boulder(9.8, 15.2, 39.4, 51.4, 16.8, 3, 6, 0x18, 6, (0.0, 0.32), glint=(11.9, 44.4, 1.0), seed=23)),
+        ("mid", boulder(14.6, 20.8, 37.6, 47.0, 17.8, 3, 24, 0x18, 6, (-0.04, 0.22), glint=(17.2, 41.0, 0.8), seed=24)),
+        # The curtain of splinters.
+        ("mid", splinter(6.2, 48.0, 6.6, 68.0, 5.0, 5.0, 0.6, 0x16, 0.2, seed=31)),
+        ("mid", splinter(10.6, 47.5, 10.0, 63.5, 3.6, 4.6, 1.8, 0x18, -0.3, seed=32, glint=(10.0, 53.5, 0.5))),
+        ("mid", splinter(16.4, 44.5, 14.8, 64.0, 7.4, 6.4, 2.4, 0x18, -0.25, seed=33, glint=(14.8, 49.0, 0.5))),
+        ("mid", splinter(20.8, 46.0, 20.2, 65.5, 4.0, 4.6, 1.2, 0x17, 0.3, seed=34)),
+        # The foot, coming out from under the curtain.
+        ("low", splinter(2.6, 53.0, 3.0, 67.5, 4.4, 5.4, 0.9, 0x17, -0.3, seed=41)),
+        ("low", splinter(6.6, 55.0, 6.2, 72.0, 4.2, 5.4, 1.2, 0x17, 0.35, seed=42, glint=(7.0, 63.0, 0.3))),
+        ("low", splinter(11.0, 52.0, 11.6, 72.0, 5.2, 5.6, 1.0, 0x18, -0.2, seed=43, glint=(10.8, 65.0, 0.3))),
+        ("low", splinter(15.2, 55.5, 14.8, 69.0, 3.6, 4.8, 0.5, 0x16, 0.2, seed=44)),
+        ("low", splinter(18.6, 51.5, 18.0, 72.5, 5.4, 6.0, 1.3, 0x18, 0.3, seed=45, glint=(18.0, 64.0, 0.3))),
+        ("low", splinter(21.8, 56.0, 22.2, 69.0, 3.4, 4.8, 0.6, 0x17, -0.3, seed=46)),
+        ("low", boulder(7.8, 13.6, 47.0, 57.0, 8.2, 0, 10, 0x16, 6, (0.05, 0.1), seed=47)),
+        ("low", boulder(13.0, 19.6, 45.5, 56.0, 9.4, 0, -12, 0x16, 7, (-0.05, 0.1), seed=48)),
+        ("low", boulder(1.0, 7.4, 46.0, 55.5, 9.0, 0, 0, 0x16, 7, (0.0, 0.1), seed=49)),
+    ]
 
-def art():
-    rows = ART.strip("\n").split("\n")
-    out = np.full((len(rows), 24), np.nan)
-    for r, line in enumerate(rows):
-        for c, ch in enumerate(line):
-            if ch != ".":
-                out[r, c] = int(ch, 16)
-    return out
 
+# --- What polish_ixm_maw.py and polish_claw_dome.py share -------------------------------------------------------------
 
 def fill(a, steps=12):
     """The pixels without a value take their neighbours' (step by step outwards)."""
@@ -233,229 +149,6 @@ def blur2(a, sigma, step):
     return out
 
 
-def crack_distance(field, level, step, reach=4.0):
-    """For a 2D field on a grid step pixels apart, about how far each point is from the nearest point below level (a
-    chamfer distance grown from the cracks, up to reach)."""
-    big = np.float32(reach + 1.0)
-    d = np.where(field < level, 0.0, big).astype(np.float32)
-    moves = [(1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0), (1, 1, 1.4142), (1, -1, 1.4142), (-1, 1, 1.4142),
-             (-1, -1, 1.4142)]
-    for _ in range(int(math.ceil(reach / step)) + 2):
-        p = np.pad(d, 1, mode="edge")
-        best = d
-        for di, dj, w in moves:
-            shifted = p[1 + di:1 + di + d.shape[0], 1 + dj:1 + dj + d.shape[1]] + np.float32(w * step)
-            best = np.minimum(best, shifted)
-        if np.array_equal(best, d):
-            break
-        d = best
-    return d
-
-
-def dome(d, height, reach, sink):
-    """A rounded rise from a crack: -sink at the crack, height from reach on (a quarter circle between)."""
-    t = np.clip(d / reach, 0.0, 1.0)
-    return -sink + (height + sink) * np.sqrt(t * (2.0 - t))
-
-
-def cobbles(gx, gy, s_top):
-    """The boulders on the top: one round each light blob of the sprite's top (the local maxima of its shading,
-    COBBLE_GAP apart at least), the cracks between them where two boulders' cells meet (a Voronoi diagram of the
-    blobs, its cells' borders wavering), each a dome rising from the cracks, lighter blobs a little higher."""
-    smooth = blur2(s_top, 1.0, STEP)
-    r = int(round(1.4 / STEP))
-    p = np.pad(smooth, r, mode="edge")
-    peak = np.ones_like(smooth, bool)
-    for di in range(-r, r + 1):
-        for dj in range(-r, r + 1):
-            if di or dj:
-                peak &= smooth >= p[r + di:r + di + smooth.shape[0], r + dj:r + dj + smooth.shape[1]]
-    inside = (gy > CLIFF - 1.0) & (gy < BACK[0] + BACK[1] + 1.5)
-    cand = np.argwhere(peak & inside)
-    cand = sorted(cand.tolist(), key=lambda ij: -smooth[ij[0], ij[1]])
-    seeds = []
-    for i, j in cand:
-        x, y = gx[i, j], gy[i, j]
-        if all((x - sx) ** 2 + (y - sy) ** 2 >= COBBLE_GAP ** 2 for sx, sy, _ in seeds):
-            seeds.append((x, y, smooth[i, j]))
-    print("cobbles: %d" % len(seeds))
-    sx = np.array([q[0] for q in seeds], np.float32)
-    sy = np.array([q[1] for q in seeds], np.float32)
-    sv = np.array([q[2] for q in seeds], np.float32)
-    # The cells' borders waver: the points' positions are warped by smooth noise before measuring.
-    flat_x, flat_y = gx.ravel(), gy.ravel()
-    wx = flat_x + 0.7 * noise3(flat_x / 2.6, flat_y / 2.6, np.full(flat_x.shape, 0.5), 71)
-    wy = flat_y + 0.7 * noise3(flat_x / 2.6, flat_y / 2.6, np.full(flat_x.shape, 2.5), 73)
-    d = np.sqrt((wx[:, None] - sx[None, :]) ** 2 + (wy[:, None] - sy[None, :]) ** 2)
-    order = np.argsort(d, axis=1)
-    d1 = np.take_along_axis(d, order[:, :1], 1)[:, 0]
-    d2 = np.take_along_axis(d, order[:, 1:2], 1)[:, 0]
-    nearest = order[:, 0]
-    edge = (d2 - d1) / 2.0                              # how far inside its cell a point is
-    h, reach, sink, light = BOULDER
-    height = h * (1.0 + light * np.clip((sv[nearest] - 9.0) / 4.0, -1.0, 1.0))
-    t = np.clip(edge / reach, 0.0, 1.0)
-    out = -sink + (height + sink) * np.sqrt(t * (2.0 - t))
-    return out.reshape(gx.shape).astype(np.float32)
-
-
-def fade(x):
-    return smoothstep(EDGE[1], EDGE[0], np.abs(x))
-
-
-def fields(shade):
-    """The relief on the grid: the boulders' height over the top (x, y) and the ribs' out of the cliff (x, z)."""
-    t0 = time.time()
-    filled = fill(shade)
-    # The top: x, y -> the sprite's column and row.
-    gx, gy = np.meshgrid(XS, YS, indexing="ij")
-    s_top = blur2(sample(filled, gx + 12.0, 28.0 - gy), 0.45, STEP)
-    boulders = cobbles(gx, gy, s_top) * fade(gx)
-    # The cliff: x, z -> the sprite's column and row.
-    fx, fz = np.meshgrid(XS, ZS, indexing="ij")
-    row = FACE_ROWS[1] - (FACE_ROWS[1] - FACE_ROWS[0]) * np.clip(fz, 0.0, HEIGHT) / HEIGHT
-    s_face = blur2(sample(filled, fx + 12.0, row), 0.3, STEP)
-    gone = sample(np.isnan(shade).astype(float), fx + 12.0, row) > 0.5
-    s_face = np.where(gone, 0.0, s_face)              # where the sprite's ribs end: clefts
-    d_face = crack_distance(s_face, CRACK_FACE, STEP)
-    h, reach, sink, light = RIB
-    ribs = dome(d_face, h, reach, sink) + light * np.clip((blur2(s_face, 1.0, STEP) - 6.0) / 4.0, -1.0, 1.0)
-    ribs *= fade(fx)
-    print("fields: %.1f s" % (time.time() - t0))
-    return boulders.astype(np.float32), ribs.astype(np.float32), s_top, s_face
-
-
-def solid(boulders, ribs):
-    """The column's signed distance on the grid (negative inside)."""
-    t0 = time.time()
-    x = XS[:, None, None].astype(np.float32)
-    y = YS[None, :, None].astype(np.float32)
-    z = ZS[None, None, :].astype(np.float32)
-    top = z - (HEIGHT + boulders[:, :, None])                     # under the top and its boulders
-    front = (CLIFF - ribs[:, None, :]) - y                        # behind the cliff and its ribs
-    back_y = BACK[0] + BACK[1] * np.sqrt(np.clip(1.0 - (np.clip(z, 0.0, HEIGHT) / HEIGHT) ** 2, 0.0, 1.0))
-    back = y - back_y
-    kk = 0.03 + ROUND * fade(x)
-    d = smax(top, front, kk)
-    d = np.maximum(d, back)
-    d = np.maximum(d, -z).astype(np.float32)
-    # Weathering near the surface, faded at the edges: smooth noise; the bedding's grooves round the steep faces.
-    i, j, kz = np.nonzero(np.abs(d) < 1.5)
-    px, py, pz = XS[i], YS[j], ZS[kz]
-    w = fade(px) * np.clip(pz / 0.8, 0.0, 1.0)
-    detail = np.zeros(len(i))
-    for n, (amp, scale) in enumerate(NOISE):
-        detail += amp * noise3(px / scale, py / scale, pz / scale, 167 + n)
-    gz = np.gradient(d, STEP, axis=2)[i, j, kz]
-    wall = np.clip(1.0 - 1.3 * np.abs(gz), 0.0, 1.0)
-    warp = 0.6 * noise3(px / 9.0, py / 9.0, np.full(len(i), 0.3), 5)
-    phase = (pz + warp) / STRATA[1] - 0.3
-    detail += STRATA[0] * wall * np.exp(-((phase - np.round(phase)) / 0.2) ** 2)
-    d[i, j, kz] += (detail * w).astype(np.float32)
-    # Smoothed a little (no features finer than the grid).
-    for axis in range(3):
-        p = np.pad(d, [(1, 1) if ax == axis else (0, 0) for ax in range(3)], mode="edge")
-        d = 0.25 * np.take(p, range(0, d.shape[axis]), axis=axis) + 0.5 * d + \
-            0.25 * np.take(p, range(2, d.shape[axis] + 2), axis=axis)
-    print("solid: %.1f s" % (time.time() - t0))
-    return d.astype(np.float32)
-
-
-# --- Colours ----------------------------------------------------------------------------------------------------------
-
-def materials():
-    return {i: k.material("ixm_rock", palette=i, metallic=0.0, roughness=0.86) for i in range(0x10, 0x20)}
-
-
-def shades(centres, normals, s_top, s_face):
-    """Each face's palette index: the sprite's shade under it (the top's or the cliff's), its broad shading lifted,
-    its fine shading kept, grained, banded with the bedding; the undersides dark."""
-    x, y, z = centres[:, 0], centres[:, 1], centres[:, 2]
-    # The cliff (and the ribs out of it) takes the cliff's shades, everything behind its top edge the top's (the
-    # boulders' and cracks' walls too).
-    up = ~((y < CLIFF + 2.2) & (z < HEIGHT + 0.6) & (normals[:, 1] < 0.25))
-    # The top's fields are on the (x, y) grid, the cliff's on (x, z): bilinear lookups.
-
-    def grid(a, u0, du, u, v0, dv, v):
-        fu = np.clip((u - u0) / du, 0, a.shape[0] - 1.001)
-        fv = np.clip((v - v0) / dv, 0, a.shape[1] - 1.001)
-        iu, iv = np.floor(fu).astype(int), np.floor(fv).astype(int)
-        tu, tv = fu - iu, fv - iv
-        return (a[iu, iv] * (1 - tu) * (1 - tv) + a[iu + 1, iv] * tu * (1 - tv) + a[iu, iv + 1] * (1 - tu) * tv +
-                a[iu + 1, iv + 1] * tu * tv)
-    fine_t, broad_t = grid(s_top, X0, STEP, x, Y0, STEP, y), grid(blur2(s_top, 3.0, STEP), X0, STEP, x, Y0, STEP, y)
-    fine_f, broad_f = grid(s_face, X0, STEP, x, Z0, STEP, z), grid(blur2(s_face, 2.5, STEP), X0, STEP, x, Z0, STEP, z)
-    fine = np.where(up, fine_t, fine_f)
-    broad = np.where(up, broad_t, broad_f)
-    lifted = np.where(broad < 9.0, 9.0 + (broad - 9.0) * DARK_KEEP, broad)
-    s = lifted + DETAIL * (fine - broad) + np.where(up, 0.0, FACE_LIFT)
-    s = s - JOINT_DARK * (1.0 - fade(x))                  # the flat strip at the edges: a joint, dark as a crack
-    s = s + DITHER * noise3(x / 1.3, y / 1.3, z / 1.3, 41)
-    s = s - BANDS * np.cos(2.0 * math.pi * z / STRATA[1]) * (~up)
-    s = np.where(normals[:, 2] < -0.3, np.minimum(s, 4.5), s)
-    return 0x10 + np.clip(np.round(s), 3, 13).astype(int)
-
-
-def assign(obj, indices, mats):
-    mesh = obj.data
-    used = sorted(set(indices.tolist()))
-    mesh.materials.clear()
-    for u in used:
-        mesh.materials.append(mats[u])
-    slot = {u: s for s, u in enumerate(used)}
-    mesh.polygons.foreach_set("material_index", [slot[u] for u in indices.tolist()])
-    mesh.update()
-
-
-# --- Pieces -----------------------------------------------------------------------------------------------------------
-
-def cut_piece(whole, box, name, mats):
-    """The part of the whole inside box (x0, x1, y0, y1), its cuts closed (caps: material slot 1). Returns the object
-    and the indices of its vertices on the cuts (polish_rock_arch.cut_piece's, with this rock's materials)."""
-    x0, x1, y0, y1 = box
-    obj = whole.copy()
-    obj.data = whole.data.copy()
-    obj.name = obj.data.name = name
-    bpy.context.scene.collection.objects.link(obj)
-    bm = bmesh.new()
-    bm.from_mesh(obj.data)
-    for co, no in (((x0, 0, 0), (-1, 0, 0)), ((x1, 0, 0), (1, 0, 0)), ((0, y0, 0), (0, -1, 0)), ((0, y1, 0), (0, 1, 0))):
-        if not bm.faces:
-            break
-        res = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6, plane_co=co,
-                                     plane_no=no, clear_outer=True)
-        edges = [e for e in res["geom_cut"] if isinstance(e, bmesh.types.BMEdge) and e.is_valid]
-        open_edges = [e for e in edges if len(e.link_faces) == 1]
-        if open_edges:
-            filled = bmesh.ops.holes_fill(bm, edges=open_edges, sides=0)
-            if filled["faces"]:
-                for f in bmesh.ops.triangulate(bm, faces=filled["faces"])["faces"]:
-                    f.normal_update()
-                    if f.normal.dot(Vector(no)) < 0:
-                        f.normal_flip()
-    if not bm.faces:
-        bm.free()
-        bpy.data.objects.remove(obj)
-        return None, set()
-
-    def on_plane(co):
-        return min(abs(co.x - x0), abs(co.x - x1), abs(co.y - y0), abs(co.y - y1)) < 1e-4
-    bm.normal_update()
-    bm.verts.index_update()
-    rim = {v.index for v in bm.verts if on_plane(v.co)}
-    for f in bm.faces:
-        cap = all(v.index in rim for v in f.verts) and (abs(f.normal.x) > 0.999 or abs(f.normal.y) > 0.999)
-        f.material_index = 1 if cap else 0
-        if cap:
-            f.smooth = False
-    bm.to_mesh(obj.data)
-    bm.free()
-    obj.data.materials.clear()
-    obj.data.materials.append(mats[0x18])
-    obj.data.materials.append(mats[CAP])
-    return obj, rim
-
-
 def decimate(obj, rim, target):
     """Collapses the rock's triangles to about target, the vertices on the cuts kept where they are."""
     n = len(obj.data.polygons)
@@ -488,81 +181,33 @@ def shade_like(obj, shading):
     mesh.normals_split_custom_set(normals)
 
 
-def piece_mask(sheet, sprite, y0):
-    """The sprite's pixels where this piece's rock lies in its top view: the wall's footprint (y CLIFF - 2 .. the
-    back) within the piece's box, as the top view sees it (the cliff seen edge-on)."""
-    full = k.sprite_mask(sheet, sprite)
-    rows = []
-    for r in range(28):
-        yc = y0 + 28.0 - (r + 0.5)
-        inside = CLIFF - 1.5 <= yc <= BACK[0] + BACK[1]
-        rows.append([full[r][c] and inside for c in range(24)])
-    return rows
+def assign(obj, indices, mats):
+    mesh = obj.data
+    used = sorted(set(indices.tolist()))
+    mesh.materials.clear()
+    for u in used:
+        mesh.materials.append(mats[u])
+    slot = {u: s for s, u in enumerate(used)}
+    mesh.polygons.foreach_set("material_index", [slot[u] for u in indices.tolist()])
+    mesh.update()
 
+
+# --- Models -----------------------------------------------------------------------------------------------------------
 
 def build():
     options = k.args()
-    out = mk.outdir(options)
     only = set(options["only"].split(",")) if "only" in options else None
     k.reset()
     bpy.context.scene.view_settings.view_transform = "Standard"
-    mats = materials()
-    shade = art()
-    boulders, ribs, s_top, s_face = fields(shade)
-    d = solid(boulders, ribs)
-    t0 = time.time()
-    verts, quads = surface_nets(d, (X0, Y0, Z0), STEP)
-    del d
-    whole = finish_whole(mesh_object("rock_whole", verts, quads))
-    print("whole: %d vertices, %d triangles (%.1f s)" % (len(whole.data.vertices), len(whole.data.polygons),
-                                                        time.time() - t0))
-    shading = mk.NormalSource(whole)
-    # The whole reduced first (its cuts then cross fewer, larger triangles: fewer vertices to keep on them), the
-    # pieces cut from it; their shading stays the dense whole's.
-    coarse = whole.copy()
-    coarse.data = whole.data.copy()
-    bpy.context.scene.collection.objects.link(coarse)
-    decimate(coarse, set(), WHOLE_TARGET)
-    dense = len(coarse.data.polygons)
-    if "whole" in options:
-        preview = whole.copy()
-        preview.data = whole.data.copy()
-        bpy.context.scene.collection.objects.link(preview)
-        centres, normals = face_data(preview)
-        assign(preview, shades(centres, normals, s_top, s_face), mats)
-        whole.hide_render = True
-        mk.preview(options["whole"] + "ixm_wall_rock_whole", [preview], size=(24, 84), scale=8, distance=2.0)
-        bpy.data.objects.remove(preview)
-        whole.hide_render = False
-    sheet = os.path.join(options["check"], "enemy_8.png") if "check" in options else None
-    for name, sprite, (y0, y1) in PIECES:
+    mats = st.rock_materials()
+    col = st.Column(st.column(stones()), CORES)
+    for piece in st.PIECES:
+        name = NAMES[piece]
         if only and name not in only:
             continue
-        box = (-12.0, 12.0, y0, y1)
-        obj, rim = cut_piece(coarse, box, name, mats)
-        if obj is None:
-            print("== %s: nothing" % name)
-            continue
-        whole.hide_render = coarse.hide_render = True
-        share = len(obj.data.polygons) / max(1.0, dense / 3.0)
-        decimate(obj, rim, int(TARGET * min(1.0, max(0.35, share))))
-        shade_like(obj, shading)
-        centres, normals = face_data(obj)
-        indices = shades(centres, normals, s_top, s_face)
-        flags = np.empty(len(obj.data.polygons), np.int64)
-        obj.data.polygons.foreach_get("material_index", flags)
-        indices[flags == 1] = CAP
-        assign(obj, indices, mats)
-        obj.data.transform(Matrix.Translation((0.0, -(y0 + y1) / 2, 0.0)))
-        obj.data.validate()
-        bpy.context.view_layer.update()
-        if sheet:
-            mk.compare("%s (8 %d)" % (name, sprite), mk.coverage([obj], 24, 28), piece_mask(sheet, sprite, y0))
-        mk.report(name, [obj], os.path.join(out, name + ".glb"))
-        if "preview" in options:
-            mk.preview(options["preview"] + name, [obj])
+        obj = st.rock(col, piece, name, TARGET[piece], mats)
+        st.write(options, name, piece, [obj])
         bpy.data.objects.remove(obj)
-        whole.hide_render = coarse.hide_render = False
 
 
 if __name__ == "__main__":

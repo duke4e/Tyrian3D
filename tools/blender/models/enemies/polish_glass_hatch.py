@@ -14,17 +14,23 @@ apart at their front ends), and either side a grey claw reaching out and down th
 (columns 4-7 and 15-18 of rows 10-20); in 7 it is fully up, its pods dark red with orange slots down their middles;
 in 9, 11 and 13 the slots glow, brighter each time, the middle one white-yellow in 13; then back down the same way.
 
-The frame and the bricks round it are the map's: DELI, BONUS, HARVEST and VAULT lay a hatch tile there (shape 581:
-the same frame and floor, its glass broken, a red speck in it; the enemies stand on it). So the model leaves them
-out; it is what the sprite adds inside the frame (columns 3-19 of rows 4-23): the pit's floor (opaque, its bricks
-in three shades: it covers the broken glass the map paints), the glass, and the machine.
+The bricks round the frame are the map's: DELI, BONUS, HARVEST and VAULT lay a hatch tile there (shape 581: the same
+frame and floor, its glass broken, a red speck in it; the enemies stand on it). The frame is the model's own since
+2026-12-22 (the critic's finding: a road on a grey slab): the levels lay the hatches on raised ground, which the
+slanted camera shows some 10 pixels further up the screen than the enemy standing on it, so the model lay beside the
+map's frame, a bare plate. So it is a whole hatch: a raised frame (FRAME: its foot, its bevelled top, its inner wall
+down to the pit), a bolt at each corner and two hinge lugs on either side; the pit's floor in it (PIT), bricks of
+three heights with dark joints between them (BRICK_ROWS), in the dark navy the map's floor shows in play (ramp 3:
+ramp 6, the sprite's, showed grey under the game's light); the glass, and the machine.
 
-The glass is two leaves meeting along the glint (its seam): see-through, a little blue, the glint a brighter, less
-clear band along the seam where the leaves' bevelled edges catch the light. In 3 the leaves part along the seam and
-tilt up at it, pushed open by the pods' crowns coming up between them; in 5 the leaves are gone (folded away) and
-the machine is up to RISE_5 of its height (sunk into the pit: what would be below the floor is cut away). One model
-per frame: glass_hatch (1), glass_hatch_3, _5, _7, _9, _11 and _13; the machine's colours and glow change with the
-frames.
+The glass is one pane, bulging a little out of the frame, clear and nearly colourless (a tinted one laid a grey veil
+over the pit); the glint a streak across it, bright in its upper half as the sprite's, thinning out to its ends, a
+soft halo either side of it and a short thin streak beside it, as glass shines. (Until 2026-12-22 the pane was two leaves in every frame: their bevelled edges down the
+middle of the glint made it a road with a dashed line.) In 3 the pane is cracked along the glint: two leaves that
+part and tilt up at it, pushed open by the pods' crowns coming up between them; in 5 the leaves are gone (folded
+away) and the machine is up to RISE_5 of its height (sunk into the pit: what would be below the floor is cut away).
+One model per frame: glass_hatch (1), glass_hatch_3, _5, _7, _9, _11 and _13; the machine's colours and glow change
+with the frames.
 
 All the frames have the same bounds, z 0 to PIN_Z: each carries a speck at PIN_Z (a triangle a thousandth of a
 pixel across, invisible) above the machine's top, so the closed frames, whose glass lies low, reach as high as the
@@ -39,7 +45,7 @@ Replaces wave3_x.py's glass_hatch() (and its @x.model entry; wave3_x_art.py's HA
 with it): remove it so that it doesn't overwrite these models.
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each frame's silhouette
-against the pit, columns 3-19 of rows 4-23), --preview <prefix>, --only <name,...>.
+against the frame, columns 1-21 of rows 2-25), --preview <prefix>, --only <name,...>.
 """
 import math
 import os
@@ -57,15 +63,24 @@ from polish_machine_kit import k  # noqa: E402
 AXIS_X = -0.5
 PIT = (-9.0, 8.0, -10.0, 10.0)        # the frame's opening: columns 3-19, rows 4-23
 FLOOR_TOP = 0.08
+# The frame round it: (half width, half depth, corner radius, z) from its foot outside over its top to the pit's floor.
+FRAME = [(10.6, 12.1, 1.6, 0.0), (10.3, 11.8, 1.5, 1.9), (9.95, 11.45, 1.3, 2.4), (8.95, 10.45, 0.7, 2.4),
+         (8.6, 10.1, 0.5, 2.05), (8.5, 10.0, 0.4, 0.0)]
+FRAME_TOP = 2.4
+BOLT = (0.5, 0.35)                    # the corner bolts' radius and height
+LUGS = (4.6, 1.5, 0.65)               # the hinge lugs: their y either way, half length, height over the frame
 # The pit's bricks: the seams of its floor (as the sprite draws them through the glass: x of vertical seams per
 # band of rows, y of the horizontal ones).
 BRICK_ROWS = [(10.0, 5.5, (-1.5, 6.5)), (5.5, -0.5, (-6.0, 2.5)), (-0.5, -6.5, (-1.5, 6.5)), (-6.5, -10.0, (-6.0, 2.5))]
-SEAM_W = 0.32
-# The glass: its leaves' top and thickness, the seam between them through the glint's points (x, y), the glint's
-# half-width along it (wider at its upper left, as the sprite's).
-GLASS_Z, GLASS_T = 0.62, 0.32
+SEAM_W = 0.36
+BRICK_TOPS = (0.35, 0.95, 0.65)       # the bricks' heights, by turns
+# The glass: the height of its edge, how far it bulges, its thickness (the cracked leaves' edges), the glint's middle
+# through its points (x, y) (the leaves' seam in 3), its half-width along it and its halo's (times that, and more).
+GLASS_Z, GLASS_BULGE, GLASS_T = 1.75, 0.9, 0.3
 SEAM = [(-9.6, 10.6), (-6.4, 8.4), (-3.4, 5.6), (-1.2, 2.6), (0.4, -0.8), (2.6, -3.6), (5.4, -6.4), (8.6, -10.6)]
-GLINT_W = [(0.0, 0.65), (0.25, 1.15), (0.45, 0.95), (0.7, 0.6), (1.0, 0.5)]
+GLINT_W = [(0.0, 0.0), (0.08, 0.05), (0.26, 0.42), (0.4, 0.62), (0.52, 0.22), (0.66, 0.12), (0.84, 0.3), (1.0, 0.0)]
+HALO = (1.6, 0.35)
+SECOND = (2.15, [(0.0, 0.0), (0.2, 0.0), (0.34, 0.26), (0.5, 0.26), (0.62, 0.0), (1.0, 0.0)])  # a thin one beside it
 LEAF_GAP_3 = 0.2                      # how far each leaf moves back from the seam in 3
 LEAF_TILT_3 = math.radians(9.0)       # and tilts up at the seam
 # The machine (built about x = 0, moved to AXIS_X): its pods (x, y of the back end, y of the front end, half-width,
@@ -83,6 +98,7 @@ CLAW_BLADE = [(-6.6, 1.9, 3.6, 0.85, 0.75), (-6.75, 0.6, 3.5, 1.35, 0.7), (-6.6,
               (-5.2, -6.6, 0.15, 0.15, 0.15)]
 RISE_5 = 0.62                         # how far up the machine is in 5
 RISE_3 = 0.3                          # and in 3 (the pods' crowns between the leaves)
+MACHINE_LIFT = 0.55                   # the machine stands this much higher than built: its claws on the bricks
 PIN_Z = 7.7
 
 # The frames: (model, sprite, glass state, machine rise, the pods' body (palette index, glow), the three slots
@@ -98,42 +114,51 @@ FRAMES = [
 ]
 
 
-# --- The pit --------------------------------------------------------------------------------------------------
+# --- The frame and the pit --------------------------------------------------------------------------------------
+
+def frame(m):
+    """The raised frame, its bolts and its hinge lugs."""
+    cx = (PIT[0] + PIT[1]) / 2
+    count = 48
+    rings = [mk.rounded_rect_ring((cx, 0.0), hw, hh, r, z, count) for hw, hh, r, z in FRAME]
+    vertices = [tuple(p) for ring in rings for p in ring]
+    faces = []
+    for i in range(len(rings) - 1):
+        for j in range(count):
+            a, b = i * count + j, i * count + (j + 1) % count
+            faces.append((a, b, b + count, a + count))
+    obj = k.mesh_object("frame", vertices, faces, m["frame_dark"])
+    mk.paint(obj, lambda c, n: m["frame"] if c.z > 1.95 else None)
+    k.smooth(obj, 35)
+    made = [obj]
+    x, y = (FRAME[2][0] + FRAME[3][0]) / 2 - 0.1, (FRAME[2][1] + FRAME[3][1]) / 2 - 0.1
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            bolt = mk.lathe("bolt", [(BOLT[0], FRAME_TOP - 0.05), (BOLT[0], FRAME_TOP + BOLT[1] * 0.6),
+                                     (BOLT[0] * 0.6, FRAME_TOP + BOLT[1]), (0.01, FRAME_TOP + BOLT[1])],
+                            (cx + sx * x, sy * y), m["frame_dark"], 10)
+            made.append(k.smooth(bolt, 40))
+        for sy in (-1, 1):
+            ly, half, high = LUGS
+            lug = mk.box("lug", cx + sx * x - 0.62, cx + sx * x + 0.62, sy * ly - half, sy * ly + half,
+                         FRAME_TOP - 0.3, FRAME_TOP + high, m["frame_dark"])
+            made.append(mk.bevel(lug, 0.25, 2, 30))
+    return made
+
 
 def pit_floor(m):
-    """The pit's floor: a plate filling the opening, its bricks in three shades with dark seams between."""
+    """The pit's floor: a dark plate filling the opening, bricks of three heights on it with the plate's joints
+    between them."""
     x0, x1, y0, y1 = PIT
-    plate = mk.box("pit_floor", x0, x1, y0, y1, 0.0, FLOOR_TOP, m["floor"])
-    bm = bmesh.new()
-    bm.from_mesh(plate.data)
-    cuts = []
-    for ya, yb, xs in BRICK_ROWS:
-        cuts += [((0, ya - SEAM_W / 2, 0), (0, 1, 0)), ((0, ya + SEAM_W / 2, 0), (0, 1, 0))]
-        for x in xs:
-            cuts += [((x - SEAM_W / 2, 0, 0), (1, 0, 0)), ((x + SEAM_W / 2, 0, 0), (1, 0, 0))]
-    for co, no in cuts:
-        top = [f for f in bm.faces if f.normal.z > 0.9]
-        geom = list({v for f in top for v in f.verts}) + list({e for f in top for e in f.edges}) + top
-        bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=co, plane_no=no)
-    bm.to_mesh(plate.data)
-    bm.free()
-
-    def pick(c, n):
-        if n.z < 0.9:
-            return None
-        for ya, yb, xs in BRICK_ROWS:
-            if abs(c.y - ya) < SEAM_W / 2 + 1e-3:
-                return m["seam"]
-            if yb < c.y < ya:
-                if any(abs(c.x - x) < SEAM_W / 2 + 1e-3 for x in xs):
-                    return m["seam"]
-                bricks = [x0] + list(xs) + [x1]
-                i = sum(c.x > x for x in xs)
-                j = BRICK_ROWS.index((ya, yb, xs))
-                return (m["floor"], m["floor_light"], m["floor_dark"])[(i + 2 * j) % 3]
-        return None
-    mk.paint(plate, pick)
-    return plate
+    made = [mk.box("pit_floor", x0, x1, y0, y1, 0.0, FLOOR_TOP, m["seam"])]
+    for j, (ya, yb, xs) in enumerate(BRICK_ROWS):
+        edges = [x0 - SEAM_W / 2] + list(xs) + [x1 + SEAM_W / 2]
+        for i in range(len(edges) - 1):
+            top = BRICK_TOPS[(i + 2 * j) % 3]
+            brick = mk.box("brick", edges[i] + SEAM_W / 2, edges[i + 1] - SEAM_W / 2, yb + SEAM_W / 2, ya - SEAM_W / 2,
+                           0.0, top, m["floor" if (i + j) % 2 else "floor_dark"])
+            made.append(mk.bevel(brick, 0.16, 1, 30))
+    return made
 
 
 # --- The glass ------------------------------------------------------------------------------------------------
@@ -166,101 +191,93 @@ def seam_distance(x, y, line):
         q = a + ab * t
         d = (p - q).length
         if d < best[0]:
-            side = 1.0 if ab.x * (p.y - a.y) - ab.y * (p.x - a.x) < 0 else -1.0
+            side = 1.0 if ab.x * (p.y - a.y) - ab.y * (p.x - a.x) > 0 else -1.0
             best = (d, (i + t) / (len(line) - 1), side)
     return best[0] * best[2], best[1]
 
 
-def glint_width(t):
-    for (t0, w0), (t1, w1) in zip(GLINT_W, GLINT_W[1:]):
+def width_at(widths, t):
+    for (t0, w0), (t1, w1) in zip(widths, widths[1:]):
         if t0 <= t <= t1:
-            return w0 + (w1 - w0) * (t - t0) / (t1 - t0)
-    return GLINT_W[-1][1]
+            return w0 + (w1 - w0) * mk.smoothstep(t0, t1, t)
+    return widths[-1][1]
 
 
-def leaves(m, state):
-    """The glass's two leaves: the opening split along the seam, each a thin plate whose edges are bevelled, the
-    glint a band along the seam; in the cracked state each moved back from the seam and tilted up at it."""
-    inner = 0.12 if state == "closed" else 0.4  # the leaves stop a little inside the frame's opening
-    x0, x1, y0, y1 = PIT[0] + inner, PIT[1] - inner, PIT[2] + inner, PIT[3] - inner
+def streak(d, t):
+    """How far a point (its distance from the seam, its place along it) lies outside the glint's streaks (inside: < 0)."""
+    return min(abs(d) - width_at(GLINT_W, t), abs(d - SECOND[0]) - width_at(SECOND[1], t))
+
+
+def halo(d, t):
+    """The same of the halo round the glint."""
+    return abs(d) - width_at(GLINT_W, t) * HALO[0] - HALO[1] * mk.smoothstep(0.0, 0.12, min(t, 1 - t))
+
+
+def glass_z(x, y):
+    """The pane's height: its edge in the frame, bulging out of it."""
+    u, v = (x - (PIT[0] + PIT[1]) / 2) / (PIT[1] - PIT[0]) * 2, y / PIT[3]
+    return GLASS_Z + GLASS_BULGE * (1 - u * u) * (1 - v * v)
+
+
+def pane(name, m, keep=None):
+    """The pane, the glint on it a bright streak with a soft halo; keep (1 or -1): the leaf on that side of the seam
+    only, its edges GLASS_T thick."""
+    inset = 0.0 if keep is None else 0.45   # (the tilted leaves clear of the frame)
+    x0, x1, y0, y1 = PIT[0] + inset, PIT[1] - inset, PIT[2] + inset, PIT[3] - inset
+    nx, ny = 16, 19
     line = seam_polyline()
+    bm = bmesh.new()
+    grid = [[bm.verts.new((x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny, 0.0)) for i in range(nx + 1)]
+            for j in range(ny + 1)]
+    for j in range(ny):
+        for i in range(nx):
+            bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
 
-    def inside(q):
-        return x0 <= q.x <= x1 and y0 <= q.y <= y1
+    # Cut along the seam (and the second streak's middle), then along the streaks' and the halo's borders.
+    for value in (lambda d, t: d, lambda d, t: d - SECOND[0], streak, halo):
+        bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        mk.split_along(bm, {v: value(*seam_distance(v.co.x, v.co.y, line)) for v in bm.verts}, 0.0)
+    if keep is not None:
+        gone = [f for f in bm.faces
+                if seam_distance(*f.calc_center_median().to_2d(), line)[0] * keep < 0]
+        bmesh.ops.delete(bm, geom=gone, context="FACES")
+    for v in bm.verts:
+        v.co.z = glass_z(v.co.x, v.co.y)
+    top = set(bm.faces)
+    if keep is not None:
+        rim = [e for e in bm.edges if len(e.link_faces) == 1]
+        made = bmesh.ops.extrude_edge_only(bm, edges=rim)["geom"]
+        bmesh.ops.translate(bm, verts=[g for g in made if isinstance(g, bmesh.types.BMVert)], vec=(0, 0, -GLASS_T))
+    obj = k.mesh_object(name, [], [])
+    for key in ("glass", "glint", "halo", "glass_edge"):
+        obj.data.materials.append(m[key])
+    for f in bm.faces:
+        d, t = seam_distance(*f.calc_center_median().to_2d(), line)
+        f.material_index = 3 if f not in top else 1 if streak(d, t) < 0 else 2 if halo(d, t) < 0 else 0
+    bm.normal_update()
+    bm.to_mesh(obj.data)
+    bm.free()
+    return k.smooth(obj, 35)
 
-    def clip_end(a, b):
-        """Where the segment from a (inside) to b (outside) leaves the opening's rectangle."""
-        lo, hi = 0.0, 1.0
-        for _ in range(50):
-            mid = (lo + hi) / 2
-            if inside(a.lerp(b, mid)):
-                lo = mid
-            else:
-                hi = mid
-        return a.lerp(b, lo)
-    pts = [p for p in line if inside(p)]
-    seam = [clip_end(pts[0], line[0])] + pts + [clip_end(pts[-1], line[-1])]
 
-    def perimeter(q):
-        """Where q (on the rectangle's edge) lies round it: 0 at the lower left corner, counter-clockwise, 4 round."""
-        e = 1e-4
-        if abs(q.y - y0) < e:
-            return (q.x - x0) / (x1 - x0)
-        if abs(q.x - x1) < e:
-            return 1 + (q.y - y0) / (y1 - y0)
-        if abs(q.y - y1) < e:
-            return 2 + (x1 - q.x) / (x1 - x0)
-        return 3 + (y1 - q.y) / (y1 - y0)
-    corners = [(0.0, (x0, y0)), (1.0, (x1, y0)), (2.0, (x1, y1)), (3.0, (x0, y1))]
-    s_start, s_end = perimeter(seam[0]), perimeter(seam[-1])
-    # Round from the seam's end back to its start, one way and the other: the corners passed.
-    ccw = sorted(((c - s_end) % 4, xy) for c, xy in corners if 0 < (c - s_end) % 4 < (s_start - s_end) % 4)
-    cw = sorted(((s_end - c) % 4, xy) for c, xy in corners if 0 < (s_end - c) % 4 < (s_end - s_start) % 4)
-    seam2 = [(q.x, q.y) for q in seam]
-    outlines = [seam2 + [xy for _, xy in ccw], seam2 + [xy for _, xy in cw]]
+def glass(m, state):
+    """The glass: whole, or cracked into its two leaves, each moved back from the seam and tilted up at it."""
+    if state == "closed":
+        return [pane("pane", m)]
     made = []
-    for i, outline in enumerate(outlines):
-        leaf = mk.prism(f"leaf{i}", outline, GLASS_Z - GLASS_T, GLASS_Z, m["glass"])
-        mk.bevel(leaf, 0.14, 2, 30)
-        # The glint: the top's faces near the seam, split along the band's edge so it runs smoothly.
-        bm = bmesh.new()
-        bm.from_mesh(leaf.data)
-        top = [f for f in bm.faces if f.normal.z > 0.7]
-        tri = bmesh.ops.triangulate(bm, faces=top)["faces"]
-        edges = list({e for f in tri for e in f.edges})
-        bmesh.ops.subdivide_edges(bm, edges=edges, cuts=2, use_grid_fill=False)
-        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
-        values = {}
-        for v in bm.verts:
-            d, t = seam_distance(v.co.x, v.co.y, line)
-            values[v] = abs(d) - glint_width(t)
-        mk.split_along(bm, values, 0.0)
-        bm.to_mesh(leaf.data)
-        bm.free()
-
-        def pick(c, n):
-            if n.z < 0.7:
-                return m["glass_edge"]
-            d, t = seam_distance(c.x, c.y, line)
-            return m["glint"] if abs(d) < glint_width(t) else None
-        mk.paint(leaf, pick)
-        k.smooth(leaf, 35)
-        if state == "cracked":
-            # Back from the seam and tilted up at it: turned about a line along the seam through the leaf's far side.
-            centre = sum((Vector((x, y, 0)) for x, y in outline), Vector()) / len(outline)
-            direction = (seam[-1] - seam[0]).normalized()
-            normal = Vector((-direction.y, direction.x, 0))
-            if (centre - seam[0]).dot(normal) < 0:
-                normal = -normal  # towards the leaf, away from the seam
-            far = max((Vector((x, y, 0)) for x, y in outline), key=lambda q: (q - seam[0]).dot(normal))
-            pivot = Vector((far.x, far.y, GLASS_Z - GLASS_T))
-            mid = seam[len(seam) // 2]
-            for sign in (1.0, -1.0):
-                rot = Matrix.Translation(pivot) @ Matrix.Rotation(LEAF_TILT_3 * sign, 4, direction) @ \
-                    Matrix.Translation(-pivot)
-                if (rot @ Vector((mid.x, mid.y, GLASS_Z))).z > GLASS_Z:
-                    break
-            leaf.data.transform(Matrix.Translation(normal * LEAF_GAP_3) @ rot)
+    line = seam_polyline()
+    direction = (line[-1] - line[0]).normalized()
+    for keep in (1, -1):
+        leaf = pane("leaf%d" % keep, m, keep)
+        away = Vector((-direction.y, direction.x, 0)) * keep     # towards the leaf, away from the seam
+        far = max((Vector((x, y, 0)) for x in PIT[:2] for y in PIT[2:]), key=lambda q: (q - line[0]).dot(away))
+        pivot = Vector((far.x, far.y, GLASS_Z))
+        tilt = Matrix.Translation(pivot) @ Matrix.Rotation(LEAF_TILT_3 * -keep, 4, direction) @ \
+            Matrix.Translation(-pivot)
+        if (tilt @ Vector((*line[20].to_2d(), GLASS_Z))).z < GLASS_Z:
+            tilt = Matrix.Translation(pivot) @ Matrix.Rotation(LEAF_TILT_3 * keep, 4, direction) @ \
+                Matrix.Translation(-pivot)
+        leaf.data.transform(Matrix.Translation(away * LEAF_GAP_3) @ tilt)
         made.append(leaf)
     return made
 
@@ -334,7 +351,7 @@ def machine(m, rise):
         if obj.name in ("claw", "blade"):
             parts.append(k.mirror_x(obj, obj.name + "_r"))
     height = max(p[4] for p in PODS)
-    drop = (1.0 - rise) * height
+    drop = (1.0 - rise) * height - MACHINE_LIFT
     for obj in parts:
         mk.apply(obj)
         obj.data.transform(Matrix.Translation((AXIS_X, 0, -drop)))
@@ -367,13 +384,15 @@ def materials(body, slots):
                               emission_strength=strength)
         return k.material(name, palette=index, metallic=metallic, roughness=roughness)
     m = {
-        "floor": mat("hatch_floor", 0x65, metallic=0.3, roughness=0.55),
-        "floor_light": mat("hatch_floor_light", 0x66, metallic=0.3, roughness=0.55),
-        "floor_dark": mat("hatch_floor_dark", 0x64, metallic=0.3, roughness=0.55),
-        "seam": mat("hatch_floor_seam", 0x62, metallic=0.2, roughness=0.7),
-        "glass": k.material("hatch_glass", palette=0x68, metallic=0.0, roughness=0.12, alpha=0.28),
-        "glint": k.material("hatch_glint", palette=0x6c, metallic=0.0, roughness=0.08, alpha=0.8),
-        "glass_edge": k.material("hatch_glass_edge", palette=0x6a, metallic=0.0, roughness=0.1, alpha=0.6),
+        "frame": mat("hatch_frame", 0x69, metallic=0.1, roughness=0.45),
+        "frame_dark": mat("hatch_frame_dark", 0x66, metallic=0.1, roughness=0.5),
+        "floor": mat("hatch_floor", 0x34, metallic=0.05, roughness=0.6),
+        "floor_dark": mat("hatch_floor_dark", 0x33, metallic=0.05, roughness=0.6),
+        "seam": mat("hatch_floor_seam", 0x60, metallic=0.0, roughness=0.8),
+        "glass": k.material("hatch_glass", palette=0x64, metallic=0.0, roughness=0.2, alpha=0.12),
+        "glint": k.material("hatch_glint", palette=0x6d, metallic=0.0, roughness=0.2, alpha=0.7),
+        "halo": k.material("hatch_halo", palette=0x6a, metallic=0.0, roughness=0.2, alpha=0.22),
+        "glass_edge": k.material("hatch_glass_edge", palette=0x6b, metallic=0.0, roughness=0.2, alpha=0.7),
         "claw": mat("hatch_claw", 0x08, metallic=0.55, roughness=0.3),
         "claw_dark": mat("hatch_claw_dark", 0x03, metallic=0.5, roughness=0.4),
         "base": mat("hatch_base", 0x02, metallic=0.4, roughness=0.5),
@@ -385,10 +404,10 @@ def materials(body, slots):
     return m
 
 
-def pit_mask():
+def frame_mask():
     mask = [[False] * 24 for _ in range(28)]
-    for r in range(4, 24):
-        for c in range(3, 20):
+    for r in range(2, 26):
+        for c in range(1, 22):
             mask[r][c] = True
     return mask
 
@@ -397,14 +416,14 @@ def build():
     options = k.args()
     out = mk.outdir(options)
     only = options.get("only", "").split(",") if "only" in options else None
-    for name, sprite, glass, rise, body, slots in FRAMES:
+    for name, sprite, state, rise, body, slots in FRAMES:
         if only and name not in only:
             continue
         k.reset()
         m = materials(body, slots)
-        made = [pit_floor(m)]
-        if glass is not None:
-            made += leaves(m, glass)
+        made = frame(m) + pit_floor(m)
+        if state is not None:
+            made += glass(m, state)
         if rise is not None:
             made += machine(m, rise)
         made.append(pin(m))
@@ -413,7 +432,7 @@ def build():
             mk.apply(obj)
         bpy.context.view_layer.update()
         if "check" in options:
-            mk.compare("%s (C %d, the pit)" % (name, sprite), mk.coverage(parts, 24, 28), pit_mask())
+            mk.compare("%s (C %d, the frame)" % (name, sprite), mk.coverage(parts, 24, 28), frame_mask())
         bpy.context.scene.view_settings.view_transform = "Standard"  # previews in the game's colours
         mk.report(name, parts, os.path.join(out, name + ".glb"))
         if "preview" in options:

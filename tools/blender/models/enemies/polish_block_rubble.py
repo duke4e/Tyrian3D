@@ -137,7 +137,8 @@ def lumps(m):
 
 
 def intact(m):
-    return [pb.body("block", k.material("rubble_block", palette=0x47, metallic=0.05, roughness=0.3), m["outline"])]
+    """The whole red block, as polish_blocks.py makes block_red (its button since 2026-12-22)."""
+    return [pb.button("block", pb.button_materials("rubble_block", *pb.BLOCKS["block_red"][1:3]))]
 
 
 def half(objs, keep_x0, keep_x1, shift, cap):

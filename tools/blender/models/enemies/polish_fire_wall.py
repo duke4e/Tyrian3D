@@ -1,14 +1,14 @@
 """The wall of fire that sweeps down FLEET and LAVA RUN (sheet K, 2x2 sprites, 24 x 28 pixels, one frame each;
-indestructible), polished (2026-10-20; it replaces wave3_o.py's fire_whole() and fire_piece(), a pillow lofted
-through the sprites' outline and painted with their pixels, which read as blocks). models.cfg: model fire_head_l /
-fire_head_c / fire_head_r / fire_mid_l ... fire_tail_r ... origin; sprite k 89 fire_head_l yaw=0 glow=30:0.12 and so
-on.
+indestructible), polished (2026-10-20; made again as one rolling body of fire on 2026-12-22, see the end). models.cfg:
+model fire_head_l / fire_head_c / fire_head_r / fire_mid_l ... fire_tail_r ... origin; sprite k 89 fire_head_l yaw=0
+glow=36:0.1:121:6:-5 and so on.
 
 The game builds the wall from a row of three head sprites (K 89, 91, 93), rows of the three middle sprites (K 51, 53,
 55) and a row of the three tail sprites (K 13, 15, 17), 72 pixels wide, all moving down the screen together (enemies
 713-721, ymove 4). FLEET's events (2640-2652 and on, sky layer) put the head at the bottom, four middle rows above it
 and the tail on top, every 24 pixels (the sprites are 28 high: the rows overlap by 4); LAVA RUN's (2040-2050, on the
 ground layer, carried by its scroll) put the fourth middle row 28 pixels above the third and the tail 20 above it.
+Episode 6's HOARD II places it as FLEET does.
 The head sprites are the tail's upside down (K 89's row r is K 13's row 26 - r). One frame each: one model a piece.
 
 As the sprites and their 4x upscales draw it: a long rounded column of fire, white-hot all down its middle (the
@@ -16,61 +16,56 @@ fire ramp 7's 7f), yellow and orange flame tongues streaking along its sides (7b
 (73-77), its ends rounded, the tail's top and the head's bottom ending in two flame tips (the gap at columns 39-41 of
 the 72).
 
-The model: a billowing mass of fire rushing down the screen. A low bed covers the sprites' outline, white-hot down
-its middle, yellow in the creases towards the sides; on it lie flame lobes like overlapping scales, all of one size,
-each a billow rounded at its front (down the screen) that tapers back up the screen into a tongue whose tip lifts and
-curls over (the flames swept back as the wall rushes down), its edges rippling: white-hot over the inner two thirds,
-yellow and orange only towards the rim; every lobe hottest on its front and its top, its flanks a shade or two cooler
-(the sprites' web of yellow veins), its tongue cooling to yellow, at the rim to orange, and all of it cooler where it
-meets the layer (the foot deep red: the sprites' thin rim). Along each side a column of low tongues leans out over the rim, their tips flicking
-out; the head's front is a row of billows rising from the layer, their fronts cooler; the tail ends in tongues
-trailing off its back, the two biggest making the sprites' two tips. The heat is cut into bands of the fire ramp's
-own palette indices (smooth contours, polish_orb_red.band_split), each glowing in its own colour, more the hotter
-(as polish_flame_drop.py's).
+The model: one billowing mass of fire rushing down the screen. Its body rolls up from the sprites' outline as a
+quarter of an ellipse (body(): 6 pixels, 8 in the middle); out of it grow tongues of flame (Tongue) that lie along
+the stream like overlapping scales: no front of their own, a crest that rises up the screen and a point that stands
+clear of the next one's back, long and short, 2 to 5 pixels over the body (the whole 12.6 high), all bent by one
+sway(). Small ones lean out over the rim and down to the layer (the red rim), eight trail off the tail's end to
+uneven points, and the head's front curls down to the layer in lobes, seven tongues running back from them.
 
-The pieces: the bed is built whole and cut along the sprites' edges (polish_arch.cut, the cuts capped in the embers'
-orange, the normals the whole's), each piece keeping its sprite's whole box, 24 x 28: over y -14 .. 14 the bed
-repeats every 24 pixels exactly (the outline, its rings and its heat), so drawn 24 apart the overlapping 4 pixels of
-two pieces are the same surface, 28 apart (LAVA RUN) they still touch. The lobes are not cut: each belongs, whole, to
-the piece whose 24 x 24 cell holds its front, so drawn together every lobe is there once and a piece alone is a clump
-of flames on a low slab of embers, not a block. The middle row's lobes are bent on the middle sprites' repeating
-outline alone (the same whatever row comes above), and those along its sides end within 15 pixels of the row's
-centre, where the tail's outline has hardly begun to narrow: what a middle piece's lobes reach into the row above
-fits under a middle row and under the tail alike. The head's and the tail's lobes (the middle row's repeated, cut
-short or left out towards the ends, and their own front row and trailing tongues) are bent on the whole outline.
+The heat (heat_of) is the fire ramp's shades: by how far inside the outline a point lies, hotter on the crests, cooler
+towards the tongues' tips, in the creases behind them (what stands higher round a point: survey's "around") and at
+the foot; cut into bands of the ramp's own palette indices (smooth contours, polish_orb_red.band_split).
 
-The whole is designed straight (the column's sides at s = +-W0) and bent to the sprites' outline: a point at (s, y, z)
-goes to x = c(y) + s / W0 * w(y), where c and w are the outline's middle and half-width at y (the sprites' edges row by
-row: the middle sprites' rows 2-25 repeating, the tail's above y 14 and the head's below -14, blended over 3 pixels).
+The pieces: every row's top is worked out as a height over the layer on a fine raster (Fire.survey) and each piece is
+the surface of that field over its own 24 x 24 cell (surface_net). Beyond the cell, on the sides where another piece
+goes on, it sinks under the neighbour's surface, raggedly (sunk): drawn together only what lies in a cell shows, and
+the neighbours' surfaces are the same field, so there is no seam, no cut face and nothing drawn twice at one height;
+alone (on a board) a piece ends as fire does. Along the stream it sinks gently at first, so that LAVA RUN's rows 28
+apart still meet, in a shallow crease. The middle's field repeats every 24 pixels exactly (the tongues' copies, the
+outline, the sway), and within 14 pixels of the middle row's centre the head's and the tail's fields are the same.
+
+The tongues are designed on a straight column (sides at s = +-W0) and bent to the sprites' outline: the middle
+sprites' rows 2-25 repeating, the tail's above y 14 and the head's below -14, blended over 3 pixels; the tongues
+follow a softened outline (the sprites' edge steps 3 pixels sideways each period: followed closely, every tongue
+kinked at the same height and the wall had shelves across it).
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the layer (the wall stands on
-z = 0, its flames reach about 15 up: on the sky layer, 22, they stay under the player's 44); the whole's origin is the
-middle row's centre (the middle sprites' pixel 12, 14), the head row's centre at y = -24, the tail's at +24, the
-columns' at x = -24, 0, 24. Each piece's origin is its sprite's centre.
+z = 0; on the sky layer, 22, its 12.6 stay under the player's 44); the whole's origin is the middle row's centre (the
+middle sprites' pixel 12, 14), the head row's centre at y = -24, the tail's at +24, the columns' at x = -24, 0, 24.
+Each piece's origin is its sprite's centre.
 
-2026-12-19, the critic's finding (rules 395-403, severity 3: "a flat see-through slab in tan and terracotta ... a few
-glassy teardrop bubbles"; the sprite an opaque sheet, white-hot inside with yellow veins and a thin orange-red rim):
-- Opaque: models.cfg's nine model lines lose "flame" (since handoff item 100 the game added a quarter of the wall's
-  light to the ground behind it and let 70 % of the ground show: the slab the critic saw; its overlapping pieces and
-  the bed's cuts showed through as seams too). Before item 100 the opaque wall had read as plastic lumps: that was
-  its orange bed, its glossy teardrops and their size, changed here.
-- The heat follows the sprites: core_heat keeps the inner two thirds white-hot and falls to orange only over the last
-  tenth; the bed is white-hot down the middle and the veins' yellow (0x7c) from half way out (it was the embers'
-  orange, 0x79-0x7b, all over); a lobe's flanks are the web between the white cells (lobe_paint), its tip yellow, orange
-  only at the rim; the foot's cooling reaches 3 pixels up, not 6 (the rim stays thin).
-- The lobes at one size (LOBE_*): the middle's billows were up to 7 wide, its upper layer of flames 15 high, the head's
-  front row 8.5: three times the side tongues, and they reached over the row above. Now every lobe is 4.3-5.2 wide,
-  10-13 long and rises 3 to 4 pixels over the bed (the whole 6.7 high, was 15); the upper layer is gone, the crest
-  has 15 lobes instead of 9 + 6.
-- Matte (roughness 0.9, was 0.55 on the hot bands: a sheen on each tongue), the bands' glow 0.2-0.42 (see BANDS).
-- The bed's cuts are capped in the white-hot band (they are inside the wall in play; alone on a board the orange cap
-  drew the slab's box).
-Checked on the board (export/critic/fixes/fire/models/page_0395.png) and in LAVA RUN (4:4 f2180) and FLEET (3:12
-f2800): a white-hot column with a yellow web and a thin orange-red rim of tongues, as the sprites and the 2D game.
+Earlier rounds:
+- 2026-10-20: it replaced wave3_o.py's pillow lofted through the sprites' outline and painted with their pixels: a low
+  bed cut along the sprites' edges with flame lobes on it.
+- 2026-12-19, the critic's finding ("a flat see-through slab in tan and terracotta ... glassy teardrop bubbles"):
+  opaque (models.cfg's nine model lines lost "flame", which let the ground show through and the overlaps show as
+  seams), matte (roughness 0.9), the lobes all one size, the bed and the inner two thirds white-hot (0x7f, glow 0.42).
+- 2026-12-22, the model critic's finding (rules 395-403, overall 2 to 4 of 10: "flat square plates with white eggs on
+  them, burnt out to white"): the bed's straight cuts were the plates, the lobes' round fronts the eggs, and an all
+  0x7f middle under nine glow discs had no form left. The bed and the lobes are gone, the body, the tongues, the
+  sunk edges and the crease-darkened heat above replace them. White (0x7f) only on the crests, pale yellow and yellow
+  between, orange in the creases, red at the rim; the bands glow 0.14 to 0.42 (below 0.2 all over, the wall looked like
+  painted wood, its shaded sides olive). models.cfg: the glow orange (0x79: the automatic pale yellow turned olive
+  over LAVA RUN's dark ground), wider and weaker and moved in from the sides (it stood out beside the tail's corners).
+  Ideas that failed: tongues as chains of cones merged into the body (worms and horns), the head's front as separate
+  curls (fingers), all tongues straight (corn on the cob).
+Checked on the board (export/critic/fixes/fire2/models/page_0395.png), in LAVA RUN (4:4 f2180) and FLEET (3:12 f2765,
+f2800); before and after: export/ratings/fix/fire.jpg.
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's silhouette
-against enemy_K.png), --preview <prefix> (the whole's and each piece's top and 3/4 views), --only <name,...>,
---whole <file.glb> (also exports the whole, for looking at it).
+against enemy_K.png), --preview <prefix> (the wall as a level places it and each piece, from above and tilted),
+--only <name,...>, --whole <file.glb> (also exports the wall, for looking at it).
 """
 import math
 import os
@@ -78,23 +73,29 @@ import random
 import sys
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import polish_machine_kit as mk  # noqa: E402
-from polish_machine_kit import k, smoothstep  # noqa: E402
-from polish_arch import cut  # noqa: E402
+from polish_machine_kit import k  # noqa: E402
 from polish_orb_red import band_split  # noqa: E402
 
 PITCH = 24.0  # the game's rows are 24 pixels apart
 # The rows and columns: (name, sprites left to right, the row's centre y in the whole), (name, the column's centre x).
 ROWS = [("tail", (13, 15, 17), 24.0), ("mid", (51, 53, 55), 0.0), ("head", (89, 91, 93), -24.0)]
 COLUMNS = [("l", -24.0), ("c", 0.0), ("r", 24.0)]
-PIECES = [("fire_%s_%s" % (row, col), sprites[i], (cx, cy)) for row, sprites, cy in ROWS
+PIECES = [("fire_%s_%s" % (row, col), sprites[i], row, (cx, cy)) for row, sprites, cy in ROWS
           for i, (col, cx) in enumerate(COLUMNS)]
 PERIODIC = 14.0  # |y| up to which the whole repeats every PITCH (the middle piece's box)
 BLEND = 3.0      # over how many pixels beyond it the outline turns into the head's or the tail's
+
+
+def smoothstep(a, b, x):
+    t = np.clip((np.asarray(x, float) - a) / (b - a), 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
 
 # --- The sprites' outline -----------------------------------------------------------------------------------------
 
@@ -108,419 +109,467 @@ MID_EDGES = [(9, 67), (8, 67), (7, 66), (7, 66), (6, 66), (6, 67), (6, 68), (6, 
 Y_TOP, Y_BOTTOM = 34.0, -33.0   # the tail's first row's top edge, the head's last row's bottom edge
 
 
-def phase(y):
-    """y within the middle's period, -12 .. 12."""
-    return ((y + 12.0) % PITCH) - 12.0
-
-
 class Outline:
     """The column's left and right edges at y: the middle sprites' rows 2-25 repeating every 24 pixels, the tail's
     rows above y 14 and the head's (the tail's upside down) below -14, blended in over 3 pixels; each smoothed along
-    y (a Gaussian over +-2 pixels) before blending, so the middle stays exactly periodic."""
+    y (a Gaussian) before blending, so the middle stays exactly periodic. repeating: the middle's alone, as under any
+    number of middle rows (the middle pieces')."""
 
-    SMOOTH = [(d * 0.5, math.exp(-(d * 0.5) ** 2 / (2 * 1.1 ** 2))) for d in range(-4, 5)]
+    STEP = 0.5
 
-    def __init__(self):
-        self.mid = [MID_EDGES[r] for r in range(2, 26)]  # rows 2-25: y 11.5 ... -11.5
-        self.cache = {}
+    def __init__(self, repeating):
+        self.repeating = repeating
+        self.ys = np.arange(-60.0, 60.0 + self.STEP / 2, self.STEP)
+        edges = self.edges(1.1)
+        self.left, self.right = edges[:, 0], edges[:, 1]
+        edges = self.edges(4.0)      # (the tongues follow a softer line: the sprites' edge steps 3 pixels a period)
+        self.soft_left, self.soft_right = edges[:, 0], edges[:, 1]
 
-    @staticmethod
-    def _lerp(table, f, wrap):
-        n = len(table)
-        f0 = math.floor(f)
-        t = f - f0
-        i0, i1 = (f0 % n, (f0 + 1) % n) if wrap else (min(max(f0, 0), n - 1), min(max(f0 + 1, 0), n - 1))
-        a, b = table[i0], table[i1]
-        return (a[0] + (b[0] - a[0]) * t - 36.0, a[1] + (b[1] - a[1]) * t - 36.0)
+    def edges(self, sigma):
+        offsets = np.arange(-2.0 * sigma, 2.0 * sigma + 0.01, 0.5)
+        weights = np.exp(-offsets ** 2 / (2 * sigma ** 2))
+        weights /= weights.sum()
+        mid = np.array(MID_EDGES[2:26], float) - 36.0   # rows 2-25: y 11.5 ... -11.5
+        tail = np.array(TAIL_EDGES, float) - 36.0
 
-    def raw_mid(self, y):
-        return self._lerp(self.mid, (11.5 - y) % PITCH, True)
+        def raw_mid(y):
+            f = (11.5 - y) % PITCH
+            i = np.floor(f).astype(int)
+            t = (f - i)[:, None]
+            return mid[i % 24] * (1 - t) + mid[(i + 1) % 24] * t
 
-    def raw_tail(self, y):
-        return self._lerp(TAIL_EDGES, min(max(37.5 - y, 4.0), 27.0) - 4.0, False)
+        def raw_end(rows):
+            f = np.clip(rows, 0.0, 23.0)
+            i = np.minimum(np.floor(f).astype(int), 22)
+            t = (f - i)[:, None]
+            return tail[i] * (1 - t) + tail[i + 1] * t
 
-    def raw_head(self, y):
-        h = min(max(-10.5 - y, 0.0), 22.0)        # the head's row
-        return self._lerp(TAIL_EDGES, 22.0 - h, False)
+        def smoothed(fn):
+            return sum(w * fn(self.ys + o) for o, w in zip(offsets, weights))
 
-    def _smoothed(self, fn, y):
-        total = sum(w for _, w in self.SMOOTH)
-        left = sum(w * fn(y + d)[0] for d, w in self.SMOOTH) / total
-        right = sum(w * fn(y + d)[1] for d, w in self.SMOOTH) / total
-        return left, right
+        edges = smoothed(raw_mid)
+        if not self.repeating:
+            ends = np.where((self.ys > 0)[:, None], smoothed(lambda y: raw_end(33.5 - y)),
+                            smoothed(lambda y: raw_end(22.0 - np.clip(-10.5 - y, 0.0, 22.0))))
+            w = smoothstep(PERIODIC, PERIODIC + BLEND, np.abs(self.ys))[:, None]
+            edges = edges * (1 - w) + ends * w
+        return edges
 
-    def edges(self, y, periodic=False):
-        """The edges at y; periodic: the middle's alone (as under any number of middle rows)."""
-        key = (round(y, 6), periodic)
-        if key not in self.cache:
-            m = self._smoothed(self.raw_mid, phase(y))
-            if periodic or abs(y) <= PERIODIC:
-                self.cache[key] = m
-            else:
-                c = self._smoothed(self.raw_tail if y > 0 else self.raw_head, y)
-                wt = smoothstep(PERIODIC, PERIODIC + BLEND, abs(y))
-                self.cache[key] = (m[0] * (1 - wt) + c[0] * wt, m[1] * (1 - wt) + c[1] * wt)
-        return self.cache[key]
-
-    def frame(self, y, periodic=False):
-        """The middle and the half-width at y."""
-        left, right = self.edges(y, periodic)
+    def frame(self, y):
+        """The middle and the half-width at y, softened."""
+        left, right = np.interp(y, self.ys, self.soft_left), np.interp(y, self.ys, self.soft_right)
         return (left + right) / 2, (right - left) / 2
 
+    def inside(self, x, y):
+        """How far points lie inside the outline (negative outside)."""
+        on = np.ones(len(self.ys), bool) if self.repeating else (self.ys >= Y_BOTTOM) & (self.ys <= Y_TOP)
+        points = np.concatenate([np.stack([self.left[on], self.ys[on]], 1),
+                                 np.stack([self.right[on], self.ys[on]], 1)[::-1]])
+        a, b = points, np.roll(points, -1, axis=0)
+        shape = x.shape
+        p = np.stack([x.ravel(), y.ravel()], 1)
+        best = np.full(len(p), 1e9)
+        for i in range(len(a)):
+            ab = b[i] - a[i]
+            t = np.clip(((p - a[i]) @ ab) / max(ab @ ab, 1e-9), 0.0, 1.0)
+            best = np.minimum(best, ((p - a[i] - t[:, None] * ab) ** 2).sum(1))
+        best = np.sqrt(best).reshape(shape)
+        within = (x >= np.interp(y, self.ys, self.left)) & (x <= np.interp(y, self.ys, self.right))
+        if not self.repeating:
+            within &= (y >= Y_BOTTOM) & (y <= Y_TOP)
+        return np.where(within, best, -best)
 
-OUTLINE = Outline()
+
 W0 = 30.0  # the straight column's half-width
 
 
-def bend(co, periodic=False):
-    """A point of the straight column (s, y, z) on the sprites' outline."""
-    c, w = OUTLINE.frame(co[1], periodic)
-    return Vector((c + co[0] / W0 * w, co[1], co[2]))
+# --- The body: the rolling mass under the tongues ------------------------------------------------------------------
+
+BODY_INSET = 1.8      # the body's edge lies this far inside the sprites' outline: the tongues' tips make the rim
+BODY_HEIGHT = 6.0     # its height where it has rolled up
+BODY_ROLL = 14.0      # over how many pixels from its edge it rolls up
+BODY_CROWN = 1.8      # how much higher its middle is
+FRONT_LOBES = 17      # the head's front curls down in this many lobes round its half circle
+
+
+def body(x, y, inside, outline):
+    """The body's top, smooth: rolled up from its edge as a quarter of an ellipse, crowned; the head's front in lobes
+    side by side (creases between them), the tail's end uneven."""
+    d = inside - BODY_INSET
+    crease = 0.0
+    if not outline.repeating:
+        round_front = 16.6 * (1 - np.hypot((x - 4.0) / 26.0, (y + 17.0) / 16.6))
+        d = np.where(y < -17.0, np.minimum(d, round_front), d)
+        angle = np.arctan2(x - 4.0, -(y + 15.0))
+        lobe = np.abs(np.cos(angle * FRONT_LOBES / 2 + 0.35 * np.sin(2.0 * angle + 0.6))) ** 0.55
+        front = smoothstep(-20.0, -27.0, y)
+        near = 1 - smoothstep(1.0, 9.0, inside)
+        d = d + front * (3.2 * lobe - 1.7) * near
+        crease = front * 2.6 * (1 - lobe) * smoothstep(0.0, 2.0, d) * (1 - smoothstep(6.0, 13.0, inside))
+        d = d - smoothstep(22.0, 30.0, y) * (0.9 + 0.8 * np.sin(0.93 * x + 0.6) + 0.5 * np.sin(0.41 * x + 2.0))
+    c, w = outline.frame(y)
+    u = np.clip((x - c) / w, -1.0, 1.0)
+    share = np.clip(d / BODY_ROLL, 0.0, 1.0)
+    roll = np.sqrt(np.clip(1 - (1 - share) ** 2, 0.0, 1.0))
+    return np.where(d > 0, BODY_HEIGHT * roll + BODY_CROWN * (1 - u * u) * share, 1.2 * d) - crease
+
+
+# --- The tongues ---------------------------------------------------------------------------------------------------
+
+def sway(x, y):
+    """How far the stream bends across: one S a period, elsewhere at every x, so no two tongues bend level."""
+    a = 2 * math.pi * y / PITCH
+    return 1.7 * np.sin(a + 0.14 * x + 1.0) + 0.7 * np.sin(2 * a - 0.23 * x + 0.4)
+
+
+class Tongue:
+    """A tongue of flame lying along the stream: it grows out of the body (no front of its own), rises as it runs up
+    the screen and ends in a point standing clear of what lies behind it. (s, y) its root in the straight column;
+    its length, its half-width where it is widest, how far its crest rises over the body (rise), how far its tip
+    leans sideways (out), its S-bend (wobble), the height over the layer its tip comes down to (tip: None, it stays
+    over the body), and how much it cools towards its tip (cool)."""
+
+    def __init__(self, s, y, length, width, rise, out=0.0, wobble=0.0, tip=None, cool=2.5):
+        self.s, self.y, self.length, self.width, self.rise = s, y, length, width, rise
+        self.out, self.wobble, self.tip, self.cool = out, wobble, tip, cool
+
+    def moved(self, dy):
+        return Tongue(self.s, self.y + dy, self.length, self.width, self.rise, self.out, self.wobble, self.tip, self.cool)
+
+    def spine(self, t):
+        """Where its spine runs across the straight column at t."""
+        return self.s + self.out * t ** 1.5 + self.wobble * np.sin(1.75 * math.pi * t)
+
+    def half_width(self, t):
+        return self.width * (0.6 + 0.4 * smoothstep(0.0, 0.32, t)) * np.maximum(1 - t, 0.0) ** 0.95 + 0.3
+
+
+LANES = [-25.0, -18.6, -11.2, -3.7, 3.9, 11.4, 18.4, 25.0]
+ROOTS = (0.0, 7.4, 3.1, 10.2, 5.6, 1.4, 8.9, 4.3)   # how far each lane's roots are along: no two tips level
+
+
+def middle_tongues():
+    """The middle row's tongues, rooted within a period of its centre (they repeat every PITCH), seeded: eight lanes
+    of long ones overlapping like scales, two to a lane, each of its own height, fanning out towards the rim; and the
+    rim's own, seven to a side, small, leaning out and down to the layer."""
+    rnd = random.Random(11)
+    tongues = []
+    for i, lane in enumerate(LANES):
+        edge = abs(lane) / W0
+        for j in range(2):
+            y = -12.0 + 12.0 * j + ROOTS[i] + rnd.uniform(-1.6, 1.6)
+            rise = (4.8 if (i + j) % 2 else 3.0) * (1 - 0.1 * edge) + rnd.uniform(-0.5, 0.5)
+            tongues.append(Tongue(lane + rnd.uniform(-1.4, 1.4), y,
+                                  (23.0 if (i + j) % 2 else 17.5) + rnd.uniform(-2.0, 2.0),
+                                  (6.2 if (i + j) % 2 else 4.8) + rnd.uniform(-0.6, 0.6), rise,
+                                  out=0.14 * lane + rnd.uniform(-1.8, 1.8),
+                                  wobble=rnd.choice((-1, 1)) * rnd.uniform(0.0, 0.7), cool=2.4 + 1.6 * edge))
+    # (Where the lanes fan apart, a shorter one between them.)
+    for s, y, length, width, rise, out in ((15.4, 3.0, 16.0, 4.6, 3.6, 1.4), (15.0, -8.0, 13.0, 3.8, 2.6, 2.2),
+                                           (21.8, -4.0, 14.0, 4.2, 3.4, 2.6), (-15.2, -5.0, 14.0, 4.0, 3.0, -1.6)):
+        tongues.append(Tongue(s, y, length, width, rise, out=out, wobble=0.4, cool=3.4))
+    for side in (-1, 1):
+        for i in range(7):
+            y = -12.0 + (i + (0.5 if side > 0 else 0.0)) * PITCH / 7 + rnd.uniform(-0.7, 0.7)
+            large = i % 2 == 0
+            tongues.append(Tongue(
+                side * (25.6 + rnd.uniform(-0.7, 0.5)), y, rnd.uniform(9.5, 12.5) if large else rnd.uniform(6.5, 8.5),
+                rnd.uniform(2.5, 3.1) if large else rnd.uniform(1.9, 2.3), rnd.uniform(1.4, 2.2),
+                out=side * (rnd.uniform(4.6, 5.8) if large else rnd.uniform(3.6, 4.6)),
+                wobble=side * rnd.uniform(-0.6, 0.6),
+                tip=rnd.uniform(1.4, 2.4) if large else rnd.uniform(0.8, 1.6), cool=5.5))
+    return tongues
+
+
+def tail_tongues():
+    """The tail's end: eight tongues trailing off the body's back to points of uneven length, the two longest the
+    sprites' two tips (columns 28-38 and 42-55 of the 72)."""
+    out = []
+    for s, y, length, width, rise, lean, wobble, tip in (
+            (-26.0, 18.5, 9.0, 3.0, 2.0, -1.2, 0.5, 1.6), (-19.5, 19.0, 12.2, 3.8, 3.0, -0.6, -0.8, 2.4),
+            (-11.0, 18.5, 16.2, 4.6, 4.2, 0.8, 0.9, 3.4), (-3.0, 20.0, 11.6, 3.6, 2.8, -0.5, -0.7, 2.2),
+            (4.0, 18.5, 13.4, 3.8, 3.4, -0.9, 0.7, 2.6), (12.0, 18.0, 16.6, 4.7, 4.4, 0.4, -1.0, 3.6),
+            (20.0, 19.5, 11.8, 3.6, 2.8, 1.2, 0.8, 2.0), (26.0, 17.5, 10.0, 3.0, 2.2, 1.4, -0.5, 1.6)):
+        out.append(Tongue(s, y, length, width, rise, out=lean, wobble=wobble, tip=tip, cool=6.0))
+    return out
+
+
+def head_tongues():
+    """The head's: seven tongues growing out of its front's lobes and running back over it; they end below the
+    middle rows' cells."""
+    out = []
+    for s, y, length, width, rise, lean, wobble in (
+            (-27.0, -25.5, 10.0, 3.2, 2.2, -2.0, 0.3), (-20.0, -29.0, 13.0, 5.0, 3.4, -1.4, -0.6),
+            (-11.5, -31.5, 15.5, 5.6, 4.4, -0.9, 0.7), (-2.5, -31.0, 13.0, 4.8, 3.2, 0.6, -0.6),
+            (6.5, -31.5, 16.5, 5.8, 4.6, 0.2, 0.6), (16.0, -30.0, 13.0, 5.0, 3.4, 1.2, -0.5),
+            (25.0, -27.0, 12.5, 4.0, 2.8, 2.0, 0.5)):
+        out.append(Tongue(s, y, length, width, rise, out=lean, wobble=wobble, cool=3.0))
+    return out
+
+
+# --- The field -----------------------------------------------------------------------------------------------------
+
+FINE = 0.15   # the survey's raster
+CREASE = 1.8  # how far a crease's shade reaches
+MERGE = 2.6   # how softly the tongues grow out of the body and of one another (per pixel: higher is sharper)
+
+
+class Fire:
+    """The fire of a row: its top over the layer, and its heat."""
+
+    def __init__(self, row):
+        self.row = row
+        self.outline = Outline(row == "mid")
+        self.tongues = []
+        for tongue in middle_tongues():
+            for dy in {"mid": (-48, -24, 0, 24, 48), "tail": (-24, 0, 24), "head": (-48, -24, 0)}[row]:
+                y = tongue.y + dy
+                long = tongue.tip is None
+                if row == "tail" and y > (17.0 if long else 26.0):
+                    continue   # (the tail's own tongues end it)
+                if row == "head" and y < (-24.5 if long else -27.5) and y + tongue.length < -13.0:
+                    continue   # (the head's own begin it; what reaches the middle row's cells stays)
+                self.tongues.append(tongue.moved(dy))
+        if row == "tail":
+            self.tongues += tail_tongues()
+        if row == "head":
+            self.tongues += head_tongues()
+        self.survey()
+
+    def top(self, x, y):
+        """At points (x, y): the fire's top; its body's; and what the tongues there make of the heat."""
+        inside = self.outline.inside(x, y)
+        base = body(x, y, inside, self.outline)
+        c, w = self.outline.frame(y)
+        bent = sway(x, y)
+        total = np.ones(len(x))
+        glow = np.zeros(len(x))
+        for tongue in self.tongues:
+            t = (y - tongue.y) / tongue.length
+            at = np.nonzero((t > 0) & (t < 1.0))[0]
+            if not len(at):
+                continue
+            t = t[at]
+            squeeze = w[at] / W0
+            v = x[at] - bent[at] - c[at] - tongue.spine(t) * squeeze
+            lean = tongue.out * 1.5 * t ** 0.5 * squeeze / tongue.length
+            across = np.abs(v) / np.sqrt(1 + lean * lean) / (tongue.half_width(t) * np.maximum(squeeze, 0.75))
+            near = across < 2.5
+            at, t, across = at[near], t[near], across[near]
+            if not len(at):
+                continue
+            c1, w1 = self.outline.frame(y[at])
+            sx = c1 + bent[at] + tongue.spine(t) * w1 / W0
+            under = np.maximum(body(sx, y[at], self.outline.inside(sx, y[at]), self.outline), 0.0)
+            wide = tongue.half_width(t)
+            crest = under - 0.8 + (np.minimum(tongue.rise, 1.7 * wide) + 0.8) * smoothstep(-0.1, 0.7, t)
+            if tongue.tip is not None:
+                down = smoothstep(0.35, 1.0, t)
+                crest = crest * (1 - down) + np.minimum(tongue.tip, 2.0 * wide) * down
+            if self.row == "head":
+                crest = crest - 6.0 * (1 - smoothstep(-32.0, -25.0, y[at]))   # (none of them over the front)
+            height = crest - (np.minimum(tongue.rise, 2.2 * wide) + 1.0) * across ** 1.8
+            weight = np.exp(MERGE * np.clip(height - base[at], -12.0, 14.0))
+            total[at] += weight
+            glow[at] += weight * (1.1 * (1 - across ** 1.5) * smoothstep(0.0, 0.3, t) -
+                                  tongue.cool * smoothstep(0.42, 1.0, t))
+        return base + np.log(total) / MERGE, base, glow / total, inside
+
+    def survey(self):
+        """The row's top, its heat's share from the tongues, the outline and the creases (how far what lies within
+        CREASE pixels stands over each point), once, on a fine raster: what the pieces are made from."""
+        cy = {"tail": 24.0, "mid": 0.0, "head": -24.0}[self.row]
+        self.x0, self.y0 = -45.0, cy - 21.0
+        nx, ny = int(90.0 / FINE) + 1, int(42.0 / FINE) + 1
+        gx, gy = np.meshgrid(self.x0 + FINE * np.arange(nx), self.y0 + FINE * np.arange(ny), indexing="ij")
+        height, _, glow, inside = (v.reshape(nx, ny) for v in self.top(gx.ravel(), gy.ravel()))
+        around = np.zeros_like(height)
+        for i in range(8):
+            a = i * math.pi / 4
+            dx, dy = int(round(CREASE * math.cos(a) / FINE)), int(round(CREASE * math.sin(a) / FINE))
+            around += np.clip(np.roll(height, (dx, dy), (0, 1)) - height, 0.0, 4.0) / 8
+        steep = np.gradient(height, FINE, axis=0) ** 2 + np.gradient(height, FINE, axis=1) ** 2
+        slope = np.sqrt(1 + np.minimum(steep, 16.0))
+        self.maps = np.stack([height, glow, inside, around, slope], -1)
+
+    def at(self, x, y):
+        """The survey at points: top, glow, inside, around, slope."""
+        fx = np.clip((x - self.x0) / FINE, 0, self.maps.shape[0] - 1.001)
+        fy = np.clip((y - self.y0) / FINE, 0, self.maps.shape[1] - 1.001)
+        i, j = fx.astype(int), fy.astype(int)
+        u, v = (fx - i)[:, None], (fy - j)[:, None]
+        m = self.maps
+        return ((m[i, j] * (1 - u) + m[i + 1, j] * u) * (1 - v) + (m[i, j + 1] * (1 - u) + m[i + 1, j + 1] * u) * v).T
+
+
+# --- The pieces ----------------------------------------------------------------------------------------------------
+
+STEP = 0.75           # the grid's step (a whole number of them in PITCH, so the pieces' grids agree)
+MARGIN = 4.5          # how far the grid reaches over a piece's cell
+SINK = 1.0            # how fast a piece sinks beyond its cell's sides (pixels per pixel squared)
+
+
+def beyond(p, cx, cy):
+    """How far points lie outside a piece's 24 x 24 cell, across and along (ragged: a tongued edge, not a line), on
+    the sides where another piece goes on."""
+    x, y = p[:, 0] - cx, p[:, 1] - cy
+
+    def ragged(a, z):
+        return np.clip(1.05 + 0.4 * np.sin(0.83 * a + 0.35 * z) + 0.35 * np.sin(1.47 * a + 1.9 + cx) +
+                       0.25 * np.sin(0.41 * a + 4.0 + cy), 0.55, 2.0)
+    ex = np.maximum(np.where(cx < 1, x - 12.0, 0.0), np.where(cx > -1, -x - 12.0, 0.0))
+    ey = np.maximum(np.where(cy < 1, y - 12.0, 0.0), np.where(cy > -1, -y - 12.0, 0.0))
+    return np.maximum(ex, 0.0) * ragged(p[:, 1], p[:, 2]), np.maximum(ey, 0.0) * ragged(p[:, 0], p[:, 2])
+
+
+def sunk(p, cx, cy, inside):
+    """How deep the surface of a piece lies under its neighbours' at points outside its cell (inside: how far the
+    points lie inside the outline)."""
+    ex, ey = beyond(p, cx, cy)
+    # (Along the stream gently at first: LAVA RUN sets two rows 28 apart, which shows 2 pixels beyond either's cell;
+    # at the rim fast, as the head and the tail there are narrower than a middle row.)
+    rim = 1 - smoothstep(2.5, 7.0, inside)
+    return SINK * ex * ex + (0.1 + 0.9 * rim) * ey * ey + 1.8 * np.maximum(ey - 2.4, 0.0) ** 2
+
+
+def piece_field(fire, p, cx, cy):
+    """A piece's field: the row's inside its cell; outside it sinks under its neighbours' surface, faster the
+    farther, so that drawn together only what lies in a cell shows, and alone the piece ends as fire does."""
+    height, _, inside, _, slope = fire.at(p[:, 0], p[:, 1])
+    return np.maximum((p[:, 2] - height) / slope + sunk(p, cx, cy, inside), -0.3 - p[:, 2])
+
+
+def surface_net(values, origin, step):
+    """The zero surface of a field on a grid (naive surface nets): vertices, quads."""
+    inside = values < 0
+    nx, ny, nz = values.shape
+    corner = [(i, j, l) for i in (0, 1) for j in (0, 1) for l in (0, 1)]
+    count = sum(inside[i:nx - 1 + i, j:ny - 1 + j, l:nz - 1 + l].astype(int) for i, j, l in corner)
+    cells = np.argwhere((count > 0) & (count < 8))
+    index = -np.ones((nx - 1, ny - 1, nz - 1), int)
+    index[tuple(cells.T)] = np.arange(len(cells))
+    summed, hits = np.zeros((len(cells), 3)), np.zeros(len(cells))
+    for a in corner:
+        for axis in range(3):
+            if a[axis]:
+                continue
+            b = list(a)
+            b[axis] = 1
+            va, vb = values[tuple((cells + a).T)], values[tuple((cells + b).T)]
+            on = (va < 0) != (vb < 0)
+            f = np.where(on, va / np.where(on, va - vb, 1.0), 0.0)
+            summed += (np.array(a, float) + f[:, None] * (np.array(b) - np.array(a))) * on[:, None]
+            hits += on
+    vertices = origin + (cells + summed / hits[:, None]) * step
+    quads = []
+    for axis in range(3):
+        u, v = (axis + 1) % 3, (axis + 2) % 3
+        shifted = np.roll(inside, -1, axis=axis)
+        edge = inside != shifted
+        edge[tuple(-1 if d == axis else slice(None) for d in range(3))] = False
+        edge[tuple(0 if d == u else slice(None) for d in range(3))] = False
+        edge[tuple(0 if d == v else slice(None) for d in range(3))] = False
+        at = np.argwhere(edge)
+        at = at[(at[:, u] < values.shape[u] - 1) & (at[:, v] < values.shape[v] - 1)]
+        du, dv = np.eye(3, dtype=int)[u], np.eye(3, dtype=int)[v]
+        q = np.stack([index[tuple((at - du - dv).T)], index[tuple((at - dv).T)], index[tuple(at.T)],
+                      index[tuple((at - du).T)]], 1)
+        out = inside[tuple(at.T)]
+        quads.append(np.where(out[:, None], q, q[:, ::-1]))
+    return vertices, np.concatenate(quads)
 
 
 # --- Heat and materials -------------------------------------------------------------------------------------------
 
-# The heat bands: (lowest heat, palette index, emission strength in the palette colour); heat as the sprites' shades
-# (0-15 of the fire ramp, 7). The pieces are drawn opaque (models.cfg: no "flame"), so a face shows its colour
-# times the light on it plus this: 0.2 to 0.42 keeps the white-hot body at about 1.4 (a little bloom, the lobes' form
-# still there) and the shaded flanks bright, as fire has no shaded side. Up to 0.65 over the white body burnt the
-# whole column into one white blob in LAVA RUN (2026-12-19), as bands up to 2.2 had before.
-BANDS = [(-99.0, 0x72, 0.2), (3.5, 0x74, 0.22), (5.0, 0x75, 0.24), (6.0, 0x76, 0.26), (7.0, 0x77, 0.28),
-         (8.0, 0x78, 0.3), (9.0, 0x79, 0.31), (10.0, 0x7a, 0.32), (11.0, 0x7b, 0.33), (12.0, 0x7c, 0.34),
-         (13.0, 0x7d, 0.36), (14.0, 0x7e, 0.38), (14.8, 0x7f, 0.42)]
-CAP = 0x7f  # the bed's cuts (inside the wall when the pieces are drawn together: the white-hot body's colour)
-BASE_COOL = 5.0     # how much cooler the fire is where it meets the layer (its foot, the sprites' thin red rim)
-BASE_REACH = 3.0    # up to this height above the layer
+BANDS = [(-99.0, 0x72, 0.14), (3.4, 0x74, 0.17), (5.2, 0x76, 0.21),
+         (7.0, 0x78, 0.25), (8.9, 0x79, 0.28), (9.9, 0x7a, 0.29), (10.9, 0x7b, 0.3), (11.9, 0x7c, 0.31),
+         (12.9, 0x7d, 0.33), (13.9, 0x7e, 0.36), (14.8, 0x7f, 0.42)]
 
 
 def materials():
-    """The bands' materials: (lowest heat, material). Fire has no gloss: every band matte (the hot ones' 0.55 put
-    a sheen on each tongue, which read as glass or plastic)."""
+    """The bands' materials: (lowest heat, material). Fire has no gloss: every band matte."""
     pal = k.level_palette()
     return [(lowest, k.material("fire_wall_%02x" % index, palette=index, metallic=0.0, roughness=0.9,
                                 emission=pal[index], emission_strength=glow))
             for lowest, index, glow in BANDS]
 
 
-def base_cooling(z):
-    return BASE_COOL * (1 - smoothstep(0.0, BASE_REACH, z)) ** 1.3
+def heat_of(fire, p, cx, cy):
+    """The heat of points on the surface (the fire ramp's shades, 0-15): by how far inside the outline they lie
+    (dark red at the rim, orange, yellow, nearly white from half way in), hotter on the tongues' crests, cooler
+    towards their tips and in the creases behind them, at the foot and where a piece ends."""
+    z = p[:, 2]
+    _, glow, inside, around, _ = fire.at(p[:, 0], p[:, 1])
+    base = np.interp(inside, [-1.5, 0.2, 2.0, 5.0, 9.0, 15.0, 24.0], [3.6, 5.8, 9.0, 11.6, 13.4, 14.6, 15.1])
+    foot = 3.2 * (1 - smoothstep(0.0, 2.4, z)) ** 1.2
+    end = 1.15 * np.sqrt(np.clip(sunk(p, cx, cy, inside) - 0.8, 0.0, 9.0))
+    return base + glow * smoothstep(-1.0, 5.0, inside) - 2.6 * np.minimum(around, 1.5) - foot - end
 
 
-def core_heat(u):
-    """The heat across the column (u: -1 at the left edge, 1 at the right), as the sprites paint it: white-hot
-    over the inner two thirds, yellow beyond, falling to orange only over the last tenth before the rim."""
-    return 15.9 - 7.5 * abs(u) ** 5
+DECIMATE = 0.38
 
 
-def veins(u):
-    """How far a point across the column lies in the sprites' web of yellow veins (0 in the solid white middle, 1
-    from half way out to the rim)."""
-    return smoothstep(0.3, 0.55, abs(u))
-
-
-# --- The bed ------------------------------------------------------------------------------------------------------
-
-BED_STEP = 2.0 / 3.0    # the rings' spacing (the period and the middle piece's box hold whole numbers of them)
-BED_HEIGHT = 3.8        # the bed's crest
-BED_ACROSS = 24         # points across its top
-BED_ENDS = (Y_BOTTOM + 1.6, Y_TOP - 1.4)  # the bed stops short of the column's ends: the lobes make them
-
-
-def bed_z(u, y=0.0):
-    """The bed's top: a low dome across, rounded down at its ends."""
-    end = smoothstep(BED_ENDS[1], BED_ENDS[1] - 3.0, y) * smoothstep(BED_ENDS[0], BED_ENDS[0] + 3.0, y)
-    return BED_HEIGHT * (1 - abs(u) ** 2.6) ** 0.5 * (0.1 + 0.9 * math.sqrt(end))
-
-
-def bed_heat(u, y):
-    """The bed's heat (what shows between the lobes): white-hot down the middle as the lobes on it, the yellow of
-    the sprites' veins (0x7c) from half way out, cooler towards the column's ends; its rim (where it meets the
-    layer) is cooled further by base_cooling."""
-    end = smoothstep(BED_ENDS[1], BED_ENDS[1] - 4.0, y) * smoothstep(BED_ENDS[0], BED_ENDS[0] + 4.0, y)
-    return min(core_heat(u), 15.6 - 3.0 * veins(u)) - 3.0 * (1 - end)
-
-
-def build_bed(bands):
-    """The glowing bed under the lobes, over the whole outline (its rim the sprites' dark red edge); its rings lie
-    every BED_STEP from y = -14, so they repeat with the middle."""
-    ys = []
-    y = -PERIODIC
-    while y - BED_STEP > BED_ENDS[0]:
-        y -= BED_STEP
-    while y < BED_ENDS[1] - 0.1:
-        ys.append(y)
-        y += BED_STEP
-    ys = [BED_ENDS[0] + 0.05] + ys + [BED_ENDS[1]]
-    us = [math.sin(math.pi / 2 * (-1 + 2 * i / (BED_ACROSS - 1))) for i in range(BED_ACROSS)]
-    rings, values = [], []
-    for y in ys:
-        for u in us:
-            z = bed_z(u, y)
-            rings.append(Vector((u * W0, y, z)))
-            values.append(bed_heat(u, y) - base_cooling(z))
-        for i in range(1, 3):  # the underside, flat
-            rings.append(Vector((W0 * (1 - 2 * i / 3), y, -0.3)))
-            values.append(0.0)
-    n = BED_ACROSS + 2
-    obj = k.loft("bed", [rings[i:i + n] for i in range(0, len(rings), n)], None,
-                 start_point=(0.0, ys[0] - 0.05, 0.0), end_point=(0.0, ys[-1] + 0.05, 0.0))
-    values += [5.0, 5.0]
-    for v in obj.data.vertices:
-        v.co = bend(v.co)
-    band_split(obj, values, bands)
-    return k.smooth(obj, 60)
-
-
-# --- The flame lobes ----------------------------------------------------------------------------------------------
-
-class Lobe:
-    """A flame lobe: its front (s, y) in the straight column, its length back up the screen, half-width, thickness
-    (times the half-width), the height its front sits at (base), how far its centre rises towards the tip (lift),
-    how far its tip bends across (curl) and its S-wobble, its heat (the hottest, on its front and top) and how much
-    its tongue cools towards the tip; hook and droop curl the tip over sideways and down, front is the share of its
-    length its rounded front takes, wave ripples its edges, front_cool cools its front, flank its flanks."""
-
-    def __init__(self, s, y, length, width, thick, base, lift, curl, wobble, heat, cool, hook=0.0, droop=0.0,
-                 front=0.24, wave=0.0, wave_phase=0.0, front_cool=0.0, flank=3.0):
-        self.s, self.y, self.length, self.width, self.thick = s, y, length, width, thick
-        self.base, self.lift, self.curl, self.wobble, self.heat, self.cool = base, lift, curl, wobble, heat, cool
-        self.hook, self.droop, self.front, self.wave, self.wave_phase = hook, droop, front, wave, wave_phase
-        self.front_cool, self.flank = front_cool, flank
-
-    def moved(self, dy, length=None):
-        copy = Lobe(self.s, self.y, self.length, self.width, self.thick, self.base, self.lift, self.curl,
-                    self.wobble, self.heat, self.cool, self.hook, self.droop, self.front, self.wave, self.wave_phase,
-                    self.front_cool, self.flank)
-        copy.y += dy
-        if length is not None:
-            copy.length = length
-        return copy
-
-
-def scatter(rnd, count, s_range, spacing, stretch=1.6, avoid=(), tries=6000):
-    """Points (s, y) in a band of the straight column that repeats every PITCH (y in -12 .. 12), at least `spacing`
-    apart from each other and from `avoid` (y distances divided by stretch: the lobes are long), the distance taken
-    across the period's ends."""
-    points = []
-    for _ in range(tries):
-        if len(points) >= count:
-            break
-        s = rnd.uniform(*s_range)
-        y = rnd.uniform(-PITCH / 2, PITCH / 2)
-        ok = True
-        for ps, py in list(points) + list(avoid):
-            dy = abs(y - py)
-            dy = min(dy, PITCH - dy) / stretch
-            if (s - ps) ** 2 + dy * dy < spacing * spacing:
-                ok = False
-                break
-        if ok:
-            points.append((s, y))
-    return points
-
-
-SIDE_REACH, CORE_REACH = 15.0, 26.0  # how far above its row's centre a middle lobe may reach: at the sides, inside
-# Every lobe the same size (2026-12-19: the middle's billows were up to 7 wide and its upper layer of flames stood 15
-# high, three times the side tongues, and reached over the row above): half-width, length, thickness (of the
-# half-width) and how far the spine rises: low scales of flame on the bed, 3 to 4 pixels over it.
-LOBE_WIDTH, LOBE_LENGTH, LOBE_THICK, LOBE_LIFT = (4.3, 5.2), (10.0, 13.0), (0.5, 0.6), (1.6, 2.6)
-
-
-def lobe_paint(u):
-    """A lobe's flank and tip cooling by where it lies across the column: in the solid white middle the flanks'
-    feet are pale yellow (0x7e: a fine web that keeps the middle from being a blank) and the tips yellow, in the sprites' web the flanks are its veins' yellow (0x7c), the tips
-    orange towards the rim."""
-    w = veins(u)
-    return dict(flank=2.0 + 1.5 * w, cool=1.4 + 2.2 * w + 1.4 * smoothstep(0.75, 0.95, abs(u)))
-
-
-def periodic_lobes():
-    """The middle row's lobes (fronts within y -12 .. 12 of its centre), seeded: along each side a column of low
-    tongues leaning out over the rim (their tips flicking out and curling), inside it a column of flank billows
-    between them, and billows scattered over the crest: all of one size. Those at the sides end by SIDE_REACH, the
-    others by CORE_REACH."""
-    rnd = random.Random(2024)
-    lobes = []
-    taken = []
-
-    def reach(y, length, side):
-        return min(length, (SIDE_REACH if side else CORE_REACH) - y)
-
-    def size():
-        return rnd.uniform(*LOBE_WIDTH), rnd.uniform(*LOBE_LENGTH), rnd.uniform(*LOBE_THICK), rnd.uniform(*LOBE_LIFT)
-
-    for side in (-1, 1):
-        start = -12.0 if side < 0 else -10.0
-        for i in range(3):
-            # The edge: low, yellow-orange tongues hooking outwards.
-            y = start + 8.0 * i + rnd.uniform(0.0, 2.6)
-            width, length, thick, lift = size()
-            length *= rnd.uniform(0.8, 1.0)
-            s = side * (W0 - width * 0.6 - rnd.uniform(0.0, 1.4))
-            u = s / W0
-            taken.append((s, y))
-            lobes.append(Lobe(s, y, reach(y, length, True), width, thick, bed_z(u) - 0.3, lift,
-                              side * rnd.uniform(1.2, 2.0), side * rnd.uniform(0.0, 0.8),
-                              core_heat(u) + rnd.uniform(-0.3, 0.3), 4.2,
-                              hook=side * rnd.uniform(1.4, 2.4), droop=rnd.uniform(0.6, 1.0),
-                              wave=rnd.uniform(0.08, 0.16), wave_phase=rnd.uniform(0, 2 * math.pi), flank=3.2))
-            # The flank, between the edge's tongues.
-            y = start + 4.0 + 8.0 * i + rnd.uniform(-0.8, 0.8)
-            u = side * rnd.uniform(0.58, 0.66)
-            width, length, thick, lift = size()
-            taken.append((u * W0, y))
-            lobes.append(Lobe(u * W0, y, reach(y, length, True), width, thick, bed_z(u) - 0.9, lift,
-                              side * rnd.uniform(0.6, 1.6), rnd.uniform(-0.8, 0.8),
-                              core_heat(u) + rnd.uniform(-0.3, 0.3), lobe_paint(u)["cool"],
-                              hook=rnd.choice((-1, 1)) * rnd.uniform(0.8, 1.6), droop=rnd.uniform(0.6, 1.0),
-                              front=0.3, wave=rnd.uniform(0.06, 0.14), wave_phase=rnd.uniform(0, 2 * math.pi),
-                              flank=lobe_paint(u)["flank"]))
-    for s, y in scatter(rnd, 15, (-0.44 * W0, 0.44 * W0), 5.6, avoid=taken):
-        u = s / W0
-        width, length, thick, lift = size()
-        lobes.append(Lobe(s, y, reach(y, length, False), width, thick, bed_z(u) - 0.9, lift,
-                          rnd.uniform(-1.0, 1.0), rnd.uniform(-1.0, 1.0), core_heat(u) + rnd.uniform(-0.2, 0.2),
-                          lobe_paint(u)["cool"], hook=rnd.choice((-1, 1)) * rnd.uniform(0.8, 1.8),
-                          droop=rnd.uniform(0.6, 1.0), front=0.3, wave=rnd.uniform(0.06, 0.14),
-                          wave_phase=rnd.uniform(0, 2 * math.pi), flank=lobe_paint(u)["flank"]))
-    return lobes
-
-
-def head_lobes():
-    """The head's front row: four billows rising from the layer at the column's front edge, overlapping (their
-    rounded fronts make it, scalloped, cooler than their tops), their tongues sweeping back over the top; their
-    widths are given as they are on the narrowing outline there, their height the other lobes'."""
-    rnd = random.Random(89)
-    lobes = []
-    for u in (-0.64, -0.21, 0.22, 0.65):
-        u += rnd.uniform(-0.03, 0.03)
-        edge = abs(u)
-        y = Y_BOTTOM + 0.2 + 2.6 * edge ** 2 + rnd.uniform(0.0, 0.5)
-        squeeze = OUTLINE.frame(y)[1] / W0
-        width = rnd.uniform(5.0, 5.6) * (1 - 0.15 * edge) / squeeze
-        lobes.append(Lobe(u * W0, y, rnd.uniform(12.0, 13.0), width, 0.42, -0.3,
-                          rnd.uniform(3.4, 4.0) * (1 - 0.3 * edge),
-                          math.copysign(1.2, u) * edge + rnd.uniform(-0.8, 0.8),
-                          rnd.uniform(-0.8, 0.8), core_heat(u * 0.8), lobe_paint(u)["cool"],
-                          hook=rnd.choice((-1, 1)) * 1.2, droop=0.8, front=0.34, wave=0.1,
-                          wave_phase=rnd.uniform(0, 2 * math.pi), front_cool=2.6, flank=lobe_paint(u)["flank"]))
-    return lobes
-
-
-def tail_lobes():
-    """The tail's end: tongues trailing off the column's back, the two biggest ending in the sprites' two tips (the
-    tail's top row, columns 28-38 and 42-55 of the 72), two lower ones along its sides."""
-    rnd = random.Random(13)
-    lobes = []
-    for u, y, length, width in ((-0.47, 21.0, 12.8, 5.0), (0.42, 20.0, 13.8, 5.4), (-0.85, 17.0, 11.5, 3.8),
-                                (0.85, 16.0, 12.0, 4.0)):
-        lobes.append(Lobe(u * W0, y, length, width, 0.6, bed_z(u) - 0.6, rnd.uniform(1.8, 2.4),
-                          math.copysign(0.6, u), rnd.uniform(-0.5, 0.5), core_heat(u * 0.8), 5.0,
-                          hook=math.copysign(0.8, -u), droop=0.6, front=0.28, wave=0.08,
-                          wave_phase=rnd.uniform(0, 2 * math.pi), flank=lobe_paint(u)["flank"]))
-    return lobes
-
-
-def lobe_mesh(name, lobe, seg_top=7):
-    """A flame lobe in the straight column: from its rounded front back along +y, its centre rising towards its tip
-    and bending across, in an S, the tip curling over; round over its top (its underside flat), widest a quarter of
-    the way back, tapering to a soft tip. Returns the object (in the straight column) and the heat of each vertex:
-    hottest on the front and the top, the flanks cooler, the tongue cooling towards its tip, the base cooler."""
-    L = lobe
-
-    def spine(t):
-        tip = smoothstep(0.62, 1.0, t)
-        return Vector((L.s + L.curl * t ** 2.4 + L.wobble * math.sin(math.pi * t) + L.hook * tip * tip,
-                       L.y + L.length * t,
-                       L.base + L.lift * smoothstep(0.0, 1.0, t) ** 0.8 - L.droop * tip ** 2.5))
-
-    def tangent(t):
-        e = 1e-3
-        return (spine(min(1.0, t + e)) - spine(max(0.0, t - e))).normalized()
-
-    def half_width(t):
-        t0 = L.front
-        if t <= t0:
-            return L.width * math.sqrt(max(0.0, 1 - (1 - t / t0) ** 2))
-        ripple = 1 + L.wave * math.sin(2 * math.pi * 2.2 * t + L.wave_phase) * smoothstep(t0, t0 + 0.2, t)
-        return L.width * ((1 - t) / (1 - t0)) ** 0.85 * ripple
-
-    angles = [math.pi * i / seg_top for i in range(seg_top + 1)]  # over the top; the underside flat
-    ts = [0.025, 0.08, 0.16, 0.26, 0.38, 0.5, 0.62, 0.73, 0.83, 0.91, 0.97]
-    rings, values = [], []
-    up_axis = Vector((0, 0, 1))
-    for t in ts:
-        c = spine(t)
-        tan = tangent(t)
-        across = tan.cross(up_axis)
-        across = across.normalized() if across.length > 1e-6 else Vector((1, 0, 0))
-        up = across.cross(tan).normalized()
-        a = half_width(t)
-        b = a * L.thick
-        ring = []
-        for th in angles:
-            p = c + across * a * math.cos(th) + up * b * math.sin(th)
-            p.z = max(p.z, -0.3)
-            ring.append(p)
-            facing = math.sin(th)
-            h = L.heat + 0.5 - L.cool * smoothstep(0.25, 1.0, t) ** 1.2
-            h -= L.front_cool * (1 - smoothstep(0.0, 0.35, t))
-            h -= L.flank * (1 - facing) ** 1.5
-            values.append(h - base_cooling(p.z))
-        rings.append(ring)
-    obj = k.loft(name, rings, None, start_point=spine(0.0), end_point=spine(1.0))
-    values += [L.heat - 1.0, L.heat - L.cool - 1.0]
-    return obj, values
-
-
-def all_lobes():
-    """Every lobe of the whole with the row it belongs to and whether it is bent on the middle's outline alone: the
-    middle row's; the head's (the middle row's repeated a row lower, those under its front row left out, and its
-    front row); the tail's (the middle row's repeated a row higher, cut short to end inside the outline, those too
-    near its end left out, and its trailing tongues)."""
-    out = []
-    for lobe in periodic_lobes():
-        out.append((lobe, "mid", True))
-        below = lobe.moved(-PITCH)
-        if below.y > Y_BOTTOM + 6.0 and (below.y > -21.0 or abs(below.s) < 0.45 * W0):
-            out.append((below, "head", False))
-        above = lobe.moved(PITCH)
-        length = min(above.length, Y_TOP - 0.3 - above.y)
-        if length >= 5.0:
-            out.append((above.moved(0.0, length), "tail", False))
-    out += [(lobe, "head", False) for lobe in head_lobes()]
-    out += [(lobe, "tail", False) for lobe in tail_lobes()]
-    return out
-
-
-def build_lobes(bands):
-    """The lobes' objects, each with the piece it belongs to (the piece whose 24 x 24 cell holds its front)."""
-    owned = []
-    for i, (lobe, row, periodic) in enumerate(all_lobes()):
-        obj, values = lobe_mesh("lobe_%d" % i, lobe)
-        for v in obj.data.vertices:
-            v.co = bend(v.co, periodic)
-        band_split(obj, values, bands)
-        k.smooth(obj, 70)
-        front = bend(Vector((lobe.s, lobe.y, 0.0)), periodic)
-        col = "l" if front.x < -12.0 else "c" if front.x < 12.0 else "r"
-        owned.append((obj, "fire_%s_%s" % (row, col)))
-    return owned
-
-
-# --- The whole and its pieces -------------------------------------------------------------------------------------
-
-def join(name, objects):
-    """Joins the objects into one (their custom normals kept)."""
-    if len(objects) == 1:
-        objects[0].name = name
-        return objects[0]
-    with bpy.context.temp_override(selected_editable_objects=objects, active_object=objects[0],
-                                   selected_objects=objects):
-        bpy.ops.object.join()
-    objects[0].name = name
-    objects[0].data.name = name
-    return objects[0]
+def build_piece(name, fire, cx, cy, bands):
+    n = int(round((24.0 + 2 * MARGIN) / STEP)) + 1
+    zs = np.arange(-1.5, 16.6, STEP)
+    xs = cx - 12.0 - MARGIN + STEP * np.arange(n)
+    ys = cy - 12.0 - MARGIN + STEP * np.arange(n)
+    grid = np.stack(np.meshgrid(xs, ys, zs, indexing="ij"), -1).reshape(-1, 3)
+    f = piece_field(fire, grid, cx, cy).reshape(n, n, len(zs))
+    f[[0, -1], :, :] = np.maximum(f[[0, -1], :, :], 0.01)
+    f[:, [0, -1], :] = np.maximum(f[:, [0, -1], :], 0.01)
+    f[:, :, [0, -1]] = np.maximum(f[:, :, [0, -1]], 0.01)
+    vertices, quads = surface_net(f, np.array([xs[0], ys[0], zs[0]]), STEP)
+    obj = k.mesh_object(name, vertices, quads.tolist())
+    # Fewer faces where it is smooth, then every vertex back on the surface.
+    modifier = obj.modifiers.new("fewer", "DECIMATE")
+    modifier.ratio = DECIMATE
+    evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    mesh = bpy.data.meshes.new_from_object(evaluated)
+    obj.modifiers.clear()
+    obj.data = mesh
+    p = np.array([v.co for v in mesh.vertices], float)
+    for _ in range(2):
+        e = 0.12
+        v = piece_field(fire, p, cx, cy)
+        g = np.stack([(piece_field(fire, p + d, cx, cy) - piece_field(fire, p - d, cx, cy)) / (2 * e)
+                      for d in np.eye(3) * e], 1)
+        step = -v / np.maximum((g * g).sum(1), 0.25)
+        p += g * np.clip(step, -0.4, 0.4)[:, None] * 0.8
+    for v, co in zip(mesh.vertices, p):
+        v.co = co
+    # The flat underside goes: nothing sees it.
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.delete(bm, geom=[face for face in bm.faces if all(v.co.z < -0.15 for v in face.verts)], context="FACES")
+    # (and crumbs the grid leaves of the thinnest tips)
+    bm.verts.ensure_lookup_table()
+    seen, crumbs = set(), []
+    for start in bm.verts:
+        if start.index in seen:
+            continue
+        part, stack = [], [start]
+        seen.add(start.index)
+        while stack:
+            v = stack.pop()
+            part.append(v)
+            for edge in v.link_edges:
+                w = edge.other_vert(v)
+                if w.index not in seen:
+                    seen.add(w.index)
+                    stack.append(w)
+        if len(part) < 60:
+            crumbs += part
+    bmesh.ops.delete(bm, geom=crumbs, context="VERTS")
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if sum(face.normal.z * face.calc_area() for face in bm.faces) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    p = np.array([v.co for v in mesh.vertices], float)
+    band_split(obj, heat_of(fire, p, cx, cy).tolist(), bands)
+    return k.smooth(obj, 180)
 
 
 def copy_of(obj):
@@ -530,46 +579,78 @@ def copy_of(obj):
     return new
 
 
+def wall(pieces, rows=2):
+    """The pieces as a level places them: the head, `rows` middle rows, the tail (their middle at 0, 0)."""
+    out = []
+    for name, _, row, (cx, cy) in PIECES:
+        for i in range(rows if row == "mid" else 1):
+            y = {"head": 0.0, "mid": PITCH * (i + 1), "tail": PITCH * (rows + 1)}[row] - PITCH * (rows + 1) / 2
+            new = copy_of(pieces[name])
+            new.data.transform(Matrix.Translation((cx, y, 0.0)))
+            out.append(new)
+    return out
+
+
+def tilted(path, objects, size, scale=8, angle=55.0):
+    """A picture of the objects tilted, as the model critic's boards show them."""
+    scene = bpy.context.scene
+    hidden = [(o, o.hide_render) for o in scene.objects if o.type == "MESH"]
+    for o, _ in hidden:
+        o.hide_render = o not in objects
+    data = bpy.data.cameras.new("tilted")
+    data.type = "ORTHO"
+    data.ortho_scale = size
+    data.clip_end = 1000
+    cam = bpy.data.objects.new("tilted", data)
+    a = math.radians(angle)
+    cam.location = Vector((0.0, -300 * math.sin(a), 300 * math.cos(a)))
+    cam.rotation_euler = (a, 0.0, 0.0)
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    scene.render.resolution_x = scene.render.resolution_y = int(size * scale)
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    bpy.data.objects.remove(cam)
+    for o, h in hidden:
+        o.hide_render = h
+
+
 def build():
     options = k.args()
     out = mk.outdir(options)
     only = options["only"].split(",") if "only" in options else None
     k.reset()
     bands = materials()
-    bed = build_bed(bands)
-    owned = build_lobes(bands)
-    whole = [bed] + [obj for obj, _ in owned]
-    bpy.context.view_layer.update()
-    cap = next(mat for _, mat in bands if mat.name.endswith("@%d" % CAP))
     bpy.context.scene.view_settings.view_transform = "Standard"  # previews in the game's colours
-    low, high = mk.bounds(whole)
-    print("== whole: %d triangles, %d lobes, x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f" % (
-        mk.triangles(whole), len(owned), low.x, high.x, low.y, high.y, low.z, high.z))
-    if "whole" in options:
-        mk.export(whole, options["whole"])
-    if "preview" in options:
-        mk.preview(options["preview"] + "whole", whole, size=(72, 76), scale=8, distance=2.6)
-    bpy.context.view_layer.update()
+    fires = {row: Fire(row) for row, _, _ in ROWS}
     sheet = os.path.join(options["check"], "enemy_K.png") if "check" in options else None
-    for name, sprite, (cx, cy) in PIECES:
+    pieces = {}
+    for name, sprite, row, (cx, cy) in PIECES:
         if only and name not in only:
             continue
-        parts = [cut(bed, (cx - 12.0, cx + 12.0, cy - 14.0, cy + 14.0), cap)]
-        parts += [copy_of(obj) for obj, owner in owned if owner == name]
-        parts = [p for p in parts if p is not None]
-        mk.transform(parts, Matrix.Translation((-cx, -cy, 0.0)))
-        piece = join(name, parts)
+        piece = build_piece(name, fires[row], cx, cy, bands)
+        mk.transform([piece], Matrix.Translation((-cx, -cy, 0.0)))
         bpy.context.view_layer.update()
-        for src in whole:
-            src.hide_render = True
+        pieces[name] = piece
         if sheet:
             mk.compare("%s (K %d)" % (name, sprite), mk.coverage([piece], 24, 28), k.sprite_mask(sheet, sprite))
         mk.report(name, [piece], os.path.join(out, name + ".glb"))
+    if not only and ("preview" in options or "whole" in options):
+        whole = wall(pieces)
+        bpy.context.view_layer.update()
+        if "whole" in options:
+            mk.export(whole, options["whole"])
         if "preview" in options:
-            mk.preview(options["preview"] + name, [piece])
-        bpy.data.objects.remove(piece)
-        for src in whole:
-            src.hide_render = False
+            mk.preview(options["preview"] + "whole", whole, size=(76, 104), scale=8)
+            light = bpy.data.lights.new("sun2", "SUN")   # (mk.preview takes its own away)
+            light.energy = 3.0
+            sun = bpy.data.objects.new("sun2", light)
+            sun.rotation_euler = Vector((0.6, -0.6, -1.0)).to_track_quat("-Z", "Y").to_euler()
+            bpy.context.scene.collection.objects.link(sun)
+            tilted(options["preview"] + "whole_tilt.png", whole, 104.0)
+            for name, piece in pieces.items():
+                tilted(options["preview"] + name + "_tilt.png", [piece], 34.0)
+                tilted(options["preview"] + name + "_top.png", [piece], 34.0, angle=0.0)
 
 
 if __name__ == "__main__":

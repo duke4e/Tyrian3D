@@ -2,7 +2,7 @@
 bottom of one egg of fire 65 x 75), modelled (2026-10-30, the fifth round of the shots' models: the big shots some
 weapons draw blended from the option shapes; until then they went into the shots' captured layer and showed in the 3D
 view as flat images of the screen's pixels, a tall flat column of pixel fire). Built with polish_shot_fireball.py's kit
-and polish_shot_zflame.py's method (a low bed of fire round its hot spot, billows standing out of it, bands of ramp 7 on
+and polish_shot_zflame.py's method (a bed of fire round its hot spot, flames standing out of it, bands of ramp 7 on
 the mesh's rings) and cut into its pieces as polish_shot_megacannon.py cuts its blasts.
 
 Who fires it: the sidekick Plasma Storm (option 9, "Ammo 6", 9500, sold from the first shop on: 22 shop lists in
@@ -24,40 +24,40 @@ shade of ramp 7, 'w' the white): an egg of white-hot plasma 62-65 wide, its whit
 its rim 6-12 pixels of turbulent fire, yellow and pale yellow licks (0x7d, 0x7e) and white flecks in orange (0x7a-0x7c),
 a dark red edge (0x72-0x78); 24 is 22 upside down, so its top and bottom are alike.
 
-The model (each blast built whole, then put into its three pieces). Its heat is the shape's idealized and cooled: the
-shape's own white filling most of the egg, solid and lit, burnt the stream (six eggs overlapping, the game's bloom) into
-one white slab, and in the 2D game the stream never looked white (blended at half value, it showed orange and yellow
-over the ground, red over space); so the egg is a ball of fire, a pale yellow heart, yellow and orange billows, a thin
-red edge.
-- the bed: a low dome over the egg's outline (its pixels row by row, smoothed) round its hot spot (where the shades
-  blurred over SIGMA_BED pixels are hottest), BED_HEIGHT times the egg's radius high; its heat BED_MAX in the middle
-  falling (as the BED_FALL power of the way out) to the rim's heat at the outline (the shades blurred over RIM_SIGMA
-  RIM_AT of the way out, at most RIM_MAX: the thin red edge), never rising outwards, in bands of ramp 7 on the mesh's
-  rings (kit.Dome): the creases between the billows a band or two cooler than the billows round them.
-- the billows: raised patches on the bed (kit.Dome over the bed's top, clipped to the outline), placed hottest first on
-  the hottest pixels (blurred over SIGMA) that no billow covers yet, until they cover BILLOW_COVER of the egg (at most
-  BILLOW_MOST times as many as would tile it); BILLOW_R0 + BILLOW_RK times the egg's radius wide, times BILLOW_SIZE by
-  the way out (big lumps in the heart, small licks at the rim) and a jitter (BILLOW_JITTER, from a hash of the point);
-  each billow's heat the blurred shades there under COOL's ceiling (falling from the hot spot to the rim), never rising
-  outwards, its crown CROWN of the way to the hottest pixel near (at most CROWN_MAX): fire boiling.
-- the bands: BANDS, ramp 7 from 0x74 (the edge) to 0x7f (its heart reaches 0x7e), emission 0.2-0.38, lower than the
-  small fire shots' (0.26-0.62): the egg is 65 x 75 and the stream's eggs overlap.
-- the pieces: the bed cut along the shapes' edges with open cuts (zflame.cut_open: the three are always drawn together,
-  so the cuts are never seen), each billow whole in the piece that holds its middle; each piece moved so that its
-  shape's middle is its origin; model lines "origin" (drawn at their own origin), shot lines height= the blast's
-  height and TOP_UNDER more down: its top half a pixel under the player's layer. Centred on the layer as the other
-  shots are (height= half its height down), the newest egg (24 pixels above to 51 below the sidekick's y) buried the
-  player's ship (the Talon 4.2 pixels tall round the layer) and its sidekicks while firing; the 2D game draws them over
-  the shapes, so now they ride on the fire (its base at about the clouds' layer, 30 over the ground). A blast is
-  3 694 triangles whole, 4 033 in its pieces (22: 716, 23: 2 605, 24: 712: most billows land in the middle piece),
-  5-7 materials a piece (0x74-0x7c; 23's heart 0x7d, 0x7e).
+The model (each blast built whole, then cut into its three pieces; 2026-12-22, the critic's finding: no white-hot core,
+its middle a cauliflower. Until then its heat was cooled to a pale yellow heart under big round billows, as an egg white
+nearly to its rim had burnt the stream into one white slab: six eggs 40 pixels apart, overlapping, under the game's
+bloom. In play the billows read as a string of pumpkins.) Now a white-hot heart with torn flames round it, in the
+original's order (white, pale yellow, yellow, orange, a dark red edge) but its white narrower: 17 of the 62 pixels
+across, 24 with the pale yellow, so that the stream is a white-hot column between two edges of flame, not a slab.
+- the bed: a dome over the egg's outline (its pixels row by row, smoothed, drawn in to BED_RIM of it) round its middle,
+  its heart bulging further out of it (HEART_BULGE); its heat HEAT by the way out, in bands of ramp 7 on the mesh's
+  rings (kit.Dome), their borders waving (BED_TONGUES).
+- the flames: curved licks standing out of the bed (build_lick()), broad and hot where they leave it, thinning and
+  cooling to a dark red tip, in two rows (LICKS): the inner ones out of the heart's edge, the outer ones reaching past
+  the bed's rim to the outline and a little over it, which is what tears it. They lean back, down the screen (LEAN):
+  the blast flies up it. Their places, lengths and leans jittered from a hash (the same every build).
+- the bands: BANDS, ramp 7 from 0x74 (the edge) to 0x7f (the heart). The models are drawn as flames (models.cfg
+  "flame": a quarter of what glows added to what is behind, layer over layer), so what glows more is hotter: the
+  heart's emission is far over the edge's. Tried in play (WINDY's grass, both sidekicks firing): the heart at 1.1 or
+  2.2 was a grey window with the ground showing in it, at 3.2 with a wide pale yellow (0x7d from 1.4 up, the heart 28
+  across) the slab again; 3.2 with the narrower heart is white-hot and leaves the flames their colours.
+- its top and bottom are hotter at the edge than its sides (ENDS_HEAT): they lie over the next blasts' hearts, where a
+  dark red edge parted the stream in bands.
+- the pieces: bed and flames cut straight along the shapes' edges with open cuts (zflame.cut_open: the three are always
+  drawn together, so the cuts are never seen; caps would show, as every layer of a flame does); each piece moved so
+  that its shape's middle is its origin; model lines "origin" (drawn at their own origin), shot lines height= the
+  blast's height (HEIGHT) and TOP_UNDER more down: its top half a pixel under the player's layer. Centred on the layer
+  as the other shots are (height= half its height down), the newest egg (24 pixels above to 51 below the sidekick's y)
+  buried the player's ship (the Talon 4.2 pixels tall round the layer) and its sidekicks while firing; the 2D game
+  draws them over the shapes, so now they ride on the fire (its base at about the clouds' layer, 30 over the ground).
 - no glow (glow=1:0 on all three: an option shot's glow= is its only glow, and 1:0 is none). One glow a blast (64
   pixels at 0.12 in 0x7b on the middle piece, GLOW) was tried: hardly seen round the bright egg, and each glow cost
   about 0.24 ms of GPU time whatever its size (36 or 64 pixels: the light it casts, not its sprite): both streams
   full (twelve blasts) 12.1 ms before, 17.0 ms with the glows, 14.0 without. The 2D shapes had no glow either; the
   egg's own emission carries it. GLOW = None; set it to put the glow back.
-- fewer, bigger billows (BILLOW_R0 4, BILLOW_RK 0.25: 14 billows, 9.5-14 pixels in the heart): 29 smaller ones read
-  the same at 1x and cost 0.35 ms more in the same scene (the bed alone +0.9 ms, the billows +0.6).
+- its triangles count (twelve blasts on screen): 29 small billows had cost 0.35 ms more than 14 big ones; the flames
+  are kept to about the billows' number.
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; the whole blast
 built round the point (the sidekick's x - 31 + 31, its y): column c of the whole (the three shapes stacked) is
@@ -77,7 +77,7 @@ import sys
 
 import bpy
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -171,40 +171,32 @@ X0, Y0 = 31.0, 23.5  # (column c is x = c + 0.5 - X0, row r is y = Y0 - r)
 # The pieces: (option shape, its box in the whole (x0, x1, y0, y1)).
 PIECES = [(22, (-31.0, 31.0, 0.0, 24.0)), (23, (-31.0, 34.0, -28.0, 0.0)), (24, (-31.0, 31.0, -51.0, -28.0))]
 
-# The fire's bands (lowest heat, palette index, emission), ramp 7 from the rim's dark red to the white of the billows'
-# crowns; the heat is in the shapes' shades (0-15, the white 16).
-BANDS = [(-99.0, 0x74, 0.2), (5.5, 0x76, 0.24), (6.9, 0x78, 0.28), (8.2, 0x7a, 0.32), (9.4, 0x7b, 0.34),
-         (10.6, 0x7c, 0.35), (11.8, 0x7d, 0.36), (12.9, 0x7e, 0.37), (14.4, 0x7f, 0.38)]
+# The fire's bands (lowest heat, palette index, emission), ramp 7 from the edge's dark red to the heart's white; the heat
+# is in the shapes' shades (0-15, the white 16).
+BANDS = [(-99.0, 0x74, 0.25), (5.5, 0x76, 0.35), (6.9, 0x78, 0.45), (8.2, 0x7a, 0.6), (9.4, 0x7b, 0.8),
+         (10.6, 0x7c, 1.2), (11.8, 0x7d, 1.9), (12.9, 0x7e, 2.6), (14.4, 0x7f, 3.2)]
 
-# The bed: its height over the egg's radius and the power of its profile; its heat (the shades blurred over SIGMA_BED):
-# in its middle their mean over the inner half (at most BED_MAX), falling to the blurred shades near the outline as the
-# BED_FALL power of the way out; the waves of its bands' borders.
-BED_HEIGHT, BED_POWER = 0.26, 0.6
-SIGMA_BED, BED_MAX, BED_FALL = 2.5, 12.4, 1.6
-BED_TONGUES = (9, 0.025, 1.3)
-RIM_AT, RIM_SIGMA, RIM_MAX = 0.96, 1.2, 7.5
-# The billows: their radius (BILLOW_R0 + BILLOW_RK * the egg's radius), how far they stand out of the bed (times their
-# radius), how much of the egg they cover before the placing stops, how far their middles stay apart (times their
-# radii's sum); their heat the shades blurred over SIGMA, their crowns CROWN of the way to the hottest pixel near.
-BILLOW_R0, BILLOW_RK = 4.0, 0.25
-BILLOW_LIFT = 0.3
-BILLOW_COVER = 0.95
-BILLOW_MOST = 1.9  # (at most this many times as many billows as would tile the egg)
-BILLOW_APART = 0.55
-SIGMA = 1.6
-CROWN, CROWN_MAX = 0.25, 15.5
-# The billows' size (times their radius) from the hot spot (u 0) to the rim (u 1), and its jitter (a fraction, +-).
-BILLOW_SIZE = ((0.0, 1.35), (0.5, 1.1), (1.0, 0.65))
-BILLOW_JITTER = 0.15
-# The billows' heat's ceiling from the hot spot (u 0) to the rim (u 1).
-COOL = ((0.0, 13.6), (0.15, 13.0), (0.3, 11.9), (0.5, 10.7), (0.7, 9.5), (0.88, 8.3), (1.0, 7.2))
+HEIGHT = 13.78               # the blast's height (models.cfg's height= goes by it)
+# The bed: how far of the egg's outline it reaches, the power of its profile; its heart, a column down its middle
+# (HEART_SPINE either way of it up and down the screen), how far out it bulges, its share of the height; its heat by the
+# way out from that spine; the waves of its bands' borders.
+BED_RIM, BED_POWER = 0.86, 0.6
+HEART_SPINE, HEART_REACH, HEART_BULGE = 11.0, 0.66, 0.42
+HEAT = ((0.0, 16.0), (0.3, 14.6), (0.42, 13.2), (0.54, 11.8), (0.68, 10.0), (0.84, 7.6), (1.0, 4.6))
+ENDS_HEAT = 3.0              # its rim and its flames' tips this much hotter at its top and its bottom, which lie over
+                             # the next blasts' hearts in the stream (dark red there parted the column in pink bands)
+BED_TONGUES = (9, 0.022, 1.7)
+# The flames, a row each: how many, where they start and end (of the way out to the outline), their half-width, how far
+# they stand out, their heat from the root to the tip.
+LICKS = ((17, 0.58, 0.99, 4.6, 1.7, (12.4, 5.2)), (12, 0.42, 0.8, 3.6, 1.4, (15.0, 10.0)))
+LEAN, CURL = 0.26, 0.3       # how far (radians) a flame at the side leans back on its way out, and its tip further
+LICK_STEPS, LICK_ACROSS = 7, (-1.0, -0.45, 0.45, 1.0)
 
 # How far under the player's layer the blast's top lies (height= -(its height + TOP_UNDER)): the player's ship and
 # sidekicks ride on the fire.
 TOP_UNDER = 0.5
 
-# The glow (glow=), one a blast, on its middle piece: size, strength, colour (dx, dy: the hot spot's, from the piece's
-# middle); None: no glow (see the docstring: each glow's light costs about 0.24 ms).
+# The glow (glow=), one a blast, on its middle piece: size, strength, colour; None: no glow (see the docstring: each glow's light costs about 0.24 ms).
 GLOW = None
 
 
@@ -232,217 +224,149 @@ def outline(S):
     return mk.chaikin(points, iterations=3)
 
 
-def sample(field, x, y):
-    """The field (rows from the top) at a point, bilinear; outside the shapes the nearest pixel's."""
-    c, r = x + X0 - 0.5, Y0 - y
-    c0, r0 = int(math.floor(c)), int(math.floor(r))
-    total, weight = 0.0, 0.0
-    for dr in (0, 1):
-        for dc in (0, 1):
-            rr, cc = r0 + dr, c0 + dc
-            if 0 <= rr < field.shape[0] and 0 <= cc < field.shape[1] and not np.isnan(field[rr, cc]):
-                w = (1 - abs(r - rr)) * (1 - abs(c - cc))
-                total += w * field[rr, cc]
-                weight += w
-    if weight > 1e-6:
-        return total / weight
-    rr, cc = np.where(~np.isnan(field))
-    i = int(np.argmin((rr - r) ** 2 + (cc - c) ** 2))
-    return float(field[rr[i], cc[i]])
+def jitter(i, k):
+    """-1..1 from a hash of two numbers (the same every build)."""
+    h = math.sin(i * 12.9898 + k * 78.233) * 43758.5453
+    return 2.0 * (h - math.floor(h)) - 1.0
 
 
 class Blast:
-    """The whole blast: its outline, heat, size, bed and billows (zflame.Frame's, for the three shapes stacked)."""
+    """The whole blast: its outline, its middle, its bed's height and heat."""
 
     def __init__(self):
         self.S = shades()
-        self.F = zf.smoothed(self.S, SIGMA)
-        self.C = zf.smoothed(self.S, SIGMA_BED)
-        self.poly = outline(self.S)
+        poly = outline(self.S)
         rr, cc = np.where(~np.isnan(self.S))
-        self.pixels = [pixel_xy(r, c) + (self.S[r, c],) for r, c in zip(rr, cc)]
-        self.area = float(len(self.pixels))
-        self.radius = math.sqrt(self.area / math.pi)
-        top = float(np.nanmax(self.C))
-        hot = [(x, y, sample(self.C, x, y)) for x, y, _ in self.pixels]
-        hot = [(x, y, h - (top - 0.8)) for x, y, h in hot if h > top - 0.8]
-        total = sum(w for _, _, w in hot)
-        self.hot = (sum(x * w for x, _, w in hot) / total, sum(y * w for _, y, w in hot) / total)
-        self.bed_radius = polar(self.poly, self.hot, samples=360)
-        self.bed_height = BED_HEIGHT * self.radius
+        xy = [pixel_xy(r, c) for r, c in zip(rr, cc)]
+        self.middle = (sum(x for x, _ in xy) / len(xy), sum(y for _, y in xy) / len(xy))
+        self.rim = polar(poly, self.middle, samples=360)
+        self.heat = kit.curve(HEAT)
 
-        inner = [sample(self.C, x, y) for x, y, _ in self.pixels
-                 if math.hypot(x - self.hot[0], y - self.hot[1]) < 0.5 * self.bed_radius(math.atan2(y - self.hot[1],
-                                                                                                      x - self.hot[0]))]
-        middle = min(BED_MAX, float(np.mean(inner)) + 0.5)
-        # the rim's heat round the egg: the shades (blurred over RIM_SIGMA) RIM_AT of the way out, smoothed round, at
-        # most RIM_MAX (the egg's thin orange and red edge)
-        edge = zf.smoothed(self.S, RIM_SIGMA)
-        rims = []
-        for j in range(72):
-            phi = 2 * math.pi * j / 72
-            d = RIM_AT * self.bed_radius(phi)
-            rims.append(sample(edge, self.hot[0] + d * math.cos(phi), self.hot[1] + d * math.sin(phi)))
-        rims = [min(RIM_MAX, middle - 0.3, sum(rims[(j + i) % 72] for i in range(-3, 4)) / 7) for j in range(72)]
-        self.middle = middle
+    def bed_radius(self, phi):
+        return BED_RIM * self.rim(phi)
 
-        def bed_profile(phi, u):
-            a = (phi % (2 * math.pi)) / (2 * math.pi) * 72
-            i, t = int(a) % 72, a - int(a)
-            rim = rims[i] * (1 - t) + rims[(i + 1) % 72] * t
-            return middle - (middle - rim) * min(max(u, 0.0), 1.0) ** BED_FALL
-        self.bed_heat = zf.RayHeat(bed_profile, rays=144, steps=60)
-        # the billows' heat: the shades blurred over SIGMA, under a ceiling falling from the hot spot to the rim (COOL:
-        # white in the heart, pale yellow, yellow, orange towards the rim), so that the egg is a ball of fire, not a
-        # white slab
-        ceiling = kit.curve(COOL)
-        F = self.F.copy()
-        for r in range(F.shape[0]):
-            for c in range(F.shape[1]):
-                if not np.isnan(F[r, c]):
-                    x, y = pixel_xy(r, c)
-                    dx, dy = x - self.hot[0], y - self.hot[1]
-                    u = math.hypot(dx, dy) / max(self.bed_radius(math.atan2(dy, dx)), 1e-6)
-                    F[r, c] = min(F[r, c], ceiling(min(u, 1.0)))
-        self.F = F
-        self.billows = self.place_billows()
+    def from_spine(self, dx, dy):
+        """How far out a point (from the middle) lies from the heart's spine: 0 on it, 1 at the bed's rim."""
+        across = self.bed_radius(0.0 if dx > 0 else math.pi)
+        along = self.bed_radius(math.copysign(math.pi / 2, dy)) - HEART_SPINE
+        return math.hypot(dx / across, max(0.0, abs(dy) - HEART_SPINE) / along)
 
-    def bed_heat_xy(self, x, y):
-        dx, dy = x - self.hot[0], y - self.hot[1]
-        phi = math.atan2(dy, dx)
-        return self.bed_heat(math.hypot(dx, dy) / max(self.bed_radius(phi), 1e-6), phi)
+    def bed_heat(self, u, phi):
+        r = u * self.bed_radius(phi)
+        out = min(self.from_spine(r * math.cos(phi), r * math.sin(phi)), 1.0)
+        return self.heat(out) + ENDS_HEAT * abs(math.sin(phi)) ** 3 * mk.smoothstep(0.6, 1.0, out) - 0.01 * u
 
     def bed_top(self, x, y):
-        dx, dy = x - self.hot[0], y - self.hot[1]
+        dx, dy = x - self.middle[0], y - self.middle[1]
         r = math.hypot(dx, dy)
-        if r < 1e-9:
-            return self.bed_height
-        rho = r / self.bed_radius(math.atan2(dy, dx))
-        return self.bed_height * max(0.0, 1.0 - rho * rho) ** BED_POWER
+        rho = r / self.bed_radius(math.atan2(dy, dx)) if r > 1e-9 else 0.0
+        low = max(0.0, 1.0 - rho * rho) ** BED_POWER
+        heart = max(0.0, 1.0 - (self.from_spine(dx, dy) / HEART_REACH) ** 2) ** 1.5
+        return HEIGHT * ((1.0 - HEART_BULGE) * low + HEART_BULGE * heart)
 
-    def billow_radius(self, x, y, r0):
-        """A billow's radius at a point: r0 times BILLOW_SIZE by the way out from the hot spot (big lumps in the heart,
-        small licks at the rim), times a jitter of +-BILLOW_JITTER from a hash of the point (the same every build)."""
-        dx, dy = x - self.hot[0], y - self.hot[1]
-        u = min(math.hypot(dx, dy) / max(self.bed_radius(math.atan2(dy, dx)), 1e-6), 1.0)
-        h = math.sin(x * 12.9898 + y * 78.233) * 43758.5453
-        return r0 * self.size(u) * (1.0 + BILLOW_JITTER * (2.0 * (h - math.floor(h)) - 1.0))
-
-    def place_billows(self):
-        """Billows, hottest first: each on the hottest pixel (blurred) no billow covers yet (its middle further from
-        each billow's than BILLOW_APART times their radii's sum), until they cover BILLOW_COVER of the egg or there are
-        as many as its size allows: (x, y, radius, crown heat)."""
-        r0 = BILLOW_R0 + BILLOW_RK * self.radius
-        self.size = kit.curve(BILLOW_SIZE)
-        most = max(2, int(round(self.area / (math.pi * r0 * r0) * BILLOW_MOST)))
-        points = [(x, y, sample(self.F, x, y), self.billow_radius(x, y, r0)) for x, y, _ in self.pixels]
-        billows = []
-        while len(billows) < most:
-            free = [p for p in points if all(math.hypot(p[0] - b[0], p[1] - b[1]) > BILLOW_APART * (b[2] + p[3])
-                                             for b in billows)]
-            if not free:
-                break
-            x, y, h, r = max(free, key=lambda p: (p[2], -p[0], p[1]))
-            near = max(s for px, py, s in self.pixels if math.hypot(px - x, py - y) < 0.6 * r)
-            crown = max(h + 0.6, h + CROWN * (min(near, CROWN_MAX) - h))
-            billows.append((x, y, r, crown))
-            covered = sum(1 for px, py, _ in self.pixels
-                          if any(math.hypot(px - b[0], py - b[1]) < 0.8 * b[2] for b in billows))
-            if covered >= BILLOW_COVER * self.area:
-                break
-        return billows
+    def at(self, phi, u):
+        """The point u of the way out to the outline."""
+        r = u * self.rim(phi)
+        return self.middle[0] + r * math.cos(phi), self.middle[1] + r * math.sin(phi)
 
 
 def build_bed(name, bl, mats):
-    dome = kit.Dome(bl.hot, bl.bed_radius, bl.bed_top, bl.bed_heat, BANDS, segments=60, tongues=BED_TONGUES, gap=0.2,
-                    middle_fractions=(0.3, 0.6), rim_fractions=(0.4, 0.7, 0.88, 1.0))
+    dome = kit.Dome(bl.middle, bl.bed_radius, bl.bed_top, bl.bed_heat, BANDS, segments=54, tongues=BED_TONGUES, gap=0.2,
+                    middle_fractions=(0.35, 0.7), rim_fractions=(0.5, 1.0))
     return dome.build(name, mats)
 
 
-def build_billow(name, bl, billow, mats):
-    """A billow: a raised patch on the bed (round its middle, clipped to the outline); its heat the shades' (blurred,
-    never rising outwards from its middle), its crown hotter, its rim as hot as the bed there."""
-    bx, by, r, crown = billow
-    clip = polar(bl.poly, (bx, by), samples=180)
-    lift = BILLOW_LIFT * r
-
-    def radius(phi):
-        return min(r * (1.0 + 0.08 * math.sin(phi)), 0.94 * clip(phi))
-
-    def top(x, y):
-        dx, dy = x - bx, y - by
-        d = math.hypot(dx, dy)
-        rho = d / max(radius(math.atan2(dy, dx)), 1e-6) if d > 1e-9 else 0.0
-        return bl.bed_top(x, y) + lift * max(0.0, 1.0 - rho * rho) ** 0.5
-    centre = sample(bl.F, bx, by)
-
-    def profile(phi, u):
-        x, y = bx + u * radius(phi) * math.cos(phi), by + u * radius(phi) * math.sin(phi)
-        own = sample(bl.F, x, y) + (crown - centre) * (1.0 - u) ** 1.5
-        w = mk.smoothstep(0.6, 1.0, u)
-        return own * (1 - w) + bl.bed_heat_xy(x, y) * w
-    heat = zf.RayHeat(profile, rays=48, steps=30)
-    segs = 12 if r >= 5.0 else 10
-    dome = kit.Dome((bx, by), radius, top, heat, BANDS, segments=segs, tongues=(3, 0.04, 1.0), gap=0.3,
-                    middle_fractions=(0.45,), rim_fractions=(0.55, 1.0))
-    return dome.build(name, mats)
+def build_lick(name, bl, mats, phi, start, end, half, lift, heats):
+    """A flame: a curved, half-round lick on the bed from `start` to `end` of the way out at the angle phi, leaning back
+    (down the screen) as it goes, `half` wide either side where it is broadest, tapering to its tip; its heat falling
+    from its root to its tip, its sides a little cooler than its ridge. An open sheet, its edges sunk into the bed."""
+    way = -math.cos(phi) if abs(math.cos(phi)) > 0.2 else 0.3 * jitter(phi, 5)
+    lean, curl = LEAN * way + 0.08 * jitter(phi, 3), CURL * (0.5 + 0.5 * abs(way)) * math.copysign(1.0, way)
+    heats = heats[0], heats[1] + ENDS_HEAT * abs(math.sin(phi)) ** 3
+    path = []
+    for i in range(LICK_STEPS + 1):
+        s = i / LICK_STEPS
+        path.append(Vector(bl.at(phi + lean * s + curl * s ** 3, start + (end - start) * s)))
+    verts, faces, kinds = [], [], []
+    n = len(LICK_ACROSS)
+    for i, p in enumerate(path[:-1]):
+        s = i / LICK_STEPS
+        d = (path[i + 1] - path[max(i - 1, 0)]).normalized()
+        side = Vector((-d.y, d.x))
+        w = half * (0.4 + 0.6 * mk.smoothstep(0.0, 0.35, s)) * (1.0 - max(0.0, (s - 0.3) / 0.7) ** 1.7)
+        for v in LICK_ACROSS:
+            q = p + side * (v * w)
+            z = bl.bed_top(q.x, q.y)
+            rise = lift * (1.0 - 0.5 * s) * (1.0 - v * v) ** 0.5
+            verts.append((q.x, q.y, max(z - 0.25, 0.15) if abs(v) == 1.0 else max(z, 0.3) + rise))
+    tip = path[-1]
+    verts.append((tip.x, tip.y, max(bl.bed_top(tip.x, tip.y), 0.3)))
+    for i in range(LICK_STEPS):
+        s = (i + 0.5) / LICK_STEPS
+        for j in range(n - 1):
+            a, b = i * n + j, i * n + j + 1
+            faces.append((a, a + n, b + n, b) if i < LICK_STEPS - 1 else (a, len(verts) - 1, b))
+            heat = heats[0] + (heats[1] - heats[0]) * s ** 0.85 - (0.0 if j == n // 2 - 1 else 1.3)
+            kinds.append(max(k_ for k_, band in enumerate(BANDS) if heat >= band[0]))
+    obj = k.mesh_object(name, verts, faces)
+    for m in mats:
+        obj.data.materials.append(m)
+    for poly, kind in zip(obj.data.polygons, kinds):
+        poly.material_index = kind
+    if sum(p.normal.z for p in obj.data.polygons) < 0:
+        obj.data.flip_normals()
+    return zf.prune(k.smooth(obj, 80))
 
 
 def build_whole():
-    """The blast whole: (Blast, bed, [billows])."""
+    """The blast whole: (Blast, [bed, flames ...])."""
     bl = Blast()
     mats = kit.materials("plasmastorm_fire", BANDS)
-    bed = zf.prune(build_bed("plasmastorm_bed", bl, mats))
-    billows = [zf.prune(build_billow("plasmastorm_billow%d" % i, bl, b, mats)) for i, b in enumerate(bl.billows)]
-    return bl, bed, billows
-
-
-def piece_of(x, y):
-    """The piece (its shape) whose box holds the point."""
-    for shape, (x0, x1, y0, y1) in PIECES:
-        if x0 <= x < x1 and y0 <= y < y1:
-            return shape
-    return min(PIECES, key=lambda p: math.hypot(x - (p[1][0] + p[1][1]) / 2, y - (p[1][2] + p[1][3]) / 2))[0]
+    parts = [zf.prune(build_bed("plasmastorm_bed", bl, mats))]
+    for row, (count, start, end, half, lift, heats) in enumerate(LICKS):
+        for i in range(count):
+            phi = 2 * math.pi * (i + 0.5 * row + 0.22 * jitter(i, row)) / count
+            size = 1.0 + 0.22 * jitter(i, row + 7)
+            parts.append(build_lick("plasmastorm_lick%d_%d" % (row, i), bl, mats, phi, start,
+                                    end + 0.06 * jitter(i, row + 11), half * size, lift * size, heats))
+    return bl, parts
 
 
 def centre_of(box):
     return (box[0] + box[1]) / 2, (box[2] + box[3]) / 2
 
 
-def pieces(bl, bed, billows):
-    """The blast in its three shapes' pieces, each moved onto its shape's middle: {shape: [objects]}."""
+def pieces(whole):
+    """The blast in its three shapes' pieces, each part cut along the shapes' edges and moved onto its shape's middle:
+    {shape: [objects]}."""
     out = {}
     for shape, box in PIECES:
         cx, cy = centre_of(box)
         parts = []
-        piece = zf.cut_open(bed, box)
-        if piece is not None:
-            piece.name = "%s_o%d" % (bed.name, shape)
-            parts.append(piece)
-        for obj, b in zip(billows, bl.billows):
-            if piece_of(b[0], b[1]) == shape:
-                copy = obj.copy()
-                copy.data = obj.data.copy()
-                bpy.context.scene.collection.objects.link(copy)
-                copy.name = "%s_o%d" % (obj.name, shape)
-                parts.append(copy)
-        for p in parts:
-            p.data.transform(Matrix.Translation((-cx, -cy, 0.0)))
+        for obj in whole:
+            xs, ys = [v.co.x for v in obj.data.vertices], [v.co.y for v in obj.data.vertices]
+            if max(ys) <= box[2] or min(ys) >= box[3]:
+                continue
+            piece = zf.cut_open(obj, (min(xs) - 1.0, max(xs) + 1.0, box[2] if shape != 24 else -99.0,
+                                      box[3] if shape != 22 else 99.0))  # (across, and at the egg's ends, uncut)
+            if piece is not None:
+                piece.name = "%s_o%d" % (obj.name, shape)
+                piece.data.transform(Matrix.Translation((-cx, -cy, 0.0)))
+                parts.append(piece)
         out[shape] = parts
     return out
 
 
-def cfg_lines(bl, height):
+def cfg_lines(height):
     """The models.cfg lines: [model lines], [shot lines]."""
     models, shots = [], []
     what = {22: "the blast's top (one blast in three)", 23: "its middle", 24: "its bottom"}
     for shape, box in PIECES:
         name = "shot_plasmastorm_%d" % shape
         models.append("model %-20s shots/%s.glb origin" % (name, name))
-        cx, cy = centre_of(box)
         if shape == 23 and GLOW is not None:
             size, strength, colour = GLOW
-            glow = "glow=%d:%.2f:%d:%.2f:%.2f" % (size, strength, colour, bl.hot[0] - cx, cy - bl.hot[1])
+            glow = "glow=%d:%.2f:%d" % (size, strength, colour)
         else:
             glow = "glow=1:0"
         shots.append("shot options %d %-20s height=%.2f %-30s # %s" % (shape, name, -(height + TOP_UNDER), glow,
@@ -456,15 +380,14 @@ def build():
     outdir = options.get("outdir", kit.OUTDIR)
     sheets = options.get("check")
     k.reset()
-    bl, bed, billows = build_whole()
-    whole = triangulate([bed] + billows)
+    bl, whole = build_whole()
+    whole = triangulate(whole)
     bpy.context.view_layer.update()
     height = max(v.co.z for o in whole for v in o.data.vertices)
-    print("== the blast whole: radius %.2f, hot spot %.2f %.2f, bed middle %.2f, %d billows %s; %d triangles, "
-          "height %.2f" % (bl.radius, bl.hot[0], bl.hot[1], bl.middle, len(bl.billows),
-                           " ".join("(%.1f %.1f r%.1f h%.1f)" % b for b in bl.billows), mk.triangles(whole), height))
+    print("== the blast whole: middle %.2f %.2f, %d flames, %d triangles, height %.2f" % (
+        *bl.middle, len(whole) - 1, mk.triangles(whole), height))
     if "cfg" in options:
-        models, shots = cfg_lines(bl, height)
+        models, shots = cfg_lines(height)
         with open(options["cfg"], "a") as out:
             out.write("\n".join(models + shots) + "\n")
     if sheets:
@@ -486,7 +409,7 @@ def build():
             mesh = c.data
             bpy.data.objects.remove(c)
             bpy.data.meshes.remove(mesh)
-    cut = pieces(bl, whole[0], whole[1:])
+    cut = pieces(whole)
     for o in whole + [o for parts in cut.values() for o in parts]:
         o.hide_render = True
     for shape, parts in cut.items():

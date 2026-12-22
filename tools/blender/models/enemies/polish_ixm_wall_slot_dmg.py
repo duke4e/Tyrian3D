@@ -1,43 +1,32 @@
-"""The slot of IXMUCANE's and SAWBLADES' rock wall burnt out (sheet 8 sprites 163 above 201 above 239: the slot
-column's pieces, enemies 109-111, switch to them when hit hard: 277 -> 163, 203 -> 201, 241 -> 239, dlevel 30; the
-wall's pieces share a link, so the whole slot switches together), polished (2026-10-21; it replaces wave3_ap_ixm.py,
-which damaged wave3_y_wall.py's old slot). models.cfg (the model and sprite lines stay): sprite 8 163
-ixm_wall_slot_top_damaged yaw=0 glow=12:0.15:120:-1:18.6, sprite 8 201 ixm_wall_slot_mid_damaged yaw=0, sprite 8 239
-ixm_wall_slot_low_damaged yaw=0. No other enemy shows these sprites, and none of them is another sprite's pixels
-mirrored, turned or in other ramps.
+"""The slot of IXMUCANE's and SAWBLADES' rock wall burnt out (sheet 8 sprites 163 above 201 above 239: the slot column's
+pieces, enemies 109-111, switch to them when hit hard: 277 -> 163, 203 -> 201, 241 -> 239, dlevel 30; the wall's pieces
+share a link, so the whole slot switches together). models.cfg: sprite 8 163 ixm_wall_slot_top_damaged yaw=0
+glow=12:0.15:120:-1:18.6, sprite 8 201 ixm_wall_slot_mid_damaged yaw=0, sprite 8 239 ixm_wall_slot_low_damaged yaw=0.
 
 As the sprites draw it (the column's columns and rows, as polish_ixm_wall_slot.py's): the machine burnt black, the red
-of its plating gone but for glowing cracks running through it (reds and oranges of ramp 7: across its back, round the
-window (now dark) and down its left side, a hot patch at the right of the bar under it (rows 28-31), cracks down the
-stem and across the grille on the cliff); its foot gone below row 56 (the sprite's rows 56-60 empty but for a stub at
-the left); the sandstone either side pitted (black holes in the right flank, rows 10-21 and 32-38).
+gone but for glowing cracks running through it (reds and oranges of ramp 7: across its back, round the window (now dark)
+and down its left side, a hot patch at the right of the lamp under it (rows 28-31), cracks down the rail and across the
+rungs); its foot gone but for a stub at the left; black holes among the stones of the right flank (rows 10-21 and
+32-38).
 
-Built as polish_ixm_wall_slot.py's slot (the same rock pipeline with these sprites' rock pixels, ART_DMG: the holes
-sink as its clefts do; the same machine, the same cuts into pieces: so the damaged pieces take exactly the intact ones'
-places, whichever of them is damaged), and then burnt: the window's pane and core taken out, the foot cut off below the
-cliff's row 56.5, the machine's top and front faces cut into a grid GRID wide (bisected along x, y and z; the bevels'
-narrow faces left) and painted by the sprite's heat (HEAT: the cracks' shades of ramp 7 under each point, through the
-upright wall's mapping of the sprites: the top's row r at y 28 - r, the cliff's row r at z 20 (70.5 - r) / 26), in
-bands with smooth borders (polish_orb_red.band_split): charred black (0x70), dull embers (0x72, emission 0.08), red
-(0x75, 0.2), orange (0x78, 0.35), hot (0x7b, 0.5). The rock is reduced a little more than the intact slot's
-(ROCK_TARGET): the burnt machine holds more triangles.
+Built from polish_ixm_wall_slot.py's stones and machine (2026-12-22, with them: the critic's findings on the wall): the
+stones shot off (BROKEN) are gone, low dark stubs of them left in the holes; of the machine the window's pane and core,
+the second lamp of each pair, the foot with its slats and the glow are gone (GONE), a stub of the foot left, the ribs,
+rungs, rail and plates knocked askew (bent); then it is painted by the sprite's heat (HEAT: the cracks' shades of ramp 7
+under each point, Y of polish_ixm_wall_stones turned round: row()): the faces that look up or to the front cut into a
+grid GRID wide where the heat reaches them, in bands with smooth borders (polish_orb_red.band_split): charred black,
+dull embers, red, orange, hot (EMBERS).
 
-Replaces wave3_ap_ixm.py (all of it: it exports only these three models) and wave3_ap_art.py's WALL_DMG (only
-wave3_ap_ixm.py reads it); with it gone, wave3_y_wall.py's slot_machine() and SLOT_PARTS users go too (see
-polish_ixm_wall_slot.py).
-
-Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the whole column's top view
-against the damaged sprites' top rows as the upright wall lays them out), --preview <prefix>, --only <model,...>.
+Options after "--": --outdir <dir> (default assets/models/enemies), --only <model,...>.
 """
 import math
 import os
 import sys
-import time
 
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
@@ -45,80 +34,9 @@ sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
 import polish_ixm_wall_slot as ws  # noqa: E402
+import polish_ixm_wall_stones as st  # noqa: E402
+from polish_ixm_wall_stones import boulder  # noqa: E402
 from polish_orb_red import band_split  # noqa: E402
-
-# The damaged sprites' rock pixels (as polish_ixm_wall_slot.ART: ramp 1's shades, 0 the black holes and clefts).
-ART_DMG = """
-..00..............000...
-.0780............07640..
-08a96............6bb840.
-88d85............8bba740
-8dc65............8bb7624
-8a638............8b97645
-6642c............6777568
-7315b............2366488
-85038............4345579
-95425............9438777
-66853............237bb97
-89882............124b495
-99885............3008a86
-88875............3000416
-89965............4300657
-79494............3200777
-77942............4100577
-77402............2000256
-54200............0005525
-65100............105b936
-65000............53aa757
-77001............6687667
-87512............4564668
-98852............5433179
-aa973............841027b
-99985............9a6349b
-98b87............a696389
-8a449............8a65468
-8506c............5646548
-879b5............8756547
-85532............6654445
-87425............4121225
-66645............0000335
-56654............0000245
-35647............0000266
-54648............2000897
-64446............0007d88
-76633............004bb88
-87721............616bcc9
-98516............964abb7
-7613b............b957765
-6408c............a942455
-6319c............7741255
-6327a............4652155
-63279............1453055
-54145............2010013
-54124............6300355
-55323............6642465
-65442............6643595
-a5420............64424a5
-b5410............44413a5
-95400............3430285
-95400............3520185
-95301............3510165
-85302............3601265
-75302............0601365
-76302............0502265
-66302............0202255
-65302............0002245
-55302............1023245
-55302............0023235
-55102............0124115
-54202............0234103
-54102............1334112
-50001............2335212
-000..............2335200
-0................335510.
-.................045300.
-..................0500..
-"""
 
 # The machine's heat as the damaged sprites draw it (columns 5-16 of rows 0-63): ramp 7's shade (0-c), ramp 4's pinks a
 # third of theirs, '-' black, '.' nothing.
@@ -189,12 +107,28 @@ HEAT = """
 ...........-
 """
 HEAT_COL0 = 5
-FOOT_CUT = 56.5              # the foot is gone below the cliff's row 56.5
-GRID = 0.85                  # the burnt faces are cut into a grid this fine before they are painted (the bevels' narrow
+GRID = 1.2                  # the burnt faces are cut into a grid this fine before they are painted (the bevels' narrow
 GRID_MIN_AREA = 0.3          # faces, smaller than this, are left: their corners carry the paint)
-ROCK_TARGET = 3400           # the rock's triangles per piece (polish_ixm_wall_slot's 4200: the burnt machine has more)
 # The heat's bands: (lowest heat, palette index, emission strength).
-EMBERS = [(-99.0, 0x70, 0.0), (1.6, 0x72, 0.08), (3.6, 0x75, 0.2), (6.0, 0x78, 0.35), (8.6, 0x7b, 0.5)]
+EMBERS = [(-99.0, 0x70, 0.0), (1.8, 0x72, 0.08), (3.8, 0x75, 0.35), (6.0, 0x78, 0.6), (8.6, 0x7b, 0.85)]
+GONE = ("pane", "core", "hot", "glow", "vent", "slat", "line2", "line3", "rung3", "lamp1", "clamp1")   # burnt away
+BROKEN = (83, 92, 93, 95)    # the stones shot off the shaft's sides (their seeds in polish_ixm_wall_slot.stones)
+
+
+def stones():
+    """The slot's stones without the ones shot off, what is left of those low and dark in the holes."""
+    left = [(piece, s) for piece, s in ws.stones() if s.seed not in BROKEN]
+    return left + [
+        ("top", boulder(17.6, 20.6, 10.0, 14.6, 14.8, 2, 0, 0x14, 5, (-0.3, 0.1), seed=111, slope=0.0)),
+        ("top", boulder(18.6, 22.8, 17.6, 23.6, 16.0, 2, 20, 0x15, 5, (-0.35, 0.05), seed=112, slope=0.0)),
+        ("mid", boulder(18.4, 21.4, 38.4, 46.0, 13.4, 2, -10, 0x15, 5, (-0.3, 0.3), seed=113, slope=0.0)),
+        ("top", boulder(2.6, 4.8, 17.0, 21.6, 14.6, 2, 0, 0x14, 5, (0.3, 0.1), seed=114, slope=0.0)),
+    ]
+
+
+def row(y):
+    """The sprite's row at y on the wall (polish_ixm_wall_stones.Y turned round)."""
+    return 28.0 - y if y >= -16.0 else 44.0 + (-16.0 - y) / 0.5
 
 
 def heat_field():
@@ -224,15 +158,10 @@ def ws_blur(a, sigma):
 
 
 def heat_at(field, co):
-    """The heat under a point of the machine: the top's sprite pixel (x, y) or, on the cliff's front, the face's."""
-    x, y, z = co
-    u = x + 12.0 - HEAT_COL0
-    if y < ws.CLIFF + 0.9 and z < ws.TOP - 0.3:
-        v = 70.5 - 26.0 * z / ws.HEIGHT
-    else:
-        v = 28.0 - y
+    """The heat under a point of the machine: the sprite's pixel there."""
+    x, y, _ = co
     rows, cols = field.shape
-    uu, vv = u - 0.5, v - 0.5
+    uu, vv = x + 12.0 - HEAT_COL0 - 0.5, row(y) - 0.5
     c0, r0 = int(math.floor(uu)), int(math.floor(vv))
     fu, fv = uu - c0, vv - r0
 
@@ -242,8 +171,17 @@ def heat_at(field, co):
             fu * fv * at(r0 + 1, c0 + 1))
 
 
-def grid_cut(obj):
-    """Cuts the faces that face up or down the screen's front (the top and the cliff's front) into a GRID-wide grid."""
+def warm(field, f):
+    """Whether any heat lies under a face."""
+    x0, x1 = min(v.co.x for v in f.verts), max(v.co.x for v in f.verts)
+    y0, y1 = min(v.co.y for v in f.verts), max(v.co.y for v in f.verts)
+    nx, ny = int((x1 - x0) / 0.7) + 2, int((y1 - y0) / 0.7) + 2
+    return any(heat_at(field, (x0 + (x1 - x0) * i / (nx - 1), y0 + (y1 - y0) * j / (ny - 1), 0.0)) > EMBERS[1][0] - 0.5
+               for i in range(nx) for j in range(ny))
+
+
+def grid_cut(obj, field):
+    """Cuts the faces that look up or to the front, where the heat reaches them, into a GRID-wide grid."""
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     lo, hi = Vector(obj.bound_box[0]), Vector(obj.bound_box[6])
@@ -256,6 +194,7 @@ def grid_cut(obj):
             faces = [f for f in bm.faces if f.calc_area() > GRID_MIN_AREA and
                      ((f.normal.z > 0.7 and axis != 2) or (f.normal.y < -0.7 and axis != 1))]
             faces = [f for f in faces if min(v.co[axis] for v in f.verts) < value < max(v.co[axis] for v in f.verts)]
+            faces = [f for f in faces if warm(field, f)]
             if not faces:
                 continue
             edges = list({e for f in faces for e in f.edges})
@@ -271,25 +210,42 @@ def grid_cut(obj):
 def burn(parts, m, field):
     """The machine burnt: its parts cut into the grid and painted by the heat in bands (charred to hot)."""
     for obj in parts:
-        grid_cut(obj)
+        if not obj.name.startswith("trough"):            # (it lies under the deck)
+            grid_cut(obj, field)
         values = [heat_at(field, v.co) for v in obj.data.vertices]
         band_split(obj, values, [(lowest, m["ember"][index]) for lowest, index, _ in EMBERS])
         mk.shade(obj, 35)
 
 
+def bent(obj, seed):
+    """A part knocked out of its place: sunk, tilted and shifted a little."""
+    rng = np.random.default_rng(900 + seed)
+    lo, hi = mk.bounds([obj])
+    c = (lo + hi) / 2
+    turn = Matrix.Rotation(math.radians(rng.uniform(-9, 9)), 4, "Z")
+    turn = turn @ Matrix.Rotation(math.radians(rng.uniform(-6, 6)), 4, "Y")
+    move = Vector((rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3), rng.uniform(-0.9, -0.2)))
+    obj.data.transform(Matrix.Translation(c + move) @ turn @ Matrix.Translation(-c))
+
+
 def damaged_machine(m):
-    """polish_ixm_wall_slot's machine without its window's pane and core, its foot cut off below FOOT_CUT."""
+    """polish_ixm_wall_slot's machine without what burnt away, its ribs, rungs and rail bent, a stub of its foot."""
     parts = ws.machine(m)
-    keep = []
-    for obj in parts:
-        if obj.name.startswith(("pane", "core")):
-            bpy.data.objects.remove(obj)
-            continue
-        if obj.name.startswith("foot"):
-            cut = mk.box("foot_cut", -20.0, 20.0, -30.0, 30.0, ws.CR(FOOT_CUT), 40.0)
-            mk.boolean(obj, cut, "INTERSECT")
-        keep.append(obj)
-    return keep
+    for piece in parts:
+        keep = []
+        for i, obj in enumerate(parts[piece]):
+            if obj.name.startswith(GONE) and not obj.name.startswith("vent_"):
+                bpy.data.objects.remove(obj)
+                continue
+            if obj.name.startswith(("rib", "rung", "rail", "plate", "tube", "vent_rib", "wing_rail", "lamp0")):
+                bent(obj, i)
+            keep.append(obj)
+        parts[piece] = keep
+    stub = [(ws.X(5.8), ws.Y(54.0)), (ws.X(9.4), ws.Y(54.0)), (ws.X(8.6), ws.Y(57.0)), (ws.X(7.4), ws.Y(58.2)),
+            (ws.X(7.0), ws.Y(61.0)), (ws.X(5.8), ws.Y(60.0))]
+    obj = mk.prism("stub", stub, 0.0, 3.4, m["black"])
+    parts["low"].append(ws.finish(obj, 0.35))
+    return parts
 
 
 def materials():
@@ -298,20 +254,9 @@ def materials():
     m["ember"] = {index: k.material(f"slot_ember_{index:02x}", palette=index, metallic=0.0 if glow == 0 else 0.1,
                                     roughness=0.85 if glow == 0 else 0.5, emission=pal[index] if glow > 0 else None,
                                     emission_strength=glow) for _, index, glow in EMBERS}
-    m["dark"] = m["ember"][0x70]
+    m["dark"] = m["ember"][0x72]
+    m["black"] = m["ember"][0x70]
     return m
-
-
-def top_mask(sheet):
-    full = k.sprite_mask(sheet, 163) + k.sprite_mask(sheet, 201) + k.sprite_mask(sheet, 239)
-    rows = [[False] * 24 for _ in range(84)]
-    for r in range(45):
-        rows[14 + r] = list(full[r])
-    for row in range(84):
-        yc = 42.0 - (row + 0.5)
-        if not ws.CLIFF - 2.5 <= yc <= ws.rw.BACK[0] + ws.rw.BACK[1]:
-            rows[row] = [False] * 24
-    return rows
 
 
 def build():
@@ -319,22 +264,12 @@ def build():
     k.reset()
     bpy.context.scene.view_settings.view_transform = "Standard"
     m = materials()
-    t0 = time.time()
-    rock = ws.prepare(m, ART_DMG)
-    coarse = rock[0]
+    col = st.Column(st.column(stones()), ws.CORES, st.box_distance(ws.MACHINE))
     parts = damaged_machine(m)
-    burn(parts, m, heat_field())
-    print("whole: rock %d triangles, machine %d (%.1f s)" % (len(coarse.data.polygons), mk.triangles(parts),
-                                                            time.time() - t0))
-    if "check" in options:
-        mk.compare("whole damaged slot column (8 163 above 201 above 239, the top's pixels as the upright wall lays "
-                   "them out)", mk.coverage([coarse] + parts, 24, 84),
-                   top_mask(os.path.join(options["check"], "enemy_8.png")))
-    if "preview" in options:
-        mk.preview(options["preview"] + "ixm_wall_slot_damaged_whole", [coarse] + parts, size=(24, 84), scale=8,
-                   distance=2.0)
-    pieces = [(name, (dmg,), keep, centre) for (name, _, keep, centre), dmg in zip(ws.PIECES, (163, 201, 239))]
-    ws.export_pieces(options, m, rock, parts, pieces, suffix="_damaged", target=ROCK_TARGET)
+    field = heat_field()
+    for some in parts.values():
+        burn(some, m, field)
+    ws.export_pieces(options, m, col, parts, suffix="_damaged")
 
 
 if __name__ == "__main__":

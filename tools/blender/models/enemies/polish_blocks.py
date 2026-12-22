@@ -2,7 +2,7 @@
 models.cfg: yaw=0), polished (2026-10-18). One script, as they share one body and stand in the same
 walls and grids:
 
-- block_red (M 1): a red candy block (the sprite's ramp 4), a low ridge round a panel on its top.
+- block_red (M 1): a red candy block (the sprite's ramp 4), plain: its rim, its cushion and its darker front.
 - block_x (M 53): a purple-grey block (ramp 5) with a red brush-stroke X raised on its top (ramp 7): a
   falling stroke that starts with a little hook at the upper left and ends in a flick at the lower
   right, and a rising one, thin at its upper right end, that swells as it comes down and curls round
@@ -18,13 +18,24 @@ walls and grids:
 As the 4x upscales draw them: soft, glossy blocks, rounded in plan, their top edge rolled over and
 their top bulging a little, lit from the top left.
 
-The body is blocks.py's (wave3_ah.py's broken blocks stand in the same walls, so its footprint,
-height and dome stay): a superellipse of power 5 in plan, half sizes 11 x 12.6 (the sprites' dark
-outlines are the gaps between neighbours), straight walls up to 5.4, the top edge rolled over from
-there to 3.6 pixels in from the walls (as blocks.py's), where it meets the dome at the dome's own
-slope (no crease), 9 high to the top's edge (9.3 in the middle of the sides, a little less towards
-the corners, as a cushion's) and the top bulging 1.2 more in the middle (10.2). The walls' foot is
-in the sprite's dark outline colour.
+The body is a button (button(), 2026-12-22, the critic's finding: block_red carried an engraved
+rectangle the sprite has not, and the blocks lacked the sprites' bright bevelled rim with its glints and
+their darker lower third). All six sprites are one drawing in six ramps, so the button is all six
+blocks': the footprint and the height stayed (a superellipse of power 5 in plan, half sizes 11 x 12.6,
+the sprites' dark outlines being the gaps between neighbours; 10.2 high in the middle), and in it
+- a rounded rim LIP_W wide on the walls' top, a shade lighter than the top (the sprites' light line
+  just inside the outline), LIP_BACK high behind and at the sides and sloping down to LIP_FRONT in front,
+  as a keycap's; on it two glints, crescents of the ramp's near white, round the upper left corner and up
+  the lower right one, where the sprites have them;
+- a groove inside it, and out of the groove a cushion that rises GROOVE_DROP + 2 to 4 pixels over the rim
+  to a plateau (PLATEAU, its middle up the screen) and bulges a little in the middle: short, steep flanks
+  behind and at the sides, a long one in front, facing down the screen: the sprites' front, which they
+  shade three steps darker (rows 18-26), here a step at a time along the cushion's fall (FRONT_BANDS).
+The walls' foot is in the sprite's dark outline colour. The panel's ridge of 2026-10-30 (emblem_panel(),
+put on because the plain red blocks read as smooth pillows) is gone: in play it read as a screen.
+
+body() is the plain pillow the blocks had until then (walls up to 5.4, the top edge rolled over 3.6 pixels
+in from the walls, a dome): polish_block_rubble.py still breaks it into its lumps.
 
 The sprites draw the blocks from the front and above: the top in rows 1-18, the front below it. The
 emblems are drawn as the sprites show them, moved down the screen by EMBLEM_SHIFT (2.5 pixels) onto
@@ -46,13 +57,16 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
+sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
+import polish_machine_kit as mk  # noqa: E402
 
 # --- The body -------------------------------------------------------------------------------------
 
@@ -190,6 +204,145 @@ def body(name, shell, dark):
         poly.material_index = kind
     k.recalc_normals(obj)
     return k.smooth(obj, 50)
+
+
+# --- The button -----------------------------------------------------------------------------------
+
+LIP_W, LIP_RISE = 1.45, 0.8         # the rim: how wide, how far its round top stands over the walls
+LIP_BACK, LIP_FRONT = 7.7, 5.5      # its height behind (and most of the sides) and in front
+LIP_FALL = (-2.0, -11.0)            # where (y) it slopes from the one to the other
+GROOVE_W, GROOVE_DROP = 0.2, 0.9    # the groove inside it: how wide, how far under the rim's top
+PLATEAU = (0.0, 1.9, 6.2, 6.1, 3.2)  # the cushion's top: its middle x, y, half sizes, the power of its outline
+PLATEAU_DROP = 0.9                  # how far the cushion bulges from the plateau's edge to its middle
+FLANK_STEPS, PLATEAU_STEPS = 8, 4
+FRONT_BANDS = (-0.4, 0.9, 2.4)      # the front's darker bands, a shade each: how far past front_line() each begins
+
+
+def lip_z(y):
+    """The rim's top."""
+    return LIP_BACK + (LIP_FRONT - LIP_BACK) * mk.smoothstep(LIP_FALL[0], LIP_FALL[1], y)
+
+
+def front_line(x):
+    """Where (y) the darker front begins: a line across the block that turns up at the sides, as the sprites'."""
+    return -5.0 + 3.4 * min(1.0, abs(x) / 9.0) ** 2.6
+
+
+def cushion_z(x, y):
+    """The plateau's height, and its slope outwards from its middle (per pixel, along the way out)."""
+    cx, cy, a, b, q = PLATEAU
+    ux, uy = abs(x - cx) / a, abs(y - cy) / b
+    g = (ux ** q + uy ** q) ** (2 / q) if ux or uy else 0.0
+    d = math.hypot(x - cx, y - cy)
+    return TOP - PLATEAU_DROP * g, 2 * PLATEAU_DROP * g / d if d else 0.0
+
+
+def button_rings():
+    """The button's rings from the ground up, and what each strip between them is ("dark", "wall", "lip", "groove",
+    "top")."""
+    outer, normals = superellipse(HALF_W, HALF_D, POWER, SEGMENTS)
+    rings, kinds = [], []
+
+    def add(kind, inward, z):
+        rings.append([Vector((*(p - n * inward), z(p) if callable(z) else z)) for p, n in zip(outer, normals)])
+        if kind:
+            kinds.append(kind)
+
+    add(None, 0.0, 0.0)
+    add("dark", 0.0, DARK_Z)
+    add("wall", 0.0, lambda p: lip_z(p.y) - LIP_RISE)
+    for i in range(1, 7):  # the rim, half round
+        a = math.pi * i / 6
+        add("lip", LIP_W / 2 * (1 - math.cos(a)), lambda p, a=a: lip_z(p.y) - LIP_RISE * (1 - math.sin(a)))
+    add("groove", LIP_W + 0.05, lambda p: lip_z(p.y) - GROOVE_DROP)
+    add("groove", LIP_W + GROOVE_W, lambda p: lip_z(p.y) - GROOVE_DROP)
+    # The cushion's flanks: from the groove straight in towards the plateau's middle, elliptic arcs that meet the
+    # plateau at its own slope.
+    foot = rings[-1]
+    cx, cy, a, b, q = PLATEAU
+    flanks = []
+    for f in foot:
+        d = Vector((f.x - cx, f.y - cy))
+        way = d.normalized()
+        r = 1 / ((abs(way.x) / a) ** q + (abs(way.y) / b) ** q) ** (1 / q)
+        edge = Vector((cx, cy)) + way * r
+        z, slope = cushion_z(edge.x, edge.y)
+        width, rise = d.length - r, z - f.z
+        c = slope * width / (rise - slope * width)
+        end = math.acos(max(0.0, min(0.95, c)))
+        flanks.append((way, edge, width, end, rise))
+    for i in range(1, FLANK_STEPS + 1):
+        ring = []
+        for f, (way, edge, width, end, rise) in zip(foot, flanks):
+            t = end * i / FLANK_STEPS
+            s = width * (1 - math.cos(t)) / (1 - math.cos(end))
+            ring.append(Vector((f.x - way.x * s, f.y - way.y * s, f.z + rise * math.sin(t) / math.sin(end))))
+        rings.append(ring)
+        kinds.append("top")
+    for j in range(1, PLATEAU_STEPS + 1):
+        f = 1 - j / (PLATEAU_STEPS + 1)
+        ring = []
+        for way, edge, *_ in flanks:
+            r_edge = (edge - Vector((cx, cy))).length
+            r_ellipse = 1 / math.sqrt((way.x / a) ** 2 + (way.y / b) ** 2)
+            p = Vector((cx, cy)) + way * ((f * r_edge + (1 - f) * r_ellipse) * f)
+            ring.append(Vector((p.x, p.y, cushion_z(p.x, p.y)[0])))
+        rings.append(ring)
+        kinds.append("top")
+    return rings, kinds
+
+
+def button(name, mats):
+    """The block as a button: one closed mesh. mats: shell (the cushion), front1 to front3 (its darker front's bands,
+    front1 also the walls, front3 also the groove), lip, glint, dark (the walls' foot)."""
+    rings, strips = button_rings()
+    n = SEGMENTS
+    vertices = [tuple(p) for ring in rings for p in ring]
+    keys = ["shell", "front1", "front2", "front3", "lip", "dark"]
+    of = {"dark": "dark", "wall": "front1", "lip": "lip", "groove": "front3", "top": "shell"}
+    faces, kinds = [], []
+    for i, strip in enumerate(strips):
+        for j in range(n):
+            a, b = i * n + j, i * n + (j + 1) % n
+            faces.append((a, b, b + n, a + n))
+            kinds.append(keys.index(of[strip]))
+    faces.append(tuple(reversed(range(n))))  # the bottom
+    kinds.append(keys.index("dark"))
+    vertices.append((PLATEAU[0], PLATEAU[1], TOP))
+    top = (len(rings) - 1) * n
+    for j in range(n):
+        faces.append((top + j, top + (j + 1) % n, len(vertices) - 1))
+        kinds.append(0)
+    obj = k.mesh_object(name, vertices, faces)
+    for key in keys:
+        obj.data.materials.append(mats[key])
+    for poly, kind in zip(obj.data.polygons, kinds):
+        poly.material_index = kind
+    k.recalc_normals(obj)
+    # The front's bands: the cushion cut along them, so that they meet along smooth lines.
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    for past in FRONT_BANDS:
+        values = {v: front_line(v.co.x) - v.co.y for v in bm.verts}
+        mk.split_along(bm, values, past)
+    for f in bm.faces:
+        if f.material_index == 0:
+            c = f.calc_center_median()
+            past = front_line(c.x) - c.y
+            f.material_index = sum(past > b for b in FRONT_BANDS)
+    bm.to_mesh(obj.data)
+    bm.free()
+    k.smooth(obj, 50)
+    # The glints on the rim: along its crest round the upper left corner, and up from the lower right one.
+    outer, normals = superellipse(HALF_W, HALF_D, POWER, SEGMENTS)
+    crest = [p - n * (LIP_W / 2) for p, n in zip(outer, normals)]
+    over = Top(obj)
+    for label, first, last, widths in (
+            ("glint_ul", 22, 39, ((0, 0.08), (0.3, 0.42), (0.5, 0.62), (0.7, 0.5), (1, 0.08))),
+            ("glint_lr", 56, 71, ((0, 0.06), (0.25, 0.44), (0.45, 0.52), (0.7, 0.3), (1, 0.06)))):
+        ribbon(label, [tuple(crest[i]) for i in range(first, last + 1)], mats["glint"], over, ramp(*widths),
+               lambda t: 0.07, shape=soft, step=0.55, across=5, sink=0.03)
+    return obj
 
 
 class Top:
@@ -506,16 +659,6 @@ def emblem_chevrons(top, mats):
                sink=0.05)
 
 
-def emblem_panel(top, mats):
-    """A low ridge in the block's own colour round a panel on its top (columns 5-19, rows 4.5-14.5), its corners
-    mitred: the plain red blocks read as smooth pillows in the game's light (2026-10-30), a little more than the
-    sprite, which draws them plain."""
-    ridge = mats["ridge"]
-    path = [at(12.0, 4.5), at(19.0, 4.5), at(19.0, 14.5), at(5.0, 14.5), at(5.0, 4.5), at(12.0, 4.5)]
-    ribbon("panel", path, ridge, top, lambda t: 0.5, lambda t: 0.42, shape=soft, smooth=False, across=11, sink=0.05,
-           round_start=True, round_end=True)
-
-
 def bezel_ring(name, centre, outline, profile, mats, top):
     """A ring round the closed outline [(x, y) relative to centre, counter-clockwise]: profile
     [(offset out from the outline, height above the top, material key)] from its inside to its
@@ -617,7 +760,7 @@ def emblem_gem(top, mats):
 
 # The blocks: name -> (sprite, the body's palette index, its outline's, the emblem).
 BLOCKS = {
-    "block_red": (1, 0x47, 0x01, emblem_panel),
+    "block_red": (1, 0x47, 0x01, None),
     "block_x": (53, 0x57, 0x50, emblem_x),
     "block_dollar": (15, 0x27, 0x20, emblem_dollar),
     "block_gem": (17, 0xf9, 0xf2, emblem_gem),
@@ -645,22 +788,35 @@ def emblem_materials(name, shell):
                                    emission_strength=0.45),
                 "table": k.material("gem_table", palette=0x9e, metallic=0.1, roughness=0.06, emission=glow[0x9e],
                                     emission_strength=0.55)}
-    if name in ("block_chevron", "block_red"):
+    if name == "block_chevron":
         return {"ridge": shell}
     if name == "block_question":
         return {"mark": k.material("question_mark", palette=0x3a, metallic=0.05, roughness=0.24)}
     return {}
 
 
+def button_materials(name, shade, outline):
+    """button()'s materials for a block whose top is palette colour `shade`."""
+    # Glossy candy, its shades the sprites' steps along the ramp from the top's; the walls' foot matt and dark.
+    glint = min(shade + 6, shade | 15)
+    shell = k.material(name + "_shell", palette=shade, metallic=0.05, roughness=0.3)
+    mats = {"shell": shell,
+            "lip": k.material(name + "_lip", palette=shade + 1, metallic=0.1, roughness=0.25),
+            "glint": k.material(name + "_glint", palette=glint, metallic=0.0, roughness=0.2,
+                                emission=k.level_palette()[glint], emission_strength=0.3),
+            "dark": k.material(name + "_outline", palette=outline, metallic=0.0, roughness=0.85)}
+    for i in (1, 2, 3):
+        mats["front%d" % i] = k.material("%s_front%d" % (name, i), palette=shade - i, metallic=0.05, roughness=0.32)
+    return mats
+
+
 def model(name):
     """Builds the block `name` (its body and emblem) in the scene."""
     sprite, shade, outline, emblem = BLOCKS[name]
-    # Glossy candy; the walls' foot matt and dark.
-    shell = k.material(name + "_shell", palette=shade, metallic=0.05, roughness=0.3)
-    dark = k.material(name + "_outline", palette=outline, metallic=0.0, roughness=0.85)
-    block = body("block", shell, dark)
+    mats = button_materials(name, shade, outline)
+    block = button("block", mats)
     if emblem is not None:
-        emblem(Top(block), emblem_materials(name, shell))
+        emblem(Top(block), emblem_materials(name, mats["shell"]))
 
 
 def triangles():

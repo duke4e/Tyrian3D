@@ -20,26 +20,23 @@ on its south side (over the opening between the legs), which dark cracks break i
 the bottom of the picture, the left one sinewy (light ribs and dark grooves running down it), the right one
 fractured; a light boulder lies at each foot.
 
-Built as such an arch in the round. The legs stand on the sand, flaring into it (below the sprites' bottom edge,
-where the maps paint their feet: see 2026-12-19), and rise to the span, which is
+Built as such an arch in the round, of broken rock. The legs stand on the sand (below the sprites' bottom edge,
+where the maps paint their feet: see 2026-12-19) as steep shoulders of rock, and rise to the span, which is
 lifted over the opening (its underside HS pixels up, its crest HC): the span's north face steep, its south face a
-long rounded slope down to a lip over the opening (the game's sun casts the span's shadow under it); the legs'
-inner feet are the spring lines of the opening's vault, its underside rising from them to the soffit SPRING pixels
-in. Seen from above the rock covers the sprites' pixels (the outline a little smoothed). On it: the sprite's shading
-as relief (lumps where it is light, creases and cracks where it is dark: the left leg's ribs, the span's lobes and
-blocks), sandstone's bedding (the slopes stepped a little into layers, grooves round the steep walls, the layers'
-colour banded), smooth noise. Its colours are the sprite's own shades under each face: the broad shading with which
-the sprite paints the light lifted towards the middle (the game's light adds it again), its fine shading kept,
-grained a little; the undersides dark.
+long slope down to a lip over the opening (the game's sun casts the span's shadow under it), from which teeth of rock
+hang; the legs' inner feet are the spring lines of the opening's vault, its underside rising from them to the soffit
+SPRING pixels in. Seen from above the rock covers the sprites' pixels (the outline a little smoothed). The form is
+broken into slabs (2026-12-22, below). Its colours are the sprite's shades, mostly one for a slab (its median), the
+slabs that stand out and their edges towards the sun paler, the cracks between them dark; the undersides dark.
 
 The arch is built whole (the long version) as a signed distance field on a grid H pixels apart, its surface
 extracted (surface nets) and smoothed a little, then cut along the sprites' edges into the pieces (the cuts capped),
 each piece's triangles reduced to about TARGET with the vertices on its cuts kept where they are and its normals
 those of the dense whole: pieces meet exactly and shade as one rock. The span is the same round both joints (x 72
 and 144, so that the right leg meets either: the short version puts 241/279 after 164/202): the field there is the
-mean of both neighbourhoods, its noise the same, its triangles split alike. Each piece is moved so that its sprite's
-centre is its origin. The nub is a small boulder of its own (not cut from the whole: the game draws it a row above
-the notch), lying in the notch against the leg's edge.
+mean of both neighbourhoods, its slabs (JOINT_SLABS) and noise the same, its triangles split alike. Each piece is
+moved so that its sprite's centre is its origin. The nub is a small boulder of its own (not cut from the whole: the
+game draws it a row above the notch), lying in the notch against the leg's edge.
 
 2026-12-19, the critic's findings (the arch as it stands in 4:2 SURFACE, 4:29 DESERTRUN and 7:12 OASIS: "a pale lid
 on two dark stumps", "ends below in one ruler-straight level cut"; and "peppered with round black pits"):
@@ -52,16 +49,34 @@ on two dark stumps", "ends below in one ruler-straight level cut"; and "peppered
   all the same. The crest line (SPINE) goes on to the feet's ends (FLARE 0.5, from 0.6).
 - The pits. They were not in the colours: each was a wall of the relief (a groove's, a lump's, a step's of the
   bedding) that fell away from the game's sun at 50 degrees or more, so lay in its own shadow, near black whatever
-  its normal or colour. The top now never falls away from the sun steeper than LEE, or than the arch's own form does
-  (sunlit()): the hollows keep their sunward walls and their lee walls are ramps the sun reaches.
-- The sprite's dark lines are grooves that run on (GROOVES, grooves(): valleys found by their curvature, so a line's
-  pixel steps join into one stroke and a dark dot leaves nothing), shallow and a shade darker than the rock round
-  them; the sprite's fine shading darkens the colours by a shade at most (DETAIL), and the darkest shade is DARKEST.
+  its normal or colour. (That round took all such walls out and left the relief so low that the arch was a smooth lump:
+  2026-12-22 has them back as long ledges and cracks, which read as rock where round spots read as pits.)
 - The pixel art's dark outline is left out of the colours (no_outline(): it was a dark rim on the rock's edge, and
   along the sprites' bottom edge a dark band across the legs).
 - The pieces' normals are the dense whole's averaged over about a triangle of theirs (shade_like()), not those of
   the one dense face nearest each vertex.
 The feet's pieces are larger than their sprites' cells (the critic's model boards show them over the cells below).
+
+2026-12-22, the model critic's findings (all sixteen: "smooth loaf", "lump of clay", "fan of stretched triangles",
+"thin tail"): real rock, as the upscaled sprites and the maps' feet draw it.
+- The slabs (SLABS, slabs()): some 80 flat faces, laid by hand after the upscales along the span and down the legs, each
+  a plane fitted to the arch's form, tilted its own way (SLAB_TILT) and 1-2.5 pixels proud of it or under it, with
+  dark cracks between them (CRACK: up to 2.2 deep, each border its own depth), broken once more by smaller cells
+  (CHIPS). The sprite's pale ridges are slabs that stand out, its dark hollows slabs set back.
+- The rims are broken ledges, 5.6 high and 4 deep (LEDGE), each slab's at its own height; rock hangs from the span's lip
+  in teeth up to 5 long (TEETH). The legs are fuller, and their feet end in rock HF high instead of running out into
+  the sand; the 4-8 pixel cleft the maps paint into the right foot is closed (picture(): it cut the foot in two).
+- The cuts are broken rock on an even net of points (cap()), not fans of triangles: the "streaked, stretched
+  triangles" of 162 and 164 were their south cuts, which only a board shows. Their edges stay where they were: the
+  pieces meet there as before.
+- The cuts lie elsewhere where they left splinters (GIVEN): 202's 80 pixel tail goes with the left leg (200) from
+  row 48 down, 262 goes down to row 42 and 281 begins there, 281 and 282 meet at column 186 (from 180). The levels
+  always place these pieces together (4:2, 4:29, 7:12, 7:14 looked through).
+- A vertex whose nearest dense face lay in a pinch of the dense rock took that face's normal and was a black speck
+  (shade_like()); triangles the reduction folded over were another (unfold()).
+Not the models': where DESERTRUN's terrain raises the painted feet (18 pixels, tools/terrain/levels.json) a little of
+the right foot's still shows through 281: its level pads were made for the arch without feet (a ground log older than
+2026-12-19).
 
 Coordinates: 1 unit = 1 game pixel; the whole's x is the picture's column edge (0-204; the feet reach from -14 to
 210), y = 28 - row (the feet down to row 107), z up from the
@@ -86,6 +101,7 @@ import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.geometry import delaunay_2d_cdt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
@@ -276,8 +292,8 @@ PIECES = [
     ("rock_arch_170", 170, (120, 0), None), ("rock_arch_208", 208, (120, 28), None),
     ("rock_arch_241", 241, (144, 0), None), ("rock_arch_279", 279, (144, 28), None),
     ("rock_arch_262", 262, (168, 14), (168, 192, 14, 28)),
-    ("rock_arch_281", 281, (168, 28), (168, 180, 28, 56)),
-    ("rock_arch_282", 282, (180, 28), (180, 204, 28, 56)),
+    ("rock_arch_281", 281, (168, 28), (168, 186, 28, 56)),
+    ("rock_arch_282", 282, (180, 28), (186, 204, 28, 56)),
 ]
 # The nub: its 12 x 14 cell's top left pixel in the picture, where DESERTRUN puts it (6 right of 198's x and 22 above
 # its y: a 1x1 sprite is drawn at (x, y), a 2x2 one at (x - 6, y - 7)).
@@ -292,26 +308,40 @@ FEET = {"rock_arch_198": (-FAR, None), "rock_arch_200": (None, None), "rock_arch
         "rock_arch_281": (None, None), "rock_arch_282": (None, FAR)}
 
 
+# Rock a piece takes from its neighbour, which always stands beside it: boxes (x0, x1, y0, y1) in the whole. 202's
+# share of the left leg would be a splinter 2-6 pixels wide and 80 long: below row 48 it goes with the leg (200), and
+# 202 ends as a hanging rock. 262, all of its sprite's rock left of 282, down to row 42, where 281 begins.
+GIVEN = [("rock_arch_202", "rock_arch_200", (48.0, 72.0, -FAR, -20.0)),
+         ("rock_arch_281", "rock_arch_262", (168.0, 186.0, -14.0, 0.0))]
+
+
 def kept(piece):
-    """A piece's box in the whole's coordinates (x0, x1, y0, y1) and its origin (its sprite's centre)."""
+    """A piece's boxes in the whole's coordinates [(x0, x1, y0, y1), ...] and its origin (its sprite's centre)."""
     name, _, (c, r), keep = piece
     c0, c1, r0, r1 = keep or (c, c + 24, r, r + 28)
     x0, x1, y0, y1 = float(c0), float(c1), 28.0 - r1, 28.0 - r0
     if name in FEET:
         left, right = FEET[name]
         x0, x1, y0 = (x0 if left is None else left), (x1 if right is None else right), -FAR
-    return (x0, x1, y0, y1), (c + 12.0, 14.0 - r)
+    boxes = [(x0, x1, y0, y1)]
+    for giver, taker, (gx0, gx1, gy0, gy1) in GIVEN:
+        if name == giver:       # (given from its top or its bottom, over its whole width)
+            boxes[0] = (x0, x1, y0, gy0) if gy1 >= y1 else (x0, x1, gy1, y1)
+        elif name == taker:
+            boxes.append((gx0, gx1, gy0, gy1))
+    return boxes, (c + 12.0, 14.0 - r)
 
 
 # --- The form ---------------------------------------------------------------------------------------------------------
 HC = 22.0                   # the crest of the span over the sand
+HF = 10.0                   # the crest at the feet's ends (their rims are broken ledges down to the sand)
 HS = 11.0                   # the opening under the span (the soffit's height)
 LIP = 2.6                   # how thick the lifted rock's edges are (the lips over the opening)
 SKIRT = 1.5                 # how far the grounded rock reaches under the sand
 FOOT = 0.6                  # how high the grounded rock's edges stand over the sand
 RHO_C = 0.3                 # where the crest lies across the band: 0 its outer edge, 1 its inner edge
-K_SIDE, K_BOT = 1.3, 0.8    # rounding of the edges where the sides meet the top and the underside
-FLARE = 0.5                 # the legs' rise from their feet (smoothstep ** FLARE: the feet flare into the sand)
+K_SIDE, K_BOT = 0.7, 0.8    # rounding of the edges where the sides meet the top and the underside
+FLARE = 0.4                 # the legs' rise from their feet (smoothstep ** FLARE: the feet flare into the sand)
 # The arch's crest line, from the left foot's end (where the maps' painting of it ends) up the left leg, along the
 # span and down the right leg to its foot's end: its height is the arch's height at the points nearest it. The legs
 # reach the span's height at SPAN's vertices, outside the joints' neighbourhoods (the span is the same at both joints).
@@ -327,34 +357,74 @@ SPAN = (10, 13)
 VOID = [(56.5, -40.0), (58.5, -24.0), (61.5, -20.0), (61.0, -15.0), (60.0, -12.0), (60.0, 40.0), (156.0, 40.0),
         (156.0, -12.0), (156.5, -13.0), (158.0, -16.0), (164.0, -21.0), (167.0, -24.0), (167.5, -40.0)]
 SPRING = 6.0
+# The slabs the rock is broken into (2026-12-22), as the upscaled sprites and the maps' feet paint them: flat faces
+# along the span and down the legs, dark cracks between them, some standing proud of their neighbours. Each is
+# (column, row) of its middle in the picture, half its length and width (pixels), the direction of its length (degrees,
+# counterclockwise from the picture's right) and how far it stands over (or under) the arch's form. A point belongs to
+# the slab it is nearest to, measured in their lengths and widths. JOINT_SLABS lie round both joints alike (columns
+# from the joint), so that the right leg meets either.
+JOINT_SLABS = [
+    (0, 6, 14, 5.5, -4, 1.0), (-1, 17, 13, 5.0, 3, 0.2), (3, 27, 9, 4.6, 8, 1.2), (-6, 32, 6, 3.0, 14, -1.6),
+]
+SLABS = [
+    # the left leg from its foot's side up to the span: the outer edge, then the ribs
+    (8, 52, 9, 4.0, 58, -1.8), (17, 43, 14, 3.6, 62, 1.6), (22, 30, 7, 3.0, 50, -1.4), (22.5, 50, 8, 2.4, 68, -2.0),
+    (30, 27, 7, 4.6, 48, 2.2), (31, 19, 9, 2.6, 42, -1.4), (29, 45, 14, 3.2, 66, 1.8), (36, 36, 9, 2.2, 58, -2.2),
+    (40, 21, 12, 3.6, 46, 1.2), (42, 11, 8, 2.8, 26, -0.4), (36.5, 49, 11, 2.8, 70, -2.0), (43, 38, 14, 3.4, 58, 0.8),
+    (49, 26, 9, 2.8, 46, -1.6), (48, 48, 9, 3.4, 66, 1.4), (55, 11, 14, 3.4, 36, 2.2),
+    (57, 22, 6, 3.6, 24, -0.6), (56, 35, 13, 3.0, 40, 1.0), (57, 46, 9, 2.8, 56, -1.2),
+    # the span between the joints
+    (90, 8, 7, 5.0, -3, -0.9), (91, 19, 8, 4.4, -10, 1.5), (85, 29, 5, 4.6, 30, -0.9), (92, 34, 7, 4.0, 48, 1.0),
+    (82, 37, 5, 2.8, 25, -1.4), (107, 7.5, 13, 3.6, 2, 1.2), (107, 16, 13, 4.2, 1, -0.7),
+    (106, 25.5, 9, 3.8, 6, 1.4), (104, 34, 8, 3.0, 24, -1.0), (118, 31, 6, 3.6, 10, 0.4), (123, 14, 12, 3.6, 50, 2.3),
+    (124, 26, 5, 4.0, 14, -1.4), (127, 33.5, 6, 2.8, 0, 0.9),
+    # the right leg down to its foot
+    (159, 6, 5, 3.4, -36, -1.4), (160, 15, 10, 5.4, -32, 1.5), (157, 26, 9, 3.6, -36, -1.2),
+    (158, 35, 10, 3.2, -26, 1.2), (163, 43, 9, 2.8, -46, -1.0), (171, 13, 8, 3.2, -48, -1.4),
+    (175, 23, 13, 3.4, -55, 2.3), (170, 34, 10, 3.6, -56, -0.7), (181, 35, 14, 4.2, -60, 0.8),
+    (182, 21, 9, 2.4, -52, -1.0),
+    (190, 34, 12, 2.6, -60, -1.6), (174, 45, 8, 3.2, -66, 1.2), (183, 50, 9, 4.0, -70, -0.4),
+    (191, 47, 13, 2.8, -66, 1.4), (198, 45, 12, 2.4, -64, -1.2), (173, 54.5, 5, 4.4, -80, 2.4),
+    (199, 57, 8, 2.6, -72, 0.6),
+    # the left foot
+    (2, 76, 21, 5.2, 80, 2.4), (-7, 82, 16, 3.6, 66, -1.4), (-1, 61, 9, 2.8, 62, -1.4), (13, 64, 12, 3.2, 58, 1.2),
+    (12, 82, 10, 3.6, 78, -2.4), (21, 74, 16, 3.8, 78, 0.6), (28, 65, 10, 2.8, 68, 1.6),
+    (36, 58, 8, 3.0, -4, 0.6), (33, 78, 15, 3.2, 88, -1.2), (27, 88, 10, 3.0, 82, -0.6),
+    (41, 80, 16, 4.0, 90, 1.5), (47, 64, 10, 3.0, 84, -1.0),
+    (8, 98, 9, 3.8, 72, -0.6), (18, 98, 9, 3.6, 85, 1.0), (-4, 100, 8, 3.4, 78, 0.5), (32, 98, 7, 3.6, 92, 0.4),
+    # the right foot
+    (172.5, 68, 14, 4.2, 95, 1.8), (181, 62, 8, 3.6, 110, -0.8), (186, 78, 19, 5.6, 98, 1.0),
+    (172.5, 86, 7, 3.8, 85, 1.0),
+    (179, 84, 9, 2.6, 100, -2.2), (194, 66, 14, 2.8, 106, -1.2), (199, 74, 14, 2.6, 103, 1.0),
+    (205, 78, 10, 2.8, 96, -1.0), (196, 89, 9, 3.2, 95, -0.7), (187, 98, 6, 4.4, 88, -0.4),
+]
+SLAB_WARP = (0.9, 8.0, 0.22, 2.0)  # how much the slabs' borders waver: two noises (amplitude, scale in pixels)
+SLAB_FLAT = 0.9             # how flat the slabs are: 0 the arch's form, 1 planes
+SLAB_TILT = 0.13            # each slab's own tilt (rise over run, at most, either way)
+SLAB_LIFT = 1.0             # their lifts' measure
+CRACK = (2.2, 0.75, 0.15)   # the cracks between them: depth, half their width, the shallowest's share of the depth
+# The slabs broken once more, by smaller cells along them (length, width): their own lifts (at most) and cracks (depth).
+CHIPS = (8.0, 3.6, 0.4, 0.3)
+# The rock's rims: broken ledges, a riser and a tread each (their height and depth in pixels; how much they waver).
+LEDGE = (5.6, 4.0, 1.6)
+TEETH = (5.0, 5.0, 5.0)     # rock hanging from the span's lip: how far at most, how wide, how far in from the lip
 # Weathering: smooth noise (amplitude, scale in pixels), sandstone's bedding as grooves round the walls (depth,
-# spacing), the sprite's shading as relief (lumps where it is light, creases where it is dark: per shade step,
-# fine and broad).
-NOISE = ((0.18, 3.2), (0.07, 1.25))
-LUMPS = (0.35, 8.0)
-STRATA = (0.32, 2.3)
-TERRACE = 0.25              # how much the slopes step into the bedding's layers
-RELIEF = (0.32, 0.4)
-# The steepest the top may fall away from the game's sun (rise over run; steeper only where the arch's own form is).
-# The sun stands 50 degrees up in the north-west (render_gpu.c's sun_direction, the same in every level, and the
-# pieces are never turned), and what it does not reach is near black in the game: a wall of the relief (a groove's, a
-# step's of the bedding, a lump's) that falls away from it at 50 degrees or more lies in its own shadow whatever its
-# normal, and each showed as a black blot on the rock, which the critic read as pits. At 0.5 (27 degrees) such a
-# wall still takes four tenths of the light a level top does.
-LEE = 0.5
-# The sprite's dark lines (its cracks and the borders of its strata) as grooves: how deep, how much darker than the
-# rock round them (shades), the blur they are found at (pixels: it joins a slanting line's steps into one stroke),
-# and the curvature across a line at which a groove begins and is at its full depth (shades a pixel squared).
-GROOVES = (0.4, 1.0, 0.65, (0.7, 3.4))
+# spacing).
+NOISE = ((0.16, 2.6), (0.08, 1.2))
+STRATA = (0.45, 3.0)
 OUTLINE = (3.0, 2)          # the pixel art's dark outline: shades below this within so many pixels of the rock's edge
-DARK_KEEP = 0.72            # the share of the sprite's darkening (below shade 9.5) the colours keep (the light adds)
-# The sprite's fine shading (lumps, highlights) on the colours, the blur it is taken at, and how far it may darken
-# (shades: with a groove's GROOVES[1] a line is at most that much darker than the rock round it: a brown line on tan
-# rock. The sprite's own are near black and a pixel wide; a piece's triangles show them 2-3 pixels wide).
-DETAIL = (1.0, 0.65, 1.0)
-DARKEST = 4                 # the darkest shade the rock takes (the sprite's 0-3 read as black holes in the game's light)
-DITHER = 0.3                # noise on the shades before they are rounded to the palette's
-BANDS = 0.5                 # the bedding's colour: the layers a shade lighter between the grooves
+DARK_KEEP = 0.8             # the share of the sprite's darkening (below shade 9.5) the colours keep (the light adds)
+# The colours: a slab's own shade (the sprite's mean over it) and the sprite's under each face, mixed; the cracks
+# darker, the slabs' edges towards the sun paler (shades).
+SLAB_TONE = 0.7
+SLAB_DARKEST = 5.8          # (no slab's own shade darker than this: only the cracks are)
+CRACK_DARK = 5.5
+EDGE_LIGHT = 2.0
+PALE = 11.0                 # shades over this are pressed together (the sprite's e and f are white in the game's light)
+LIGHTER = 1.2               # all of it paler (the game's light is dimmer than the sprite's)
+DARKEST = 3                 # the darkest shade the rock takes
+DITHER = 0.15               # noise on the shades before they are rounded to the palette's
+BANDS = 0.35                # the bedding's colour: the layers a shade lighter between the grooves
 
 # --- The grid the solid is sampled on -------------------------------------------------------------------------------
 H = 0.4
@@ -409,6 +479,7 @@ def fill_outside(a, steps=16):
     return a
 
 
+CLOSE = 5
 COL0 = 20                   # the picture with the feet: its columns left of the sprites' column 0
 ROWS, COLS = 112, 204 + 2 * COL0
 
@@ -422,6 +493,17 @@ def picture():
         lines = text.strip("\n").split("\n")
         foot = art(text, max(len(line) for line in lines))
         pic[row:row + foot.shape[0], COL0 + col:COL0 + col + foot.shape[1]] = foot
+    # The clefts the maps paint into the feet (the right one's is 4-8 pixels wide and cut it in two) are rock too: the
+    # feet's outline closed, CLOSE pixels.
+    rock = ~np.isnan(pic)
+    rr, cc = np.nonzero(np.hypot(*np.mgrid[-CLOSE:CLOSE + 1, -CLOSE:CLOSE + 1]) <= CLOSE + 0.3)
+
+    def spread(m):
+        p = np.pad(m, CLOSE)
+        return np.any([p[r:r + m.shape[0], c:c + m.shape[1]] for r, c in zip(rr, cc)], axis=0)
+    closed = ~spread(~spread(rock)) & ~rock
+    closed[:58] = False
+    pic[closed] = fill_outside(pic)[closed]
     return pic
 
 
@@ -543,7 +625,7 @@ def spine_height(px, py):
         best = np.where(better, dist, best)
         along = np.where(better, arc[i] + t * lengths[i], along)
     rise = np.minimum(along / arc[SPAN[0]], (arc[-1] - along) / (arc[-1] - arc[SPAN[1]]))
-    return HC * smoothstep(0.0, 1.0, rise) ** FLARE
+    return HF + (HC - HF) * smoothstep(0.0, 1.0, rise) ** FLARE
 
 
 # Smooth gradient noise (Perlin's), vectorized.
@@ -623,8 +705,8 @@ def fields():
     # below the sprites, kept()).
     union = np.zeros_like(mf)
     for piece in PIECES:
-        (x0, x1, y0, y1), _ = kept(piece)
-        union[(gx >= x0) & (gx <= x1) & (gy >= y0) & (gy <= y1)] = 1.0
+        for x0, x1, y0, y1 in kept(piece)[0]:
+            union[(gx >= x0) & (gx <= x1) & (gy >= y0) & (gy <= y1)] = 1.0
     union = blur(union, 0.3)
     upts, _ = contour(union)
     (du,) = nearest(gx.ravel(), gy.ravel(), upts)
@@ -634,71 +716,170 @@ def fields():
     s = np.clip(-polygon_sdf(gx, gy, VOID) / SPRING, 0.0, 1.0)
     z_void = HS * np.sqrt(1.0 - (1.0 - s) ** 2)
     bot = z_void - SKIRT * np.clip(1.0 - z_void, 0.0, 1.0)
-    # The top: across the band from its outer edge up to the crest (RHO_C of the way) and down to its inner edge.
-    # Its edges flare into the sand round the legs; over the opening they are lips (the span's north face steep,
-    # its south face a long rounded slope down to the lip); between, one blends into the other.
+    # The arch's form: across the band from its outer edge up to the crest (RHO_C of the way) and down to its inner
+    # edge; the legs' shoulders are steep, the span's north face steep and its south face a long slope down to the lip.
     lifted = blur(np.clip(z_void / 2.0, 0.0, 1.0), 5.0)
     rho = d_out / np.maximum(d_out + d_in, 1e-3)
     outer = rho <= RHO_C
     u = np.clip(np.where(outer, rho / RHO_C, (1.0 - rho) / (1.0 - RHO_C)), 0.0, 1.0)
-    f_ground = u * u * (3.0 - 2.0 * u)
+    f_ground = 1.0 - (1.0 - u) ** 2.8
     f_lifted = 1.0 - (1.0 - u) ** np.where(outer, 2.6, 1.8)
     f = f_ground + (f_lifted - f_ground) * lifted
     crest = blur(spine_height(gx, gy), 1.5)
     edge = FOOT + (HS + LIP - FOOT) * lifted
-    filled = fill_outside(ext_shade)
-    s_px = sample(filled, gx, gy)
-    fine, mid, broad = blur(s_px, 0.5), blur(s_px, 1.6), blur(s_px, 4.5)
-    relief = RELIEF[0] * (fine - mid) + RELIEF[1] * (mid - broad)
-    lines = grooves(s_px)
-    relief -= GROOVES[0] * lines                                    # the sprite's dark lines: grooves
-    lumps = LUMPS[0] * locked(lambda a, b, c: noise3(a / LUMPS[1], b / LUMPS[1], c, 21), gx.ravel(), gy.ravel(),
-                              np.full(gx.size, 0.5)).reshape(gx.shape)
-    form = edge + (crest - edge) * f
-    top = form + lumps * np.clip(3.0 * f, 0.0, 1.0)
-    # The bedding: the slopes stepped a little into layers (treads and risers, STRATA[1] apart, wavering), then the
-    # sprite's relief on them.
-    warp = strata_warp(gx.ravel(), gy.ravel()).reshape(gx.shape)
-    u = (top + warp) / STRATA[1]
-    steps = (np.floor(u) + smoothstep(0.3, 0.7, u - np.floor(u))) * STRATA[1] - warp
-    top = top + TERRACE * (steps - top) * np.clip(top - 0.6, 0.0, 1.0)
-    top = top + relief * np.clip(3.0 * f, 0.0, 1.0)
+    form = blur(edge + (crest - edge) * f, 1.2)
+    rock = side < 0.0
+    cells, border, (nx, ny), cleft = slabs(gx, gy)
+    # Each slab a plane laid on the form (not on its rims, which the ledges make), tilted and lifted.
+    top = form.copy()
+    level = np.zeros_like(form)
+    rng = np.random.default_rng(12)
+    for n, spec in enumerate(slab_list()):
+        own = cells == n
+        inner_part = own & (side < -2.0)
+        if inner_part.sum() < 40:
+            inner_part = own & rock
+        tilt = rng.uniform(-SLAB_TILT, SLAB_TILT, 2)
+        if inner_part.sum() < 12:
+            continue
+        mx, my = gx[inner_part].mean(), gy[inner_part].mean()
+        a = np.stack([np.ones(inner_part.sum()), gx[inner_part] - mx, gy[inner_part] - my], 1)
+        (c0, c1, c2), *_ = np.linalg.lstsq(a, form[inner_part], rcond=None)
+        flat = c0 + (c1 + tilt[0]) * (gx[own] - mx) + (c2 + tilt[1]) * (gy[own] - my)
+        top[own] += SLAB_FLAT * np.clip(flat - form[own], -3.0, 3.0)
+        level[own] = spec[5] * SLAB_LIFT
+    chips, chip_border, chip_lift = small_cells(gx, gy, cells)
+    top += level + CHIPS[2] * chip_lift
+    top = blur(top, 0.22)
+    crack = cleft * np.exp(-(border / CRACK[1]) ** 2)
+    top -= CRACK[0] * crack + CHIPS[3] * np.exp(-(chip_border / 0.5) ** 2)
+    # The rims: broken ledges up from the lip or the sand.
+    wall = np.maximum(-side, 0.0)
+    wavering = LEDGE[2] * locked(lambda a, b, c: noise3(a / 8.0, b / 8.0, c, 27), gx.ravel(), gy.ravel(),
+                                 np.full(gx.size, 0.5)).reshape(gx.shape)
+    # (each slab's ledges its own way up and its own height: they break off at the cracks)
+    few = len(JOINT_SLABS)
+    own_way = np.array([(n % few if n < 2 * few else n) * 0.618 % 1.0 for n in range(len(slab_list()))])[cells]
+    own_way = blur(own_way, 0.3)
+    wavering += LEDGE[1] * (own_way - 0.5)
+    v = np.maximum(wall + wavering * np.clip(wall / 1.5, 0.0, 1.0), 0.0) / (LEDGE[1] * (0.85 + 0.5 * own_way))
+    ledges = edge + LEDGE[0] * (np.floor(v) + smoothstep(0.0, 0.4, v - np.floor(v)) + 0.12 * (v - np.floor(v)))
+    top = -smax(-top, -ledges, 0.5)
     # Never thinner than a lip over the opening, nor lower than a little over the sand.
-    top = smax(top, np.where(z_void > 0.0, z_void + LIP, 0.35), 1.0)
-    top = sunlit(top, form)
+    hang = teeth(gx, gy, d_in, z_void)
+    bot = bot - hang
+    top = smax(top, np.where(z_void > 0.0, z_void + LIP, 0.35), 0.6)
     print("fields: %.1f s" % (time.time() - t0))
     # The colours: the sprite's broad shading (the light it paints in) lifted towards the middle, as the game's light
-    # adds it again, its fine shading (cracks, lumps, highlights) kept.
-    lifted_broad = np.where(broad < 9.5, 9.5 + (broad - 9.5) * DARK_KEEP, broad)
-    paint = lifted_broad + DETAIL[0] * np.maximum(blur(s_px, DETAIL[1]) - broad, -DETAIL[2]) - GROOVES[1] * lines
-    return {"side": side, "top": top, "bot": bot, "paint": lock(paint), "mask": mask, "shade": shade}
+    # adds it again; a slab mostly of one shade, dark cracks round it, its edges towards the sun pale.
+    filled = fill_outside(ext_shade)
+    s_px = blur(sample(filled, gx, gy), 0.55)
+    s_px = np.where(s_px < 9.5, 9.5 + (s_px - 9.5) * DARK_KEEP, s_px)
+    tone = s_px.copy()
+    for n in range(len(slab_list())):
+        own = (cells == n) & rock
+        if own.any():
+            tone[cells == n] = max(np.median(s_px[own]), SLAB_DARKEST)
+    paint = LIGHTER + SLAB_TONE * tone + (1.0 - SLAB_TONE) * s_px + 0.5 * chip_lift + 0.5 * level
+    sunward = np.clip((-nx + ny) / math.sqrt(2.0), 0.0, 1.0)
+    paint += EDGE_LIGHT * sunward * np.exp(-((border - 1.5) / 0.8) ** 2)
+    paint = np.where(paint > PALE, PALE + 0.35 * (paint - PALE), paint)
+    paint -= CRACK_DARK * cleft * np.exp(-(border / 0.85) ** 2)
+    return {"side": side, "top": lock(top), "bot": bot, "paint": lock(paint), "mask": mask, "shade": shade}
 
 
-def sunlit(top, form):
-    """The top with no slope falling away from the sun steeper than LEE, or than the arch's form falls there: filled
-    behind whatever is steeper (the lee walls of the grooves, steps and lumps become ramps; nothing is lowered).
-    Away from the sun is +x, -y: on the grid from (i - 1, j + 1) to (i, j)."""
-    step = H * math.sqrt(2.0)
-    limit = np.full(top.shape, LEE)
-    limit[1:, :-1] = np.maximum(LEE, (form[:-1, 1:] - form[1:, :-1]) / step)
-    out = top.copy()
-    for i in range(1, out.shape[0]):
-        out[i, :-1] = np.maximum(out[i, :-1], out[i - 1, 1:] - limit[i, :-1] * step)
-    return out
+def slab_list():
+    """All the slabs, those round the joints at both of them."""
+    return [(j + c, r, *rest) for j in JOINTS for c, r, *rest in JOINT_SLABS] + SLABS
 
 
-def grooves(s_px):
-    """Where the sprite draws a dark line (a crack, the border of a stratum), 0-1 on the grid: the valleys of its
-    shades, found by their curvature (the Hessian's eigenvalues of the shades blurred GROOVES[2] pixels: a line curves
-    across and not along, so the smaller eigenvalue is taken off: a dark dot, which curves both ways, leaves nothing,
-    and a slanting line's pixel steps join into one stroke)."""
-    s = blur(s_px, GROOVES[2])
-    sx, sy = np.gradient(s, H)
-    sxx, sxy = np.gradient(sx, H)
-    _, syy = np.gradient(sy, H)
-    mean, dev = 0.5 * (sxx + syy), np.sqrt((0.5 * (sxx - syy)) ** 2 + sxy ** 2)
-    valley = (mean + dev) - np.maximum(mean - dev, 0.0)
-    return blur(smoothstep(GROOVES[3][0], GROOVES[3][1], valley), 0.3)
+def slabs(gx, gy):
+    """The slab each point of the grid lies in, how far it is from the border with the next (pixels) and the direction
+    out of the slab there."""
+    amp, scale, amp2, scale2 = SLAB_WARP
+    flat = np.full(gx.size, 0.5)
+
+    def waver(seed):
+        return (amp * locked(lambda a, b, c: noise3(a / scale, b / scale, c, seed), gx.ravel(), gy.ravel(), flat) +
+                amp2 * locked(lambda a, b, c: noise3(a / scale2, b / scale2, c, seed + 1), gx.ravel(), gy.ravel(),
+                              flat)).reshape(gx.shape)
+    px, py = gx + waver(61), gy + waver(71)
+    best = np.full(gx.shape, np.inf)
+    second = np.full(gx.shape, np.inf)
+    cells = np.zeros(gx.shape, int)
+    others = np.zeros(gx.shape, int)
+    # (how much farther the other slabs count near a joint: from 7 to 13 pixels off it, so that no border runs straight)
+    side_of = np.where(gx < 108.0, gx - JOINTS[0], gx - JOINTS[1])
+    reach = 10.0 + 3.0 * np.sin(gy / 3.6 + np.where(side_of < 0.0, 0.0, 2.2))
+    keep_off = 1.0 + 5.0 * smoothstep(reach + 2.5, reach - 2.5, np.abs(side_of)) * smoothstep(-14.0, -8.0, gy)
+    for n, (c, r, length, width, angle, _) in enumerate(slab_list()):
+        ux, uy = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+        dx, dy = px - c, py - (28.0 - r)
+        q = np.hypot((dx * ux + dy * uy) / length, (dy * ux - dx * uy) / width)
+        if n >= 2 * len(JOINT_SLABS):   # (kept off the joints, whose neighbourhoods are the joint slabs' alone)
+            q = q * keep_off
+        nearer = q < best
+        others = np.where(nearer, cells, np.where(q < second, n, others))
+        second = np.where(nearer, best, np.minimum(second, q))
+        cells = np.where(nearer, n, cells)
+        best = np.where(nearer, q, best)
+    gap = second - best
+    sx, sy = np.gradient(blur(gap, 0.4), H)
+    steep = np.maximum(np.hypot(sx, sy), 0.03)
+    # Some of the borders are deep clefts, some hardly a line (each pair of slabs its own; the joints' alike at both).
+    twice = 2 * len(JOINT_SLABS)
+    a, b = (np.where(m < twice, m % len(JOINT_SLABS), m).astype(np.int64) for m in (cells, others))
+    h = _hash(np.minimum(a, b), np.maximum(a, b), np.zeros_like(a), 3)
+    cleft = CRACK[2] + (1.0 - CRACK[2]) * smoothstep(0.15, 0.75, (h % 1009) / 1009.0)
+    for joint in JOINTS:
+        near = (np.abs(gx - joint) < LOCK[0]) & ((cells >= twice) | (others >= twice)) & (gy < 28.0) & (gy > -8.0)
+        if near.any():
+            print("slabs of one joint alone near x %.0f: %s" % (joint, sorted(set(cells[near]) | set(others[near]))))
+    return cells, np.minimum(gap / steep, 9.0), (-sx / steep, -sy / steep), blur(cleft, 0.8)
+
+
+def small_cells(gx, gy, cells):
+    """The slabs broken into smaller cells along them: a cell's number at each point, the distance to its border and
+    its own lift (-1 to 1): the nearest of points strewn about a lattice that lies along each slab."""
+    length, width = CHIPS[:2]
+    number = np.zeros(gx.shape, int)
+    border = np.full(gx.shape, 9.0)
+    lift = np.zeros(gx.shape)
+    for n, (c, r, _, _, angle, _) in enumerate(slab_list()):
+        own = cells == n
+        if not own.any():
+            continue
+        # (the joints' slabs alike at both)
+        seed = n % len(JOINT_SLABS) if n < 2 * len(JOINT_SLABS) else n
+        ux, uy = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+        dx, dy = gx[own] - c, gy[own] - (28.0 - r)
+        a, b = (dx * ux + dy * uy) / length, (dy * ux - dx * uy) / width
+        ia, ib = np.floor(a).astype(np.int64), np.floor(b).astype(np.int64)
+        d1, d2 = np.full(a.shape, np.inf), np.full(a.shape, np.inf)
+        who = np.zeros(a.shape, np.int64)
+        for da in (-1, 0, 1):
+            for db in (-1, 0, 1):
+                h = _hash(ia + da, ib + db, np.full(a.shape, seed), 5)
+                q = np.hypot(ia + da + (h % 997) / 997.0 - a, ib + db + (h // 997 % 991) / 991.0 - b)
+                near = q < d1
+                d2 = np.where(near, d1, np.minimum(d2, q))
+                who = np.where(near, h, who)
+                d1 = np.where(near, q, d1)
+        number[own] = who % 100003
+        border[own] = (d2 - d1) * 0.5 * width
+        lift[own] = (who // 7 % 1009) / 504.5 - 1.0
+    return number, border, lift
+
+
+def teeth(gx, gy, d_in, z_void):
+    """How far the rock hangs under the span's soffit: broken teeth along the lip over the opening, of different lengths
+    (none by the spring lines, none far in)."""
+    reach, wide, deep = TEETH
+    x = gx.ravel()
+    n = locked(lambda a, b, c: noise3(a / wide, b / (3.0 * wide), c, 83), x, gy.ravel(), np.full(x.size, 0.5))
+    n = smoothstep(-0.08, 0.32, n).reshape(gx.shape)
+    near = np.clip(1.0 - np.abs(d_in - 0.35 * deep) / deep, 0.0, 1.0)
+    return reach * n * smoothstep(0.0, 0.6, near) * smoothstep(0.55 * HS, HS, z_void)
 
 
 def strata_warp(x, y):
@@ -824,7 +1005,17 @@ def materials():
     return {i: k.material("arch_rock", palette=i, metallic=0.0, roughness=0.86) for i in range(0x10, 0x20)}
 
 
-CAP = 0x16                  # the cuts between the pieces (inside the rock where the pieces meet; the feet's ends)
+CAP = 0x16                  # the cuts between the pieces (inside the rock where the pieces meet): their middle shade
+
+
+def cap_shades(centres, normals, boxes):
+    """The broken cuts' palette indices: paler where they stand out and face up, dark in the hollows."""
+    x, y, z = centres.T
+    planes = [(x, b) for box in boxes for b in box[:2]] + [(y, b) for box in boxes for b in box[2:]]
+    back = np.min([np.abs(c - b) for c, b in planes if abs(b) < FAR], axis=0)
+    s = (CAP - 0x10) + 2.4 - 1.1 * back + 2.0 * np.clip(normals[:, 2], -0.6, 1.0)
+    s += 0.8 * noise3(x / 1.7, y / 1.7, z / 1.7, 43)
+    return 0x10 + np.clip(np.round(s), DARKEST, 11).astype(int)
 
 
 def sample_grid(a, x, y):
@@ -874,51 +1065,222 @@ def assign(obj, indices, mats):
 
 # --- Pieces -----------------------------------------------------------------------------------------------------------
 
-def cut_piece(whole, box, name):
-    """The part of the whole inside box (x0, x1, y0, y1), its cuts closed (caps: material slot 1). Returns the object
-    and the indices of its vertices on the cuts."""
-    x0, x1, y0, y1 = box
-    obj = whole.copy()
-    obj.data = whole.data.copy()
-    obj.name = obj.data.name = name
-    bpy.context.scene.collection.objects.link(obj)
+def cut_piece(whole, boxes, name):
+    """The part of the whole inside the boxes [(x0, x1, y0, y1), ...], open at its cuts. Returns the object and the
+    indices of its vertices on the cuts (none where two boxes of a piece meet: there it is one rock)."""
+    parts = []
+    for x0, x1, y0, y1 in boxes:
+        bm = bmesh.new()
+        bm.from_mesh(whole.data)
+        for co, no in (((x0, 0, 0), (-1, 0, 0)), ((x1, 0, 0), (1, 0, 0)), ((0, y0, 0), (0, -1, 0)),
+                       ((0, y1, 0), (0, 1, 0))):
+            if bm.faces:
+                bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6, plane_co=co,
+                                       plane_no=no, clear_outer=True)
+        # (the other boxes' planes scored into this one, so that their edges meet vertex to vertex)
+        for ox0, ox1, oy0, oy1 in boxes:
+            for co, no in (((ox0, 0, 0), (1, 0, 0)), ((ox1, 0, 0), (1, 0, 0)), ((0, oy0, 0), (0, 1, 0)),
+                           ((0, oy1, 0), (0, 1, 0))):
+                if bm.faces and len(boxes) > 1:
+                    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6, plane_co=co,
+                                           plane_no=no)
+        mesh = bpy.data.meshes.new(name)
+        bm.to_mesh(mesh)
+        bm.free()
+        parts.append(mesh)
     bm = bmesh.new()
-    bm.from_mesh(obj.data)
-    for co, no in (((x0, 0, 0), (-1, 0, 0)), ((x1, 0, 0), (1, 0, 0)), ((0, y0, 0), (0, -1, 0)), ((0, y1, 0), (0, 1, 0))):
-        if not bm.faces:
-            break
-        res = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6, plane_co=co,
-                                     plane_no=no, clear_outer=True)
-        edges = [e for e in res["geom_cut"] if isinstance(e, bmesh.types.BMEdge) and e.is_valid]
-        open_edges = [e for e in edges if len(e.link_faces) == 1]
-        if open_edges:
-            filled = bmesh.ops.holes_fill(bm, edges=open_edges, sides=0)
-            if filled["faces"]:
-                for f in bmesh.ops.triangulate(bm, faces=filled["faces"])["faces"]:  # facing out of the piece
-                    f.normal_update()
-                    if f.normal.dot(Vector(no)) < 0:
-                        f.normal_flip()
+    for mesh in parts:
+        bm.from_mesh(mesh)
+        bpy.data.meshes.remove(mesh)
     if not bm.faces:
         bm.free()
-        bpy.data.objects.remove(obj)
         return None, set()
-    # The caps and their rims, found on the box's planes (a later cut splits an earlier cap into new faces).
-    def on_plane(co):
-        return min(abs(co.x - x0), abs(co.x - x1), abs(co.y - y0), abs(co.y - y1)) < 1e-4
-    bm.normal_update()
+    if len(boxes) > 1:
+        planes = [b for box in boxes for b in box]
+        bmesh.ops.remove_doubles(bm, dist=2e-4, verts=[
+            v for v in bm.verts if min(min(abs(v.co.x - b), abs(v.co.y - b)) for b in planes) < 1e-4])
     bm.verts.index_update()
-    rim = {v.index for v in bm.verts if on_plane(v.co)}
-    for f in bm.faces:
-        cap = all(v.index in rim for v in f.verts) and (abs(f.normal.x) > 0.999 or abs(f.normal.y) > 0.999)
-        f.material_index = 1 if cap else 0
-        if cap:
-            f.smooth = False
+    rim = {v.index for e in bm.edges if len(e.link_faces) == 1 for v in e.verts}
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
+    mesh.materials.append(bpy.data.materials.get("arch_rock@%d" % 0x18))
+    mesh.materials.append(bpy.data.materials.get("arch_rock@%d" % CAP))
+    return obj, rim
+
+
+def unfold(obj, bvh, rounds=8):
+    """The triangles the reduction folded over (they face away from the dense whole's surface beside them, and show as
+    black specks in the game's light) taken out: the shortest edge of each drawn together, onto its end on a cut if it
+    has one."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    left = 0
+    for turn in range(rounds + 1):
+        bm.normal_update()
+        folded = []
+        for f in bm.faces:
+            _, n, _, _ = bvh.find_nearest(f.calc_center_median())
+            if n is not None and f.normal.dot(n) < 0.0 and f.calc_area() > 1e-5:
+                folded.append(f)
+        if turn == 0:
+            first = len(folded)
+        left = len(folded)
+        if not folded or turn == rounds:
+            break
+        weld, touched = {}, set()
+        for f in folded:
+            for e in sorted(f.edges, key=lambda e: e.calc_length()):
+                a, b = e.verts
+                if (a.is_boundary and b.is_boundary) or a in touched or b in touched:
+                    continue
+                if a.is_boundary:
+                    a, b = b, a
+                elif not b.is_boundary:
+                    b.co = (a.co + b.co) * 0.5
+                weld[a] = b
+                touched |= {a, b}
+                break
+        if not weld:
+            break
+        bmesh.ops.weld_verts(bm, targetmap=weld)
+    if first:
+        print("%s: %d folded triangles, %d left" % (obj.name, first, left))
     bm.to_mesh(obj.data)
     bm.free()
-    obj.data.materials.clear()
-    obj.data.materials.append(bpy.data.materials.get("arch_rock@%d" % 0x18))
-    obj.data.materials.append(bpy.data.materials.get("arch_rock@%d" % CAP))
-    return obj, rim
+    return obj
+
+
+# The cuts' faces: how far apart their points lie, how far they are broken back into the piece at most, how high the
+# layers of their broken rock are (pixels).
+BREAK = (1.5, 4.0, 5.0)
+
+
+def cap(obj, boxes, seed, bvh):
+    """Closes a piece's cuts with broken rock (material slot 1): an even net of points between the cut's edges, which
+    stay where they are (the pieces meet there), broken back into the piece in layers and lumps. Inside the arch none
+    of it is seen; alone, a piece ends in rock and not in a sawn face. (Until 2026-12-22 a fan of triangles.) bvh: the
+    whole's surface, under which the broken rock stays by a pixel (a cleft beside a cut is open to the sky)."""
+    step, deep, layer = BREAK
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    planes = []
+    for x0, x1, y0, y1 in boxes:
+        planes += [(0, x0, -1.0), (0, x1, 1.0), (1, y0, -1.0), (1, y1, 1.0)]
+    corners = {}
+    done = set()
+    for axis, at, out in planes:
+        if abs(at) >= FAR or (axis, at) in done:
+            continue
+        done.add((axis, at))
+        edges = [e for e in bm.edges if len(e.link_faces) == 1 and all(abs(v.co[axis] - at) < 1e-4 for v in e.verts)]
+        if not edges:
+            continue
+        # (which side the piece lies on: its two boxes may lie either way)
+        side = sum((e.link_faces[0].calc_center_median()[axis] - at) for e in edges)
+        out = -1.0 if side > 0.0 else 1.0
+        # Where two cuts of a piece meet inside the rock (a box taken from its neighbour): the upright line between.
+        ends = {}
+        for e in edges:
+            for v in e.verts:
+                ends[v] = ends.get(v, 0) + 1
+        loose = sorted((v for v, n in ends.items() if n % 2), key=lambda v: (round(v.co[1 - axis], 2), v.co.z))
+        segments = [tuple(e.verts) for e in edges]
+        for a, b in zip(loose[::2], loose[1::2]):
+            key = (a, b)
+            if key not in corners:
+                count = max(1, int(round((b.co.z - a.co.z) / step)))
+                line = [a] + [bm.verts.new(a.co.lerp(b.co, i / count)) for i in range(1, count)] + [b]
+                corners[key] = line
+            line = corners[key]
+            segments += list(zip(line, line[1:]))
+        verts = list(dict.fromkeys(v for seg in segments for v in seg))    # (in the same order every run)
+        index = {v: i for i, v in enumerate(verts)}
+        flat = np.array([(v.co[1 - axis], v.co.z) for v in verts])
+        seg = np.array([(index[a], index[b]) for a, b in segments])
+        p0, p1 = flat[seg[:, 0]], flat[seg[:, 1]]
+
+        def inside(q):
+            y0, y1 = p0[None, :, 1], p1[None, :, 1]
+            crosses = (y0 > q[:, None, 1]) != (y1 > q[:, None, 1])
+            with np.errstate(divide="ignore", invalid="ignore"):
+                x = p0[None, :, 0] + (q[:, None, 1] - y0) * (p1[None, :, 0] - p0[None, :, 0]) / (y1 - y0)
+            return (np.where(crosses, q[:, None, 0] < x, False).sum(1) % 2) == 1
+
+        def to_rim(q):
+            d = p1 - p0
+            t = np.clip(((q[:, None] - p0[None]) * d[None]).sum(-1) / np.maximum((d * d).sum(-1), 1e-12)[None], 0.0, 1.0)
+            return np.sqrt((((q[:, None] - p0[None]) - t[..., None] * d[None]) ** 2).sum(-1).min(1))
+        lo, hi = flat.min(0), flat.max(0)
+        us, vs = np.arange(lo[0], hi[0] + step, step), np.arange(lo[1], hi[1] + step, step * 0.87)
+        gu, gv = np.meshgrid(us, vs, indexing="ij")
+        gu = gu + (np.arange(len(vs)) % 2)[None, :] * step * 0.5
+        jitter = np.random.default_rng(seed).uniform(-0.28, 0.28, (2, gu.size)) * step
+        pts = np.stack([gu.ravel(), gv.ravel()], 1) + jitter.T
+        pts = pts[inside(pts)]
+        away = to_rim(pts) if len(pts) else np.zeros(0)
+        pts, away = pts[away > 0.55 * step], away[away > 0.55 * step]
+        # Broken back in layers (each its own depth, the lower ones hollowed under them) and lumps.
+        u, w = pts[:, 0], pts[:, 1]
+        flat_noise = np.full(len(pts), 0.5)
+        phase = w / layer + 0.5 * noise3(u / 7.0, w / 7.0, flat_noise, seed + 1) + 0.3 * seed
+        part = phase - np.floor(phase)
+        block = (_hash(np.floor(phase).astype(np.int64), np.floor(u / 6.0 + 0.37 * np.floor(phase)).astype(np.int64),
+                       np.zeros(len(pts), np.int64), seed) % 101) / 100.0
+        back = deep * (0.1 + 0.55 * block + 0.45 * smoothstep(0.35, 0.0, part) +
+                       0.35 * noise3(u / 2.6, w / 2.6, flat_noise, seed + 2))
+        back = np.clip(np.minimum(back, 0.9 * away), 0.0, deep)
+        coords = [Vector(p) for p in np.concatenate([flat, pts])]
+        out_verts, _, faces, orig, _, _ = delaunay_2d_cdt(coords, [tuple(map(int, e)) for e in seg], [], 0, 1e-6)
+        made = []
+        for i, co in enumerate(out_verts):
+            src = [o for o in orig[i]]
+            rims = [o for o in src if o < len(verts)]
+            if rims:
+                made.append(verts[rims[0]])
+                continue
+            depth = back[src[0] - len(verts)] if src else 0.0
+            place = [0.0, 0.0, co.y]
+            place[axis], place[1 - axis] = at - out * depth, co.x
+            while depth > 0.05:
+                near, normal, _, _ = bvh.find_nearest(Vector(place))
+                if (Vector(place) - near).dot(normal) < -min(1.0, 0.6 * away[src[0] - len(verts)]):
+                    break
+                depth *= 0.6
+                place[axis] = at - out * depth
+            made.append(bm.verts.new(place))
+        centre = np.array([[sum(out_verts[i][c] for i in f) / len(f) for c in (0, 1)] for f in faces])
+        for f, ok in zip(faces, inside(centre)):
+            corner = [made[i] for i in f]
+            if not ok or len(set(corner)) < 3 or bm.faces.get(corner):
+                continue
+            face = bm.faces.new(corner)
+            face.normal_update()
+            if face.normal[axis] * out < 0.0:
+                face.normal_flip()
+            face.material_index = 1
+            face.smooth = False
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    # (a sliver's hole where the net's points fell together)
+    gaps = [e for e in bm.edges if len(e.link_faces) == 1]
+    if gaps:
+        bmesh.ops.remove_doubles(bm, verts=list(dict.fromkeys(v for e in gaps for v in e.verts)), dist=5e-3)
+        gaps = [e for e in bm.edges if len(e.link_faces) == 1]
+        for face in bmesh.ops.holes_fill(bm, edges=gaps, sides=8)["faces"]:
+            face.material_index = 1
+            face.smooth = False
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    left = [e for e in bm.edges if len(e.link_faces) == 1]
+    if left:
+        print("%s: %d open edges: %s" % (obj.name, len(left), [[tuple(round(c, 3) for c in v.co) for v in e.verts]
+                                                               for e in left[:4]]))
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+    return obj
 
 
 def decimate(obj, rim, target):
@@ -944,10 +1306,9 @@ def decimate(obj, rim, target):
 
 
 # The pieces' normals: the dense whole's mean normal this far round each vertex (pixels), over rings of points at these
-# shares of it with these weights. A piece's triangles are 1.5-2.5 pixels across, the dense rock's 0.4: its relief
-# (the bedding's steps, the grooves) is finer than a piece's vertices lie, so its normals have to be averaged over
-# about a triangle before a vertex takes them.
-SHADE_R = 1.2
+# shares of it with these weights: about a triangle of a piece (0.5-1 pixel; the dense rock's are 0.4). Wider (1.2 until
+# 2026-12-22), the slabs' edges went soft as clay.
+SHADE_R = 0.5
 SHADE_RINGS = ((0.35, 1.0), (0.7, 0.8), (1.0, 0.5))
 _DIRS = [Vector(d).normalized()
          for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1), (1, 1, 1), (-1, 1, 1),
@@ -958,24 +1319,22 @@ _ROUND = [(d * (share * SHADE_R), weight) for share, weight in SHADE_RINGS for d
 def shade_like(obj, shading):
     """The rock's normals those of the dense whole round the same points: the weighted mean of its faces' normals
     nearest the vertex and the points of _ROUND about it (the same for the two pieces that share a vertex on a cut,
-    so the pieces shade as one rock across the cuts); the caps flat. Normals that face away from the vertex's own (the
+    so the pieces shade as one rock across the cuts); the caps flat. Normals that face away from most (the
     other side of a thin lip or of a foot's edge) are left out.
 
     (Until 2026-12-19 a vertex took the normal of the one dense face nearest it. The dense rock's relief is finer than
     a piece's triangles: a vertex that fell on the wall of a groove took that wall's normal, and the 2-3 pixels of
-    triangles round it showed it whole. The black blots on the rock were not that, though: see LEE.)"""
+    triangles round it showed it whole.)"""
     mesh = obj.data
     mean = {}
     for v in mesh.vertices:
-        _, own, _, _ = shading.bvh.find_nearest(v.co)
-        if own is None:
-            mean[v.index] = None
-            continue
-        total = own.copy()
-        for off, weight in _ROUND:
-            _, n, _, _ = shading.bvh.find_nearest(v.co + off)
-            if n is not None and n.dot(own) > 0.0:
-                total += n * weight
+        near = [(shading.bvh.find_nearest(v.co)[1], 1.0)]
+        near += [(shading.bvh.find_nearest(v.co + off)[1], weight) for off, weight in _ROUND]
+        near = [(n, weight) for n, weight in near if n is not None]
+        # (against their sum, not the nearest face's own: where the dense rock pinches, that one may face anywhere, and
+        # was a black speck)
+        most = sum((n * weight for n, weight in near), Vector())
+        total = sum((n * weight for n, weight in near if n.dot(most) > 0.0), Vector())
         mean[v.index] = total.normalized() if total.length > 1e-6 else None
     normals = []
     for poly in mesh.polygons:
@@ -988,12 +1347,11 @@ def shade_like(obj, shading):
 
 def piece_mask(sheet, piece):
     """The pixels of a piece's sprite it keeps (rows of bools, 24 x 28)."""
-    name, sprite, (c, r), keep = piece
+    _, sprite, (c, r), _ = piece
     full = k.sprite_mask(sheet, sprite)
-    if keep is None:
-        return full
-    c0, c1, r0, r1 = keep
-    return [[full[y][x] and c0 <= c + x < c1 and r0 <= r + y < r1 for x in range(24)] for y in range(28)]
+    boxes = kept(piece)[0]
+    return [[full[y][x] and any(x0 < c + x + 0.5 < x1 and y0 < 27.5 - r - y < y1 for x0, x1, y0, y1 in boxes)
+             for x in range(24)] for y in range(28)]
 
 
 def whole_mask(fl):
@@ -1081,20 +1439,23 @@ def build():
         name = piece[0]
         if only and name not in only:
             continue
-        box, (ox, oy) = kept(piece)
-        obj, rim = cut_piece(whole, box, name)
+        boxes, (ox, oy) = kept(piece)
+        obj, rim = cut_piece(whole, boxes, name)
         if obj is None:
             print("== %s: nothing" % name)
             continue
         whole.hide_render = True
         share = len(obj.data.polygons) / max(1.0, dense * 672.0 / (204 * 56))  # of an average piece's
         decimate(obj, rim, int(TARGET * min(2.4 if name in FEET else 1.0, share)))
+        unfold(obj, shading.bvh)
+        cap(obj, boxes, piece[1], shading.bvh)
         shade_like(obj, shading)
         centres, normals = face_data(obj)
         indices = shades(centres, normals, fl["paint"])
         flags = np.empty(len(obj.data.polygons), np.int64)
         obj.data.polygons.foreach_get("material_index", flags)
-        indices[flags == 1] = CAP
+        broken = flags == 1
+        indices[broken] = cap_shades(centres[broken], normals[broken], boxes)
         assign(obj, indices, mats)
         obj.data.transform(Matrix.Translation((-ox, -oy, 0.0)))
         obj.data.validate()

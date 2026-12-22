@@ -1,311 +1,150 @@
-"""The slot of IXMUCANE's and SAWBLADES' upright rock wall: a red machine set into the wall between rock (sheet 8
-sprites 277 above 203 above 241, 2x2 each: one 24 x 84 column, its pixels in rows 0-70; enemies 109 (277, animated:
-277 279 281 165 281 279, the window brightening and dimming), 110 (203) and 111 (241, armour 0: it can't be shot); on
-the sky, ground or top layer as the events put the wall), polished (2026-10-21; it replaces wave3_y_wall.py's slot
-column and slot_machine(): a red block with a glowing box for a window on wave3_y_wall's bumpy heightfield rock).
+"""The slot of IXMUCANE's and SAWBLADES' rock wall: a red machine in a shaft through the rock (sheet 8 sprites 277 above
+203 above 241, 2x2 each: one 24 x 84 column, its pixels in rows 0-70; enemies 109 (277, animated: 277 279 281 165 281
+279, the window brightening and dimming), 110 (203) and 111 (241, armour 0: it can't be shot); on the sky, ground or top
+layer as the events put the wall; episode 7's LAVA II shows its two upper pieces). models.cfg: sprite 8 277
+ixm_wall_slot_top yaw=0 glow=16:0.3:122:-1:18.6, frame 8 279 ixm_wall_slot_top_279, 8 281 ixm_wall_slot_top_281, 8 165
+ixm_wall_slot_top_165 (the same model, the window's light changed), sprite 8 203 ixm_wall_slot_mid yaw=0, sprite 8 241
+ixm_wall_slot_low yaw=0, drawn at their own origin.
 
-The levels build the wall from columns of three sprites, 24 pixels apart (IXMUCANE's events 1820 (type 6) and 2120
-(type 7), SAWBLADES' the same): a left end (169 / 207 / 245), a slot, one or three rock columns (167 / 205 / 243,
-polish_ixm_wall_rock.py), a slot and a right end (161 / 199 / 237), the top sprites 56 pixels above the low ones. The
-slot meets the left end on its left and the rock on its right, or the rock on its left and the right end on its right:
-its edges have the section every column shares (wave3_y_wall.py's upright wall: its top level at HEIGHT 20 from the
-cliff at y -16.5 back to its rounded back edge (y 22 at the top, 25.5 at the ground), the relief fading out within
-polish_ixm_wall_rock.EDGE of the edges). None of these sprites is another sprite's pixels mirrored, turned or in other
-ramps; no other enemy shows 277, 279, 281 or 165 (catalog.json).
+As the sprites and their 4x upscales draw it (columns and rows of the 24 x 84 column): stones either side (columns 0-5
+and 17-24), splinters under them (rows 45-70), black gaps, and between them the machine (reds of ramp 7, black at its
+sides): a bright bar across the back (rows 6-8), a window in a dark frame (rows 14-24; the pane orange, brightening
+through the frames to white-hot in 165), a second lamp (rows 29-31) with a rail hanging from its left part down into the
+dark (rows 32-44), the shaft's right edge lit orange (rows 24-35), four rungs (rows 45-52), the foot (rows 53-60), its
+middle red.
 
-As the sprites and their 4x upscales draw it (columns and rows of the 24 x 84 column): sandstone either side (columns
-0-4 and 17-23, tans of ramp 1: boulders on top (rows 0-44), ribs down the cliff (rows 45-70)), black seams at columns 5
-and 16, and between them the machine (reds of ramp 7): on top (the top's row r stands at y 28 - r on the upright wall,
-as polish_ixm_wall_rock maps it) a lip lit along the back (rows 5-8), the housing's top (rows 9-13), a window in a dark
-frame (columns 8-14 of rows 14-24; the pane columns 9-13, glowing orange round its middle, brightening through the
-frames to white-hot in 165), a plate (rows 25-28), a lit bar across (columns 9-14 of rows 29-31) with a lit stem down
-from its left end (column 10, rows 32-44), a dark well left of the stem (columns 6-9) and a plate right of it, the
-housing's right edge lit (column 16 of rows 24-35); down the cliff (the cliff's row r at height 20 (70.5 - r) / 26) four
-bars of a grille over a dark well (rows 45, 47, 49 and 51), then a foot flaring to the left (rows 53-60), its lower edge
-lit; under the foot (rows 62-70) nothing: the slot is open there, dark.
+Built 2026-12-22 (the critic's findings: the low piece "two bare planks and a floor", 2 of 10; the others "a plain red
+board", "an off-centre black hole", 5-6): the rock is single stones and splinters (stones(); how they are made and the
+joint with the neighbours: polish_ixm_wall_stones.py), the machine stands sunk between them (DECK 6 under the stones):
+at the back a glowing tube held between two lamps, a ribbed deck between black gutters, the window's dark frame standing
+up round a pane 2.4 deeper with a hot plate and a core on it, its inner walls lit; the second lamp on the housing's
+front edge, before it the shaft 8 deep, black, the rail falling through it in five lengths, each lower and dimmer; the
+rungs stepping down the front 2 pixels each; the foot a hood leaning out, three slats over a glow, its lip lit. The
+stones' sides in the shaft are red where a lamp shines on them (rock_piece). Emission stays under 1.2 (the bloom and the
+glow halo add to it). Each piece holds what its own sprite draws, whole, nothing cut: the top one the housing back from
+row 28, the middle one the shaft to row 52, the low one the foot between its splinters.
 
-Built as the rock column is built (polish_ixm_wall_rock's fields() and solid() with this column's own rock pixels, ART:
-weathered layered sandstone, a bed of cobbles on top, ribs down the cliff, the bedding's grooves; its surface by
-surface nets, its colours the sprite's own shades under each face, reduced to ROCK_SHADES; pieces decimated with
-their cut edges kept, shaded as the dense whole), the slot cut out of it (CHANNEL, its edges rounded), and the machine
-standing in it with a gap either side (the black seams, dark fillers in them): CAD-like solids (polish_machine_kit) in
-reds: the housing level with the rock's top, grooves across it behind and under the window, its back lip a lit bar,
-the window's frame raised round a sunk pane with a hot core, the bar (glowing a little, as the lip) and the stem
-raised, the well sunk; on the cliff the grille's bars over their dark well and the foot; under the foot the housing
-stands back (a dark hollow). The window's light is its frame models': ixm_wall_slot_top (277), _279, _281 and _165
-(the same geometry, the pane's and the core's materials changed; emission 0.25-0.65, under 1: the bloom and the glow
-halo add to it).
+Before that (2026-10-21) the machine lay level with the rock's top in a channel cut through a slab, the pieces cut from
+it by planes. The slot burnt out (polish_ixm_wall_slot_dmg.py) is built from this file's stones and machine. cut_planes
+is kept for polish_ixm_maw.py, which takes it from here.
 
-The pieces are cut as the sprites own the wall, not along their boxes: what the top sprite draws (the top from its back
-edge down to row 28: y above Y_CUT) is the top piece, the rest of the top and the cliff down to row 56 (z above Z_CUT)
-the middle piece, the cliff below that the low piece (with the column's foot behind the cliff); so the window (drawn
-in 277) lies in the top piece and its frames light it, and when the shot pieces die the unshootable low piece stays as
-the 2D game leaves the cliff's foot: a low stump of the wall, not a thin slab of cliff. (Box cuts at y 14 and -14 put
-the window into the middle piece: wave3_y_wall.py's.) The damaged pieces (polish_ixm_wall_slot_dmg.py) are cut the same
-way. Each piece is drawn at its sprite's centre (origin): the top piece's parts lie 3 to 28 pixels below its origin,
-the low piece's reach 54 pixels above its own (all of it behind or under the other pieces). The cuts keep the faces'
-winding and the whole's shading (polish_savara_boss.cut's way, planes instead of a box); every mesh is triangulated
-before export.
-
-Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the ground; the column's whole
-as polish_ixm_wall_rock's: x -12..12 (column c's left edge at x c - 12), the middle piece's centre at y 0, the top
-piece's at y 28, the low piece's at y -28.
-
-models.cfg (the model lines and the sprite lines stay): add model ixm_wall_slot_top_279
-enemies/ixm_wall_slot_top_279.glb origin (likewise _281 and _165) and frame 8 279 ixm_wall_slot_top_279, frame 8 281
-ixm_wall_slot_top_281, frame 8 165 ixm_wall_slot_top_165; sprite 8 277 ixm_wall_slot_top yaw=0
-glow=16:0.3:122:-1:18.6, sprite 8 203 ixm_wall_slot_mid yaw=0 and sprite 8 241 ixm_wall_slot_low yaw=0 unchanged.
-
-Replaces wave3_y_wall.py's slot pieces: in its PIECES loop skip the slot column too (if _name in ("rock", "slot"):
-continue), so that it no longer exports ixm_wall_slot_top / _mid / _low; drop slot_machine() and its call in
-build_wall() (it lies inside the slot column: the end columns' pieces don't change), SLOT_HOT (unused; and
-wave3_y_art.py's SLOT_HOT, which only it reads) and the slot lines of its docstring. Keep the slot column in COLUMNS,
-build_wall() and is_slot(), as the rock column is kept: the end columns' pieces keep their overlap with its rock.
-wave3_ap_ixm.py (the old damaged slot, built from wave3_y_wall's build_wall(stand=False), its slot parts and PIECES)
-goes too: polish_ixm_wall_slot_dmg.py replaces it.
-
-Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the whole column's top view
-against the sprites' top rows as the upright wall lays them out), --preview <prefix> (each model's top and 3/4 view,
-the whole's), --only <model,...>.
+Options after "--": --outdir <dir> (default assets/models/enemies), --only <model,...>.
 """
 import math
 import os
 import sys
-import time
 
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
-import polish_ixm_wall_rock as rw  # noqa: E402
+import polish_ixm_wall_stones as st  # noqa: E402
 from polish_deli_boss import join  # noqa: E402
+from polish_ixm_wall_stones import FRONT_Z, Y, boulder, splinter  # noqa: E402
 from polish_k_pod import triangulate  # noqa: E402
-from polish_rock_arch import face_data, finish_whole, mesh_object, smax, surface_nets  # noqa: E402
+from polish_rock_arch import face_data  # noqa: E402
 
-# The rock's pixels of the slot column (8 277 above 203 above 241, rows 0-69): each its shade in ramp 1 (palette
-# index 0x10 + digit; 0 also for the near-black seams and clefts of ramp 0), '.' none (and the machine, columns 5-16).
-ART = """
-..00..............000...
-.0780............07640..
-08a96............6bb840.
-88d85............8bba740
-8dc65............8bb7624
-8a638............8b97645
-6642c............6777568
-7315b............2366488
-85038............4345579
-95425............9438967
-66853............2589997
-89882............3899aaa
-99885............689aaa8
-88876............4787777
-88776............4677777
-77776............3367777
-77766............4345677
-77568............3653356
-54479............4666325
-6558a............6787736
-66599............8888757
-77345............7887667
-87644............4766668
-98874............5455379
-aa986............843358b
-99998............87657ab
-98899............8877599
-88888............8886568
-88888............8886568
-88888............8876548
-88887............8866547
-88766............8766545
-87666............7666535
-66665............6666535
-56654............6666445
-35647............6663356
-54648............6642477
-64446............6416988
-76633............3169a88
-87721............6259bc9
-98516............9649bb7
-7613b............b846765
-6408c............a942455
-6319c............7741255
-6327a............4652155
-63279............1453055
-54145............2010013
-54124............6300355
-55323............6642465
-65442............6643595
-a5420............64424a5
-b5410............44413a5
-95400............4430285
-95400............4520185
-95301............4510165
-85302............5601265
-75302............5601365
-76302............6502265
-66302............7202255
-65302............6002245
-55302............4023245
-55302............0023235
-55102............0124115
-54202............0234103
-54102............1334112
-50001............2335212
-000..............2335200
-0................335510.
-.................045300.
-..................0500..
-"""
+TARGET = {"top": 3400, "mid": 4000, "low": 2200}      # the rock's triangles
+FRAMES = {"top": (277, 279, 281, 165), "mid": (203,), "low": (241,)}
 
-# The pieces: (name, sprite in each frame of the top's animation, the half-spaces it keeps: (point, outward normal)),
-# and its sprite's centre (y). The top piece is what 277 draws (the top above row 28), the middle piece the rest of the
-# top and the cliff down to row 56, the low piece the cliff below.
-Y_CUT = 28.0 - 28.0          # the top's row 28 on the upright wall
-Z_CUT = 20.0 * (70.5 - 56.0) / 26.0   # the cliff's row 56
-PIECES = [("ixm_wall_slot_top", (277, 279, 281, 165), [((0, Y_CUT, 0), (0, -1, 0)), ((0, 0, Z_CUT), (0, 0, -1))], 28.0),
-          ("ixm_wall_slot_mid", (203,), [((0, Y_CUT, 0), (0, 1, 0)), ((0, 0, Z_CUT), (0, 0, -1))], 0.0),
-          ("ixm_wall_slot_low", (241,), [((0, 0, Z_CUT), (0, 0, 1))], -28.0)]
-SIDES = [((-12.0, 0, 0), (-1, 0, 0)), ((12.0, 0, 0), (1, 0, 0))]   # every piece: the column's edges
-
-# The slot cut out of the rock (x), its edges rounded; the machine in it (x), a gap either side (the black seams).
-CHANNEL, CHANNEL_ROUND = (-7.0, 5.0), 0.35
-MX = (-6.35, 4.35)
-HEIGHT, CLIFF = rw.HEIGHT, rw.CLIFF
-SKIRT = -2.0
-TOP = HEIGHT + 0.55          # the machine's top (the rock's top plane is HEIGHT, its cobbles stand up to 2 over it)
-BACK_Y = 23.6                # the housing's back (the top's row 4.4)
-FOOT_Z = 20.0 * (70.5 - 61.0) / 26.0   # the foot's lower edge (the cliff's row 61); under it the housing stands back
-HOLLOW = 3.0                 # how far the housing stands back under the foot (a dark hollow)
-SEAM_DEPTH = 2.6             # how far under the rock's top the seams' dark fillers stand
+# The dark core behind the stones either side of the shaft: blocks (x0, x1, y0, y1, z0, z1).
+CORES = {
+    "top": [(-12.0, -7.8, 3.5, 21.0, 1.0, 14.5), (5.8, 12.0, 3.5, 21.0, 1.0, 14.5)],
+    "mid": [(-12.0, -7.8, -14.5, 1.0, 1.0, 13.5), (5.8, 12.0, -14.5, 1.0, 1.0, 13.5)],
+    "low": [(-12.0, -7.8, -22.0, -15.0, 0.0, 5.5), (5.8, 12.0, -22.0, -15.0, 0.0, 5.5)],
+}
 
 
-def TR(r):
-    """The top's row r (pixel edge) on the upright wall: y."""
-    return 28.0 - r
-
-
-def CR(r):
-    """The cliff's row r (pixel edge): z."""
-    return HEIGHT * (70.5 - r) / 26.0
-
-
-def XC(c):
+def X(c):
     """Column c's left edge: x."""
     return c - 12.0
 
 
-# The machine's parts (columns and rows are pixel edges of the 24 x 84 column).
-LIP = (5.4, 8.0, 0.95)                        # the lit lip along the back: rows, radius
-WINDOW = (8.0, 15.0, 13.6, 24.6)               # the frame (columns, rows)
-PANE = (9.0, 14.0, 14.4, 23.8)                 # the pane in it
-FRAME_H, PANE_D = 0.55, 0.5                    # the frame stands up, the pane sits down
-CORE = (11.5, 18.6, 1.5, 2.5)                  # the pane's hot core: middle (column, row), radii (across, along)
-GROOVES = [(8.4, 9.0), (24.6, 25.4)]           # grooves across the housing's top (rows): behind the window, under it
-GROOVE_D = 0.4
-BAR = (9.0, 15.0, 29.0, 31.6, 0.5)            # the lit bar across (columns, rows, height)
-STEM = (10.0, 11.0, 31.4, 44.4, 0.42)          # the lit stem down from its left end
-WELL = (6.0, 9.6, 32.4, 44.6, 2.2)             # the dark well left of the stem (columns, rows, depth)
-EDGE_LIT = (24.0, 36.0)                         # the housing's right edge lit (rows)
-GRILLE = [(45.0, 46.0, 6.0, 16.0), (47.0, 48.0, 6.0, 16.0), (49.0, 50.0, 6.0, 16.0), (51.0, 52.0, 7.0, 15.0)]
-GRILLE_WELL = (5.6, 16.4, 44.8, 52.6, 1.1)     # the dark well behind the bars (columns, cliff rows, depth)
-BAR_OUT = 0.65                                  # how far the grille's bars stand out of the cliff
-FOOT = [(9.0, 53.0), (16.0, 53.0), (16.0, 60.6), (6.0, 60.6), (6.0, 57.0)]   # the foot (columns, cliff rows)
-FOOT_OUT = 0.85
+def stones():
+    """The rock either side of the shaft (columns 0-5 and 17-24), piece by piece; the joint's stones come to it."""
+    return [
+        # Left of the shaft: the skyline's cobble, stones showing between the left neighbour's and the shaft.
+        ("top", boulder(0.2, 5.0, 0.4, 8.4, 24.8, 4, -18, 0x19, 7, (-0.04, 0.03), glint=(2.4, 3.6, 1.0), seed=81,
+                        slope=0.03)),
+        ("top", boulder(1.6, 5.0, 7.0, 12.0, 20.4, 4, 0, 0x17, 6, seed=82, slope=0.0, glint=(4.2, 8.0, 0.5))),
+        ("top", boulder(1.8, 5.1, 16.4, 22.4, 19.2, 3, 10, 0x18, 6, seed=83, slope=0.0, glint=(3.8, 18.6, 0.4))),
+        ("top", boulder(-0.6, 5.0, 21.0, 31.0, 13.4, 0, 0, 0x17, 6, (0.0, 0.15), seed=80, slope=0.0)),
+        ("mid", boulder(1.0, 4.9, 33.0, 39.0, 17.0, 3, 0, 0x17, 6, (0.0, 0.1), seed=84, slope=0.0)),
+        ("mid", boulder(2.0, 5.2, 38.2, 50.0, 17.0, 3, -4, 0x18, 6, (0.0, 0.3), glint=(3.7, 42.6, 1.0), seed=85,
+                        slope=0.0)),
+        ("mid", splinter(3.4, 47.0, 3.6, 63.5, 3.4, 5.0, 1.4, 0x17, 0.2, seed=86)),
+        ("low", splinter(2.0, 53.0, 1.8, 69.0, 4.4, 5.6, 1.0, 0x17, -0.2, seed=87, glint=(1.6, 61.0, 0.4))),
+        ("low", splinter(4.6, 54.0, 4.6, 66.0, 2.6, 4.6, 0.5, 0x16, 0.2, seed=88)),
+        ("low", boulder(0.2, 5.0, 46.0, 56.0, 8.8, 0, 0, 0x17, 7, (0.0, 0.1), seed=89, slope=0.0)),
+        # Right of it: a whole flank of stones.
+        ("top", boulder(17.0, 22.6, 0.6, 9.2, 24.6, 4, 0, 0x19, 7, (0.05, 0.04), glint=(19.0, 3.4, 0.7), seed=91,
+                        slope=0.03)),
+        ("top", boulder(17.0, 22.6, 16.6, 24.6, 20.6, 3, 12, 0x17, 7, (-0.05, 0.08), glint=(18.8, 19.4, 0.5), seed=92,
+                        slope=0.02)),
+        ("top", boulder(17.2, 24.4, 20.6, 31.0, 13.4, 0, 0, 0x17, 7, (0.0, 0.15), seed=90, slope=0.0)),
+        ("top", boulder(17.0, 20.2, 8.4, 13.4, 19.0, 3, 0, 0x17, 6, seed=93, slope=0.0)),
+        ("mid", boulder(17.4, 22.4, 23.6, 37.8, 20.8, 3, 0, 0x18, 7, (-0.03, 0.09), glint=(18.8, 26.4, 0.6), seed=94,
+                        slope=0.02, cracks=[(-24, 1.4, 0.3, 0.8)])),
+        ("mid", boulder(17.0, 20.8, 37.4, 47.4, 17.6, 3, 0, 0x18, 6, (0.0, 0.26), glint=(18.4, 41.6, 1.0), seed=95,
+                        slope=0.02)),
+        ("mid", splinter(18.6, 45.5, 18.2, 62.0, 3.6, 5.0, 1.4, 0x18, 0.0, seed=96, glint=(18.0, 51.0, 0.4))),
+        ("mid", splinter(21.0, 46.0, 21.0, 65.5, 3.6, 4.8, 1.6, 0x17, -0.3, seed=97)),
+        ("low", splinter(19.0, 53.0, 19.2, 72.0, 4.8, 6.0, 1.2, 0x18, 0.2, seed=98, glint=(18.6, 63.0, 0.4))),
+        ("low", splinter(22.0, 55.0, 22.2, 68.0, 3.6, 4.8, 0.6, 0x17, -0.2, seed=99)),
+        ("low", boulder(17.4, 23.4, 45.5, 56.0, 9.0, 0, 6, 0x17, 7, (0.0, 0.1), seed=100, slope=0.0)),
+    ]
+
+
+# The machine in the shaft (columns 5-17; heights: the rock beside it stands 19 to 25).
+SHAFT = (X(5.1), X(16.9))
+DECK = 14.2                  # the housing's top: some 6 under the stones either side
+GUTTER = 10.5                # the black gaps along its sides
+FLOOR = 6.0                  # the shaft's floor in front of the housing, 8 deeper
+WINDOW = (8.2, 14.8, 13.2, 25.0)               # its frame (columns, rows)
+PANE = (9.4, 13.6, 14.6, 23.8)
+CORE = (10.3, 12.6, 16.2, 21.8)
+LAMP = (8.0, 14.6, 28.9, 31.7)                 # the lamp across the housing's front edge
+RAIL = (9.6, 12.2)                             # the rail hanging from it (columns)
+RUNGS = [(45.6, 11.4), (47.8, 9.4), (50.0, 7.4), (52.2, 5.4)]        # (row, height of its top)
+VENT = (6.2, 16.0, 53.4, 62.6)                 # the foot (columns, rows)
 
 # The window's light in each frame: (pane: palette index, emission), (core: palette index, emission).
-WINDOW_LIGHT = {277: ((0x78, 0.25), (0x7b, 0.4)), 279: ((0x7a, 0.35), (0x7e, 0.5)),
-                281: ((0x7c, 0.45), (0x7f, 0.6)), 165: ((0x7e, 0.55), (0x7f, 0.65))}
+WINDOW_LIGHT = {277: ((0x77, 0.45), (0x7b, 0.8)), 279: ((0x79, 0.6), (0x7d, 0.95)),
+                281: ((0x7b, 0.75), (0x7e, 1.1)), 165: ((0x7d, 0.9), (0x7f, 1.2))}
 
-# The rock's shades in these pieces (the rock column's, polish_ixm_wall_rock.shades, each moved to the nearest of these:
-# the pieces hold the machine's materials too, fifteen at most); the seams' walls (the gap either side) darkest.
-ROCK_SHADES = [0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1b]
-SEAM_SHADE = 0x13
-TARGET = 4200                # the rock's triangles per piece (fewer where the piece holds less rock)
-WHOLE_TARGET = 26000
+# The rock's shades here: eight, for the machine takes the other seven of a model's fifteen materials.
+ROCK_SHADES = [0x12, 0x14, 0x16, 0x17, 0x18, 0x19, 0x1b, 0x1d]
 
 
 def materials():
     pal = k.level_palette()
 
-    def red(name, index, rough=0.36, metallic=0.35, glow=0.0):
+    def red(name, index, rough=0.5, metallic=0.2, glow=0.0):
         if glow > 0:
             return k.material(name, palette=index, metallic=metallic, roughness=rough, emission=pal[index],
                               emission_strength=glow)
         return k.material(name, palette=index, metallic=metallic, roughness=rough)
     m = {
-        "dark": red("slot_dark", 0x70, 0.8, 0.0),
-        "red": red("slot_red", 0x74),
-        "lit": red("slot_lit", 0x76, 0.32),
-        "lip": red("slot_lip", 0x79, 0.3, 0.2, 0.15),
-        "rock": rw.materials(),
+        "black": red("slot_black", 0x70, 0.8, 0.0),
+        "dark": red("slot_dark", 0x72, 0.6, 0.1, 0.06),
+        "red": red("slot_red", 0x74, 0.5, 0.2, 0.22),
+        "lit": red("slot_lit", 0x77, 0.45, 0.1, 0.5),
+        "lamp": red("slot_lamp", 0x7a, 0.4, 0.0, 0.8),
+        "rock": st.rock_materials(),
     }
     for f, ((pi, ps), (ci, cs)) in WINDOW_LIGHT.items():
-        m[f"pane{f}"] = red(f"slot_pane{f}", pi, 0.2, 0.0, ps)
-        m[f"core{f}"] = red(f"slot_core{f}", ci, 0.2, 0.0, cs)
+        m[f"pane{f}"] = red(f"slot_pane{f}", pi, 0.4, 0.0, ps)
+        m[f"core{f}"] = red(f"slot_core{f}", ci, 0.4, 0.0, cs)
     return m
 
 
-# --- The rock -------------------------------------------------------------------------------------------------------
-
-def art(text=None):
-    rows = (text or ART).strip("\n").split("\n")
-    out = np.full((len(rows), 24), np.nan)
-    for r, line in enumerate(rows):
-        for c, ch in enumerate(line):
-            if ch != ".":
-                out[r, c] = int(ch, 16)
-    return out
-
-
-def rock_whole(text=None):
-    """The column's rock (polish_ixm_wall_rock's solid from this column's pixels, ART or text), the slot cut out."""
-    shade = art(text)
-    boulders, ribs, s_top, s_face = rw.fields(shade)
-    d = rw.solid(boulders, ribs)
-    x = rw.XS[:, None, None].astype(np.float32)
-    channel = np.maximum(CHANNEL[0] - x, x - CHANNEL[1]) + np.zeros_like(d)    # negative inside the slot
-    d = smax(d, -channel, CHANNEL_ROUND).astype(np.float32)
-    verts, quads = surface_nets(d, (rw.X0, rw.Y0, rw.Z0), rw.STEP)
-    whole = finish_whole(mesh_object("rock_whole", verts, quads))
-    print("rock: %d vertices, %d triangles" % (len(whole.data.vertices), len(whole.data.polygons)))
-    return whole, s_top, s_face
-
-
-def rock_indices(obj, s_top, s_face):
-    """Each face's palette index: the rock column's shades, moved to the nearest of ROCK_SHADES; the slot's walls
-    dark."""
-    centres, normals = face_data(obj)
-    idx = rw.shades(centres, normals, s_top, s_face)
-    choices = np.array(ROCK_SHADES)
-    idx = choices[np.argmin(np.abs(idx[:, None] - choices[None, :]), axis=1)]
-    x = centres[:, 0]
-    seam = (np.abs(normals[:, 0]) > 0.6) & (((x > CHANNEL[0] - 0.8) & (x < CHANNEL[0] + 0.4)) |
-                                           ((x > CHANNEL[1] - 0.4) & (x < CHANNEL[1] + 0.8)))
-    return np.where(seam, SEAM_SHADE, idx)
-
-
 # --- The machine ----------------------------------------------------------------------------------------------------
-
-def red_pick(m, top_mat=None):
-    """Reds by the faces' turn: tops as they are (or top_mat), edges facing the light lit, walls dark."""
-    light = Vector((-0.45, 0.45, 0.77)).normalized()
-
-    def pick(c, n):
-        if n.z > 0.95:
-            return top_mat
-        if n.z > 0.3:
-            return m["lit"] if n.dot(light) > 0.75 else m["red"]
-        if n.y < -0.9:
-            return None                       # the front on the cliff keeps its own
-        return m["dark"]
-    return pick
-
 
 def finish(obj, width, segments=2, angle=35.0):
     mk.cleanup(obj)
@@ -314,119 +153,152 @@ def finish(obj, width, segments=2, angle=35.0):
     return obj
 
 
-def housing(m):
-    """The housing: level with the rock's top, flush with the cliff down to the foot, standing back under it; the well
-    cut into its top left of the stem, the dark well behind the grille cut into its front."""
-    x0, x1 = MX
-    body = mk.box("housing", x0, x1, CLIFF, BACK_Y, SKIRT, TOP, m["red"])
-    mk.boolean(body, mk.box("hollow", x0 - 1, x1 + 1, CLIFF - 2, CLIFF + HOLLOW, SKIRT - 1, FOOT_Z), "DIFFERENCE")
-    c0, c1, r0, r1, depth = WELL
-    mk.boolean(body, mk.box("well", XC(c0), XC(c1), TR(r1), TR(r0), TOP - depth, TOP + 2), "DIFFERENCE")
-    for i, (r0, r1) in enumerate(GROOVES):
-        mk.boolean(body, mk.box(f"groove{i}", x0 - 1, x1 + 1, TR(r1), TR(r0), TOP - GROOVE_D, TOP + 2), "DIFFERENCE")
-    c0, c1, r0, r1, depth = GRILLE_WELL
-    mk.boolean(body, mk.box("grille_well", XC(c0), XC(c1), CLIFF - 1, CLIFF + depth, CR(r1), CR(r0)), "DIFFERENCE")
-    finish(body, 0.3)
-    e0, e1 = TR(EDGE_LIT[1]), TR(EDGE_LIT[0])
-    wells = [(XC(WELL[0]) - 0.05, XC(WELL[1]) + 0.05, TR(WELL[3]) - 0.05, TR(WELL[2]) + 0.05)]
-
-    def pick(c, n):
-        for a, b, ya, yb in wells:
-            if a < c.x < b and ya < c.y < yb and c.z < TOP - 0.2:
-                return m["dark"]
-        if c.y < CLIFF + GRILLE_WELL[4] + 0.05 and CR(GRILLE_WELL[3]) - 0.05 < c.z < CR(GRILLE_WELL[2]) + 0.05 and \
-                XC(GRILLE_WELL[0]) - 0.05 < c.x < XC(GRILLE_WELL[1]) + 0.05:
-            return m["dark"]                  # the well behind the grille
-        if c.z < FOOT_Z + 0.05 and c.y < CLIFF + HOLLOW + 0.1:
-            return m["dark"]                  # the hollow under the foot
-        if n.x > 0.5 and n.z > 0.2 and e0 < c.y < e1:
-            return m["lit"]                   # the right edge lit as the sprite draws it
-        if n.y < -0.9:
-            return m["dark"]                  # its front on the cliff, in shade
-        return red_pick(m)(c, n)
-    mk.paint(body, pick)
-    return body
+def block(name, c0, c1, r0, r1, z0, z1, mat, bevel=0.3):
+    """A block over columns c0-c1 and rows r0-r1."""
+    return finish(mk.box(name, X(c0), X(c1), Y(r1), Y(r0), z0, z1, mat), bevel)
 
 
-def lip(m):
-    x0, x1 = MX
-    r0, r1, rad = LIP
-    y = (TR(r0) + TR(r1)) / 2
-    pts = [(x0 + 0.3, y, TOP + 0.15), (x1 - 0.3, y, TOP + 0.15)]
-    bar = mk.tube("lip", pts, rad, m["lip"], 14)
-    k.smooth(bar, 60)
-    mk.paint(bar, lambda c, n: m["red"] if n.z < -0.1 or n.y < -0.6 else None)
-    return bar
-
-
-def window(m):
-    """The window: its frame standing up, the pane sunk in it, the hot core (both repainted in each frame's light)."""
-    c0, c1, r0, r1 = WINDOW
-    frame = mk.box("window_frame", XC(c0), XC(c1), TR(r1), TR(r0), TOP - 0.5, TOP + FRAME_H, m["dark"])
+def top_parts(m):
+    """The housing in the rock: a black trough, a glowing tube held between two lamps at its back, the ribbed deck with
+    its burning window sunk in a dark frame, its sides falling off into the dark."""
+    parts = [block("trough", 5.3, 16.7, 4.4, 28.4, 1.0, GUTTER, m["black"], 0.2),
+             block("back", 5.7, 16.3, 4.4, 6.0, 1.0, DECK + 3.8, m["black"], 0.4),
+             block("back_rib", 7.2, 14.8, 4.9, 6.3, 1.0, DECK + 4.4, m["dark"], 0.4)]
+    # The wings: a step lower than the deck, black, a rail of dark red along each.
+    for i, (a, b) in enumerate(((5.8, 7.6), (15.0, 16.4))):
+        parts.append(block(f"wing{i}", a, b, 6.0, 28.4, 2.0, DECK - 2.0, m["black"], 0.35))
+        middle = (a + b) / 2
+        parts.append(block(f"wing_rail{i}", middle - 0.35, middle + 0.35, 9.6, 28.0, 4.0, DECK - 1.4, m["dark"], 0.2))
+    # The deck: ribs across it behind the window and in front of it, the ones by the lamps lit.
+    deck = mk.box("deck", X(7.4), X(15.2), Y(28.8), Y(6.4), 2.0, DECK - 0.7, m["black"])
     p0, p1, q0, q1 = PANE
-    mk.boolean(frame, mk.box("pane_cut", XC(p0), XC(p1), TR(q1), TR(q0), TOP + FRAME_H - PANE_D - 0.3, TOP + 3),
+    mk.boolean(deck, mk.box("deck_cut", X(p0) - 0.2, X(p1) + 0.2, Y(q1) - 0.2, Y(q0) + 0.2, DECK - 2.4, DECK + 3),
                "DIFFERENCE")
-    finish(frame, 0.18, 2)
-    mk.paint(frame, lambda c, n: m["lit"] if (n.z > 0.3 and n.z < 0.95 and n.x < -0.3) else None)
-    zp = TOP + FRAME_H - PANE_D
-    pane = mk.box("pane", XC(p0) + 0.02, XC(p1) - 0.02, TR(q1) + 0.02, TR(q0) - 0.02, zp - 0.4, zp, m["pane277"])
-    (cc, cr), ra, rb = CORE[:2], CORE[2], CORE[3]
-    cx, cy = XC(cc), TR(cr)
-    pts = [(cx + ra * math.cos(2 * math.pi * j / 24), cy + rb * math.sin(2 * math.pi * j / 24)) for j in range(24)]
-    core = mk.prism("core", pts, zp - 0.3, zp + 0.06, m["core277"])
-    k.smooth(core, 30)
-    return [frame, pane, core]
+    parts.append(finish(deck, 0.3))
+    ribs = [(9.2, 10.6, 0.1, "red"), (11.0, 12.4, -0.1, "red"), (25.6, 26.8, 0.0, "red"), (27.2, 28.5, 0.2, "red")]
+    for i, (a, b, up, tone) in enumerate(ribs):
+        rib = block(f"rib{i}", 7.7, 14.9, a, b, 6.0, DECK + up, m[tone], 0.3)
+        mk.paint(rib, lambda c, n: m["dark"] if n.z < 0.5 else None)
+        parts.append(rib)
+    # The glowing tube across the back, a lamp at each end in a dark clamp.
+    y, z = Y(7.7), DECK + 1.9
+    parts.append(mk.tube("tube", [(X(8.0), y, z), (X(14.4), y, z)], 0.9, m["lamp"], 12))
+    for i, (c, out) in enumerate(((8.0, -1.0), (14.4, 1.0))):
+        parts.append(block(f"clamp{i}", c - 0.4, c + 0.4, 6.4, 9.0, 2.0, z + 1.25, m["dark"], 0.25))
+        parts.append(mk.ball(f"lamp{i}", (X(c + 0.95 * out), y, z), (0.95, 1.1, 1.1), m["lit"], 14, 8))
+    # The window: a dark frame standing up, its inner walls lit by what burns at the bottom: the pane, a hotter plate on
+    # it, a white-hot core.
+    c0, c1, r0, r1 = WINDOW
+    frame = mk.box("frame", X(c0), X(c1), Y(r1), Y(r0), DECK - 2.6, DECK + 0.9, m["black"])
+    mk.boolean(frame, mk.box("pane_cut", X(p0), X(p1), Y(q1), Y(q0), DECK - 1.7, DECK + 3), "DIFFERENCE")
+    finish(frame, 0.35)
 
-
-def bar_and_stem(m):
-    parts = []
-    for name, (c0, c1, r0, r1, h), mat in (("bar", BAR, m["lip"]), ("stem", STEM, m["lit"])):
-        obj = mk.box(name, XC(c0), XC(c1), TR(r1), TR(r0), TOP - 0.5, TOP + h, mat)
-        finish(obj, 0.16, 2)
-        mk.paint(obj, lambda c, n: m["red"] if (n.z < 0.3 and n.dot(Vector((-1, 1, 0))) < 0) else None)
-        parts.append(obj)
+    def frame_paint(c, n):
+        inside = X(p0) - 0.15 < c.x < X(p1) + 0.15 and Y(q1) - 0.15 < c.y < Y(q0) + 0.15
+        if inside:
+            return m["lit"] if c.z < DECK - 0.1 else m["red"]
+        return m["red"] if n.z > 0.3 else None
+    mk.paint(frame, frame_paint)
+    parts.append(frame)
+    parts.append(mk.box("pane", X(p0) + 0.02, X(p1) - 0.02, Y(q1) + 0.02, Y(q0) - 0.02, DECK - 2.2, DECK - 1.4,
+                        m["pane277"]))
+    e0, e1, f0, f1 = CORE
+    parts.append(block("hot", e0 - 0.55, e1 + 0.45, f0 - 0.7, f1 + 0.6, DECK - 2.0, DECK - 1.0, m["lamp"], 0.3))
+    core = mk.prism("core", [(X(e0), Y(f1)), (X(e1 - 0.4), Y(f1)), (X(e1), Y(f1 - 1.6)), (X(e1 - 0.2), Y(f0)),
+                             (X(e0 + 0.8), Y(f0)), (X(e0 + 0.2), Y(f0 + 2.4))], DECK - 2.0, DECK - 0.6, m["core277"])
+    parts.append(finish(core, 0.3))
+    # The light on the shaft's edges, as the sprite has it: red on the left, orange on the right.
+    parts.append(block("edge0", 5.2, 5.8, 17.5, 28.4, 4.0, DECK + 0.2, m["red"], 0.2))
+    parts.append(block("edge1", 16.4, 17.0, 23.8, 28.4, 4.0, DECK + 0.2, m["lit"], 0.2))
     return parts
 
 
-def grille_and_foot(m):
-    """The grille's bars across the dark well on the cliff, the foot under them (its lower edge lit)."""
-    parts = []
-    for i, (r0, r1, c0, c1) in enumerate(GRILLE):
-        z0, z1 = CR(r1), CR(r0)
-        bar = mk.box(f"grille{i}", XC(c0), XC(c1), CLIFF - BAR_OUT, CLIFF + GRILLE_WELL[4] + 0.2, z0 + 0.05, z1 - 0.05,
-                     m["red"])
-        finish(bar, 0.2, 2)
-        mk.paint(bar, lambda c, n: m["lit"] if n.z > 0.5 else m["red"] if n.y < -0.5 else m["dark"])
-        parts.append(bar)
-    outline = [(XC(c), CR(r)) for c, r in FOOT]
-    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(outline, outline[1:] + outline[:1]))
-    if area < 0:
-        outline = outline[::-1]
-    foot = mk.prism("foot", outline, CLIFF - FOOT_OUT, CLIFF + 0.6, m["red"], axis="y")
-    finish(foot, 0.25, 2)
-    mk.paint(foot, lambda c, n: m["lit"] if (n.z > 0.5 or (n.z > 0.2 and c.z < CR(57.5))) else
-             m["dark"] if n.z < -0.3 else None)
-    parts.append(foot)
+def mid_parts(m):
+    """The shaft in front of the housing: the lamp on its edge, the rail hanging down from it into the dark, plates
+    beside it, the four rungs stepping down the front."""
+    c0, c1, r0, r1 = LAMP
+    parts = [block("sill", 5.7, 16.3, 28.4, 32.0, 1.0, DECK - 2.6, m["black"], 0.4),
+             block("lamp_bed", c0 - 0.8, c1 + 0.8, r0 - 0.3, r1 + 0.5, 6.0, DECK + 0.1, m["red"], 0.45),
+             block("lamp", c0, c1, r0 + 0.5, r1 - 0.4, 8.0, DECK + 1.0, m["lamp"], 0.5),
+             block("floor", 5.2, 16.8, 31.8, 46.0, 1.0, FLOOR, m["black"], 0.2),
+             block("edge2", 16.4, 17.0, 28.4, 35.0, 4.0, DECK - 0.8, m["lit"], 0.2)]
+    # The rail: it falls in five lengths, each lower and dimmer, a lit line down its middle for as long as the lamp
+    # reaches.
+    steps = [(31.0, 34.2, 12.6, "red"), (33.8, 37.0, 11.4, "red"), (36.6, 39.8, 10.2, "dark"),
+             (39.4, 42.6, 9.0, "dark"), (42.2, 45.4, 7.8, "dark")]
+    for i, (a, b, z, tone) in enumerate(steps):
+        parts.append(block(f"rail{i}", RAIL[0], RAIL[1], a, b, 3.0, z, m[tone], 0.3))
+        if i < 4:
+            middle = (RAIL[0] + RAIL[1]) / 2
+            parts.append(block(f"line{i}", middle - 0.45, middle + 0.45, a + 0.4, b - 0.3, 3.0, z + 0.3,
+                               m["lit" if i < 2 else "red"], 0.15))
+    # Plates right of it, sinking into the dark.
+    plates = [(32.4, 35.4, 10.2, "dark"), (35.8, 38.8, 8.8, "dark"), (39.2, 42.2, 7.6, "black"),
+              (42.6, 45.2, 6.8, "black")]
+    for i, (a, b, z, tone) in enumerate(plates):
+        parts.append(block(f"plate{i}", 13.0, 16.0, a, b, 3.0, z, m[tone], 0.35))
+    # The rungs.
+    for i, (r, z) in enumerate(RUNGS):
+        parts.append(block(f"step{i}", 5.4, 16.6, r - 0.4, r + 2.0, 0.6, z - 1.6, m["black"], 0.2))
+        w = 0.4 * i
+        rung = block(f"rung{i}", 6.4 + w, 15.8 - w, r - 0.5, r + 0.8, z - 1.4, z, m["red" if i < 3 else "dark"], 0.35)
+        mk.paint(rung, lambda c, n: m["dark"] if n.z < 0.2 else None)
+        parts.append(rung)
     return parts
 
 
-def seams(m):
-    """The black seams either side of the machine: dark fillers in the gaps between it and the rock, SEAM_DEPTH under
-    the rock's top, standing back a little from the cliff."""
-    parts = []
-    for i, (a, b) in enumerate(((CHANNEL[0] - 0.3, MX[0] + 0.05), (MX[1] - 0.05, CHANNEL[1] + 0.3))):
-        parts.append(mk.box(f"seam{i}", a, b, CLIFF + 0.5, BACK_Y - 0.3, SKIRT, HEIGHT - SEAM_DEPTH, m["dark"]))
+def low_parts(m):
+    """The foot: a hood flaring out over a vent, the glow behind three slats, its lower lip lit."""
+    c0, c1, r0, r1 = VENT
+    y1, y0 = Y(r0), Y(r1)
+    z1, z0 = 5.8, 2.0
+    # The housing: a wedge leaning out down the front.
+    side = [(y1 + 3.0, 0.0), (y1 + 3.0, z1 + 0.6), (y1, z1), (y0, z0), (y0 - 0.9, z0 - 1.2), (y0 - 0.9, 0.0)]
+    body = mk.prism("vent", side, X(c0), X(c1), m["black"], axis="x")
+    along = Vector((0.0, y0 - y1, z0 - z1))
+    length = along.length
+    along.normalize()
+    n = Vector((0.0, along.z, -along.y))                                # out of its sloping front
+    centre = Vector((0.0, (y0 + y1) / 2, (z1 + z0) / 2))
+
+    def slab(name, a, b, x0, x1, lo, hi, mat, bevel=0.0):
+        """A slab lying on the slope: from a to b down it, lo to hi out of it."""
+        pts = [centre + along * p + n * q for p, q in ((a, lo), (b, lo), (b, hi), (a, hi))]
+        obj = mk.prism(name, [(p.y, p.z) for p in pts], x0, x1, mat, axis="x")
+        return finish(obj, bevel) if bevel else obj
+    half = length / 2
+    mk.boolean(body, slab("mouth", -half + 0.5, half - 0.6, X(c0) + 0.9, X(c1) - 0.9, -2.0, 2.0, m["black"]),
+               "DIFFERENCE")
+    finish(body, 0.3)
+    mk.paint(body, lambda c, nn: m["red"] if c.y < y0 + 0.5 and nn.z > 0.35 else m["dark"] if nn.dot(n) > 0.8 and
+             (c - centre).dot(n) > -0.3 else m["red"] if abs(c.x - X(11.1)) < 4.2 and (c - centre).dot(n) < -0.3 and
+             abs((c - centre).dot(along)) < half and nn.dot(n) < 0.5 else None)
+    parts = [body, slab("glow", -half + 0.4, half - 0.5, X(c0) + 0.8, X(c1) - 0.8, -2.2, -1.75, m["lit"])]
+    room = length - 1.1
+    for i in range(3):
+        at = -half + 0.5 + room * (i + 0.5) / 3
+        slat = slab(f"slat{i}", at - 0.42, at + 0.42, X(c0) + 0.7, X(c1) - 0.7, -0.9, 0.15, m["dark"], 0.2)
+        parts.append(slat)
+    parts.append(block("vent_back", 5.4, 16.6, 47.0, 53.8, 0.0, 4.4, m["black"], 0.3))
+    for i, (r, z) in enumerate(((49.0, 5.0), (51.4, 5.4))):      # its own ribs, seen when the shaft above is gone
+        parts.append(block(f"vent_rib{i}", 6.6, 15.6, r, r + 1.3, 1.0, z, m["dark"], 0.3))
     return parts
 
 
 def machine(m):
-    parts = [housing(m), lip(m)] + window(m) + bar_and_stem(m) + grille_and_foot(m) + seams(m)
-    for obj in parts:
-        mk.apply(obj)
+    parts = {"top": top_parts(m), "mid": mid_parts(m), "low": low_parts(m)}
+    for some in parts.values():
+        for obj in some:
+            mk.apply(obj)
     return parts
 
 
-# --- Cutting --------------------------------------------------------------------------------------------------------
+# What the machine hides of the sky for the stones beside it (blocks).
+MACHINE = [(X(5.2), X(16.8), Y(28.6), Y(4.4), 0.0, DECK), (X(5.2), X(16.8), Y(46.0), Y(28.6), 0.0, FLOOR),
+           (X(5.4), X(16.6), Y(54.0), Y(46.0), 0.0, 4.0)]
+
+
+# --- Cutting (polish_ixm_maw.py's) ------------------------------------------------------------------------------------
 
 def cut_planes(source, planes, cap_mat, name):
     """The part of an object on the inner side of every plane (point, outward normal), its cuts capped with cap_mat
@@ -486,103 +358,57 @@ def cut_planes(source, planes, cap_mat, name):
     return obj, rim
 
 
-def rock_piece(coarse, shading, planes, name, mats, s_top, s_face, share, target=TARGET):
-    """The rock of one piece: cut from the reduced whole, decimated (its cut edges kept), shaded as the dense whole,
-    painted."""
-    obj, rim = cut_planes(coarse, planes, mats[rw.CAP], name)
-    if obj is None:
-        return None
-    # The caps: slot 1 (the whole's faces slot 0; polish_ixm_wall_rock.shade_like keeps the caps flat).
-    cap_slot = mk.slot_of(obj, mats[rw.CAP])
-    flags = [1 if p.material_index == cap_slot else 0 for p in obj.data.polygons]
-    obj.data.polygons.foreach_set("material_index", flags)
-    rw.decimate(obj, rim, int(target * min(1.0, max(0.3, share))))
-    rw.shade_like(obj, shading)
-    indices = rock_indices(obj, s_top, s_face)
-    caps = np.empty(len(obj.data.polygons), np.int64)
-    obj.data.polygons.foreach_get("material_index", caps)
-    indices[caps == 1] = rw.CAP
-    rw.assign(obj, indices, mats)
+# --- Build ----------------------------------------------------------------------------------------------------------
+
+def rock_piece(col, piece, name, m):
+    """The rock of a piece, the sides of its stones in the shaft red where the lamps shine on them."""
+    obj = st.rock(col, piece, name + "_rock", TARGET[piece], m["rock"], ROCK_SHADES)
+    centres, normals = face_data(obj)
+    x, y, z = centres.T
+    toward = np.where(x < -1.0, normals[:, 0], -normals[:, 0])
+    off = np.where(x < -1.0, SHAFT[0] - x, x - SHAFT[1])
+    lamps = [(Y(7.6), DECK + 2.0, 4.2), (Y(30.3), DECK + 0.8, 3.6), (Y(19.0), DECK + 0.5, 4.4), (Y(57.5), 4.0, 3.4)]
+    near = np.max([1.0 - np.hypot(y - ly, z - lz) / reach for ly, lz, reach in lamps], axis=0)
+    glow = (toward > 0.45) & (off < 1.3) & (near > 0.05)
+    obj.data.materials.append(m["dark"])
+    slot = len(obj.data.materials) - 1
+    index = np.empty(len(obj.data.polygons), np.int64)
+    obj.data.polygons.foreach_get("material_index", index)
+    index[glow] = slot
+    obj.data.polygons.foreach_set("material_index", index)
     return obj
 
 
-# --- Build ----------------------------------------------------------------------------------------------------------
-
-def top_mask(sheet):
-    """The column's top view as the upright wall lays out its sprites' pixels: the top's rows 0-44 at y 28 - r (rows
-    14-58 of a 24 x 84 frame round y 0), the cliff's ribs standing out two rows below that."""
-    full = k.sprite_mask(sheet, 277) + k.sprite_mask(sheet, 203) + k.sprite_mask(sheet, 241)
-    rows = [[False] * 24 for _ in range(84)]
-    for r in range(45):
-        rows[14 + r] = list(full[r])
-    for extra in (59, 60):
-        rows[extra] = [full[44][c] and (c < 5 or c > 16) for c in range(24)]
-    # Only the wall's footprint (polish_ixm_wall_rock.piece_mask's: the cliff's ribs to its back's foot).
-    for row in range(84):
-        yc = 42.0 - (row + 0.5)
-        if not CLIFF - 2.5 <= yc <= rw.BACK[0] + rw.BACK[1]:
-            rows[row] = [False] * 24
-    return rows
-
-
-def prepare(m, text=None):
-    """The rock: the dense whole (its shading), a reduced copy to cut the pieces from, the sprite's fields."""
-    whole, s_top, s_face = rock_whole(text)
-    shading = mk.NormalSource(whole)
-    coarse = whole.copy()
-    coarse.data = whole.data.copy()
-    bpy.context.scene.collection.objects.link(coarse)
-    rw.decimate(coarse, set(), WHOLE_TARGET)
-    coarse.data.materials.append(m["rock"][0x18])     # slot 0: the rock (the cuts' caps get slot 1)
-    whole.hide_render = True
-    return coarse, shading, s_top, s_face
-
-
-def export_pieces(options, m, rock, parts, pieces, suffix="", light=None, target=TARGET):
-    """Cuts the rock and the machine's parts into the pieces (PIECES' half-spaces and the column's sides), each model
-    the rock and the parts of a piece joined, moved so its sprite's centre is its origin; light(objects, frame) gives
-    the parts a frame's light (the top piece's frames), None: the first sprite only."""
-    out = mk.outdir(options)
+def export_pieces(options, m, col, parts, suffix="", frames=None):
+    """Each piece's rock and machine joined and written; frames(objects, frame) gives the parts a frame's light (the top
+    piece's frames), None: one model a piece."""
     only = set(options["only"].split(",")) if "only" in options else None
-    coarse, shading, s_top, s_face = rock
-    for name, sprites, keep, centre in pieces:
-        planes = SIDES + keep
-        base = name + suffix
-        cut_rock = rock_piece(coarse, shading, planes, base + "_rock", m["rock"], s_top, s_face,
-                              1.0 if name.endswith("mid") else 0.6, target)
-        cut_parts = [p for p in (cut_planes(src, planes, m["dark"], src.name + "_cut")[0] for src in parts) if p]
-        for frame in (sprites if light else sprites[:1]):
-            model = base if frame == sprites[0] else "%s_%d" % (base, frame)
-            if only and model not in only and base not in only:
+    for piece in st.PIECES:
+        base = "ixm_wall_slot_%s%s" % (piece, suffix)
+        names = [(f, base if i == 0 else "%s_%d" % (base, f)) for i, f in enumerate(FRAMES[piece] if frames else (0,))]
+        if only and not any(n in only for _, n in names):
+            continue
+        rock = rock_piece(col, piece, base, m)
+        for frame, name in names:
+            if only and name not in only:
                 continue
-            if light:
-                light(cut_parts, frame)
+            if frames:
+                frames(parts[piece], frame)
             copies = []
-            for obj in ([cut_rock] if cut_rock else []) + cut_parts:
+            for obj in [rock] + parts[piece]:
                 c = obj.copy()
                 c.data = obj.data.copy()
                 bpy.context.scene.collection.objects.link(c)
                 copies.append(c)
-            mk.transform(copies, Matrix.Translation((0.0, -centre, 0.0)))
             triangulate(copies)
-            piece = join(copies, model)
-            bpy.context.view_layer.update()
-            hidden = [obj for obj in bpy.context.scene.objects if obj.type == "MESH" and obj is not piece]
-            states = [obj.hide_render for obj in hidden]
-            for obj in hidden:
-                obj.hide_render = True
-            mk.report(model, [piece], os.path.join(out, model + ".glb"))
-            if "preview" in options:
-                mk.preview(options["preview"] + model, [piece])
-            bpy.data.objects.remove(piece)
-            for obj, state in zip(hidden, states):
-                obj.hide_render = state
-        for obj in cut_parts + ([cut_rock] if cut_rock else []):
-            bpy.data.objects.remove(obj)
+            one = join(copies, name)
+            st.write(options, name, piece, [one])
+            bpy.data.objects.remove(one)
+        bpy.data.objects.remove(rock)
 
 
 def window_light(m):
-    """light() for export_pieces: the pane's and the core's materials of a frame."""
+    """frames() for export_pieces: the pane's and the core's materials of a frame."""
     def light(objects, frame):
         for obj in objects:
             for i, mat in enumerate(obj.data.materials):
@@ -597,18 +423,8 @@ def build():
     k.reset()
     bpy.context.scene.view_settings.view_transform = "Standard"
     m = materials()
-    t0 = time.time()
-    rock = prepare(m)
-    coarse = rock[0]
-    parts = machine(m)
-    print("whole: rock %d triangles, machine %d (%.1f s)" % (len(coarse.data.polygons), mk.triangles(parts),
-                                                            time.time() - t0))
-    if "check" in options:
-        mk.compare("whole slot column (8 277 above 203 above 241, the top's pixels as the upright wall lays them out)",
-                   mk.coverage([coarse] + parts, 24, 84), top_mask(os.path.join(options["check"], "enemy_8.png")))
-    if "preview" in options:
-        mk.preview(options["preview"] + "ixm_wall_slot_whole", [coarse] + parts, size=(24, 84), scale=8, distance=2.0)
-    export_pieces(options, m, rock, parts, PIECES, light=window_light(m))
+    col = st.Column(st.column(stones()), CORES, st.box_distance(MACHINE))
+    export_pieces(options, m, col, machine(m), frames=window_light(m))
 
 
 if __name__ == "__main__":
