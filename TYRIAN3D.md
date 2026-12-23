@@ -601,8 +601,11 @@ The levels of Tyrian 2000 for the Game Boy Color (World Tree Games, 2000; never 
   On 2026-12-23 every type was judged once more, on its own frames in the emulator (the user: "za gbc bi dobro bilo još
   jednom prosuditi da li smo odabrali dobre protivnike"; `recheck.py`, its verdicts in `recheck_verdicts.jsonl`): 158 of
   them have a better PC enemy. The 81 the tools had picked are changed (four looks of GBC sheets new in `new_enemies.json`,
-  SPACE ATK's grey ship halves); the 71 the user picked and the 6 tied to them wait for the user's word (`recheck.py misses
-  users`). The levels laid 1:1 on their maps have another clock than the script's (`dictionary.py` `stretch`: 7/6 as long up
+  SPACE ATK's grey ship halves), and so are the 71 the user had picked and the 6 tied to them, on the user's word of the
+  same day: TYRIAN's purple ship whole with its opening arms (its three places by hand), JUNGLE's small green pod
+  TORM's pod J 131 and TUNNEL's stalactite IXMUCANE's 3:106 over 3:107 as it hangs (`look_j131`, `look_8_85`, `look_8_123`).
+  JUNGLE II's enemies keep off links 101 to 120, the boss's own: a building and four fliers on them put the boss's bar up
+  from the level's start. The levels laid 1:1 on their maps have another clock than the script's (`dictionary.py` `stretch`: 7/6 as long up
   to where the map was stretched, later by a fixed step after it; ground spawns `SHIFT` earlier): `retype.py` `on_its_map`
   follows it, without which it found hardly any of their records.
   The user's hand check of round 3 (2026-11-07: a page of the GBC screens beside the game's for the open types, the
@@ -853,8 +856,11 @@ The levels of Tyrian 2000 for the Game Boy Color (World Tree Games, 2000; never 
   escort again, the torpedoes and the long ships after them (`BOSS_ESCORT`: 5, now 379). What waited 8 to 13 seconds for its boss where
   the map crawls has a wave there (`fill.py --room 40`).
   How it stands after that (Normal, `pacing.py report 7 --difficulty 2`, the originals' median and mildest tenth to worst
-  tenth beside it): damage a minute 140 (188; from 86), longest empty stretch 4.2 s (3.1; to 9.4), shots in the air 3.9
-  (1.7; to 5), a boss's fight 23 s (23). Under the mildest tenth only AST.BONUS, a bonus level, and FINALE, the farewell.
+  tenth beside it): damage a minute 141 (188; from 86), longest empty stretch 4.5 s (3.1; to 9.4), shots in the air 4.2
+  (1.7; to 5), a boss's fight 22 s (23). Under the mildest tenth only AST.BONUS, a bonus level, and FINALE, the farewell.
+  A changed enemy type changes a level's fire too: the GBC script's bursts (event 31, a shot every 4 ticks on a link) fire
+  every gun its PC enemy has, so SAVARA II's wide bomber 4:739 sent 21 shots a volley (11 in the air, now 4) and OASIS's
+  4:202 hit too often; both bursts are one slower gun now. Measure the changed levels after `retype.py`.
 * Episode 7 against the GBC game itself (2026-12-23, `tools/gbc/versus.py`, `export/gbc/versus.md`; the user: "side by side
   usporedba gbc i naše konverzije. i po brojkama, i po igrivosti, levelima, odstupanjima"). The levels are as long as there
   (a median of 144 seconds there, 148 here, in nearly the same order: Spearman 0.80), and no level has an empty stretch over
@@ -1430,7 +1436,8 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
   the ground, flickering and fading as they climb; over the meadows and jungles (TORM, BOTANY A and B,
   the GBC's JUNGLE and JUNGLE II) pollen floats low and glints; over the deserts (DESERTRUN, SURFACE, DIG SITE, the GBC's
   DESERT and OASIS) sand blows in pale streaks low over the ground; over WINDY autumn leaves are blown along,
-  fluttering; in CORAL and REEF (under the sea: CORAL's eels and submarines) bubbles rise from the floor, wobbling; in open space (the starfield on) faint dust streams by
+  fluttering; in CORAL and REEF (under the sea: CORAL's eels and submarines; their floor is the painted one, not water, the user
+  2026-12-23) bubbles rise from the floor, wobbling; in open space (the starfield on) faint dust streams by
   at every depth as the ship flies on. Five bands of heights, each spread over what the camera sees there;
   Effects only.
 - **Gulls** (`render_gpu.c` `add_bird_batch`; `assets/models/terrain.cfg` "birds <level>"): over the sea levels

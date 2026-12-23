@@ -122,5 +122,20 @@
   "about": "... and its body, V 87 (model claw_body_r)",
   "sheet": "V", "big": true, "base": [4, 321], "layer": "sky",
   "parts": [{"sprite": 87}]
+ },
+ "look_j131": {
+  "about": "JUNGLE's and JUNGLE II's small green pod 04, 1e and 21 (the recheck of 2026-12-23, the user's yes): TORM's green pod, J 131 (model green_scarab), that no PC enemy flies",
+  "sheet": "J", "big": true, "base": [2, 814], "layer": "sky",
+  "parts": [{"sprite": 131}]
+ },
+ "look_8_85": {
+  "about": "TUNNEL's stalactite 08 that breaks off (the same recheck): IXMUCANE's 3:106 at its last picture, sheet 8's 85 (model ixm_maw_85), over ...",
+  "sheet": "8", "big": true, "base": [3, 106], "layer": "sky",
+  "parts": [{"sprite": 85}]
+ },
+ "look_8_123": {
+  "about": "... its tip, 3:107's last picture, 8's 123 (model ixm_maw_low_123)",
+  "sheet": "8", "big": true, "base": [3, 107], "layer": "sky",
+  "parts": [{"sprite": 123}]
  }
 }

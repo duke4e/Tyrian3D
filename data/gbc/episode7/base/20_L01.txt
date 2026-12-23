@@ -2,7 +2,7 @@
 DELICORE ) 171 rows from GBC, 14 signatures, 4200 cells off theirs
   background 2 from BRAINIAC's as it is
   background 3 from BRAINIAC's as it is
-  670 GBC records -> 1170 events, 14/15 types as PC enemies, sheets [32, 7, 8, 23], boss None, 14 pieces of others' enemies, spawns left out (type: count) {'05': 7}
+  670 GBC records -> 1295 events, 14/15 types as PC enemies, sheets [32, 7, 8, 23], boss None, 14 pieces of others' enemies, spawns left out (type: count) {'05': 7}
   backgrounds 2, 3 at [1.0, 1.0] x layer 1 (originals' [1.0, 1.0]; layer 1 7695 px before the boss)
   layout: 0 pad cells left in a neighbourhood the original has under 2 times
   DELICORE: 0 cells laid as the nearest neighbourhood the original has, 80 turned to their seams' tile, 0 seams left broken, 26 turret cells
