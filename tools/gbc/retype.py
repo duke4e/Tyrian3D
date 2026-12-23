@@ -16,6 +16,9 @@ events) are left alone; the script's other records in its stretch are carried as
 --respawn (2026-11-07): the records the script now makes from the screen's bottom (script.py gbc_y: low on the GBC
 screen or below it) get their committed enemies' spawns made there, each keeping its PC enemy (read from the committed
 level) and its other events; a record not found at its time is looked for a tick or two off on its link.
+
+The levels' generated bases (rebuild.py) know nothing of it: write them anew afterwards with `rebuild.py base` (not
+`again`: the levels have the change already, their links numbered otherwise, so a merge would only conflict).
 """
 import argparse
 import contextlib
