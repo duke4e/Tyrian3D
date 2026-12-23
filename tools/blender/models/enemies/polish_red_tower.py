@@ -87,6 +87,11 @@ _frame_matrix(), x.whole("tower", ...), TOWER_PIECES, tower_piece() and its mode
 it (kit.quiet_import("wave3_x_tower")), and it goes too (polish_red_tower_dmg.py replaces it). And wave3_x_art.py's
 TOWER and TOWER_UP (only those two scripts read TOWER, nothing reads TOWER_UP); its BUNKER stays (wave3_x.py).
 
+2026-12-23, the critic of the views (DELIANI: "the red towers' drums are glossy black and silver in 2D; in 3D matt light
+grey"): the bulbs, the shaft, the crown and the base were one grey all round. They are painted in the sprites' stripes of
+polished metal now (GLOSS): a bright line left of the middle, black down the right half, a light line before the right
+edge. The head's dome stays grey, as its sprite. The damaged tower (polish_red_tower_dmg.py) is built from these parts.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the whole's, each piece's and
 each head frame's silhouette as the game's camera sees it against enemy_C.png, the floor left out), --preview
 <prefix> (the whole's and each model's top and three-quarter views), --only <name,...>, --whole <file.glb> (the leaned
@@ -155,7 +160,7 @@ def materials():
             return k.material(name, palette=index, metallic=0.0, roughness=roughness, emission=pal[index],
                               emission_strength=glow)
         return k.material(name, palette=index, metallic=metallic, roughness=roughness)
-    m = {"seam": mat("rtow_seam", 0x01, 0.3, 0.6)}
+    m = {"seam": mat("rtow_seam", 0x01, 0.2, 0.3)}
     for s in (3, 5, 7, 8, 9, 10, 12):
         m["g%x" % s] = mat("rtow_grey%x" % s, s, 0.5, 0.3)
     for s in (2, 3, 6, 7, 9):
@@ -810,6 +815,29 @@ def floor_cut(objects, z=FLOOR_CUT, cap=None):
     return [o for o in objects if len(o.data.polygons) > 0]
 
 
+# The drums' polished metal (2026-12-23): the shade of each stripe down their round sides, as the sprites draw them (17:
+# grey at the left, a bright line, then black down the right half, a light line before the right edge): (up to this
+# angle from the front in degrees, how many shades from the body's 0x09; None: black).
+GLOSSED = ("crown", "upper_bulb", "shaft_top", "shaft", "lower_bulb", "base_top", "base")
+GLOSS = [(-63.0, -2), (-45.0, 1), (-27.0, 3), (-12.0, 1), (4.0, -1), (20.0, -4), (54.0, None), (72.0, 1), (181.0, -4)]
+GREYS = {"rtow_grey%x" % s: s for s in (3, 5, 7, 8, 9, 10, 12)}
+
+
+def gloss(obj, m):
+    """Paints a drum's greys in the stripes of polished metal (GLOSS) round its axis, its front half; its back, its
+    ends and what is not grey stay."""
+    def pick(c, n, name):
+        shade = GREYS.get(name.split("@")[0])
+        if shade is None or shade <= 3 or abs(n.z) > 0.93 or Vector((n.x, n.y, 0.0)).dot(Vector((c.x, c.y, 0.0))) <= 0:
+            return None
+        step = next(d for a, d in GLOSS if math.degrees(math.atan2(c.x, -c.y)) <= a)
+        if step is None:
+            return m["seam"]
+        want = shade + step
+        return m["g%x" % min((3, 5, 7, 8, 9, 10, 12), key=lambda s: (abs(s - want), s))]
+    return paint_by(obj, pick)
+
+
 def build_tower(m, lowered=0.0, parted=0.0, glow=0, head_only=False):
     """The tower's parts, upright, by piece: {piece name: [objects]}."""
     pieces = {"red_tower_head": head_assembly(m, lowered, parted, glow)}
@@ -818,6 +846,9 @@ def build_tower(m, lowered=0.0, parted=0.0, glow=0, head_only=False):
     vents = crown(m) + upper_bulb(m) + [shaft(m, 54.3, 56.0, "shaft_top")]
     lower = [shaft(m, 56.0, 65.3, "shaft")] + shaft_details(m) + lower_bulb(m) + [base_body(m, 77.6, 84.0, "base_top")]
     base = [base_body(m, 84.0, 98.35, "base")] + base_details(m)
+    for obj in vents + lower + base:
+        if obj.name.split(".")[0] in GLOSSED:
+            gloss(obj, m)
     pieces.update({"red_tower_vents": vents, "red_tower_shaft": lower, "red_tower_base": base})
     return pieces
 

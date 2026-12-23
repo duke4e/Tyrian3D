@@ -1,237 +1,128 @@
-"""The blue ring of EYESPY, NOSE DRIP, DELI RUIN, GLACIER and INVADERS (sheet 5 sprite 127, 2x2: 24 x 28
-pixels; sky and top layers), polished (2026-10-18; it replaces later_episodes.py's plain torus lying
-flat). models.cfg: sprite 5 127 donut yaw=0, frame 5 129 donut_129, frame 5 131 donut_131.
+"""The blue eyeball of EYESPY, NOSE DRIP, DELI RUIN, GLACIER and INVADERS (sheet 5 sprite 127, 2x2: 24 x 28 pixels; sky
+and top layers). models.cfg: sprite 5 127 donut yaw=0, frame 5 129 donut_129, frame 5 131 donut_131 (the models keep the
+names they had while the sprite was taken for a ring).
 
-As the 4x upscale draws it: a thick ring of glossy blue flesh, tilted so that its upper side (as
-the sprite shows it) is a big bulging dome, its highlight at the upper left, and the hole, low in
-the sprite, opens into a dark throat. The throat's wall that faces the camera (below and right of
-the hole) is wrinkled into rolls that wind round into the dark, and a fleshy knob sits on the
-hole's upper left lip. The ring is lopsided: its upper side is nearly twice as thick as its lower
-side, which puts the hole low (rows 14-16 in 127).
+2026-12-23, the view critic's finding (EYESPY, the game's 2D picture beside its 3D one: "blue eyeballs are smooth blue
+rings with a black hole, like doughnuts"): made again as what it is. It is the same eye as 5 79 (green_eye) and 5 270
+(face_eye), in blue (ramp 3): a glossy ball with a near-black outline and a white glare at its upper left, and below its
+middle a big iris that looks down the screen at the player and up at the camera, in a groove dark along its upper rim and
+lit along its lower right, with lighter flecks round a black pupil and a glint at the pupil's upper left. Until then it was
+a lopsided torus with a wrinkled throat (2026-10-18), and before that later_episodes.py's plain one.
 
-The animation (127, 129 x3, 131 x3, 129 x3, 127 x2) tumbles it back and forth: its outline goes
-from wide (127: 23 x 19 pixels) through round (129: 21 x 21) to tall (131: 19 x 23) and back, the
-same picture squeezed. So the ring's axis, tilted from the camera, swings from down the screen
-(127) over the lower right (129) to the right (131), its thick side kept up the screen. One model
-per frame: donut (127), donut_129 and donut_131. The hole is closed deep inside by a dark membrane,
-so that it stays as dark as the sprite draws it over any background.
+The animation (127, 129 x3, 131 x3, 129 x3, 127 x2) squeezes the eyeball back and forth: wide (127: 23 x 19 pixels), round
+(129: 21 x 21), tall (131: 19 x 23), the iris and pupil squeezed with it. One model a frame, the three alike but for the
+ball's radii.
 
-Origin at the sprite's centre (pixel 12, 14); +Y up the sprite, +Z towards the camera.
+The model: polish_green_eye.py's eyeball (its painted_eye, its groove, cornea, fibres and flecks) with other shades. It
+doesn't turn (yaw=0: the squeezed shapes belong to the screen's axes, so it can't aim), so what the sprite's light does is
+painted here: the glare, the sclera's shades falling off to the lower right, the glint, the groove's dark upper and light
+lower right wall. All of it glows a little in its own shade, or the side turned from the game's sun reads black.
 
-Options after "--": --outdir <dir> (default assets/models/enemies), --check <enemy_5.png or the
-directory of the exported sheets> (the silhouette of each frame), --preview <prefix>.
+Origin at the sprite's centre (pixel 12, 14); the ball's middle at (0.5, 1.5); +Y up the sprite, +Z towards the camera.
+
+Options after "--": --outdir <dir> (default assets/models/enemies), --check <enemy_5.png or the directory of the exported
+sheets> (the silhouette of each frame), --preview <prefix>.
 """
 import math
 import os
 import sys
 
 import bpy
-import mathutils.noise as noise
-from mathutils import Matrix, Vector
+from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
+import polish_green_eye as eye  # noqa: E402
 import tyrkit as k  # noqa: E402
-from polish_orb_red import band_split, smoothstep  # noqa: E402
-from polish_pod import triangles  # noqa: E402
+from polish_balls import triangles  # noqa: E402
+from polish_sphere_nozzle import smoothstep  # noqa: E402
 
-# The ring, built in its own frame (its axis +Z, its thick side +Y) and then tilted: the radius of
-# its tube's middle line, the tube's mean radius and how much thicker it is on the upper side (and
-# thinner on the lower), its thickness along the axis (relative), the middle of its outline.
-RING_RADIUS = 7.25
-TUBE = 4.25
-LOPSIDE = 1.25
-AXIAL = 0.92
-CENTRE = Vector((0.5, 0.25, 0.0))
+CENTRE = Vector((0.5, 1.5, 0.0))
+FRAMES = [("donut", 127, (11.2, 9.3, 9.3)), ("donut_129", 129, (10.3, 10.3, 9.6)), ("donut_131", 131, (9.3, 11.2, 9.3))]
 
-# The tube's cross-section: a little elliptic, its long axis turning round the tube along the ring
-# (TWIST turns per loop, a whole or half number); lumps (relative to the tube's radius) and their
-# size (1 / pixels).
-ELLIPSE, TWIST = 0.05, 1.0
-LUMP, LUMP_SCALE = 0.06, 0.22
+LOOK_TILT = -27.0                      # degrees from straight up at the camera, down the screen
+PUPIL, FLECKS, IRIS = 12.0, 17.0, 32.0  # degrees from the look
+GROOVE = (32.0, 40.0)
+GROOVE_DEPTH, CORNEA_BULGE, PUPIL_SINK = 0.075, 0.03, 0.012  # in units of the radius
+FIBRES, FIBRE_WIDTH, FIBRE_WOBBLE, FIBRE_LOBES = 19, 0.36, 0.9, 3
+FLECK_WAVE, FLECK_LOBES = 1.6, 9
+LIGHT = Vector((-0.44, 0.46, 0.77)).normalized()  # where the sprite's glare is
+SHADES = (0.30, 0.62, 0.82, 0.925, 0.962)         # the sclera's borders (the normal along LIGHT), dark to glare
+OUTLINE_Z = 0.17                                  # the dark outline: the normal's z below it
+GLINT = (Vector((-0.20, -0.12, 0.97)).normalized(), 6.0)  # the glint on the cornea: its direction, degrees
 
-# The smooth dome: the ring's outer side all round, and its top as far as the hole's lip over the
-# upper left (DOME_MIDDLE, degrees round the ring; DOME_HALF: fully dome within this many degrees of
-# it, none beyond DOME_FADE). Elsewhere the top and the throat are the wrinkled lip: its edge runs
-# round the tube at LIP_EDGE (degrees; DOME_EDGE where the dome is), along a groove.
-DOME_MIDDLE, DOME_HALF, DOME_FADE = 110.0, 40.0, 85.0
-LIP_EDGE, DOME_EDGE = 62.0, 122.0
-GROOVE_DEPTH, GROOVE_WIDTH, GROOVE_SHADE = 0.35, 7.0, 2.0
-
-# The rolls of the lip: their number per turn of the tube's cross-section, how they wind round the
-# ring (whole turns), their height (pixels), and how much darker the creases between them and
-# lighter their tops are (shades).
-ROLLS, ROLL_WIND, ROLL_HEIGHT = 9, 2, 0.6
-CREASE_SHADE, ROLL_SHADE = 2.0, 1.6
-
-# Fleshy knobs on the lip of the hole: (angle round the ring, angle round the tube (degrees), radius
-# (pixels), height (pixels)).
-KNOBS = [(140.0, 128.0, 1.7, 1.3)]
-
-# The shades of ramp 3 (0-11: palette 0x30-0x3b): the dome's, and the lip's round the tube from its
-# edge down the throat (angle past the lip's edge (degrees), shade).
-DOME_SHADE = 11.0
-LIP_SHADES = [(0, 7.2), (30, 7.0), (70, 6.2), (105, 4.8), (130, 3.2), (150, 1.8), (172, 0.3), (190, 0.0)]
-SHADE_COUNT = 12
-
-# The frames: (model name, sprite, the direction the ring's axis leans to (degrees, 0 = right,
-# -90 = down the screen), how far it leans from the camera (degrees), and a shift (pixels) that
-# keeps the outline where the sprite draws it).
-FRAMES = [
-    ("donut", 127, -90.0, 43.6, (0.0, 0.0)),
-    ("donut_129", 129, -45.0, 38.0, (-0.4, 0.1)),
-    ("donut_131", 131, 0.0, 43.6, (0.0, 0.0)),
-]
-
-
-def tube_radius(phi):
-    return TUBE + LOPSIDE * math.sin(phi)
-
-
-def thetas():
-    """The tube's angles: closer together on the throat's wall (the rolls)."""
-    out, a = [], -80.0
-    for step, end in ((12.0, 100.0), (6.0, 226.0), (9.0, 280.0)):
-        while a < end - 1e-6:
-            out.append(math.radians(a))
-            a += step
-    return out
-
-
-def interp(points, x):
-    for (x0, y0), (x1, y1) in zip(points, points[1:]):
-        if x0 <= x <= x1:
-            t = (x - x0) / (x1 - x0)
-            return y0 + (y1 - y0) * (t * t * (3 - 2 * t))
-    return points[-1][1]
-
-
-def dome(phi):
-    """How much of the dome reaches down to the hole here (0-1), phi round the ring (radians)."""
-    off = abs((math.degrees(phi) - DOME_MIDDLE + 180.0) % 360.0 - 180.0)
-    return smoothstep(DOME_FADE, DOME_HALF, off)
-
-
-def lip(phi, deg):
-    """The wrinkled lip at phi round the ring, deg round the tube: how far past its edge the point is
-    (degrees), how much it is wrinkled (0-1) and where on a roll it is (0 in a crease, 1 on top)."""
-    past = deg - (LIP_EDGE + (DOME_EDGE - LIP_EDGE) * dome(phi))
-    weight = smoothstep(2.0, 14.0, past) * smoothstep(255.0, 225.0, deg)
-    theta = math.radians(deg)
-    wobble = noise.noise(Vector((math.cos(phi) * 1.3, math.sin(phi) * 1.3, theta * 0.8)))
-    phase = ROLLS * theta + ROLL_WIND * phi + 1.4 * wobble
-    return past, weight, abs(math.sin(phase / 2)) ** 0.5
-
-
-def knob_height(phi, theta):
-    h = 0.0
-    for kp, kt, radius, height in KNOBS:
-        dp = (math.degrees(phi) - kp + 180.0) % 360.0 - 180.0
-        dt = (math.degrees(theta) - kt + 180.0) % 360.0 - 180.0
-        # Distances in pixels: along the ring (at the knob's distance from the axis) and round the tube.
-        along = RING_RADIUS + tube_radius(phi) * math.cos(math.radians(kt))
-        d = math.hypot(math.radians(dp) * along, math.radians(dt) * tube_radius(phi))
-        h += height * math.exp(-(d / radius) ** 2)
-    return h
-
-
-def ring_point(phi, theta):
-    """The ring's surface at angle phi round the ring and theta round the tube (in its own frame),
-    and its shade (0-11: palette 0x30-0x3b)."""
-    er = Vector((math.cos(phi), math.sin(phi), 0.0))
-    ez = Vector((0.0, 0.0, 1.0))
-    r = tube_radius(phi) * (1 + ELLIPSE * math.cos(2 * (theta - TWIST * phi)))
-    direction = er * math.cos(theta) + ez * (AXIAL * math.sin(theta))
-    base = er * RING_RADIUS + direction * r
-    r *= 1 + LUMP * noise.noise(base * LUMP_SCALE + Vector((3.0, 1.0, 5.0)))
-    deg = (math.degrees(theta) + 90.0) % 360.0 - 90.0  # -90 to 270
-    past, weight, roll = lip(phi, deg)
-    groove = math.exp(-(past / GROOVE_WIDTH) ** 2)
-    knob = knob_height(phi, theta)
-    r += ROLL_HEIGHT * weight * (roll - 0.6) - GROOVE_DEPTH * groove + knob
-    shade = DOME_SHADE if past < 0 else interp(LIP_SHADES, past)
-    shade -= GROOVE_SHADE * groove
-    shade -= weight * (CREASE_SHADE * smoothstep(0.75, 0.35, roll) - ROLL_SHADE * smoothstep(0.8, 0.98, roll))
-    shade += 3.0 * knob
-    return er * RING_RADIUS + direction * r, shade
-
-
-def ring_mesh(name, segments=56):
-    ts = thetas()
-    verts, shades = [], []
-    for i in range(segments):
-        phi = 2 * math.pi * i / segments
-        for theta in ts:
-            p, s = ring_point(phi, theta)
-            verts.append(p)
-            shades.append(s)
-    n = len(ts)
-    faces = [(i * n + j, ((i + 1) % segments) * n + j, ((i + 1) % segments) * n + (j + 1) % n, i * n + (j + 1) % n)
-             for i in range(segments) for j in range(n)]
-    obj = k.mesh_object(name, verts, faces)
-    k.recalc_normals(obj)
-    return obj, shades
-
-
-def membrane(name, mat, segments=48):
-    """The dark membrane closing the hole inside the ring, sagging a little towards the back; its rim
-    is buried in the tube's wall."""
-    rim = []
-    for i in range(segments):
-        phi = 2 * math.pi * i / segments
-        r = tube_radius(phi)
-        rim.append(Vector((math.cos(phi), math.sin(phi), 0.0)) * (RING_RADIUS - 0.62 * r) +
-                   Vector((0.0, 0.0, -0.5 * AXIAL * r)))
-    middle = Vector((0.0, -0.5 * LOPSIDE, -0.5 * AXIAL * TUBE - 0.8))
-    rings = [rim] + [[p.lerp(middle, f) + Vector((0.0, 0.0, -0.5 * f * (1 - f))) for p in rim] for f in (0.35, 0.7)]
-    verts = [p for r in rings for p in r] + [middle]
-    faces = []
-    for a in range(len(rings) - 1):
-        for i in range(segments):
-            j = (i + 1) % segments
-            faces.append((a * segments + i, a * segments + j, (a + 1) * segments + j, (a + 1) * segments + i))
-    c = len(verts) - 1
-    last = (len(rings) - 1) * segments
-    faces += [(last + i, last + (i + 1) % segments, c) for i in range(segments)]
-    obj = k.mesh_object(name, verts, faces, mat)
-    k.recalc_normals(obj)
-    return k.smooth(obj, 60)
-
-
-def orientation(lean, tilt, shift=(0.0, 0.0)):
-    """The ring's frame turned so that its axis leans tilt degrees from the camera towards the
-    direction lean (degrees in the screen's plane), its thick side kept up the screen."""
-    t, l = math.radians(tilt), math.radians(lean)
-    a = Vector((math.sin(t) * math.cos(l), math.sin(t) * math.sin(l), math.cos(t)))
-    up = Vector((0.0, 1.0, 0.0))
-    y = (up - a * up.dot(a)).normalized()
-    x = y.cross(a)
-    m = Matrix((x, y, a)).transposed()
-    return Matrix.Translation(CENTRE + Vector((shift[0], shift[1], 0.0))) @ m.to_4x4()
+LOOKS = {  # shade of ramp 3, glow, roughness
+    "outline": (0x1, 0.0, 0.45), "sclera0": (0x7, 0.22, 0.32), "sclera1": (0x9, 0.26, 0.25), "sclera2": (0xa, 0.32, 0.22),
+    "sclera3": (0xb, 0.4, 0.2), "sclera4": (0xc, 0.45, 0.2), "glare": (0xe, 0.7, 0.2), "rim_dark": (0x2, 0.0, 0.35),
+    "rim_light": (0x9, 0.35, 0.25), "iris": (0x4, 0.25, 0.12), "fibre": (0x6, 0.3, 0.12), "flecks": (0x7, 0.32, 0.12),
+    "pupil": (0x0, 0.0, 0.06), "glint": (0xd, 0.6, 0.15),
+}
 
 
 def materials():
+    pal = k.level_palette()
     mats = {}
-    for shade in range(SHADE_COUNT):
+    for key, (shade, glow, rough) in LOOKS.items():
         index = 0x30 + shade
-        # The dome glossy, the lip less, the throat dull.
-        gloss = 2 if shade >= 11 else 1 if shade >= 5 else 0
-        mats[shade] = k.material(f"donut_{index:x}", palette=index, metallic=(0.1, 0.2, 0.25)[gloss],
-                                 roughness=(0.45, 0.3, 0.22)[gloss])
+        more = dict(emission=pal[index], emission_strength=glow) if glow else {}
+        mats[key] = k.material(f"beye_{key}", palette=index, metallic=0.0, roughness=rough, **more)
     return mats
 
 
-def donut(name, lean, tilt, shift=(0.0, 0.0)):
-    mats = materials()
-    ring, shades = ring_mesh(name)
-    band_split(ring, shades, [(-9.0 if s == 0 else s - 0.5, mats[s]) for s in range(SHADE_COUNT)])
-    k.smooth(ring, 55)
-    membrane(name + "_membrane", mats[0])
-    turn = orientation(lean, tilt, shift)
-    for obj in bpy.context.scene.objects:
-        if obj.type == "MESH":
-            obj.data.transform(turn)
+def eyeball(name, radii):
+    eye.LOOK_TILT = LOOK_TILT
+    shape = eye.Eye(CENTRE, radii)
+    mean = sum(radii) / 3
+
+    def rim(p, n):
+        return n.z
+
+    def lit(p, n):
+        return n.dot(LIGHT)
+
+    def round_look(p, n):
+        return eye.from_look(shape.last)[0]
+
+    def groove_side(p, n):
+        """Above 0 on the groove's lower right wall."""
+        look, across, along = eye.look_frame()
+        d = shape.last - look * shape.last.dot(look)
+        side = d.normalized().dot(Vector((0.62, -0.78, 0.0))) if d.length > 1e-6 else 0.0
+        return side - 0.35 if GROOVE[0] < eye.from_look(shape.last)[0] < GROOVE[1] else -1.0
+
+    def fibres(p, n):
+        a, phi = eye.from_look(shape.last)
+        if not PUPIL < a < IRIS:
+            return -1.0
+        wave = math.cos(FIBRES * phi + FIBRE_WOBBLE * math.sin(FIBRE_LOBES * phi) + 0.06 * (a - FLECKS))
+        return wave - math.cos(math.pi * FIBRE_WIDTH)
+
+    def flecks(p, n):
+        a, phi = eye.from_look(shape.last)
+        return a - FLECK_WAVE * math.cos(FLECK_LOBES * phi + 1.1 * math.sin(2 * phi + 0.5))
+
+    def glint(p, n):
+        return math.degrees(math.acos(max(-1.0, min(1.0, shape.last.dot(GLINT[0])))))
+
+    def displace(d, p, n):
+        a, _ = eye.from_look(d)
+        bulge = CORNEA_BULGE * (1 - smoothstep(IRIS - 9.0, IRIS, a))
+        sink = PUPIL_SINK * (1 - smoothstep(PUPIL - 2.0, PUPIL + 1.0, a))
+        mid, half = sum(GROOVE) / 2, (GROOVE[1] - GROOVE[0]) / 2
+        return mean * (bulge - sink - GROOVE_DEPTH * max(0.0, 1 - ((a - mid) / half) ** 2))
+
+    paint = [
+        (lit, SHADES, ("sclera0", "sclera1", "sclera2", "sclera3", "sclera4", "glare")),
+        (rim, (OUTLINE_Z,), ("outline", None)),
+        (round_look, (IRIS, GROOVE[1]), ("iris", "rim_dark", None)),
+        (groove_side, (0.0,), (None, "rim_light")),
+        (fibres, (0.0,), (None, "fibre")),
+        (flecks, (FLECKS,), ("flecks", None)),
+        (round_look, (PUPIL,), ("pupil", None)),
+        (glint, (GLINT[1],), ("glint", None)),
+    ]
+    eye.painted_eye(name, shape, paint, materials(), displace, lambda d: PUPIL - 1.0 < eye.from_look(d)[0] < IRIS + 0.5)
 
 
 def bounds():
@@ -242,20 +133,20 @@ def bounds():
 def build():
     options = k.args()
     outdir = options.get("outdir", os.path.join(HERE, "..", "..", "..", "..", "assets", "models", "enemies"))
-    for name, sprite, lean, tilt, shift in FRAMES:
+    for name, sprite, radii in FRAMES:
         k.reset()
-        donut(name, lean, tilt, shift)
+        eyeball(name, radii)
         used = {m.name for obj in bpy.context.scene.objects if obj.type == "MESH" for m in obj.data.materials}
         (x0, x1), (y0, y1), (z0, z1) = bounds()
         print("== %s (5 %d): %d triangles, %d materials, x %.2f to %.2f, y %.2f to %.2f, z %.2f to %.2f" % (
             name, sprite, triangles(), len(used), x0, x1, y0, y1, z0, z1))
-        if "check" in options:  # the sheet, or the directory of the exported sheets
-            sheet = options["check"]
-            k.check_silhouette(os.path.join(sheet, "enemy_5.png") if os.path.isdir(sheet) else sheet, sprite)
         bpy.context.scene.view_settings.view_transform = "Standard"  # previews in the game's colours
         path = os.path.join(outdir, name + ".glb")
         k.export(path)
         print("%s: %d bytes" % (path, os.path.getsize(path)))
+        if "check" in options:  # the sheet, or the directory of the exported sheets
+            sheet = options["check"]
+            k.check_silhouette(os.path.join(sheet, "enemy_5.png") if os.path.isdir(sheet) else sheet, sprite)
         if "preview" in options:
             k.preview(options["preview"] + name)
 

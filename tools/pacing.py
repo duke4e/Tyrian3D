@@ -59,12 +59,13 @@ def levels():
     return found
 
 
-def fly(start, difficulty, tree, limit=100):
-    """One level's log, from its start to its end (or LONGEST ticks)."""
+def fly(start, difficulty, tree, limit=100, pilot='aim', fight=None):
+    """One level's log, from its start to its end (or LONGEST ticks; fight: ticks into its boss's fight, for a ship that
+    doesn't shoot it down)."""
     folder = tempfile.mkdtemp(prefix='pace_')
     log = os.path.join(folder, 'log.txt')
     env = dict(os.environ, SDL_AUDIO_DRIVER='dummy', TYR3D_WINDOWED='1', TYR3D_SEED='1', TYR3D_START=start,
-               TYR3D_AUTOPILOT='aim', TYR3D_GODMODE='1', TYR3D_LOG_BALANCE='1', TYR3D_LOG_SLOTS='1', TYR3D_LOG_CRASH='1', TYR3D_2D='1',
+               TYR3D_AUTOPILOT=pilot, TYR3D_GODMODE='1', TYR3D_LOG_BALANCE='1', TYR3D_LOG_SLOTS='1', TYR3D_LOG_CRASH='1', TYR3D_2D='1',
                TYR3D_DIFFICULTY=str(difficulty), TYR3D_TURBO=TURBO, TYR3D_WEAPONS=WEAPONS,
                TYR3D_WINDOW_SIZE='320x200', TYR3D_EXIT_AFTER='1000000')
     try:
@@ -76,6 +77,9 @@ def fly(start, difficulty, tree, limit=100):
                 said = open(log, errors='ignore').read()
                 ticks = re.findall(r'^pace: tick (\d+)', said[-4000:], re.M)
                 if 'level over: ' in said or (ticks and int(ticks[-1]) > LONGEST):
+                    break
+                boss = re.search(r'^pace: tick (\d+) .* boss 1', said, re.M) if fight else None
+                if boss and ticks and int(ticks[-1]) - int(boss.group(1)) > fight:
                     break
             if p.poll() is None:
                 p.kill()
@@ -92,11 +96,13 @@ def measure(log, episode):
     first = text.find('pace: tick 0 ')
     text = text[max(first, 0):]
     samples, counts, damage, tick = [], collections.Counter(), collections.Counter(), 0
+    sums = collections.Counter()    # (what of the counted things have a value that adds up)
     hits = []
     for line in text.splitlines():
-        m = re.match(r'pace: tick (\d+) clock (\d+) foes (\d+) walls (\d+) items (\d+) shots (\d+) boss (\d)', line)
+        m = re.match(r'pace: tick (\d+) clock (\d+) foes (\d+) walls (\d+) items (\d+) shots (\d+) boss (\d)(.*)', line)
         if m:
-            samples.append([int(x) for x in m.groups()])
+            # (then what tools/parameters.py reads: its EXTRA)
+            samples.append([int(x) for x in m.groups()[:7]] + [int(x) for x in re.findall(r'\d+', m.group(8))])
             tick = samples[-1][0]
             continue
         m = re.match(r'balance: (\w+) (-?\d+) clock', line)
@@ -104,6 +110,8 @@ def measure(log, episode):
             what, value = m.group(1), int(m.group(2))
             boss = samples[-1][6] if samples else 0
             counts[('boss ' if boss else '') + what] += 1
+            if what in ('dealt', 'cash'):
+                sums[('boss ' if boss else '') + what] += value
             if what == 'damage':
                 damage[boss] += value
             elif what in ('kill', 'dealt'):
@@ -113,7 +121,7 @@ def measure(log, episode):
     bar = [x[0] for x in samples if x[6]]
     # (whether the last boss was shot down: something hit as its bar goes)
     fell = any(abs(t - bar[-1]) <= 7 for t in hits) if bar else None
-    return dict(fell=fell, samples=samples, counts=dict(counts), damage={str(k): v for k, v in damage.items()}, lost=lost,
+    return dict(fell=fell, samples=samples, counts=dict(counts), sums=dict(sums), damage={str(k): v for k, v in damage.items()}, lost=lost,
                 ended=over >= 0, crash=crash, tick_s=TICK.get(episode, PC_TICK))
 
 

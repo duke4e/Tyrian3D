@@ -28,6 +28,11 @@ flattened sphere painted in rings about its glint (see its docstring), and the s
 glint: one small round spot towards each bubble's upper right, as the sprite draws it, instead of the cushions' raised
 square middles (hot_middles() and HOT_CORE are no longer used).
 
+One lump (2026-12-23, the critic of the views): polish_bubbles.py's balls are bigger and sink into one another, the
+middle one long. The coolest frame's pad and glint are the sprite's lighter pixels (0x77, 0x79: they were 0x76, 0x78), and
+the lit rings glow a little more (0.18 to 0.55), so the cluster is red hot, not dull red, on BUBBLES' black. The sprite line's
+glow has a colour now (118, red): without one it took a yellow, an olive disc between the balls.
+
 Origin at the sprite's centre (pixel 12, 14); +Y up the sprite, +Z towards the camera; the cluster stands on z = 0
 (the game centres ground models in height on the ground enemies' layer, as it does the cluster of E 153).
 
@@ -56,7 +61,7 @@ from polish_k_pod import triangulate  # noqa: E402
 # 0x43, 0x44, 0x45 and 0x46, and the hot middles, its shade of 0x48).
 KEYS = ("crease", "groove", "side", "rim", "pad", "core")
 FRAMES = [
-    ("bubbles_hot", 155, (0x72, 0x73, 0x74, 0x75, 0x76, 0x78)),
+    ("bubbles_hot", 155, (0x72, 0x73, 0x74, 0x75, 0x77, 0x79)),
     ("bubbles_hot_157", 157, (0x74, 0x75, 0x77, 0x77, 0x77, 0x79)),
     ("bubbles_hot_159", 159, (0x77, 0x77, 0x78, 0x78, 0x78, 0x7a)),
     ("bubbles_hot_161", 161, (0x78, 0x78, 0x79, 0x79, 0x79, 0x7c)),
@@ -65,7 +70,7 @@ FRAMES = [
 ]
 # Emission strengths of the colours in the coolest frame (in their own colours), and how much more each hotter frame
 # glows (165: 0.25-0.5).
-GLOW = {"crease": 0.05, "groove": 0.08, "side": 0.12, "rim": 0.16, "pad": 0.2, "core": 0.3}
+GLOW = {"crease": 0.05, "groove": 0.08, "side": 0.12, "rim": 0.18, "pad": 0.3, "core": 0.55}
 GLOW_STEP = 0.04
 ROUGHNESS = 0.36
 # The hot middles: the faces of the pad and dome profiles whose middles lie inside this plan radius (0 the middle, 1

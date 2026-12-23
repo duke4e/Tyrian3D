@@ -23,6 +23,11 @@ raised: redgem_panel (229), redgem_panel_231, redgem_panel_233 and redgem_panel_
 
 Origin at the sprite's centre (pixel 12, 14); +Y up the sprite, +Z up from the ground (z = 0).
 
+2026-12-23, the critic of the views (ASTCITY: "the red gem panels are deep glossy red with a gold rim in 2D; in 3D a white
+glare washes the left third out to pink"): the top was nearly flat and as smooth as glass, so it threw the sun back as
+one white patch. It is rougher (ROUGHNESS) and more domed (DOME) at the same height, the swirls closer to the top's
+deep red, and the lit edge and the light at the lower right the sprite's gold (0x79, 0x78).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the
 silhouette against the gem's and the clamps' pixels, written below), --preview <prefix>.
 """
@@ -77,7 +82,7 @@ CORNER = 3.1                # the radius of its corners in plan
 SEGMENTS = 88
 # The gem from its foot up, (inset from its outline, z): upright sides, the rounded edge (a quarter
 # circle of EDGE_R), then the cushion's top bulging DOME higher in the middle.
-FOOT, SIDE_TOP, EDGE_R, DOME = 0.25, 1.7, 2.3, 0.75
+FOOT, SIDE_TOP, EDGE_R, DOME = 0.25, 1.7, 1.9, 1.15
 TOP_RINGS = 15
 # Its thin dark bezel round its foot: (outward offset, z).
 BEZEL = [(0.75, 0.0), (0.75, 0.45), (0.55, 0.8), (0.25, 0.92), (-0.05, 0.85), (-0.15, 0.4)]
@@ -94,8 +99,10 @@ FRAMES = [("redgem_panel", 229, 0, 0.28), ("redgem_panel_231", 231, 1, 0.4), ("r
 # The gem's parts in frame 229 (the sprite's shades): its sides, its top, the swirl and its core, the
 # rounded edge, lighter along the top and the left side (where the sprite's lightest reds lie) and
 # round the lower right corner, where the light comes through the gem.
-SHADES = {"side": 0x71, "top": 0x72, "swirl": 0x73, "swirl_core": 0x75, "edge": 0x74, "edge_lit": 0x76,
-          "rim": 0x77}
+SHADES = {"side": 0x71, "top": 0x72, "swirl": 0x73, "swirl_core": 0x74, "edge": 0x74, "edge_lit": 0x79,
+          "rim": 0x78}
+# How rough each part is (0.3 where not said): the top so rough that the sun lies on it as a sheen, not as a white patch.
+ROUGHNESS = {"top": 0.55, "swirl": 0.55, "swirl_core": 0.5, "edge": 0.4, "edge_lit": 0.35, "rim": 0.35}
 RIM_AT = (-72.0, -22.0)     # where round the gem the lower right light lies (degrees, see around())
 
 
@@ -144,7 +151,7 @@ def materials(shift, glow):
                  "rim": 1.05}
     for part, index in SHADES.items():
         i = index + shift
-        m[part] = k.material(f"redgem_{part}_{i:x}", palette=i, metallic=0.0, roughness=0.12, emission=palette[i],
+        m[part] = k.material(f"redgem_{part}_{i:x}", palette=i, metallic=0.0, roughness=ROUGHNESS.get(part, 0.3), emission=palette[i],
                              emission_strength=glow * strengths[part])
     return m
 

@@ -18,6 +18,12 @@ their own colours; the spikes cool from their roots (orange) to their dark red t
 Origin at the sprite's centre (pixel 6, 7); +Y up the sprite, +Z towards the camera; the ball's middle at
 (-0.5, -0.5), standing on z = 0 (the game centres it in height on its layer).
 
+2026-12-23, the view critic's finding (TIME WAR: "a dark red ball with orange spikes and a small light heart in 2D; in 3D
+its upper half burns out to a yellow-white blob, the spikes are lost in it and a wide orange glow lies round it"): the hot
+spot is as small as the sprite's (HOT_RADIUS 1.2, from 1.9), the flare beside it only orange, the ball red and dark red
+round them, glowing far less (0.05-1.2; 0.1-2.5 before: past 1.5 the bloom burns fire white); the spikes orange along
+their length with dark tips and a little longer, so that they show; the halo in models.cfg weaker and red (10:0.14:117).
+
 Replaces wave3_z_small.py's fire_spike_ball() (its @kit.model("fire_spike_ball", ...) function, the SPIKY =
 kit.frame("SPIKY", ...) line and the fire_spike_ball lines of its docstring; wave3_z_art.py's SPIKY, which only it
 reads): remove them so that they don't overwrite this model.
@@ -51,32 +57,32 @@ SPIKES = [
     ((0.0, -1.0, 0.0), 2.1, 16.0),     # down (rows 12-13)
     ((-1.0, 0.0, 0.0), 1.5, 16.0),     # left (column 0)
     ((1.0, 0.0, 0.0), 1.5, 16.0),      # right (column 10)
-    ((-1.0, 1.0, 0.3), 0.55, 13.0),    # the corners
-    ((1.0, 1.0, 0.3), 0.55, 13.0),
-    ((-1.0, -1.0, 0.3), 0.5, 13.0),
-    ((1.0, -1.0, 0.3), 0.5, 13.0),
-    ((-0.45, 0.35, 0.82), 0.9, 12.0),  # rising towards the camera
-    ((0.6, -0.25, 0.76), 0.85, 12.0),
-    ((-0.2, -0.75, 0.62), 0.8, 12.0),
-    ((0.55, 0.65, 0.5), 0.8, 12.0),
+    ((-1.0, 1.0, 0.3), 1.1, 14.0),     # the corners
+    ((1.0, 1.0, 0.3), 1.1, 14.0),
+    ((-1.0, -1.0, 0.3), 1.0, 14.0),
+    ((1.0, -1.0, 0.3), 1.0, 14.0),
+    ((-0.55, 0.05, 0.82), 1.3, 13.0),  # rising towards the camera
+    ((0.6, -0.25, 0.76), 1.3, 13.0),
+    ((-0.2, -0.75, 0.62), 1.3, 13.0),
+    ((0.55, 0.65, 0.5), 1.2, 13.0),
 ]
 HOT = Vector((-0.6, 0.6))             # the white-hot spot in the top view (column 5 of row 6)
-HOT_RADIUS = 1.9
+HOT_RADIUS = 1.2
 FLARE = Vector((-3.2, 0.7))           # the yellow flare to its left (column 2 of row 6)
 FLARE_RADIUS = 1.3
 
 # The bands of heat: (lowest heat, palette index, emission strength in the palette colour).
 BANDS = [
-    (-9.0, 0x71, 0.1),
-    (0.14, 0x72, 0.25),
-    (0.24, 0x73, 0.35),
-    (0.32, 0x74, 0.5),
-    (0.42, 0x76, 0.75),
-    (0.54, 0x78, 1.0),
-    (0.66, 0x7a, 1.3),
-    (0.78, 0x7c, 1.7),
-    (0.9, 0x7e, 2.1),
-    (1.0, 0x7f, 2.5),
+    (-9.0, 0x71, 0.05),
+    (0.14, 0x72, 0.12),
+    (0.24, 0x73, 0.2),
+    (0.32, 0x74, 0.3),
+    (0.42, 0x76, 0.42),
+    (0.54, 0x78, 0.55),
+    (0.66, 0x7a, 0.7),
+    (0.78, 0x7c, 0.85),
+    (0.9, 0x7e, 1.0),
+    (1.0, 0x7f, 1.2),
 ]
 
 
@@ -126,15 +132,16 @@ def build_ball(mats):
         q = Vector((p.x - HOT.x, p.y - HOT.y))
         top = max(0.0, d.z)
         flare = Vector((p.x - FLARE.x, p.y - FLARE.y))
-        heat = 0.4 + 0.68 * math.exp(-(q.length / HOT_RADIUS) ** 2) * smoothstep(0.1, 0.6, top)
-        heat += 0.45 * math.exp(-(flare.length / FLARE_RADIUS) ** 2) * smoothstep(0.0, 0.5, top)
+        heat = 0.34 + 0.74 * math.exp(-(q.length / HOT_RADIUS) ** 2) * smoothstep(0.1, 0.6, top)
+        heat += 0.32 * math.exp(-(flare.length / FLARE_RADIUS) ** 2) * smoothstep(0.0, 0.5, top)
         heat += 0.08 * math.exp(-((q.length - 2.6) / 0.9) ** 2) * smoothstep(0.2, 0.7, top)  # the orange round it
         heat += 0.13 * noise.noise(d * 3.4 + Vector((7.0, 2.0, 5.0)))
         heat += 0.09 * noise.noise(d * 7.0 + Vector((1.0, 9.0, 4.0)))
         heat -= 0.2 * smoothstep(-0.2, -0.75, d.y) * smoothstep(0.0, 0.5, top)  # the crust in its lower half
         heat -= 0.2 * smoothstep(0.1, -0.5, d.z)                               # the underside
         if spike_heat is not None:
-            heat = heat * (1 - spike_heat) + (0.45 - 0.4 * spike_heat) * spike_heat
+            f = spike_heat
+            heat = heat * (1 - f) + (0.72 if f < 0.62 else 0.72 - 1.6 * (f - 0.62)) * f
         values.append(heat)
     mesh = bpy.data.meshes.new("fire_spike_ball")
     bm.to_mesh(mesh)

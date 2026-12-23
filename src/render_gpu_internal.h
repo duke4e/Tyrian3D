@@ -193,6 +193,7 @@ void set_glints(BTBHGPUSceneGeometryBatch *b, BTBHGPUTexture *mask);
 // The tile atlas has pages coloured with different palettes: the frame's colours, and those
 // colours as recoloured by a level's filters (water, lava, ice).
 #define TILE_PAGES 4
+extern Uint8 void_index;
 extern bool tile_indices_valid;
 extern int hd_scale;
 extern BTBHGPUTexture *tile_atlas_hd;
@@ -394,6 +395,7 @@ void filter_colors(int hue, int brightness, const Uint32 palette[256], Uint32 co
 double linear_ratio(const Uint32 colors[256], const Uint32 against[256]);
 void frame_colors(const L3DFrame *frame, Uint32 colors[256]);
 extern float tile_filter_dim;
+extern float tile_filter_light;
 bool uniform_fade(float *fade);
 void dim_by_filter(BTBHGPUSceneGeometryBatch *b);
 void dim_by_fade(BTBHGPUSceneGeometryBatch *b);
@@ -403,6 +405,7 @@ extern const L3DBackground *lift_ground;
 extern const B3DTerrain *lift_terrain;
 extern float object_lifts[L3D_MAX_OBJECTS];
 extern float object_bases[L3D_MAX_OBJECTS];
+extern float object_squash[L3D_MAX_OBJECTS];
 // How the frame's objects lean with the ground under them (compute_object_lifts, lean_matrix): the slope
 // of the ground as drawn under them (world rise per world unit across x and z; 0, 0: upright), the point
 // they lean about (game position as drawn, and its height before alignment), and how much higher than
@@ -415,6 +418,7 @@ typedef struct
 } ObjectLean;
 extern ObjectLean object_leans[L3D_MAX_OBJECTS];
 extern float object_shown[L3D_MAX_OBJECTS];
+extern bool object_covered[L3D_MAX_OBJECTS];
 float lean_rise(const ObjectLean *lean, float height, const float p[3]);
 bool stars_covered(void);
 bool capture_hidden(const L3DFrame *frame, const L3DBackground *background, bool composed, bool relief);
@@ -448,6 +452,11 @@ void sync_model_cache(void);
 Uint8 palette_albedo(Uint8 value);
 void palette_emission_of(BTBHGPUSceneGeometryBatch *b, const Uint8 now[3], int index);
 LoadedModel *get_model(int index);
+// A player's ship (its model, or one of the two halves of a ship drawn as volumes).
+static inline bool player_ship(const L3DObject *object)
+{
+	return object->key >= L3D_KEY_PLAYER && object->key < L3D_KEY_SIDEKICK;
+}
 float object_x(const L3DObject *object);
 float object_y(const L3DObject *object);
 void write_instance_world(float *instance, const Mat4 *transform, float brightness);
@@ -559,6 +568,7 @@ extern float cloud_ground_top;
 extern int cloud_solid_count;
 bool clouds_enabled(void);
 float cloud_noise(float x, float z, float cell, Uint32 seed);
+bool dark_lighting(void);  // the spotlight levels lit by the ship's lamp alone (render_gpu_env.c)
 extern const L3DFrame *cloud_frame;
 bool low_background(const L3DBackground *background);
 bool water_overlay(const L3DBackground *background);
@@ -594,6 +604,7 @@ typedef struct
 	int set, map_row;
 	float hole_depth;
 	float cover_depth;        // a solid's: how far down its cover's walls go
+	bool ice;                 // under the ice filter: terrain_ice
 	unsigned int generation;  // b3d_map_generation + 1, or 0 for a free slot
 	Uint32 used;
 	BTBHGPUCustomMesh *mesh;
@@ -601,6 +612,7 @@ typedef struct
 	BTBHGPUCustomMesh *cover;  // a solid's: its top and its walls down to the ground's plane
 } TerrainRowMesh;
 extern TerrainRowMesh terrain_rows[TERRAIN_ROWS_CACHED];
+extern bool terrain_ice[B3D_SETS + 1];  // the solids the ice filter colours this frame
 extern bool terrain_batch[MAX_BATCHES];
 bool terrain_background(const L3DFrame *frame, const L3DBackground *background);
 float solid_top(int set);
@@ -731,7 +743,8 @@ void forget_model_icons(void);
 /* --- render_gpu_volumes.c, and the clouds' medium (render_gpu_clouds.c) ------------------------- */
 
 bool volumes_enabled(void);
-bool set_volumes(const Camera3D *camera, const float *heights, int layer_count);
+bool set_volumes(const L3DFrame *frame, const Camera3D *camera, const float *heights);
+float craft_under(const L3DFrame *frame, float x, float y, float radius);
 void clear_volumes(void);
 int cloud_fog_fields(BTBHGPUSceneVolumeField fields[MAX_CLOUD_CANVASES]);
 void forget_cloud_fog(void);

@@ -23,6 +23,14 @@ The sprite is symmetric about the edge between its columns 11 and 12 (x = 0 here
 built about x = 0 and its left parts mirrored. Origin at the sprite's centre (pixel 12, 14); +Y up the
 sprite, +Z towards the camera.
 
+2026-12-23, the critic of the views (DEEP ICE, VAULT: "a grey round head with two dark slots, silver pods at its sides and
+one purple barrel pointing down at the player in 2D; three open cups on blue bulbs, pointing up at the camera, in 3D: one
+can't see where it aims"): the nozzle is a gun barrel (barrel()) lying down the machine between the shells, its muzzle at
+the sprite's lower edge, tipped up BARREL_TIP degrees so that the camera sees its bore, the sprite's dark patch (rows
+14-17) the open breech in its top; the steel cups are closed silver pods (pod()), lit below, a dark groove round their middles;
+the cowl is lighter and hardly metal, so its two slots show. cup(), nozzle() and rolled() stay for polish_pod_dome.py.
+The three frames exported again.
+
 Replaces wave2_f_more.py's pod_turret() (its @model registration): remove it so that it doesn't overwrite
 these models (pod_dome, C 163, is polish_pod_dome.py's, built from this script's parts).
 
@@ -294,18 +302,86 @@ def nozzle(mats):
     return k.smooth(obj, 50)
 
 
+# The gun barrel: its breech end (x 0) and its muzzle along y, its height at the breech, its tip up, its radii there; the
+# open breech in its top (from, to along it, half its width). The left pod: its middle, its radii, its bands' borders along y.
+BARREL_Y, BARREL_Z, BARREL_TIP, BARREL_R = (1.6, -11.9), 5.0, 9.0, (2.75, 2.3)
+BREECH = (0.9, 4.7, 1.25)
+POD, POD_R, POD_BANDS = Vector((-7.1, 1.0, 4.7)), (3.5, 3.9, 3.1), (-1.6, 0.9, 1.45)
+
+
+def barrel(mats):
+    """The gun: a round barrel from the breech down the screen, a collar half way, a muzzle ring round its bore, a dark
+    opening in the breech's top."""
+    tip = math.radians(BARREL_TIP)
+    d = Vector((0.0, -math.cos(tip), math.sin(tip)))
+    start = Vector((0.0, BARREL_Y[0], BARREL_Z))
+    L = (BARREL_Y[0] - BARREL_Y[1]) / math.cos(tip)
+    r0, r1 = BARREL_R
+    profile = [(0.0, r0 * 0.7), (0.35, r0 * 0.93), (0.9, r0), (5.6, r0), (5.9, r0 - 0.35), (6.3, r1), (L - 2.3, r1 - 0.12),
+               (L - 2.2, r1 + 0.45), (L - 1.9, r1 + 0.6)] + rolled(L, r1 + 0.6, 0.5, 2.6, 0.95)
+    n = 32
+    parts_ = ["nozzle"] * 6 + ["nozzle_lip"] * 8 + ["nozzle_bore"] * 2
+    obj = turned("barrel", profile, start, d, n)
+
+    def key(i, poly):
+        pair = i // n
+        if pair < len(parts_):
+            return parts_[pair]
+        return "nozzle" if pair == len(parts_) else "nozzle_bore"
+    paint(obj, mats, key)
+    k.smooth(obj, 40)
+    # The breech's opening: a dark oval lying in the barrel's top, a light rim round it.
+    up = Vector((0.0, math.sin(tip), math.cos(tip)))
+    a, b, half = BREECH
+    for name, grow, sink, mat in (("breech_rim", 0.42, 0.24, "nozzle_lip"), ("breech", 0.0, 0.1, "nozzle_bore")):
+        verts, faces = [], []
+        for ring_, (share, lift) in enumerate(((1.0, -0.5), (1.0, 0.0), (0.85, 0.12))):
+            for j in range(28):
+                t = 2 * math.pi * j / 28
+                x = (half + grow) * share * math.cos(t)
+                along = (a + b) / 2 + ((b - a) / 2 + grow) * share * math.sin(t)
+                z = math.sqrt(max(0.0, r0 * r0 - x * x)) - sink + lift + (0.32 if not grow else 0.3)
+                verts.append(start + d * along + up * z + Vector((x, 0, 0)))
+        for q in range(2):
+            faces += [(q * 28 + j, q * 28 + (j + 1) % 28, (q + 1) * 28 + (j + 1) % 28, (q + 1) * 28 + j) for j in range(28)]
+        faces.append(tuple(56 + j for j in range(28)))
+        lid = k.mesh_object(name, verts, faces, mats[mat])
+        k.recalc_normals(lid)
+        if lid.data.polygons[-1].normal.z < 0:
+            lid.data.flip_normals()
+        k.smooth(lid, 40)
+
+
+def pod(mats):
+    """The left silver pod: a closed egg, its upper side in shadow, a groove round it, its lower side lit (bands along y)."""
+    obj = k.ellipsoid("pod", tuple(POD), POD_R, mats["cup"], 36, 18)
+    borders = [POD.y + d for d in POD_BANDS]
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    for y in borders:
+        split_along(bm, {v: v.co.y - y + 1e-4 for v in bm.verts}, 0.0)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    bm.to_mesh(obj.data)
+    bm.free()
+    k.recalc_normals(obj)
+    names = ["cup_lip", "cup", "cup_bore", "cup_shade"]
+    paint(obj, mats, lambda i, poly: names[sum(1 for y in borders if poly.center.y > y)])
+    return k.smooth(obj, 60)
+
+
 def materials(fins):
     pal = k.level_palette()
     m = {
         "shell": k.material("podt_shell", palette=0x3a, metallic=0.4, roughness=0.3),
-        "cup": k.material("podt_cup", palette=0x6c, metallic=0.45, roughness=0.26),
-        "cup_lip": k.material("podt_cup_lip", palette=0x6d, metallic=0.45, roughness=0.22),
+        "cup": k.material("podt_cup", palette=0x6b, metallic=0.15, roughness=0.3),
+        "cup_lip": k.material("podt_cup_lip", palette=0x6d, metallic=0.15, roughness=0.28),
+        "cup_shade": k.material("podt_cup_shade", palette=0x69, metallic=0.15, roughness=0.35),
         "cup_bore": k.material("podt_cup_bore", palette=0x62, metallic=0.2, roughness=0.6),
-        "cowl": k.material("podt_cowl", palette=0x08, metallic=0.4, roughness=0.3),
-        "rib": k.material("podt_rib", palette=0x0b, metallic=0.4, roughness=0.25),
+        "cowl": k.material("podt_cowl", palette=0x09, metallic=0.1, roughness=0.45),
+        "rib": k.material("podt_rib", palette=0x0b, metallic=0.1, roughness=0.45),
         "slot": k.material("podt_slot", palette=0x01, metallic=0.2, roughness=0.6),
-        "nozzle": k.material("podt_nozzle", palette=0x5c, metallic=0.25, roughness=0.3),
-        "nozzle_lip": k.material("podt_nozzle_lip", palette=0x5e, metallic=0.25, roughness=0.26),
+        "nozzle": k.material("podt_nozzle", palette=0x5b, metallic=0.1, roughness=0.3),
+        "nozzle_lip": k.material("podt_nozzle_lip", palette=0x5d, metallic=0.1, roughness=0.26),
         "nozzle_bore": k.material("podt_nozzle_bore", palette=0x52, metallic=0.1, roughness=0.6),
     }
     for key, (index, strength) in fins.items():
@@ -317,13 +393,13 @@ def materials(fins):
 def build_model(fins):
     k.reset()
     mats = materials(fins)
-    left = [shell(mats), cup(mats)]
+    left = [shell(mats), pod(mats)]
     for part in left:
         mirror = k.mirror_x(part, part.name + "_r")
         mirror.data.name = mirror.name
         k.smooth(mirror, 50)
     cowl(mats)
-    nozzle(mats)
+    barrel(mats)
 
 
 def triangles():

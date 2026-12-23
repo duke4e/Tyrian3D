@@ -86,5 +86,9 @@ void dev_on_frame_presented(const Uint8 *rgba, int width, int height, int pitch)
 
 // Called with the captured layers of the frame about to be presented.
 void dev_on_layers_captured(void);
+// TYR3D_DUMP_2D: the tick after a dumped one is drawn as the original game draws it, with sprites and nothing captured
+// for the 3D view (dev_flat_tick, asked as the tick's frame begins), and its picture is written (dev_on_flat_frame).
+bool dev_flat_tick(void);
+void dev_on_flat_frame(const Uint8 *pixels, int pitch);  // (the game screen's palette indices)
 
 #endif /* DEVTOOLS_H */

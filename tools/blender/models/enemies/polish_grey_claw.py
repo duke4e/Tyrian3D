@@ -37,6 +37,24 @@ piece moved so that its sprite's centre is its origin. The right claw is built m
 right block, the arm mirrored about x = 0) and moved 24 to the left, so that its pieces lie in the
 same boxes: V 85 (the hook) over -36..-12, V 87 (the body) over -12..12.
 
+2026-12-23, the view critic's finding (GRYPHON, the game's 2D picture beside its 3D one: "one smooth, bright silver curved
+claw in 2D; in 3D an angular matt grey box with a jointed drain pipe on it"): the block is polish_arm_bridge's new one
+(a round shoulder over a round belly), without the seam ridge; the hump leaves the shoulder at the shoulder's own
+thickness (SHOULDER runs down to it) and tapers evenly into the hook (HUMP), without the two knuckle grooves. The steel is
+bright and polished (at metallic 0.6 it showed the dark round it), the fins white; the shoulder and the arm are painted
+as the sprite is lit (SHINE, polished()): a white streak along the shoulder's top and one on the arm's knuckle, bright
+steel round them, darker down their sides. Same outline, pieces and places.
+
+2026-12-23 again, the second finding of the views (STATION: "an angular, faceted wedge of blue-grey steel with a pointed
+lower edge in 2D; a smooth grey pipe with a round bag hanging under it in 3D"): the shoulder, the arm and the belly were
+three round bodies with dark gaps between them, where the sprites paint one plate of steel. They are one solid now
+(steel(), STATIONS): its outline the sprites', broad and flat, a lit crown running from the shoulder into the hook (that
+is what the first finding saw: one claw), a fold along row 14, under it the belly's slanted face down to a keel that comes
+to a point (rows 19-23), all in flat facets with sharp edges between them; ramp 6's blue-greys with little metal, the two
+white streaks painted on the crown. The core, the ledge, the lip and the emitter are gone with the gap they stood in; the
+vent's red slats lie in the arm's front face. The jaw, the ball, the fins, the trim in the fold and the lamp are still
+polish_arm_bridge.block()'s, on this body.
+
 Replaces wave3_t.py's claw (claw_whole(), claw_preview(), claw_piece() and the claw_body_l /
 claw_hook_l / claw_hook_r / claw_body_r models): remove them so that they don't overwrite these
 models (wave3_t_art.py's CLAW, which nothing reads, can go too).
@@ -49,9 +67,9 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 from mathutils import Matrix, Vector
-from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -65,34 +83,25 @@ LEFT = [("claw_body_l", 44, (-36.0, -12.0, -20.0, 20.0), -24.0), ("claw_hook_l",
 RIGHT = [("claw_hook_r", 85, (-36.0, -12.0, -20.0, 20.0), -24.0), ("claw_body_r", 87, (-12.0, 12.0, -20.0, 20.0), 0.0)]
 RIGHT_SHIFT = -24.0
 
-# --- The arm (V 46; the left claw's, mirrored for the right one) ------------------------------------
-# The hump's line: (x, y, z, half-width, half-height): along the bridge's saddle (axis y 3.05, z 6.05)
-# from inside the shoulder, then curling down the screen and towards the ground into the talon, which
-# flattens towards its blunt point (END_ROUND long, its end rounded like a superellipse of END_POWER).
-HUMP = [(-8.4, 3.05, 6.05, 3.62, 3.6), (-2.0, 3.05, 6.05, 3.62, 3.6), (1.0, 3.0, 6.0, 3.62, 3.5),
-        (3.4, 2.6, 5.85, 3.75, 3.3), (5.4, 1.4, 5.4, 3.9, 3.0), (6.6, -0.4, 4.7, 3.9, 2.6),
-        (7.0, -2.4, 3.8, 3.6, 2.25), (7.0, -4.2, 2.95, 3.55, 1.9), (6.95, -5.3, 2.4, 3.35, 1.6)]
-END_ROUND, END_POWER = 1.5, 2.6
-KNUCKLES = (3.0, 5.6)  # the grooves round it: stations along HUMP (where it starts to curl, across the talon)
-# The hook's plan (the sprite's outline two thirds covered): the top edge along row 7 (left uncut: the
-# hump's own edge), stepping down over columns 13-17 and the bevel over columns 18-21 to the talon's
-# outer side (column 22); the talon's sides and its point are the tube's own. Then back under the hump, behind
-# the vent and the lip.
-ARM_PLAN = [(-9.0, -1.2), (2.6, -1.2), (2.3, -4.0), (2.0, -9.0), (12.5, -9.0), (12.5, -2.6), (10.66, -1.9),
-            (10.25, -1.15), (9.7, -0.6), (9.66, 0.55), (8.5, 1.7), (7.5, 2.7), (6.5, 3.7), (5.5, 4.65), (4.4, 5.05),
-            (3.0, 5.6), (1.6, 5.72), (1.1, 5.85), (0.95, 6.7), (0.6, 7.4), (-9.0, 7.4)]
-# The bridge's parts in front of the hump, cut short: the core's, the ledge's and the lip's right ends,
-# the vent's span and its posts (V 46's columns 7-14 of row 15: dark ends, slats at 8, 10-11, 13).
-CORE_X1 = 3.0
-LEDGE_X = (-10.4, 4.6)
-VENT_X = (-4.45, 2.45)
-VENT_POSTS = (-4.55, -2.5, 0.5, 2.55)
-LIP_X1 = 4.3
-FANG_X = -4.5               # the emitter under the lip (column 7 of row 18)
-# The ridge over the deck only (V 44's column 15, rows 5-13).
-RIDGE_Y = (9.35, -0.35)
+# --- The body (V 44 and V 46 in one; the left claw's, mirrored for the right one) ----------------------------------------
+# Its sections along x: x, then y of its back edge, of the fold, of the keel's upper edge and of its point, and the
+# height of its crown (the sprites' outline, from the shoulder's outer end to the hook's tip).
+STATIONS = [(-27.7, 7.4, -0.75, -4.4, -6.0, 8.8), (-26.6, 8.3, -0.75, -4.8, -6.6, 10.0), (-22.0, 8.8, -0.75, -5.2, -7.6, 11.0),
+            (-19.4, 8.95, -0.75, -5.6, -9.3, 11.2), (-17.4, 8.95, -0.75, -5.8, -10.7, 11.2), (-15.4, 8.9, -0.75, -5.6, -9.4, 11.0),
+            (-13.2, 8.0, -0.75, -5.2, -7.7, 10.5),
+            (-11.9, 7.4, -0.75, -4.9, -7.0, 10.1), (-11.2, 7.2, -0.75, -2.0, -2.7, 9.9), (-7.0, 7.0, -0.75, -2.0, -2.8, 9.6),
+            (-4.8, 6.8, -0.75, -2.7, -4.1, 9.4), (0.0, 6.4, -0.75, -2.9, -4.3, 9.0), (3.4, 5.6, -0.75, -2.9, -4.4, 8.4),
+            (4.6, 5.0, -0.8, -3.1, -6.1, 7.9), (7.0, 3.3, -1.0, -3.5, -6.2, 6.7), (8.6, 1.0, -1.9, -4.0, -6.2, 5.3),
+            (9.9, -1.0, -2.8, -4.4, -6.0, 4.2)]
+CROWN_STEPS = 8             # (the crown's facets across, fine enough for the streaks' edges)
+# The facets' shades, from the back wall over the crown and the fold to the keel and what lies under it.
+# (STATION's light burns 0x6b and up on the crown to white; the belly, turned away from it, needs them.)
+FACETS = {"back": 0x67, "slope": 0x68, "crown": 0x69, "front": 0x69, "fold": 0x63, "belly": 0x6a, "keel": 0x6c, "under": 0x68}
+# The streaks on the crown: x, y, half length, half width (V 44's columns 9-15 of rows 7-9, V 46's 10-13 of rows 9-11).
+STREAKS = [(-21.6, 5.6, 5.6, 1.7), (0.6, 3.7, 4.4, 1.5)]
+STREAK_SHADES = [(0.0, 0x6b), (0.55, 0x6d)]
+SLATS = (-2.0, 0.0, 1.5)    # the vent's red slats in the arm's front face (x)
 HOT_LENS = (1.3, 1.15, 0.5)  # the ball's hot spot: radii across it and its depth
-
 
 def materials():
     glow = k.level_palette()
@@ -100,12 +109,11 @@ def materials():
     def lit(name, index, strength, **kw):
         return k.material(name, palette=index, emission=glow[index], emission_strength=strength, **kw)
     return {
-        "deck": k.material("greyclaw_hull", palette=0x6b, metallic=0.6, roughness=0.24),
-        "trim": k.material("greyclaw_trim", palette=0x6e, metallic=0.55, roughness=0.22),
+        "deck": k.material("greyclaw_hull", palette=0x6a, metallic=0.12, roughness=0.42),
+        "belly": k.material("greyclaw_belly", palette=0x6a, metallic=0.12, roughness=0.42),
+        "fin": k.material("greyclaw_fin", palette=0x6f, metallic=0.05, roughness=0.45),
+        "trim": k.material("greyclaw_trim", palette=0x6c, metallic=0.12, roughness=0.45),
         "seam": k.material("greyclaw_seam", palette=0x63, metallic=0.4, roughness=0.5),
-        "saddle": k.material("greyclaw_hump", palette=0x6c, metallic=0.65, roughness=0.16),
-        "ledge": k.material("greyclaw_ledge", palette=0x6a, metallic=0.55, roughness=0.28),
-        "steel": k.material("greyclaw_steel", palette=0x68, metallic=0.5, roughness=0.34),
         "collar": k.material("greyclaw_collar", palette=0x64, metallic=0.4, roughness=0.35),
         "ball": lit("greyclaw_ball", 0x76, 0.9, metallic=0.1, roughness=0.18),
         "hot": lit("greyclaw_ball_hot", 0x7b, 1.6, roughness=0.15),
@@ -114,139 +122,90 @@ def materials():
     }
 
 
-def mirrored_points(points, side):
-    return [(side * x, y) for x, y in points] if side > 0 else [(-x, y) for x, y in reversed(points)]
+def section(x, yt, yf, yk, yp, zt):
+    """One section of the body: its points from the back's foot over the crown to the keel's foot, and the facet that
+    follows each."""
+    f = min(1.0, (yt - yf) / 8.0)
+    back, front = yt - 1.5 * f, yt - 5.4 * f
+    out = [(yt, 0.5, "back"), (yt, zt * 0.66, "slope")]
+    for i in range(CROWN_STEPS):
+        t = i / CROWN_STEPS
+        out.append((back + (front - back) * t, zt - 0.9 + 0.9 * math.sin(math.pi * (0.12 + 0.6 * t)), "crown"))
+    out += [(front, zt - 0.2, "front"), (yf, zt - 1.7, "fold"), (yf - 0.4, zt - 2.8, "belly"), (yk, zt * 0.52, "keel"),
+            (yp, zt * 0.22, "under"), (yp + 0.5, 0.5, "under")]
+    return [(Vector((x, y, z)), facet) for y, z, facet in out]
 
 
-def hump_rings(side):
-    """The hump's sections along its line (sampled finely, the line a smooth curve through HUMP)."""
-    dense = mk.chaikin([tuple(p) for p in HUMP], 3, closed=False)
-    rings = []
-    segments = 40
-    for i, (x, y, z, a, b) in enumerate(dense):
-        p = Vector((side * x, y, z))
-        q0 = Vector((side * dense[max(i - 1, 0)][0], dense[max(i - 1, 0)][1], dense[max(i - 1, 0)][2]))
-        q1 = Vector((side * dense[min(i + 1, len(dense) - 1)][0], dense[min(i + 1, len(dense) - 1)][1],
-                     dense[min(i + 1, len(dense) - 1)][2]))
-        t = (q1 - q0).normalized()
-        across = t.cross(Vector((0, 0, 1))).normalized()
-        up = across.cross(t).normalized()
-        if up.z < 0:
-            up = -up
-        rings.append([p + across * a * math.cos(2 * math.pi * j / segments) +
-                      up * b * math.sin(2 * math.pi * j / segments) for j in range(segments)])
-    # The blunt point: the last section carried on along the line, shrinking as a superellipse.
-    centre = sum(rings[-1], Vector()) / segments
-    t = (centre - sum(rings[-2], Vector()) / segments).normalized()
-    last = [v - centre for v in rings[-1]]
-    for i in range(1, 6):
-        d = END_ROUND * i / 6
-        f = (1 - (d / END_ROUND) ** END_POWER) ** (1 / END_POWER)
-        rings.append([centre + t * d + v * f for v in last])
-    return rings, centre + t * END_ROUND
+def steel(side):
+    """The body: shoulder, arm, hook and belly in one faceted solid, painted facet by facet, the streaks on its crown."""
+    dense = []
+    for a, b in zip(STATIONS, STATIONS[1:]):
+        n = max(1, int(math.ceil((b[0] - a[0]) / 0.8)))
+        dense += [tuple(p + (q - p) * i / n for p, q in zip(a, b)) for i in range(n)]
+    rows = [section(*st) for st in dense + [STATIONS[-1]]]
+    names = [facet for _, facet in rows[0]]
+    count = len(names)
+    shades = {name: k.material("greyclaw_%x" % index, palette=index, metallic=0.12, roughness=0.42)
+              for name, index in FACETS.items()}
+    streaks = [k.material("greyclaw_%x" % index, palette=index, metallic=0.12, roughness=0.42) for _, index in STREAK_SHADES]
+    bm = bmesh.new()
+    grid = [[bm.verts.new((side * p.x, p.y, p.z)) for p, _ in row] for row in rows]
+    facet_of = bm.faces.layers.int.new("facet")
+    for a, b in zip(grid, grid[1:]):
+        for j in range(count):
+            face = bm.faces.new((a[j], a[(j + 1) % count], b[(j + 1) % count], b[j]))
+            face[facet_of] = j
+    for ring in (grid[0], grid[-1]):
+        bm.faces.new(ring)[facet_of] = 0
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+
+    def streak(c):
+        return max(1.0 - ((side * c.x - x) / half) ** 2 - ((c.y - y) / wide) ** 2 for x, y, half, wide in STREAKS)
+    for threshold, _ in STREAK_SHADES:
+        mk.split_along(bm, {v: streak(v.co) for v in bm.verts}, threshold)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    order = list(dict.fromkeys([shades[name] for name in names] + streaks))
+    for face in bm.faces:
+        name = names[face[facet_of]]
+        mat = shades[name]
+        if name == "crown":
+            value = sum(streak(v.co) for v in face.verts) / 3
+            for (threshold, _), light in zip(STREAK_SHADES, streaks):
+                if value > threshold:
+                    mat = light
+        face.material_index = order.index(mat)
+    mesh = bpy.data.meshes.new("housing")
+    bm.to_mesh(mesh)
+    bm.free()
+    for mat in order:
+        mesh.materials.append(mat)
+    obj = bpy.data.objects.new("housing%d" % side, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    return k.smooth(obj, 20)
 
 
-def line_point(station, side):
-    """The hump's line at a station (an index into HUMP, fractions between): its point and direction."""
-    i = min(int(station), len(HUMP) - 2)
-    f = station - i
-    a, b = Vector(HUMP[i][:3]), Vector(HUMP[i + 1][:3])
-    p = a.lerp(b, f)
-    t = (b - a).normalized()
-    if i > 0 and f < 0.5:
-        t = (t + (a - Vector(HUMP[i - 1][:3])).normalized() * (0.5 - f)).normalized()
-    elif i + 2 < len(HUMP) and f > 0.5:
-        t = (t + (Vector(HUMP[i + 2][:3]) - b).normalized() * (f - 0.5)).normalized()
-    return Vector((side * p.x, p.y, p.z)), Vector((side * t.x, t.y, t.z))
-
-
-def arm(m, side):
-    """The core, the hump with its hook, the ledge, the vent, the lip and the emitter."""
-    s = side
-    # The dark core behind the hump.
-    x0, _, y0, y1, z0, z1 = ab.CORE
-    xa, xb = sorted((s * x0, s * CORE_X1))
-    core = mk.box("core", xa, xb, y0, y1, z0, z1, m["seam"])
-    mk.bevel(core, 0.3, 2, 35)
-
-    # The hump and its hook: the tube intersected with the hook's plan, softened.
-    rings, end = hump_rings(s)
-    start = Vector((s * (HUMP[0][0] - 0.5), HUMP[0][1], HUMP[0][2]))
-    tube = k.loft("hump", rings, m["saddle"], start_point=start, end_point=end)
-    plan = mk.prism("hump_plan", mirrored_points(mk.chaikin(ARM_PLAN, 1), s), -1.0, 20.0)
-    mk.boolean(tube, plan)
-    mk.soften(tube, 0.22, 8, 0.6, 0.2)
-    mk.paint(tube, lambda c, n: m["saddle"] if n.z > 0.5 else m["deck"])
-    # The knuckles: dark grooves round the hump where it starts to curl and across the talon, each a
-    # thin ring laid round the softened surface (found by rays from the line out to it) and sunk into it.
-    tree = BVHTree.FromObject(tube, bpy.context.evaluated_depsgraph_get())
-    for i, station in enumerate(KNUCKLES):
-        p, t = line_point(station, s)
-        across = t.cross(Vector((0, 0, 1))).normalized()
-        up = across.cross(t).normalized()
-        points = []
-        for j in range(33):
-            a = 2 * math.pi * j / 32
-            d = across * math.cos(a) + up * math.sin(a)
-            hit = tree.ray_cast(p + d * 8.0, -d, 8.0)
-            if hit[0] is not None:
-                points.append(hit[0] - d * 0.12)
-        if len(points) > 20:
-            k.smooth(mk.tube(f"knuckle{i}", points, 0.2, m["seam"], 8), 60)
-    # The ledge in front of the hump (row 14), into the hook.
-    _, y, z, r = ab.LEDGE
-    k.smooth(mk.tube("ledge", [(s * LEDGE_X[0], y, z), (s * LEDGE_X[1], y, z)], r, m["ledge"], 16), 50)
-    # The vent under it: glowing slats between grey posts.
-    _, vy0, vy1, vz0, vz1 = ab.VENT
-    xa, xb = sorted((s * VENT_X[0], s * VENT_X[1]))
-    vent = mk.box("vent", xa, xb, vy0, vy1 + 0.6, vz0, vz1, m["vent"])
-    mk.bevel(vent, 0.15, 1, 35)
-    for i, px in enumerate(VENT_POSTS):
-        px *= s
-        post = mk.box(f"post{i}", px - 0.38, px + 0.38, vy0 - 0.1, vy1 + 0.5, vz0 - 0.1, vz1 + 0.1, m["steel"])
-        mk.bevel(post, 0.2, 2, 35)
-        mk.shade(post, 40)
-    # The lip: a plate sloping down towards the front, its end in the hook.
-    lip_plan, bottom, top_back, top_front = ab.LIP
-    outline = [(lip_plan[0][0], lip_plan[0][1]), (LIP_X1, lip_plan[1][1]), (LIP_X1, lip_plan[2][1]),
-               (lip_plan[3][0], lip_plan[3][1])]
-    lip = mk.prism("lip", mirrored_points(outline, s), bottom, 12.0, m["ledge"])
-    slope = (top_back - top_front) / (outline[0][1] - outline[2][1])
-    profile = [(outline[2][1] - 1, 0.0), (outline[0][1] + 1, 0.0), (outline[0][1] + 1, top_back + slope),
-               (outline[2][1] - 1, top_front - slope)]
-    mk.boolean(lip, mk.prism("lip_side", profile, -40.0, 40.0, axis="x"))
-    mk.cleanup(lip)
-    mk.bevel(lip, 0.35, 3, 30)
-    mk.paint(lip, lambda c, n: m["ledge"] if n.z > 0.5 else m["steel"])
-    mk.shade(lip, 35)
-    # The emitter under the lip.
-    _, (root, r0), (tip, r1) = ab.FANGS
-    points, radii = [], []
-    for i in range(8):
-        t = i / 7
-        points.append(Vector((s * FANG_X, root.y + (tip.y - root.y) * t, root.z + (tip.z - root.z) * t)))
-        radii.append(r0 + (r1 - r0) * t ** 1.3)
-    k.smooth(mk.tube("fang", points, r0, m["steel"], 14, radii=radii), 50)
-    k.smooth(mk.ball("fang_tip", tuple(points[-1]), (r1 + 0.08,) * 3, m["steel"], 12, 6), 60)
+def slats(m, side):
+    """The vent in the arm's front face, under the fold: red slats, each in a dark frame."""
+    hit = mk.surface([o for o in mk.meshes() if o.name.startswith("housing")])
+    for i, x in enumerate(SLATS):
+        x *= side
+        (p, n) = hit(x, -1.75)[:2]
+        turn = Matrix.Translation(p) @ n.to_track_quat("Z", "Y").to_matrix().to_4x4()
+        for name, half, rise, mat in (("frame", (0.72, 0.8), 0.12, m["seam"]), ("slat", (0.45, 0.5), 0.22, m["vent"])):
+            plate = mk.box(f"{name}{i}", -half[0], half[0], -half[1], half[1], -0.4, rise, mat)
+            plate.data.transform(turn)
 
 
 def block(m, side):
-    """polish_arm_bridge's block in grey, its ridge over the deck only, its ball glowing."""
-    ab.block(side, m)
+    """polish_arm_bridge's block in grey on this claw's own body (steel()), without the ridge, its ball glowing."""
     s = side
-    for obj in list(bpy.context.scene.objects):
-        if obj.name == f"ridge{s}":
-            bpy.data.objects.remove(obj)
-    housing = bpy.data.objects[f"housing{s}"]
-    hit = mk.surface([housing])
-    points, ups = [], []
-    for i in range(30):
-        y = RIDGE_Y[0] + (RIDGE_Y[1] - RIDGE_Y[0]) * i / 29
-        h = hit(s * ab.RIDGE_X, y)
-        if h is not None:
-            points.append(h[0])
-            ups.append(h[1])
-    k.smooth(mk.bar(f"ridge{s}", points, ups, 0.36, 0.3, 0.4, m["trim"], 12, 3.0), 40)
+    real = ab.housing
+    ab.housing = lambda _side, _m, _shoulder: steel(side)
+    try:
+        ab.block(side, m, ridge=False)
+    finally:
+        ab.housing = real
     # The ball's hot spot, towards the sun (upper left) as the sprite's yellow (columns 4-5 of rows 9-10):
     # a round lens sunk into it.
     centre, r = ab.BALL
@@ -260,7 +219,7 @@ def block(m, side):
 def build_whole(side):
     m = materials()
     block(m, side)
-    arm(m, side)
+    slats(m, side)
     return m
 
 

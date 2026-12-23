@@ -40,6 +40,9 @@ camera; the whole ship's x = 0 is the edge between the two sprites, y = 0 the sp
 given as (column, row) of C 45 (P()). The left half's damage is built on the left parts; the right half's on
 a second set of left parts, mirrored.
 
+2026-12-23: exported with polish_tank_pod.py's livelier green (the critic of the views); its scorched shades
+lighter and less metallic too.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of
 the whole ship and of each half against enemy_C.png), --preview <prefix> (the whole ship's and each half's top
 and 3/4 views), --only <names>.
@@ -162,9 +165,10 @@ def materials():
     m = tp.materials({})
     m["bumper"], m["neck"], m["cut"] = m["block"], m["rail"], m["coil_groove"]
     m.update({
-        "char": k.material("tankd_char", palette=0x21, metallic=0.2, roughness=0.62),
-        "scorch_green": k.material("tankd_scorch_green", palette=0x25, metallic=0.3, roughness=0.5),
-        "scorch": k.material("tankd_scorch", palette=0x54, metallic=0.35, roughness=0.5),
+        "char": k.material("tankd_char", palette=0x22, metallic=0.05, roughness=0.62),
+        "scorch_green": k.material("tankd_scorch_green", palette=0x27, metallic=0.05, roughness=0.5, emission=pal[0x27],
+                                   emission_strength=0.2),
+        "scorch": k.material("tankd_scorch", palette=0x54, metallic=0.12, roughness=0.5),
         "ember": k.material("tankd_ember", palette=0x72, roughness=0.5, emission=pal[0x73], emission_strength=0.85),
         "ember_hot": k.material("tankd_ember_hot", palette=0x75, roughness=0.45, emission=pal[0x76],
                                 emission_strength=1.3),

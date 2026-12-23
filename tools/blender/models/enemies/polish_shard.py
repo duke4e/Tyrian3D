@@ -35,6 +35,11 @@ models in height); the shard's axis along x = 0.5 (column 12), from its tip at y
 Replaces tools/blender/models/enemies/shard.py (it builds only the shard): delete it, so that it doesn't
 overwrite this model.
 
+2026-12-23, the view critic's finding (SPACE and SPACE ATK, the game's 2D picture beside its 3D one: V 12 and V 50 stood upright): the
+models were right (turned 44 degrees, as the sprites); episode 7 leans every single sky model by its sideways speed, up to
+40 degrees, on top of that. models.cfg gives the two turned ones `origin` now, which that leaning leaves alone; the models
+were not exported again.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each model's
 silhouette against its sprite in enemy_V.png), --preview <prefix>, --only <name,...> (shard, shard_12,
 shard_50).

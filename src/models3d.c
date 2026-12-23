@@ -181,6 +181,8 @@ static bool parse_option(const char *token, M3DAppearance *a)
 			a->yaw_mode = M3D_YAW_VELOCITY;
 		else if (strcmp(value, "aim") == 0)
 			a->yaw_mode = M3D_YAW_AIM;
+		else if (strcmp(value, "compass") == 0)
+			a->yaw_mode = M3D_YAW_COMPASS;
 		else if (strncmp(value, "frames:", 7) == 0)
 		{
 			// frames:<count>[:<first frame yaw>][:ccw]

@@ -56,6 +56,19 @@ little darker all over (mean red 152, the sprite's 184). Tried and dropped: the 
 the ridge 0.65 of them (shade c) and an orange-red rim band (twice the sprite's yellow, 16%, the veins no longer
 fine), and that with the shoulders, walls and floors a shade lighter (19%). What would come nearer: strands that
 wide with the yellow ridge kept as narrow as it is.
+
+2026-12-23, the critic of the views (LAVA I, 2D beside 3D: "a red-hot ball in 2D; in 3D only the net glows and the cells are
+dark"): the cells glow too now, nearly as strongly as the strands (0.45-0.6; 0.14-0.2 before), unevenly, as the sprite's do:
+two in five are a shade or two hotter (hot_cells, wall_hot, floor_hot). The ridges are a shade lighter. The ice ball is unchanged.
+
+2026-12-23, the critic of the views again (THE CORE and CORE: "a neat red ball of six-sided cells, without the dark rim and
+the bright yellow blotches, hard to pick out from the lava floor, which has the same cells"; LAVA EXIT: "the blue net balls
+are bright steel blue with white sparks in 2D and nearly black in 3D"): the cells are the relief now, not the colour. Each
+face takes its part's shade (LOOKS' "tone") and up to "blotch" shades more or less by a slow noise over the ball (mottle()),
+so that whole stretches of the net are yellow and others sink into dark red, as the sprite draws them; hot_cells is gone. The
+shades fall off to a near-black rim where the ball turns from the camera (LIMB). The ice ball too: its strands two shades
+lighter, lightest at the upper left (LIGHT), with near-white sparks on them, its holes shallower (1.3-1.9) with lighter
+floors, and all of it glowing a little (the game recolours emission with color=sprite now).
 """
 import math
 import os
@@ -64,6 +77,7 @@ import sys
 
 import bmesh
 import bpy
+import mathutils.noise as noise
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -99,29 +113,35 @@ EDGE = 0.12            # the outline where the ball's facing towards the camera 
 # rings, rings_back: the rings round each cell's middle by t (pixels in from the hole's edge; below 0, out from it
 # towards the strand's middle, as a part of the strand's half-width) and the colour of the band inside each, on the
 # side seen and round the back; first: the band outside the first ring on the side seen (the strand's middle);
-# shades: the colours, (shade of the ramp, roughness, emission strength in the shade's own colour): the strands
-# (lava: their ridges and their shoulders), the holes' walls, their floors (ice: lighter, the core showing
-# through), and the strands and holes darker towards the ball's rim (the sprite's outline).
+# materials, rough: the materials' name and roughness.
+# (2026-12-23) tone: each part's shade of the ramp before the mottling; blotch: how many shades a slow and a fine noise add
+# or take (amplitude, scale); light: shades more where the ball faces the sprite's light; limb: how many shades the rim is
+# darker; glow: the emission strength of each shade (the shades a face may take).
 LOOKS = {
     "ice": {
-        "thin": 1.0, "rim": 0.75, "wall": 0.9, "depth": (2.2, 3.2), "crest": 0.25, "flat": -0.55, "corner": 1.2,
-        "rings": [(0.0, "strand"), (0.15, "wall"), (0.4, "wall"), (0.75, "wall"), (1.15, "wall"), (1.65, "floor")],
-        "rings_back": [(0.15, "wall"), (0.75, "wall"), (1.65, "floor")],
+        "thin": 1.0, "rim": 0.75, "wall": 0.7, "depth": (1.3, 1.9), "crest": 0.25, "flat": -0.55, "corner": 1.2,
+        "rings": [(0.0, "strand"), (0.15, "wall"), (0.4, "wall"), (0.75, "wall"), (1.15, "wall"), (1.5, "floor")],
+        "rings_back": [(0.15, "wall"), (0.75, "wall"), (1.5, "floor")],
         "first": "strand",
-        "materials": "cells",
-        "shades": {"strand": (9, 0.4, 0.0), "wall": (3, 0.5, 0.0), "floor": (6, 0.45, 0.0),
-                   "edge_strand": (6, 0.4, 0.0), "edge_hole": (1, 0.5, 0.0)},
+        "materials": "cells", "rough": 0.4,
+        "tone": {"strand": 9.6, "wall": 4.6, "floor": 6.0},
+        "blotch": ((2.6, 2.1), (1.6, 6.0)), "light": 1.8, "limb": 6.0,
+        "glow": {1: 0.0, 3: 0.12, 4: 0.16, 5: 0.2, 6: 0.22, 7: 0.25, 8: 0.28, 9: 0.32, 10: 0.36, 11: 0.4, 12: 0.45, 14: 0.7},
     },
     "lava": {
-        "thin": 0.55, "rim": 0.4, "wall": 0.35, "depth": (0.6, 0.9), "crest": 0.2, "flat": -0.3, "corner": 1.0,
+        "thin": 0.75, "rim": 0.4, "wall": 0.35, "depth": (0.6, 0.9), "crest": 0.2, "flat": -0.3, "corner": 1.0,
         "rings": [(-0.5, "strand"), (0.0, "wall"), (0.2, "wall"), (0.45, "wall"), (0.75, "floor")],
         "rings_back": [(0.0, "wall"), (0.75, "floor")],
         "first": "ridge",
-        "materials": "lavacells",
-        "shades": {"ridge": (11, 0.4, 0.42), "strand": (9, 0.4, 0.34), "wall": (6, 0.45, 0.2),
-                   "floor": (4, 0.5, 0.14), "edge_strand": (7, 0.4, 0.2), "edge_hole": (1, 0.5, 0.05)},
+        "materials": "lavacells", "rough": 0.5,
+        "tone": {"ridge": 9.4, "strand": 7.8, "wall": 5.8, "floor": 4.6},
+        "blotch": ((6.0, 1.9), (3.0, 5.0)), "light": 0.6, "limb": 7.0,
+        "glow": {0: 0.0, 1: 0.05, 2: 0.15, 3: 0.25, 4: 0.35, 5: 0.42, 6: 0.48, 7: 0.52, 8: 0.55, 9: 0.55, 10: 0.55, 11: 0.6,
+                 12: 0.65, 14: 0.8},
     },
 }
+LIGHT = Vector((-0.45, 0.5, 0.74)).normalized()     # where the sprite's light falls
+LIMB = (0.52, 0.10)                                 # the rim: from this facing down to that, as dark as it gets
 
 # The models: (model, sprite, its size against 229's, its look).
 FRAMES = [("cell_sphere", "3:229", 1.0, "lava"), ("cell_sphere_231", "3:231", 19.0 / 23.0, "lava"),
@@ -344,10 +364,19 @@ def slerp_points(a, b, count):
     return [(a * (1 - f) + b * f).normalized() for f in (c / count for c in range(count + 1))]
 
 
+def mottle(look, part, d):
+    """The shade a face takes: its part's, the blotches', the light's, darker towards the rim."""
+    (big, big_scale), (fine, fine_scale) = look["blotch"]
+    s = look["tone"][part]
+    s += big * noise.noise(d * big_scale + Vector((4.0, 1.0, 7.0))) + fine * noise.noise(d * fine_scale + Vector((2.0, 8.0, 3.0)))
+    s += look["light"] * max(0.0, d.dot(LIGHT)) ** 2
+    return max(0.0, s - look["limb"] * smoothstep(LIMB[0], LIMB[1], facing(d)))
+
+
 def shell(name, lattice, mats, scale):
     """The ball: each cell's rings round its middle, joined into one closed surface."""
     look = lattice.look
-    keys = list(look["shades"].keys())
+    keys = list(look["tone"].keys())
     fine = [facing(s) > SEEN for s in lattice.seeds]
     # Points along each edge of the diagram, shared by the two cells it parts.
     edge_points = {}
@@ -412,8 +441,6 @@ def shell(name, lattice, mats, scale):
     mesh.from_pydata([tuple(v) for v in verts], [], faces)
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(obj)
-    for key in keys:
-        obj.data.materials.append(mats[key])
     for poly, key in zip(mesh.polygons, face_keys):
         poly.material_index = keys.index(key)
     # Shared and collapsed points merged, the slivers left by collapsed rings dissolved.
@@ -421,16 +448,19 @@ def shell(name, lattice, mats, scale):
     bm.from_mesh(mesh)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
     bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-4)
-    # The outline: cut along where the shell turns from the camera, painted darker beyond.
-    split_along(bm, {v: facing(direction_of(v.co, scale)) for v in bm.verts}, EDGE)
+    # The rim: cut along where the shell turns from the camera, so that its shades end in rings and not in steps.
+    for border in (EDGE, 0.24, 0.36):
+        split_along(bm, {v: facing(direction_of(v.co, scale)) for v in bm.verts}, border)
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    shades = sorted(look["glow"])
     for f in bm.faces:
-        if facing(direction_of(f.calc_center_median(), scale)) < EDGE:
-            hole = keys[f.material_index] not in ("strand", "ridge")
-            f.material_index = keys.index("edge_hole" if hole else "edge_strand")
+        s = mottle(look, keys[f.material_index], direction_of(f.calc_center_median(), scale))
+        f.material_index = min(range(len(shades)), key=lambda n: abs(shades[n] - s))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(mesh)
     bm.free()
+    for shade in shades:
+        mesh.materials.append(mats[shade])
     # Unused materials dropped (pop moves the faces' indices above the slot down itself).
     used = {p.material_index for p in mesh.polygons}
     for index in reversed(range(len(mesh.materials))):
@@ -442,13 +472,10 @@ def shell(name, lattice, mats, scale):
 def materials(look, ramp):
     out = {}
     palette = k.level_palette()
-    for key, (shade, roughness, glow) in look["shades"].items():
-        name, index = "%s_%s" % (look["materials"], key), 16 * ramp + shade
-        if glow > 0.0:
-            out[key] = k.material(name, palette=index, metallic=0.0, roughness=roughness, emission=palette[index],
-                                  emission_strength=glow)
-        else:
-            out[key] = k.material(name, palette=index, metallic=0.1, roughness=roughness)
+    for shade, glow in look["glow"].items():
+        name, index = "%s_%x" % (look["materials"], shade), 16 * ramp + shade
+        more = dict(emission=palette[index], emission_strength=glow) if glow > 0.0 else {}
+        out[shade] = k.material(name, palette=index, metallic=0.0, roughness=look["rough"], **more)
     return out
 
 

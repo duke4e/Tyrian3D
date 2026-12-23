@@ -167,6 +167,30 @@ static int tile_page(const Uint32 colors[256], bool ground_zero)
 	return page;
 }
 
+Uint8 void_index = 0;  // the colour of the empty space behind the ground's holes (present_3d clears to it)
+
+static bool under_lava(const L3DBackground *background)
+{
+	for (int e = 0; e < background->effect_count; ++e)
+		if (background->effects[e] == L3D_EFFECT_LAVA)
+			return true;
+	return false;
+}
+
+// The lava filter averages each pixel with its neighbours and rounds down, again and again: what it lies over ends a
+// shade and a half darker (measured in LAVA RUN and LAVA II: scarlet, where the ground's own shades made it orange).
+static void lava_colors(const Uint8 remap[256], const Uint32 colors[256], Uint32 page_colors[256])
+{
+	for (int c = 0; c < 256; ++c)
+	{
+		const int hue = remap[c] & 0xf0, shade = remap[c] & 0x0f;
+		const Uint8 *a = (const Uint8 *)&colors[hue | SDL_max(shade - 1, 0)], *b = (const Uint8 *)&colors[hue | SDL_max(shade - 2, 0)];
+		Uint8 *to = (Uint8 *)&page_colors[c];
+		for (int k = 0; k < 4; ++k)
+			to[k] = (Uint8)((a[k] + b[k]) / 2);
+	}
+}
+
 static Uint8 composed_index[COMPOSED_SIZE * COMPOSED_SIZE];
 static Uint8 composed_owner[COMPOSED_SIZE * COMPOSED_SIZE];
 static Uint8 composed_images[L3D_MAX_BACKGROUNDS][COMPOSED_SIZE * COMPOSED_SIZE];
@@ -536,6 +560,17 @@ static bool terrain_row_hd(const TerrainRing *ring, int map_row)
 	return true;
 }
 
+// A filled pixel's colour (hole_fill), darker the further it is from the pixel it has it from (dx, dy): the wall going
+// down into the dark. (In one flat colour, BOTANY B's wall of machines ended in a row of pale blue rags.)
+static Uint32 fill_shade(Uint32 color, int dx, int dy)
+{
+	const float shade = SDL_max(0.75f - 0.09f * sqrtf((float)(dx * dx + dy * dy)), 0.2f);
+	Uint8 *c = (Uint8 *)&color;
+	for (int k = 0; k < 3; ++k)
+		c[k] = (Uint8)(c[k] * shade);
+	return color;
+}
+
 // The near-black pixels the tiles draw where the sea meets walls and piers (the pixel art's shadow and spray at the
 // waterline) taken into the water, up to SHORE_PIXELS of them from it: they stood as a ragged fringe of black and
 // blue blobs between the procedural water and the walls (SAVARA IV).
@@ -585,6 +620,91 @@ static float terrain_depth_at(const B3DTerrain *t, int x, int y)
 	return -SDL_min((h[0] * (1 - ax) + h[1] * ax) * (1 - ay) + (h[2] * (1 - ax) + h[3] * ax) * ay, 0.0f);
 }
 
+// Clear pixels beside a hole of the terrain take the nearest ground's colour, HOLE_FILL pixels at most: the mesh ends
+// where the holes begin, and its walls stretch the texture over them, where a clear pixel cut a hole into the wall (the
+// planet shone through BONUS's flying rocks). `source`: for each pixel of the map row by a hole the pixel it takes (a
+// full one its own: the HD art's edge there is soft), or -1; false when there is nothing to fill.
+#define HOLE_FILL 14
+#define ROW_PIXELS ((15 + 2 * 32) * B3D_TILE_W * B3D_TILE_H)
+
+static bool hole_fill(const TerrainRing *ring, const B3DTerrain *t, int set, int map_row, int *source)
+{
+	static int nearest[ROW_PIXELS];
+	const int w = ring->width, h = B3D_TILE_H;
+	if (!t->holes || w * h > ROW_PIXELS)
+		return false;
+	bool any = false;
+	for (int c = 0; c < w / B3D_TILE_W; ++c)
+	{
+		bool flipped;
+		const int cell = b3d_map_cell(set, map_row, c - t->side_columns, &flipped);
+		int ox = 0, oy = 0;
+		if (cell >= 0)
+			b3d_cell_origin(cell, &ox, &oy);
+		for (int y = 0; y < h; ++y)
+			for (int x = 0; x < B3D_TILE_W; ++x)
+			{
+				const int i = (oy + y) * B3D_ATLAS_W + ox + (flipped ? B3D_TILE_W - 1 - x : x), at = y * w + c * B3D_TILE_W + x;
+				const bool full = cell >= 0 && (tile_opaque[i] || (ring->ground_zero && tile_ground[i]));
+				nearest[at] = full ? at : -1;
+				any |= !full;
+			}
+	}
+	if (!any)
+		return false;
+#define NEARER(to, x, y, dx, dy)                                                                     \
+	if ((x) + (dx) >= 0 && (x) + (dx) < w && (y) + (dy) >= 0 && (y) + (dy) < h)                      \
+	{                                                                                                \
+		const int from = nearest[((y) + (dy)) * w + (x) + (dx)];                                     \
+		if (from >= 0)                                                                               \
+		{                                                                                            \
+			const int fx = from % w - (x), fy = from / w - (y), far = fx * fx + fy * fy;             \
+			if (far < best)                                                                          \
+			{                                                                                        \
+				best = far;                                                                          \
+				nearest[to] = from;                                                                  \
+			}                                                                                        \
+		}                                                                                            \
+	}
+	for (int pass = 0; pass < 2; ++pass)
+		for (int k = 0; k < w * h; ++k)
+		{
+			const int at = pass == 0 ? k : w * h - 1 - k, x = at % w, y = at / w, d = pass == 0 ? -1 : 1;
+			if (nearest[at] == at)
+				continue;
+			int best = HOLE_FILL * HOLE_FILL + 1;
+			if (nearest[at] >= 0)
+			{
+				const int fx = nearest[at] % w - x, fy = nearest[at] / w - y;
+				best = fx * fx + fy * fy;
+			}
+			NEARER(at, x, y, d, 0)
+			NEARER(at, x, y, 0, d)
+			NEARER(at, x, y, d, d)
+			NEARER(at, x, y, -d, d)
+		}
+#undef NEARER
+	any = false;
+	for (int at = 0; at < w * h; ++at)
+	{
+		source[at] = -1;
+		if (nearest[at] < 0)
+			continue;
+		// (A hole of the terrain within its reach: other clear specks stay as the map has them.)
+		const int sx = at % w / t->sample, sy = (map_row * B3D_TILE_H + at / w) / t->sample;
+		for (int k = 0; k < 9 && source[at] < 0; ++k)
+		{
+			const int hx = SDL_clamp(sx + k % 3 - 1, 0, t->width - 1), hy = SDL_clamp(sy + k / 3 - 1, 0, t->height - 1);
+			if (t->heights[hy * t->width + hx] == B3D_TERRAIN_HOLE)
+				source[at] = nearest[at];
+		}
+		any |= source[at] >= 0;
+	}
+	return any;
+}
+
+static int hole_sources[ROW_PIXELS];
+
 static void terrain_ring_row_made(TerrainRing *ring, const B3DTerrain *t, int set, int map_row, const Uint32 colors[256])
 {
 	const int slot = map_row % ring->ring_rows;
@@ -624,6 +744,11 @@ static void terrain_ring_row_made(TerrainRing *ring, const B3DTerrain *t, int se
 	if (ring->water != NULL)
 		water_over_shore_pixels(water, rgba, ring->width, columns * B3D_TILE_W, B3D_TILE_H);
 	erase_painted_enemies(rgba, ring->width, t, set, map_row, colors);
+	if (hole_fill(ring, t, set, map_row, hole_sources))
+		for (int i = 0; i < ring->width * B3D_TILE_H; ++i)
+			if (hole_sources[i] >= 0 && hole_sources[i] != i && ((const Uint8 *)&rgba[i])[3] == 0)
+				rgba[i] = fill_shade(rgba[hole_sources[i]], hole_sources[i] % ring->width - i % ring->width,
+				                     hole_sources[i] / ring->width - i / ring->width);
 	bleed_into_clear(rgba, ring->width, 0, B3D_TILE_H);
 	btbh_gpu_texture_update_rgba8(ring->texture, (const uint8_t *)rgba, 0, (Uint32)(slot * B3D_TILE_H), (Uint32)ring->width,
 	                              B3D_TILE_H);
@@ -672,6 +797,23 @@ static void terrain_ring_row_hd(TerrainRing *ring, const B3DTerrain *t, int set,
 		}
 	}
 	erase_painted_enemies_hd(hd, w, t, set, map_row, colors, scale);
+	if (hole_fill(ring, t, set, map_row, hole_sources))
+		for (int y = 0; y < h; ++y)
+			for (int x = 0; x < w; ++x)
+			{
+				const int from = hole_sources[y / scale * ring->width + x / scale];
+				Uint32 *to = &hd[y * w + x];
+				if (from < 0 || ((const Uint8 *)to)[3] == 255)
+					continue;
+				if (((const Uint8 *)to)[3] < 128)
+				{
+					const int row = from / ring->width * scale, column = from % ring->width * scale;
+					const Uint32 color = hd[(row + y % scale) * w + column + x % scale];
+					*to = fill_shade(((const Uint8 *)&color)[3] >= 128 ? color : hd[(row + scale / 2) * w + column + scale / 2],
+					                 from % ring->width - x / scale, from / ring->width - y / scale);
+				}
+				((Uint8 *)to)[3] = 255;
+			}
 	bleed_into_clear(hd, w, 0, h);
 	btbh_gpu_texture_update_rgba8(ring->hd, (const uint8_t *)hd, 0, (Uint32)(slot * h), (Uint32)w, (Uint32)h);
 }
@@ -1053,10 +1195,11 @@ static void build_grass(PlantBuilder *b, const B3DVegetation *veg)
 }
 
 // The plants in their colours, or tinted as the ground is (tint_hue >= 0: b3d_tint_overlay; TIME WAR's
-// palms under its blue): the hue's palette colour at the brightness halfway between theirs and the tint's.
+// palms under its blue): the hue's palette colour at the brightness halfway between theirs and the tint's, or at their
+// own (tint_brightness < 0: the level's water filter, SAVARA II's night).
 void make_plant_meshes(const B3DVegetation *veg, int tint_hue, int tint_brightness, const Uint32 colors[256])
 {
-	const int tint = tint_hue < 0 ? -1 : tint_hue * 16 + tint_brightness;
+	const int tint = tint_hue < 0 ? -1 : (tint_hue + 1) * 16 + tint_brightness;
 	if (plant_meshes.generation == b3d_map_generation + 1 && plant_meshes.tint == tint)
 		return;
 	plant_meshes.generation = b3d_map_generation + 1;
@@ -1066,7 +1209,7 @@ void make_plant_meshes(const B3DVegetation *veg, int tint_hue, int tint_brightne
 	{
 		const Uint8 *rgb = veg->colors[c];
 		const int brightness = (int)((0.299f * rgb[0] + 0.587f * rgb[1] + 0.114f * rgb[2]) / 255.0f * 15.0f + 0.5f);
-		memcpy(tinted.colors[c], &colors[(tint_hue << 4) | ((brightness + tint_brightness) / 2)], 3);
+		memcpy(tinted.colors[c], &colors[(tint_hue << 4) | (tint_brightness < 0 ? brightness : (brightness + tint_brightness) / 2)], 3);
 	}
 	veg = &tinted;
 	static V3DVertex vertices[PLANT_VERTICES];
@@ -1422,6 +1565,8 @@ void add_background_batches(const L3DFrame *frame, const bool *composed, const C
 			page_colors[c] = background->set == 1 && tint_set != 0
 			                     ? colors[(tint_hue << 4) | (((remap[c] & 0x0f) + tint_brightness) / 2)]
 			                     : colors[remap[c]];
+		if (under_lava(background) && !(background->set == 1 && tint_set != 0))
+			lava_colors(remap, colors, page_colors);
 		// The game clears the screen to colour 0 under background 1; a filter that recolours it
 		// shows there too (lava, ice), and so does a ground of terrain over stars with no holes for
 		// them (no black space, only dark specks: MINERS's lava), black as the empty space it is.
@@ -1431,6 +1576,10 @@ void add_background_batches(const L3DFrame *frame, const bool *composed, const C
 			static const Uint8 black[4] = { 0, 0, 0, 255 };
 			memcpy(&page_colors[0], black, 4);
 		}
+		// Where the ground's terrain has holes nothing is drawn: the empty space is in colour 0 as the filters make it
+		// (BRAINIAC's void: slate under its ice, dark red under its lava).
+		if (background->set == 1)
+			void_index = tint_set != 0 ? (Uint8)((tint_hue << 4) | (((remap[0] & 0x0f) + tint_brightness) / 2)) : remap[0];
 		const int page = tile_page(page_colors, ground_zero);
 
 		const int first = tile_count;
@@ -1450,8 +1599,7 @@ void add_background_batches(const L3DFrame *frame, const bool *composed, const C
 				tiles[kept++] = tiles[t];
 			}
 			tile_count = kept;
-			if (!low_background(background))
-				collect_cloud_tiles(background, rect, cloud_base(heights, background->layer) - (heights[0] + 0.15f) + 30.0f);
+			collect_cloud_tiles(background, rect, cloud_base(heights, background->layer) - (heights[0] + 0.15f) + 30.0f);
 		}
 		// Terrain: the map's rows are meshes (the tiles beyond its columns stay tiles).
 		if (terrain_background(frame, background))
@@ -1630,7 +1778,20 @@ void add_background_batches(const L3DFrame *frame, const bool *composed, const C
 	const B3DVegetation *veg = frame_terrains[1] != NULL || b3d_map_hash(2) != 0 || b3d_map_hash(3) != 0 ? b3d_vegetation() : NULL;
 	if (veg == NULL || !m3d_enabled || (veg->set == 1 && frame_terrains[1] == NULL))
 		return;
-	make_plant_meshes(veg, tint_set != 0 ? tint_hue : -1, tint_brightness, colors);
+	// (The filters over the ground turn what it paints another hue, its plants too.)
+	int plant_hue = tint_set != 0 ? tint_hue : -1, plant_brightness = tint_brightness;
+	for (int b = 0; b < frame->background_count && plant_hue < 0; ++b)
+		if (frame->backgrounds[b].set == veg->set && frame->backgrounds[b].effect_count > 0)
+		{
+			Uint8 remap[256];
+			b3d_effect_remap(&frame->backgrounds[b], remap);
+			if (remap[0x17] != 0x17)
+			{
+				plant_hue = remap[0x17] >> 4;
+				plant_brightness = -1;
+			}
+		}
+	make_plant_meshes(veg, plant_hue, plant_brightness, colors);
 	if (veg->set != 1)
 	{
 		add_plane_plants(frame, veg, camera, heights, instance_count, batch_count);

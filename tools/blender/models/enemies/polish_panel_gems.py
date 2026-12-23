@@ -1,14 +1,18 @@
 """Panel with gems (sheet D sprite 127, 2x2: 24 x 28 pixels; ASTEROID1, ASTEROID2, ASTEROID?), as
 the sprite draws it (models.cfg: yaw=0). The animation (127, 129, 131) only brightens the gems.
 
-A square stone tile filling the whole sprite: a low bevelled slab of stone blocks carrying a raised
-round grey stone disc (the sprite's columns 0-23, rows 4-24, centred on row 14) carved into four
+A raised round grey stone disc (the sprite's columns 0-23, rows 4-24, centred on row 14) carved into four
 cushions by a raised cross. The cross's upright arm (columns 8-15, rows 5-22) stands highest and
 holds two red gems one above the other (columns 10-13 of rows 9-12 and 15-18), diamond-cut and
 set in dark bezels, joined by a fine groove; its cross arm (rows 12-15) runs the disc's width a
 little lower. Origin at the sprite's centre (pixel 12, 14).
 
 Polish (2026-10-18): replaces later_episodes.py's panel_gems (a dark disc without the tile).
+
+2026-12-23: the slab of nine stones that filled the sprite round the disc is out: those are the map's floor stones, which the
+terrain shows, and a model is the object alone. The disc stands where the slab held it (its foot at SLAB_HEIGHT), on a dark
+plinth down to the ground, flaring a little (PLINTH, the sprite's dark outline round the disc), so the height bounds, the
+place and the look of the disc are as they were. polish_panel_gems_wreck.py builds on this model, plinth and all.
 """
 import math
 import os
@@ -20,11 +24,8 @@ from mathutils import Vector
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 import tyrkit as k  # noqa: E402
 
-TILE = (12.0, 14.0)                  # the slab's half-width and half-depth: the whole sprite
-SLAB_HEIGHT, SLAB_BEVEL = 1.4, 0.4
-SEAMS_X = (-8.5, 7.5)                # the joints between the slab's stones (the sprite's columns 3, 19)
-SEAMS_Y = (9.6, -10.6)               # (rows 4, 24)
-JOINT = 0.16                         # half the gap between two stones
+SLAB_HEIGHT = 1.4                    # how high over the ground the disc's foot is
+PLINTH = [(1.06, SLAB_HEIGHT - 0.1), (1.075, 0.6), (1.09, 0.0)]   # the dark plinth under it (fraction of the radii, height)
 
 DISC_CENTRE = (0.0, -0.5)            # the disc: its middle and radii (to the sprite's outline)
 DISC_RADII = (11.4, 9.9)
@@ -154,7 +155,6 @@ def gem(name, x, y, z, radius, mat):
 
 def build():
     k.reset()
-    stones = [k.material("gems_slab", palette=index, metallic=0.0, roughness=0.85) for index in (5, 6, 7)]
     joint = k.material("gems_joint", palette=2, metallic=0.0, roughness=0.9)
     disc_mat = k.material("gems_disc", palette=6, metallic=0.05, roughness=0.75)
     cushion_mat = k.material("gems_cushion", palette=9, metallic=0.05, roughness=0.7)
@@ -163,30 +163,15 @@ def build():
     red = k.material("gems_red", palette=118, metallic=0.1, roughness=0.08, emission=(255, 50, 6),
                      emission_strength=0.9)
 
-    # The slab: nine bevelled stones on a dark bed filling the tile, the joints between them
-    # (the sprite's floor lines) dark gaps.
-    k.box("bed", (0, 0, 0.35), (2 * TILE[0] - 0.2, 2 * TILE[1] - 0.2, 0.7), joint)
-    xs = (-TILE[0], *SEAMS_X, TILE[0])
-    ys = (-TILE[1], *sorted(SEAMS_Y), TILE[1])
-    for i in range(3):
-        for j in range(3):
-            x0 = xs[i] + (JOINT if i > 0 else 0.0)
-            x1 = xs[i + 1] - (JOINT if i < 2 else 0.0)
-            y0 = ys[j] + (JOINT if j > 0 else 0.0)
-            y1 = ys[j + 1] - (JOINT if j < 2 else 0.0)
-            outline = [p + Vector(((x0 + x1) / 2, (y0 + y1) / 2)) for p in rounded_rect((x1 - x0) / 2, (y1 - y0) / 2, 0.3, 2)]
-            uneven = (i * 7 + j * 3) % 3  # the stones a little uneven in height and shade
-            stone_height = SLAB_HEIGHT - 0.12 * uneven
-            k.smooth(prism(f"stone{i}{j}", outline, 0.0, stone_height, SLAB_BEVEL, stones[(uneven + i) % 3], steps=2,
-                           centre=Vector(((x0 + x1) / 2, (y0 + y1) / 2))), 40)
-
     # The disc: a round boss with a rounded edge and a flat top.
     rings = []
     for scale, z in DISC:
         rings.append([Vector((*ellipse_point(2 * math.pi * i / 64, scale), z)) for i in range(64)])
     disc = k.loft("disc", rings, disc_mat, start_point=(*DISC_CENTRE, SLAB_HEIGHT - 0.3), end_point=(*DISC_CENTRE, DISC_TOP))
     k.smooth(disc, 40)
-    # A dark crevice round its foot, where it stands in the slab (the sprite's dark outline).
+    # The plinth it stands on and the dark crevice round its foot (the sprite's dark outline).
+    rings = [[Vector((*ellipse_point(2 * math.pi * i / 64, scale), z)) for i in range(64)] for scale, z in PLINTH]
+    k.smooth(k.loft("plinth", rings, joint, cap_start=False, cap_end=False), 40)
     foot = [[Vector((*ellipse_point(2 * math.pi * i / 64, scale), z)) for i in range(64)]
             for scale, z in ((0.99, SLAB_HEIGHT + 0.12), (1.035, SLAB_HEIGHT + 0.06), (1.06, SLAB_HEIGHT - 0.1))]
     k.smooth(k.loft("crevice", foot, joint, cap_start=False, cap_end=False), 40)

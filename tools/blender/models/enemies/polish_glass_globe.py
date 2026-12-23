@@ -89,6 +89,16 @@ lighter, and an arc of light lies on its upper right (ARC_*). The four sprite li
 quarter's halo stood on the glass's edge as an olive disc; the lobes glow by themselves). All twenty models exported
 again.
 
+2026-12-23, the critic of the views (DELIANI: "the glass globe behind the boss is purple in 2D and clear in 3D"): the globe
+shuts into a purple shell (the fifth look, frame 9), but the look just before and after it (frames 7 and 8, sprites 241
+and 91) had glass of hardly any colour, so the globe stood clear until the shell snapped shut. That look's glass is the
+shell's purple now, three quarters shut (0x51, 0x54, 0x56), and the third look's (frames 5 and 6) has a first tinge of it.
+
+The same day, the critic of the views in New Deli ("blue-grey glass with green in 2D, purple in 3D"): the fourth look's
+purple was wrong for its sprites, which are slate and grey (ramp 6, 0x61-0x66) with the green lobes still showing; only
+the fifth look is purple. The fourth look's glass is slate now, still half shut, so that the globe does not stand clear
+before the shell; the third look's is slate too, thinner. The green lobes glow a little in both.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the
 whole and of each piece against enemy_U.png), --preview <prefix> (the whole's and each model's top and 3/4 views),
 --only <model,...>, --whole <file.glb> (the uncut ball, first look, for looking at).
@@ -214,8 +224,8 @@ CORE_LOOKS = [
      "k5": (0x29, 0.18), "k6": (0xc6, 0.24), "k7": (0xcb, 0.34), "k8": (0xcd, 0.42)},
     {"k0": (0x62, 0.0), "k1": (0x64, 0.03), "k2": (0x04, 0.03), "k3": (0x26, 0.08), "k4": (0x27, 0.08),
      "k5": (0x29, 0.08), "k6": (0x2a, 0.09), "k7": (0x2b, 0.1), "k8": (0x8b, 0.12)},
-    {"k0": (0x52, 0.0), "k1": (0x64, 0.0), "k2": (0x04, 0.0), "k3": (0x66, 0.02), "k4": (0x67, 0.03),
-     "k5": (0x29, 0.03), "k6": (0x2a, 0.04), "k7": (0x6b, 0.05), "k8": (0x8c, 0.1)},
+    {"k0": (0x62, 0.0), "k1": (0x64, 0.04), "k2": (0x65, 0.05), "k3": (0x67, 0.06), "k4": (0x68, 0.07),
+     "k5": (0x28, 0.12), "k6": (0x29, 0.14), "k7": (0x2b, 0.16), "k8": (0x8c, 0.2)},
     {"k0": (0x52, 0.0), "k1": (0x53, 0.0), "k2": (0x55, 0.0), "k3": (0x56, 0.0), "k4": (0x57, 0.0),
      "k5": (0x58, 0.0), "k6": (0x5a, 0.0), "k7": (0x5b, 0.0), "k8": (0x5c, 0.0)},
 ]
@@ -234,10 +244,10 @@ GLASS_LOOKS = [
      "crescent_hot": (0xcb, 0.8, 0.34)},
     {"rim": (0x21, 0.85, 0.0), "mid": (0x22, 0.34, 0.0), "clear": (0x24, 0.08, 0.0), "crescent": (0xc4, 0.55, 0.12),
      "crescent_hot": (0xc9, 0.8, 0.24)},
-    {"rim": (0x01, 0.85, 0.0), "mid": (0x62, 0.4, 0.0), "clear": (0x64, 0.14, 0.0), "crescent": (0x28, 0.55, 0.06),
-     "crescent_hot": (0x2b, 0.8, 0.12)},
-    {"rim": (0x50, 0.88, 0.0), "mid": (0x52, 0.46, 0.0), "clear": (0x64, 0.2, 0.0), "crescent": (0x68, 0.55, 0.05),
-     "crescent_hot": (0x6b, 0.8, 0.1)},
+    {"rim": (0x61, 0.86, 0.0), "mid": (0x63, 0.46, 0.0), "clear": (0x65, 0.16, 0.0), "crescent": (0x28, 0.55, 0.08),
+     "crescent_hot": (0x2b, 0.8, 0.16)},
+    {"rim": (0x62, 0.92, 0.0), "mid": (0x64, 0.72, 0.04), "clear": (0x66, 0.46, 0.06), "crescent": (0x68, 0.7, 0.08),
+     "crescent_hot": (0x2b, 0.85, 0.16)},
     {"rim": (0x51, 1.0, 0.0), "mid": (0x54, 1.0, 0.02), "clear": (0x57, 1.0, 0.04), "crescent": (0x58, 1.0, 0.04),
      "crescent_hot": (0x5b, 1.0, 0.1)},
 ]

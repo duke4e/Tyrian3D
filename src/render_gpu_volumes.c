@@ -57,19 +57,24 @@ static void plane_depths(const Camera3D *camera, float height, float beyond, flo
 
 // A big explosion's plume: its fire (emission) for its first frames, then smoke, swelling and rising, thinning out.
 #define PLUME_FIRE_FRAMES 9.0f     // the fire's glow falls to 1/e in so many frames
-#define PLUME_DENSITY 0.09f        // at its thickest
+#define PLUME_DENSITY 0.065f       // at its thickest
 #define PLUME_SMOKE_FRAMES 10.0f   // the smoke thickens over so many frames
 #define PLUME_RISE 14.0f           // world units over its life
+#define PLUME_OVER_CRAFT 0.25f     // of its density over an enemy, a shot or the ship
+#define PLUME_IN_SPACE 0.45f       // and in open space (it stood there as pale blobs where the 2D view has nothing)
 #define VOLUME_LOCAL_LIGHTS 0.25f  // the share of the point lights the volumes take
 #define VOLUME_SKY 1.4f            // and of the sky
-static bool plume_volume(const P3DPlume *p, BTBHGPUSceneVolume *v)
+static bool plume_volume(const L3DFrame *frame, const P3DPlume *p, BTBHGPUSceneVolume *v)
 {
 	const float f = p->age + ahead, t = f / p->life;
 	if (t >= 1)
 		return false;
 	const float own = p->height * rgpu_camera.height_scale;
 	const float y = p->y + explodeMove * ahead;
-	const float height = own + (p->air ? l3d_terrain_headroom : stand_lift(p->x, y, own, NULL)) + PLUME_RISE * sqrtf(t);
+	// (One from the ground rises over the ground's steps as its smoke thickens: a cliff's edge cut it in straight lines.)
+	const float in = SDL_min(1.0f, f / PLUME_SMOKE_FRAMES), thick = in * in * (3 - 2 * in);
+	const float lift = p->air ? l3d_terrain_headroom : SDL_max(stand_lift(p->x, y, own, NULL), l3d_terrain_headroom * thick);
+	const float height = own + lift + PLUME_RISE * sqrtf(t);
 	const float k = align_scale(height);
 	const float fire = expf(-f / PLUME_FIRE_FRAMES);
 	// (Its core: a fifth of its light's reach, growing to a half; flatter than tall at first.)
@@ -91,8 +96,9 @@ static bool plume_volume(const P3DPlume *p, BTBHGPUSceneVolume *v)
 	v->flags = BTBH_GPU_SCENE_VOLUME_NO_LOCAL_LIGHTS;
 	// Growing as the fireball (its particles, drawn over it) burns out, thinning slowly as it spreads: a glow inside
 	// it while it is young (the particles' additive fire over a bright medium would burn white).
-	const float in = SDL_min(1.0f, f / PLUME_SMOKE_FRAMES);
-	v->density = PLUME_DENSITY * in * in * (3 - 2 * in) * (1 - t) * (1 - t);
+	v->density = PLUME_DENSITY * thick * (1 - t) * (1 - t);
+	// (Thin over what still flies or stands under it, as the smoke's puffs are: add_particle_batches.)
+	v->density *= (1 - (1 - PLUME_OVER_CRAFT) * craft_under(frame, p->x, y, r)) * (frame->space ? PLUME_IN_SPACE : 1.0f);
 	// Grey smoke, darker from the ground (soot), barely warm (brown read as mud over water).
 	const float grey = p->air ? 0.42f : 0.34f;
 	v->albedo[0] = grey;
@@ -112,8 +118,9 @@ static bool plume_volume(const P3DPlume *p, BTBHGPUSceneVolume *v)
 	return v->density > 1e-4f;
 }
 
-bool set_volumes(const Camera3D *camera, const float *heights, int layer_count)
+bool set_volumes(const L3DFrame *frame, const Camera3D *camera, const float *heights)
 {
+	const int layer_count = frame->layer_count;
 	const BTBHGPUSceneVolumeQuality quality = volumes_quality();
 	if (quality == BTBH_GPU_SCENE_VOLUME_QUALITY_OFF)
 		return false;
@@ -124,7 +131,7 @@ bool set_volumes(const Camera3D *camera, const float *heights, int layer_count)
 	cloud_fog_fields(volumes.fields);
 	int count = 0;
 	for (int i = 0; i < p3d_plume_count && count < (int)BTBH_GPU_SCENE_MAX_VOLUMES; ++i)
-		count += plume_volume(&p3d_plumes[i], &locals[count]);
+		count += plume_volume(frame, &p3d_plumes[i], &locals[count]);
 	volumes.volume_count = (uint32_t)count;
 	volumes.volumes = locals;
 

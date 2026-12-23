@@ -22,6 +22,11 @@ Palette shades of ramp 0 without emission (polish_item_kit), a middle set for th
 wash ramps 4 and 7 out, darker ones lose ramp 9's blue): color=sprite gives them the frame's ramp; the
 models.cfg glow lights the cube in that ramp.
 
+2026-12-23, the view critic's finding (DIG SITE: "a glass cube with bright, nearly white edges in 2D; in 3D a matt grey or
+dull blue crate that doesn't look like something to pick up"): the frame is thinner (BAR 1.0) and lit: the ramp's lightest
+shade, glowing (GLOW; the game recolours a palette material's emission with color=sprite now), the glass darker and
+clearer, so that the edges stand out against it as the sprite's do, the core dim but for its chips.
+
 The cube's middle is the origin (the sprite's centre, where the sprite draws its cube too), so that it turns in
 place.
 
@@ -40,14 +45,15 @@ import polish_item_kit as kit  # noqa: E402
 from polish_item_kit import k  # noqa: E402
 
 # The cube's edge and its frame's bars' width; the bars' rounding (bevel width).
-EDGE, BAR, ROUND = 13.4, 1.25, 0.3
+EDGE, BAR, ROUND = 13.4, 1.0, 0.25
 # The glass: inside the frame, its faces GLASS_IN under the frame's faces; see-through.
-GLASS_IN, GLASS_ALPHA = 0.35, 0.55
+GLASS_IN, GLASS_ALPHA = 0.35, 0.4
 # The core: a cube CORE across, its edges rounded; a chip CHIP across and CHIP_H high on each of its faces; struts
 # STRUT thick from its corners to the frame's (a cube in a cube: the data's lattice).
 CORE, CORE_ROUND, CHIP, CHIP_H, STRUT = 4.6, 0.45, 2.8, 0.16, 0.42
-SHADES = {"frame": 13, "glass": 10, "core": 11, "chip": 13}
-FINISH = {"frame": dict(metallic=0.3, roughness=0.25), "glass": dict(metallic=0.0, roughness=0.08, alpha=GLASS_ALPHA),
+SHADES = {"frame": 15, "glass": 6, "core": 8, "chip": 13}
+GLOW = {"frame": 0.75, "chip": 0.5}   # emission strength, in the shade's own colour
+FINISH = {"frame": dict(metallic=0.0, roughness=0.3), "glass": dict(metallic=0.0, roughness=0.08, alpha=GLASS_ALPHA),
           "core": dict(metallic=0.3, roughness=0.3), "chip": dict(metallic=0.3, roughness=0.2)}
 
 
@@ -89,7 +95,10 @@ def build():
     if not kit.wanted(opts, "datacube"):
         return
     k.reset()
-    mats = {key: kit.shade(f"datacube_{key}", v, ramp, **FINISH[key]) for key, v in SHADES.items()}
+    mats = {}
+    for key, v in SHADES.items():
+        more = dict(emission=k.level_palette()[16 * ramp + v], emission_strength=GLOW[key]) if key in GLOW else {}
+        mats[key] = kit.shade(f"datacube_{key}", v, ramp, **FINISH[key], **more)
     parts = [frame(mats["frame"])]
     g = EDGE / 2 - GLASS_IN
     parts.append(kit.flat_shade(kit.prism_box("glass", -g, g, -g, g, -g, g, mats["glass"])))

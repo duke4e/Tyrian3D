@@ -132,7 +132,9 @@ def expand(level):
             sources[key] = W.Source(*key)
         source = sources[key]
         if p["kind"] == "boss":
-            template = dict(source.boss(stages=True), length=CLOCK_END - p["start"])
+            template = dict(source.boss(stages=True, companions=True), length=CLOCK_END - p["start"])
+            if p.get("top"):
+                template = on_top(template)
             if level.get("banks"):
                 # (Its parts on a sheet the level doesn't load would be there unseen, shot at blind:
                 # DREAD-NOT's four guns in GRAVITRON. Left out, their stage's jump finds them gone.)
@@ -159,6 +161,10 @@ def expand(level):
             boss_block = (source, template, p["start"])
         elif p["kind"] == "midboss":
             template = midboss_template(source, p)
+            if level.get("banks"):
+                loaded = set(level["banks"]) | {21, 26}
+                template["events"] = [e for e in template["events"] if e["type"] not in W.SPAWNS or
+                                      source.enemies[e["d1"]]["shapebank"] in loaded]
         elif p["kind"] == "fight":
             template = fight_template(source, p)
         else:
@@ -283,6 +289,18 @@ def speed_at(events, t):
     return speeds
 
 
+TOP_X = 54  # what a top enemy's x is more than a ground one's for the same place (tyrian2.c JE_createNewEventEnemy)
+
+
+def on_top(boss):
+    """A ground boss (6, 10) over the new level's upper maps: made among the top enemies (7), where layer 3 carries it as
+    layer 1 did (boss_speeds), and the map stopped until those are gone (4: 2 for 1). ROOST's SAVARA lay under its
+    floor, seen by nobody, until 2026-12-23."""
+    events = [dict(e, type=7, d2=e["d2"] + (0 if e["d2"] in (-99, -200) else TOP_X)) if e["type"] in (6, 10) else
+              dict(e, d1=2) if e["type"] in (4, 83) and e["d1"] in (0, 1) else e for e in boss["events"]]
+    return dict(boss, events=events, top=True)
+
+
 def boss_speeds(source, boss, level_speeds):
     """Speed events (2) for an original's boss placed in a new level whose layers go at
     level_speeds there: the layers that carry its enemies (1 its ground and ground 2 ones, 3 its
@@ -301,6 +319,8 @@ def boss_speeds(source, boss, level_speeds):
          if e["type"] == 2 and boss["start"] <= e["t"] <= end]
     forced = {e["t"] for e in boss["events"] if e["type"] == 53 and e["d1"] != 99}
     out, now = [], tuple(level_speeds)
+    if boss.get("top"):
+        changes = [(t, (s[0], s[1], s[0])) for t, s in changes]
     for t, speeds in changes:
         if t > 0 and speeds == (0, 0, 0):
             new = speeds
@@ -330,7 +350,7 @@ def boss_stays(source, boss):
     everything = [e for e in source.events if boss["start"] <= e["t"] <= end and
                   (e["type"] == 20 and e["d4"] == 0 and not 80 <= e["d3"] <= 89 or e["type"] == 19 and e["d3"] in layers)]
     events += [dict(e, t=e["t"] - boss["start"], d3=0 if e["type"] == 19 else e["d3"], d4=link)
-               for e in everything for link in sorted(boss["links"])]
+               for e in everything for link in sorted(set(boss["links"]) | boss["companions"])]
     stops = {e["t"] for e in events if e["type"] == 2 and e["d1"] == 0}
     return [e for e in events if not (e["type"] in (4, 83) and e["d1"] in (0, 1) and any(abs(e["t"] - t) <= 5 for t in stops))]
 
@@ -425,7 +445,8 @@ def boss_gone(boss, flip=False):
     looks = {t: dict(event(t, 70, d1=-1, d2=a, d3=c - 256 if c > 127 else c, d4=b), jump="gone")
              for t in range(at - 75, end + 600, 25)}
     out = list(looks.values())
-    done = [event(0, 20, d4=link) for link in links] + [event(0, 19, d2=3, d4=link) for link in links] + [event(0, 79)]
+    parts = links + sorted(boss["companions"])
+    done = [event(0, 20, d4=link) for link in parts] + [event(0, 19, d2=3, d4=link) for link in parts] + [event(0, 79)]
     if flip:
         # (the turn after the look at its time, which passes it by when the boss is gone)
         out = [e for e in out if e["t"] <= at] + [event(at - 40, 16, d1=MESSAGE_DANGER, d2=30),
@@ -617,7 +638,7 @@ def midboss_template(source, p):
     """A boss of an original level in the middle of a new one: the map stops (the clock running on,
     53), its pattern loops (54) until its enemies are gone (70), then the map goes on at the level's
     speeds; its level-ending events left out."""
-    boss = source.boss()
+    boss = source.boss(companions=True)
     stop, loop_from, loop_to = p["loop"]
     events = [dict(e) for e in shorter_invulnerable(boss["events"], source) if e["type"] not in MIDBOSS_DROP and e["t"] <= loop_to
               and not (e["type"] == 79 and not e["d1"] and not e["d2"])]  # (its bar stays up)
@@ -658,7 +679,7 @@ def midboss_template(source, p):
     # Its wrecks go: pieces stopped in place (GYGES's sky ones, eyc 0) stayed on the screen as
     # wrecks for the rest of the level, holding up its end when clear (36) until its last event.
     # Every slot of its links (wrecks too) sent down off the screen, and its bar taken down.
-    for link in (a, b) if b else (a,):
+    for link in ((a, b) if b else (a,)) + tuple(sorted(boss["companions"])):
         events += [event(loop_to + 2, 20, d4=link), event(loop_to + 2, 19, d2=3, d4=link)]
     events.append(event(loop_to + 2, 79))
     if p.get("flip"):
@@ -759,6 +780,7 @@ def fight_template(source, p):
     enc = encounter(source)
     s, e_ = enc["start"], enc["end"]
     links, final = enc["links"], enc["final"]
+    beside = source.companions(links)
     loaded = set(p["banks"]) | {21, 26, 0}
     window = [e for e in source.events if s <= e["t"] <= e_]
 
@@ -769,11 +791,12 @@ def fight_template(source, p):
         return all(fight_sheets_of(source.enemies, e["d1"] + k) <= loaded for k in parts)
 
     def taken(e):
-        # (sky and top enemies; ground ones only the boss's: the others stood on its level's map)
+        # (sky and top enemies; ground ones only the boss's and what goes with it: the others stood on its level's map)
         if e["type"] in W.CUSTOM_SPAWNS:
             return fits(e)
         sky = e["type"] not in W.GROUND_SPAWNS or e["type"] == 12 and e["d6"] in (2, 3)
-        return fits(e) and (sky or e["d4"] in links)
+        with_it = e["d4"] in beside and beside[e["d4"]][0] <= e["t"] < beside[e["d4"]][1]
+        return fits(e) and (sky or e["d4"] in links or with_it)
 
     kept_links = set(links) | {e["d4"] for e in window if e["type"] in W.SPAWNS and taken(e)}
 
@@ -854,6 +877,8 @@ def fight_template(source, p):
     done = [event(end, CLEAR_JUMP), event(end, 57), event(end, 67, d1=0), event(end, 79), event(end, 99, d1=0)]
     for link in sorted(links):
         done += [event(end, 20, d4=link), event(end, 19, d2=3, d4=link), event(end, TOUGH, d4=link)]
+    for link in sorted(set(beside) & kept_links):
+        done += [event(end, 20, d4=link), event(end, 19, d2=3, d4=link)]
     done += [event(end, 64, d1=fx, d2=0) for fx in sorted(effects)]
     if p.get("side"):
         done.append(event(end, 200, d1=0))
@@ -1145,6 +1170,8 @@ def compose(grid, wave_sources, boss_source, ground_sources, boss_time, seed, de
     placements.append(dict(kind="boss", episode=boss_source.episode, name=boss_source.name, start=boss_time))
     if (gimmicks or {}).get("flip") == "boss":
         placements[-1]["flip"] = True
+    if (gimmicks or {}).get("top"):
+        placements[-1]["top"] = True  # (over the upper maps: on_top)
 
     # A boss in the middle of the level (its sheets before the waves'): the map stops while it is
     # fought, so the clock runs ahead of the map by the fight's length from then on (shift).

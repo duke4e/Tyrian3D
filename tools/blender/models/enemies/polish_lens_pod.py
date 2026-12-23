@@ -42,6 +42,15 @@ lpod_plate's shade) at roughness 0.55 and metal 0.2: the lobe, the neck and the 
 facing alone, in the sprite's grey-blue. The shapes are as they were; the blue pod (lens_pod_blue) has the same
 material in its own ramp.
 
+2026-12-23, the critic of the views (2D beside 3D in LAVA I: "blue steel with white edges in 2D and plain warm grey in 3D"):
+the grey pod's armour was one middle shade all round (0x6b, 0x68 its walls), part metal, which took the light's colour. It
+is painted slate now without metal, in the sprite's two halves: 0x6a at the left and 0x67 at the right (the sprite's 0x69 and
+0x63-0x66, a shade lighter for the game's light), the walls 0x68 and 0x64, and the lip the sprite's white (0x6f) but for
+its right end (0x6b). (SLATE: the blue pod keeps its materials: its halves are the same ones.)
+
+The same day again (LAVA I: still "plain grey", its blue lost in the level's red light): the slate glows a little in a clear
+blue (BLUE), as polish_botany_eye_pod.py's steel does.
+
 Where it stands: the grey pod is drawn at its origin (models.cfg origin), height=-4 sets it on the terrain (as the other
 polished ground models of UNDERDELI: the core machine, the mite, the floor eye); the blue one flies on the top layer,
 centred in height.
@@ -115,6 +124,12 @@ LENS_BANDS = [(-9.0, 0xf1, 0.12), (0.2, 0xf2, 0.16), (0.34, 0xf3, 0.2), (0.5, 0x
 # The two looks: (model, sprite, ramp of the armour, of the black parts, of the lens, the lens glows).
 LOOKS = [("lens_pod_grey", 41, 0x6, 0x0, 0xf, True), ("lens_pod_blue", 43, 0x9, 0x6, 0x6, False)]
 
+SLATE = 0x6     # the grey pod's armour ramp: painted in halves (materials())
+LIP_LIT = 5.0   # its lip is white up to this x, a shade of the lobe's beyond
+
+
+BLUE, BLUE_GLOW = (32, 74, 128), 0.17       # the grey pod's slate glows a little in this blue
+
 
 def materials(armour, black, lens_ramp, glows):
     pal = k.level_palette()
@@ -133,6 +148,19 @@ def materials(armour, black, lens_ramp, glows):
         "knob": mat("lpod_knob", b | 0x6, 0.55, 0.3),
         "black": mat("lpod_black", b | 0x1, 0.4, 0.5),
     }
+    # The halves of the armour (the sprite's left is lit, its right in shade): the blue pod's are the same.
+    m.update(left=m["plate"], right=m["plate"], wall_r=m["wall"], lip_r=m["lip"])
+    if armour == SLATE:
+        def slate(name, index, roughness=0.5):
+            return k.material(name, palette=index, metallic=0.0, roughness=roughness, emission=BLUE,
+                              emission_strength=BLUE_GLOW)
+        m["left"] = m["plate"] = slate("lpod_left", a | 0xa)
+        m["right"] = slate("lpod_right", a | 0x7)
+        m["lit"] = slate("lpod_lit", a | 0xb, 0.55)
+        m["wall"] = slate("lpod_wall", a | 0x8)
+        m["dark"] = m["wall_r"] = mat("lpod_dark", a | 0x4, 0.0, 0.5)
+        m["lip"] = mat("lpod_lip", a | 0xf, 0.0, 0.45)
+        m["lip_r"] = m["lit"]
     bands = []
     for lowest, index, strength in LENS_BANDS:
         index = (lens_ramp << 4) | (index & 15)
@@ -165,8 +193,8 @@ def body(m):
         if c.z < 1.3:
             return m["dark"]          # the foot (the sprite's dark lowest row)
         if n.z < 0.45:
-            return m["wall"]          # the steep sides and the front's lower part (0x63-0x68)
-        return None
+            return m["wall" if c.x < 0.0 else "wall_r"]     # the steep sides and the front's lower part (0x63-0x68)
+        return m["left" if c.x < 0.0 else "right"]
     mk.paint(obj, pick)
     return obj
 
@@ -195,13 +223,11 @@ def yoke(m):
         if min(math.dist((c.x, c.y, c.z), (sx * bx_, by_, bz_)) for sx in (-1, 1)) < SOCKET_R + 0.05:
             return m["black"]                       # the sockets' insides
         if n.z < 0.35:
-            return m["wall"]
+            return m["wall" if c.x < 0.0 else "wall_r"]
         # The lip: the rounded front edge, facing the camera (down the screen and up).
         if n.y < -0.25 and n.z > 0.35:
-            return m["lip"]
-        if c.x < 0.0:
-            return m["lit"]                         # the left plane (lit, as the sprite's), up to the ridge
-        return None
+            return m["lip" if c.x < LIP_LIT else "lip_r"]
+        return m["lit" if c.x < 0.0 else "right"]   # the left plane (lit, as the sprite's), up to the ridge
     mk.paint(obj, pick)
     return obj
 
@@ -217,6 +243,8 @@ def bead(m):
     pts.append((LIP[-1][0], LIP[-1][1], yoke_top(*LIP[-1]) - BEAD_DOWN))
     pts = [(x, y, z, BEAD_R) for x, y, z in mk.chaikin(pts, 1, closed=False)]
     obj = mk.smooth_tube("bead", pts, m["lip"], 10, 0)
+    if m["lip_r"] is not m["lip"]:
+        mk.paint(obj, lambda c, n: m["lip_r"] if c.x > LIP_LIT else None)
     return k.smooth(obj, 60)
 
 
@@ -226,7 +254,7 @@ def neck(m):
     obj = mk.wedge("neck", plan, YOKE_BOTTOM + 1.0, lambda x, y: z1 - fall * (y1 - y), m["lit"])
     mk.bevel(obj, 0.9, 3, 30)
     mk.shade(obj, 35)
-    mk.paint(obj, lambda c, n: m["wall"] if n.z < 0.35 else (m["plate"] if n.x > 0.3 else None))
+    mk.paint(obj, lambda c, n: m["wall"] if n.z < 0.35 else (m["right"] if n.x > 0.3 else None))
     return obj
 
 
@@ -249,10 +277,8 @@ def hood(m):
         if c.z < HOOD_TOP - 0.5 and abs(c.x - ax) < half + 0.2 and c.y > ay - 0.2 and n.z < 0.9:
             return m["black"]                       # the notch's walls (the sprite's black V)
         if n.z < 0.35:
-            return m["wall"]
-        if c.x < 0.0:
-            return m["lit"]                         # the left lobe, up to the saddle's middle
-        return None
+            return m["wall" if c.x < 0.0 else "wall_r"]
+        return m["lit" if c.x < 0.0 else "right"]   # the left lobe, up to the saddle's middle
     mk.paint(obj, pick)
     return obj
 

@@ -71,6 +71,12 @@ three toes at the paw), the skin harder (metallic 0.2, roughness 0.42), the shad
 eight-sided red glass in a stepped steel seat with bolts. Every piece, the frames' and the wreck's exported again.
 TARGET below about 2400 eats the arms and the foot (1700: broken spikes).
 
+2026-12-23, the critic of the views (MINERS: "a smooth stone figure with a cone for a head in 2D; a squat stack of bands
+with sausage arms in 3D"): the plates, the grooves round the arms, the knuckles and the toes are gone (PLATES one whole,
+FLARE 0, GROOVE 0, TOES none): one smooth body whose head is a straight cone from the nub to the shoulders (PROFILE), arms
+that bend once at the elbow and taper to blunt paws; the crack stays. The shades run in single steps (every second one
+before: bands). Every piece, the frames' and the wreck's exported again.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's silhouette as the
 camera sees it against its sprite's own pixels, the rock and the shadow they paint left out), --preview <prefix>,
 --whole <prefix> (the uncut creature and its fire-ball frames: views and GLBs), --only <name,...>.
@@ -154,27 +160,27 @@ LEAN = math.radians(68.0)
 SA, CA = math.sin(LEAN), math.cos(LEAN)
 X_AXIS, Y_FOOT = 0.5, -17.0              # its axis meets the foot ring here (its sides drawn at row 44)
 # Its radius along the axis (pixels from the foot ring), from the sprites' half widths (the head's tip at row 18).
-PROFILE = [(0.0, 8.6), (2.5, 9.3), (7.0, 9.6), (12.5, 9.55), (16.0, 9.25), (18.5, 8.8), (20.5, 8.2), (22.5, 7.3),
-           (24.3, 6.1), (25.8, 4.7), (27.0, 3.1), (27.9, 1.4), (28.3, 0.0)]
+PROFILE = [(0.0, 9.0), (2.5, 9.5), (7.0, 9.7), (12.5, 9.6), (16.0, 9.4), (18.0, 9.1), (19.6, 8.5), (21.6, 7.2), (23.7, 5.45),
+           (25.9, 3.6), (27.2, 2.5), (27.9, 1.5), (28.3, 0.0)]
 DEPTH = 0.92                             # its cross-section's depth (front to back) as a share of its width
 NUB = (27.9, 1.45, 0x75, 0.3)            # the nub: along the axis, its radius, its colour and glow
 COLLAR = (27.2, 2.3, 0.8)               # its dark collar: along the axis, its radius, its thickness
 # The arms (the left one; the right one mirrored about the axis): points (x, y in the picture's plane, z) and radii.
-ARM = [(-6.5, 0.6, 7.0, 2.3), (-10.5, 0.2, 7.6, 2.5), (-14.8, -2.0, 7.2, 2.7), (-16.9, -5.6, 5.6, 2.8),
-       (-17.4, -10.0, 3.6, 2.7), (-17.5, -13.8, 2.2, 2.6)]
-PAW = ((-17.7, -16.6, 1.3), (3.2, 3.0, 1.7))
+ARM = [(-6.5, 1.0, 7.0, 2.5), (-10.5, -0.2, 7.6, 2.6), (-14.4, -2.0, 7.2, 2.7), (-17.0, -4.6, 5.9, 2.75),
+       (-17.5, -9.6, 3.6, 2.5), (-17.6, -14.2, 2.2, 2.3)]
+PAW = ((-17.7, -16.4, 1.3), (2.7, 2.7, 1.8))
 # Its shell: plates one over the other, each standing out at its lower edge (along the axis: the plates' lower edges;
 # how far they stand out); the crack the sprites draw on its right (columns 26-29 of rows 34-41: x, y in the picture's
 # plane) and a branch of it, how deep and how wide.
-PLATES = [-3.0, 6.4, 13.0, 19.4]
-FLARE, SINK = 1.0, 0.25
+PLATES = [-3.0]                          # (6.4, 13.0, 19.4 too until 2026-12-23)
+FLARE, SINK = 0.0, 0.0
 CRACKS = [[(6.4, -5.6), (5.0, -7.2), (4.1, -8.2), (3.9, -10.2), (2.9, -11.6), (3.1, -13.4)], [(4.1, -8.2), (2.4, -9.0)]]
 CRACK_DEEP, CRACK_WIDE = 1.1, 0.42
 # The arms: a knuckle at each elbow (x, y, z, radius), a groove round the middle of each length (deep, half its width),
 # three toes at each paw (to x, y, z).
-KNUCKLE = (-16.7, -4.9, 6.0, 3.25)
-GROOVE = (0.75, 0.5)
-TOES = [(-20.6, -18.9, 0.3), (-17.8, -20.2, 0.3), (-15.0, -18.9, 0.3)]
+KNUCKLE = (-16.5, -4.4, 6.0, 2.85)
+GROOVE = (0.0, 0.5)
+TOES = []
 SKIRT = 1.5
 NOISE = ((0.07, 3.0), (0.03, 1.2))
 RELIEF = 0.06
@@ -195,7 +201,7 @@ COLLAR_DARK = 0xa1
 TARGET = 2700
 JOIN = 13.0                  # degrees: faces of one colour flatter than this are joined again
 BRIGHTER = 0.7               # the whole creature this many shades lighter (the game reads the tans dark)
-SHADES = (3, 12)                          # (15 materials a piece, the frames' fire among them)
+SHADES = (4, 12)                          # (15 materials a piece, the frames' fire among them)
 
 
 def smoothstep(e0, e1, x):
@@ -411,7 +417,7 @@ def split_shades(obj, fl):
     for edge in PLATES[1:]:
         fields += [(lambda x, y, z: (y + TILT * z - Y_FOOT) * SA + z * CA, edge + e) for e in (-0.9, -0.1)]
     fields.append((lambda x, y, z: np.where(z > 2.0, crack_distance(x, y + TILT * z), 9.0), 0.4))
-    fields += [(lambda x, y, z: base_shade(x, y, z, fl), low + 1.0) for low in range(4, SHADES[1], 2)]
+    fields += [(lambda x, y, z: base_shade(x, y, z, fl), low + 0.5) for low in range(SHADES[0], SHADES[1])]
     for of, threshold in fields:
         mk.split_along(bm, values(of), threshold)
         bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
@@ -458,7 +464,7 @@ def shade_painted(obj, box, source):
 def shades(centres, normals, fl):
     x, y, z = centres[:, 0], centres[:, 1], centres[:, 2]
     py = y + TILT * z
-    s = np.clip(2.0 * np.round(base_shade(x, y, z, fl) / 2.0), 4.0, SHADES[1])     # (every second shade: broad, clean bands)
+    s = np.clip(np.round(base_shade(x, y, z, fl)), *SHADES)
     # The shadow under each plate (their edges catch the light by their shape), the dark crack (on the body, not on the arms).
     t = (py - Y_FOOT) * SA + z * CA
     on = np.abs(x - X_AXIS) < profile_radius(np.maximum(t, 0.0)) + 0.9

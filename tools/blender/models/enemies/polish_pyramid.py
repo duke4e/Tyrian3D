@@ -57,6 +57,12 @@ built from them). models.cfg: the capstone's glow option is gone (it showed noth
 the stone in the viewer). Its firing frames are one and two shades lighter and glow 0.5 and 0.8 at most, the pale faces
 less (2, 4 shades, 0.6 and 1.0 before: seen in play, SURFACE frame 1080, the whole stone burnt white).
 
+2026-12-23, the capstone (the critic of the views, 2D beside 3D: on DESERT's wrecked pyramid a brown-gold cap, lit on the
+left and dark on the right, in 2D; in 3D "a pale steel-white pyramid that looks like a thing of its own"): its faces were
+3 shades lighter than the sprite's, a quarter metal (which mirrors the pale sky) and glowed. It has the sprite's shades
+now (left 0x19, front 0x14, right 0x16, the left front ridge 0x1b), is matt stone as the pyramid, and glows less; its firing
+frames are 2 and 3 shades lighter, as the sprites are 2 and 4.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the
 whole and of each piece against the pyramid's pixels in enemy_3.png, the capstone's against 3 3), --preview
 <prefix>, --only <model,...>.
@@ -112,7 +118,7 @@ CAP_PLINTH = (6.1, 0.6)
 CAP_BODY = (5.6, 9.0)
 CAP_TIP = 0.72                         # its gilded tip: above this share of its height
 # The capstone's frames: (model, sprite, how many shades lighter, emission strength).
-CAP_FRAMES = [("pyramid_cap", 3, 0, 0.3), ("pyramid_cap_4", 4, 1, 0.5), ("pyramid_cap_5", 5, 2, 0.8)]
+CAP_FRAMES = [("pyramid_cap", 3, 0, 0.25), ("pyramid_cap_4", 4, 2, 0.4), ("pyramid_cap_5", 5, 3, 0.6)]
 
 
 def materials():
@@ -423,13 +429,13 @@ def build_whole(m):
 def cap_materials(lighter, strength):
     glow = k.level_palette()
 
-    def mat(name, index, metallic=0.25, roughness=0.55):
+    def mat(name, index, metallic=0.0, roughness=0.8):
         own = strength * min(1.0, max(0.35, 1.0 - 0.09 * (index - 0x14)))     # (the pale faces less: they burnt white)
         index = min(index + lighter, 0x1f)
         return k.material(f"{name}_{index:x}", palette=index, metallic=metallic, roughness=roughness,
                           emission=glow[index], emission_strength=own)
-    m = {i: mat("cap_gold", i) for i in range(0x14, 0x1f)}
-    m.update(groove=mat("cap_groove", 0x12), plinth=mat("cap_plinth", 0x15), tip=mat("cap_tip", 0x1e, 0.4, 0.4))
+    m = {i: mat("cap_gold", i) for i in range(0x12, 0x1d)}
+    m.update(groove=mat("cap_groove", 0x11), plinth=mat("cap_plinth", 0x14), tip=mat("cap_tip", 0x1b))
     return m
 
 
@@ -454,7 +460,7 @@ def capstone(m):
     def half(f):
         return bw * (1.0 - f)
     box = [(cx + sx * hw, cy + sy * hw) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    out.append(stone("cap_plinth", [(x, y, CAP_BASE - 0.2) for x, y in box] + [(x, y, z) for x, y in box], 0x16, m,
+    out.append(stone("cap_plinth", [(x, y, CAP_BASE - 0.2) for x, y in box] + [(x, y, z) for x, y in box], 0x15, m,
                      random.Random(3), width=0.18))
     out.append(frustum("cap_core", square(half(0.0) - 0.25), square(half(CAP_FLAT) - 0.1), z - 0.05, z + bh * CAP_FLAT,
                        m["groove"]))
@@ -464,9 +470,9 @@ def capstone(m):
         edges = [a + (b - a) * (q + (0.0 if j % 2 or q in (0, n) else 0.36)) / n for q in range(n + 1)]
         return edges
     out += wall_stones("cap", square(half(0.0)), square(half(CAP_FLAT)), z, z + bh * CAP_FLAT, CAP_COURSES,
-                       {"w": 0x1b, "s": 0x17, "e": 0x18, "n": 0x17}, m, rng, sides="swen", proud=0.16, block=bricks,
+                       {"w": 0x19, "s": 0x14, "e": 0x16, "n": 0x14}, m, rng, sides="swen", proud=0.16, block=bricks,
                        broken=0.0)
-    for sx, sy, shade in ((-1, -1, 0x1d), (1, -1, 0x1a), (-1, 1, 0x1b), (1, 1, 0x18)):
+    for sx, sy, shade in ((-1, -1, 0x1b), (1, -1, 0x16), (-1, 1, 0x19), (1, 1, 0x15)):
         for j in range(CAP_COURSES):
             fa, fb = CAP_FLAT * j / CAP_COURSES, CAP_FLAT * (j + 1) / CAP_COURSES
             size = min(1.9 if j % 2 == 0 else 1.25, half(fa))

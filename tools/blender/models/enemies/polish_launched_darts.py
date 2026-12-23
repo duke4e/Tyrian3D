@@ -92,6 +92,9 @@ each pellet is one smooth opaque ball, 4.9 across, of one material, and the game
 blue steel (PELLET_STEEL), so that the sun leaves one soft highlight at its upper left, over a navy glow (PELLET_NAVY)
 that keeps its far side dark blue: on the board its mean colour is the sprite's to within four levels. Being round, it
 looks the same at every roll. The pair has 720 triangles.
+2026-12-23, the pellets (the critic of the views, 2D beside 3D: bright ice blue in 2D, dark slate and easy to miss over dark
+ground in 3D): that steel was metallic 0.85 and showed the levels' dark sky, whatever the board's light said. Metallic 0.3
+now, over a lighter blue glow (0x3b's instead of 0x37's, 0.4). Shape, size and roll as before.
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes against each
 frame, the model turned or rolled as the frame shows it), --preview <prefix>, --only <name,...>.
@@ -169,8 +172,8 @@ def steel_frames():
 
 PELLET_X = 2.95                     # the balls' middles either side of the pair's
 PELLET_R = 2.45
-PELLET_STEEL = (0x3d, 0.85, 0.54)   # its material: palette index, metallic, roughness (the highlight's size and strength)
-PELLET_NAVY = ((12, 74, 106), 0.7)  # what it glows: colour (0x37 with less red: the steel is greyish), strength
+PELLET_STEEL = (0x3d, 0.3, 0.4)     # its material: palette index, metallic, roughness (the highlight's size and strength)
+PELLET_NAVY = ((40, 110, 160), 0.4) # what it glows: colour (0x3b with less red: the steel is greyish), strength
 PELLET_SEGMENTS, PELLET_RINGS = 20, 10
 # The pair at rest is rolled this much (degrees; the game rolls it 0-170 on top): the sprite's steps are uneven (it
 # lingers where the balls overlap), and starting 10 degrees back halves the largest miss of an even roll.

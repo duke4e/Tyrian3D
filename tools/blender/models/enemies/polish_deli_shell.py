@@ -25,6 +25,12 @@ tapering in a smooth convex line to a blunt rounded nose, its point a shade dark
 the sun's side, darker underneath, the rim curling under the cap (seen by the game's slanted camera as the sprite's
 dark band) dark; glossy, glowing a little in its own purple so that the camera's side of it doesn't read black.
 
+2026-12-23, the view critic's finding (DELIANI, the game's 2D picture beside its 3D one: "a narrow, tall lamp in 2D, a small
+cap on a long body; in 3D a wide, squat funnel"): the outline above counts the sprite's black edge, a pixel all round, which
+is not seen over a level's dark ground, and the cap's right side is nearly as dark. The cap is as wide as its lit
+pixels now (columns 1-10: radius CAP_R) and shorter (rows 0-4), the collar sits a pixel higher and the body runs from it to
+the nose, slimmer and straighter (columns 3-8, 2.0 pixels in radius at the nose).
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; origin at the
 sprite's centre (pixel 6, 7: column c is x = c + 0.5 - 6, row r is y = 6.5 - r); the axis is x = 0 (the outline is
 columns 0-11). The game centres the model in height (its axis lies at z = 0).
@@ -56,16 +62,15 @@ SEGMENTS = 40          # points round each ring
 # The cap: its radius, where its cylinder ends and its dome begins (y), the dome's length (an elliptical arc to the
 # apex), the rim under it ((y, radius) from the inside out, curling under: dark where it faces down the screen, below
 # RIM_DARK).
-CAP_R = 6.05
-CAP_DOME_Y, CAP_DOME_B = 3.75, 3.2
-CAP_RIM = [(0.45, 4.2), (0.47, 5.0), (0.55, 5.45), (0.7, 5.75), (0.9, 5.94), (1.12, 6.03)]
-RIM_DARK = 1.2
+CAP_R = 4.75
+CAP_DOME_Y, CAP_DOME_B = 4.6, 2.35
+CAP_RIM = [(1.75, 3.0), (1.77, 3.8), (1.85, 4.2), (2.0, 4.48), (2.2, 4.66), (2.42, 4.73)]
+RIM_DARK = 2.5
 # The collar: a bead round the body between the cap and the body, (y, radius) from bottom to top.
-COLLAR = [(-0.22, 4.15), (-0.14, 4.55), (0.0, 4.82), (0.2, 4.92), (0.4, 4.82), (0.54, 4.5), (0.6, 4.1)]
+COLLAR = [(1.0, 3.2), (1.08, 3.55), (1.22, 3.78), (1.42, 3.86), (1.62, 3.78), (1.76, 3.5), (1.82, 3.2)]
 # The body, from inside the collar down to the nose's point: (y, radius).
-BODY = [(0.35, 4.55), (0.0, 4.68), (-0.6, 4.8), (-1.4, 4.72), (-2.2, 4.45), (-3.0, 4.05), (-3.8, 3.62), (-4.6, 3.22),
-        (-5.25, 2.95), (-5.7, 2.75), (-6.05, 2.45), (-6.4, 2.05), (-6.65, 1.6), (-6.85, 1.0), (-6.97, 0.45),
-        (-7.02, 0.0)]
+BODY = [(1.5, 3.3), (1.0, 3.42), (0.0, 3.46), (-1.2, 3.38), (-2.4, 3.22), (-3.6, 3.0), (-4.6, 2.78), (-5.4, 2.55),
+        (-5.85, 2.35), (-6.2, 2.05), (-6.5, 1.65), (-6.72, 1.2), (-6.88, 0.75), (-6.98, 0.35), (-7.02, 0.0)]
 NOSE_Y, TIP_Y = -5.85, -6.93   # the nose's lighter cap below NOSE_Y, its darker point below TIP_Y
 
 # The shades (palette index, emission strength).
@@ -96,7 +101,7 @@ def light(n):
 def cap(m):
     profile = list(CAP_RIM)
     # The cylinder, then the dome (an elliptical arc to the apex).
-    profile += [(y, CAP_R) for y in (1.25, 1.6, 2.0, 2.6, 3.2, CAP_DOME_Y)]
+    profile += [(y, CAP_R) for y in (2.55, 2.9, 3.3, 3.8, 4.2, CAP_DOME_Y)]
     steps = 14
     for i in range(1, steps + 1):
         t = (math.pi / 2) * i / steps

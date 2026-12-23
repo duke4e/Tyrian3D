@@ -16,9 +16,9 @@ ROUNDS = [
     # (rows of enemies, top row first (episode 5's item data), speed in px per tick, fire periods)
     ([163, 164, 167], 1, (260, 420)),
     ([133, 129, 164], 1, (220, 380)),
-    ([743, 296, 340], 1, (200, 340)),
+    ([163, 296, 340], 1, (200, 340)),
     ([202, 293, 296], 2, (180, 300)),
-    ([169, 133, 743], 2, (150, 260)),
+    ([169, 133, 164], 2, (150, 260)),
 ]
 SAUCER = 339         # EYESPY's eye: worth a big gem
 COLUMNS = 6

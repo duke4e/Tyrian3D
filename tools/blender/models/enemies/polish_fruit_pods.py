@@ -47,6 +47,9 @@ The swirl once more, the same day (the critic's second marks: 5, "dull", "a colo
 have"): no tube now but a bevelled ribbon (blade(), SWIRL_*) 1.5 wide and 1.4 high, two steep sides, two slanted faces
 and along its crest a lit core, running out to a blunt tip at each end; in the sprite's own greys (ramp 0), nearly black in 283, grey in
 245 and nearly white in 277. (The critic asked for a colour of its own; the sprite has none.) sign() is the tree's and the hook's alone now.
+2026-12-23, the critic of the views (FRUIT: "white in 2D, dark with a thin light edge in 3D"): the ribbon's slanted faces,
+which are most of what is seen of it, are the sprite's light grey in 245 and its white in 277 (they were the darker 0x08
+and 0x0c), its sides two shades lighter; 283, the glyph gone out, stays dark.
 Left out: the hexagon it lies in. The sprite's hexagon is the map's own tile (the critic asked for a pad under the sign,
 and for some hours of that day the models had a bevelled tablet with studs): a piece of the map's ground in a model
 never matches the game's tile beside it exactly, so none is modelled (the user, 2026-12-22).
@@ -342,8 +345,8 @@ SWIRL_SECTION = [(-1.0, 0.0, "side"), (-0.92, 0.42, "face"), (-0.27, 1.0, "core"
 SWIRL_TAPER = 2.2
 SWIRL_FRAMES = {
     283: ((0x02, 0.05), (0x04, 0.1), (0x09, 0.35), None),
-    245: ((0x05, 0.15), (0x08, 0.3), (0x0c, 0.75), ((0x0a, 0.2, 0.26, 1.35), (0x09, 0.12, 0.15, 2.0))),
-    277: ((0x09, 0.4), (0x0c, 0.65), (0x0f, 1.2), ((0x0d, 0.34, 0.36, 1.45), (0x0c, 0.2, 0.2, 2.2))),
+    245: ((0x07, 0.2), (0x0b, 0.4), (0x0d, 0.75), ((0x0a, 0.2, 0.26, 1.35), (0x09, 0.12, 0.15, 2.0))),
+    277: ((0x0c, 0.4), (0x0e, 0.75), (0x0f, 1.1), ((0x0d, 0.34, 0.36, 1.45), (0x0c, 0.2, 0.2, 2.2))),
 }
 
 

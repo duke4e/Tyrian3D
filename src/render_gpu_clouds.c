@@ -51,8 +51,10 @@ static float cloud_view[4][4], cloud_rect[4][4], cloud_shift[4][2], cloud_origin
 // How far above the highest ground drawn under them the clouds float at least (their lower slice and
 // puffs reach 1.5 below their height).
 #define CLOUD_CLEARANCE 4.0f
+#define CLOUD_OVER_PLANTS 10.0f
 // Texels (CLOUD_SCALE game pixels) the clearing round a solid drawn over the clouds is blurred by, twice.
 #define CLOUD_SOLID_BLUR 5
+#define CLOUD_SMALL_SOLID_BLUR 2  // over the solids themselves (HOLES's pillar of one tile vanished in the wide blur)
 // The canvas's coarse fields (its noise, the depth inside its clouds, their colours) are worked out
 // every CLOUD_COARSE texels: the lattice the canvas is fixed to the map by.
 #define CLOUD_COARSE 4
@@ -184,9 +186,9 @@ static void cloud_field(float *out, int w, int h, float x0, float z0, int which,
 	}
 }
 
-// A background whose cloud tiles are clouds: above the ground's objects. Light tiles that the game
-// blends low over the ground (BG2_LOW: SAVARA's foam on its waves) aren't clouds: over the
-// procedural water they aren't drawn (it has foam of its own).
+// A background whose cloud tiles are clouds: above the ground's objects. Those the game blends low, under the
+// ground's enemies (BG2_LOW: SAVARA's, SAVARA Y's), are clouds too, thin over the enemies drawn after them
+// (thin_clouds_over_enemies); light tiles there that aren't clouds are foam (water_overlay).
 const L3DFrame *cloud_frame = NULL;
 
 bool low_background(const L3DBackground *background)
@@ -194,13 +196,14 @@ bool low_background(const L3DBackground *background)
 	return cloud_frame != NULL && cloud_frame->layers[background->layer].type == L3D_BG2_LOW;
 }
 
-// A low blended background over water that becomes procedural water (SAVARA's foam and sun
-// glare on the waves): the water draws its own, so this one isn't drawn at all.
+// A low blended background over water that becomes procedural water, without clouds (foam and sun glare on the
+// waves): the water draws its own, so this one isn't drawn at all. (Until 2026-12-23 SAVARA's big white clouds
+// were taken for foam and left out.)
 bool water_overlay(const L3DBackground *background)
 {
 	Uint8 rgb[3];
 	return settings3d.effects && clouds_enabled() && background->blend && low_background(background) &&
-	       b3d_water_color(1, rgb);
+	       !b3d_set_has_clouds(background->set) && b3d_water_color(1, rgb);
 }
 
 bool cloud_background(const L3DBackground *background, bool composed)
@@ -365,8 +368,13 @@ static bool cloud_solid_mask(int layer, float base, float x0, float z0, int w, i
 	// user, 2026-11-11: "oblaci se urezuju u teren")
 	if (any)
 	{
+		static float narrow[CLOUD_TEXELS * CLOUD_TEXELS];
+		memcpy(narrow, mask, sizeof(float) * (size_t)(w * h));
+		box_blur(narrow, scratch, w, h, CLOUD_SMALL_SOLID_BLUR);
 		box_blur(mask, scratch, w, h, CLOUD_SOLID_BLUR);
 		box_blur(mask, scratch, w, h, CLOUD_SOLID_BLUR);
+		for (int i = 0; i < w * h; ++i)
+			mask[i] = SDL_max(mask[i], narrow[i]);
 	}
 	return any;
 }
@@ -378,7 +386,22 @@ static bool cloud_solid_mask(int layer, float base, float x0, float z0, int w, i
 #define HAZE_CORE 11.0f
 #define HAZE_REACH 26.0f
 
-static void thin_clouds_over_enemies(int set, float x0, float z0, int w, int h, float *cover)
+// Whether an enemy the game draws over a background of draw phase `phase` lies over this one.
+static bool enemy_above(const L3DObject *o, int phase)
+{
+	for (int n = 0; n < l3d_frame.object_count; ++n)
+	{
+		const L3DObject *top = &l3d_frame.objects[n];
+		if (top != o && top->enemy_sheet != 0 && top->standin == 0 && top->phase > phase && fabsf(top->x - o->x) < 14 &&
+		    fabsf(top->y - o->y) < 16)
+			return true;
+	}
+	return false;
+}
+
+// Clouds the game draws under the ground's enemies float over them here: those thin out over the enemies on the
+// ground drawn after them (`low`).
+static void thin_clouds_over_enemies(int set, bool low, float x0, float z0, int w, int h, float *cover)
 {
 	int phase = -1;
 	for (int b = 0; b < l3d_frame.background_count; ++b)
@@ -387,8 +410,12 @@ static void thin_clouds_over_enemies(int set, float x0, float z0, int w, int h, 
 	for (int n = 0; n < l3d_frame.object_count; ++n)
 	{
 		const L3DObject *o = &l3d_frame.objects[n];
-		if (o->phase >= phase || o->standin != 0 || (o->enemy_sheet == 0 && !o->pointer))
+		if (o->standin != 0 || (o->enemy_sheet == 0 && !player_ship(o)))
 			continue;
+		if (low ? o->phase < phase || o->layer != L3D_GROUND_ENEMY : o->phase >= phase)
+			continue;
+		if (!low && enemy_above(o, phase))
+			continue;  // (hidden in the 2D view too: SAVARA's jets under a ring ship lay on top of it)
 		const float cx = (o->x - x0) / CLOUD_SCALE - 0.5f, cz = (o->y - z0) / CLOUD_SCALE - 0.5f, reach = HAZE_REACH / CLOUD_SCALE;
 		for (int y = SDL_max(0, (int)(cz - reach)); y <= SDL_min(h - 1, (int)(cz + reach) + 1); ++y)
 			for (int x = SDL_max(0, (int)(cx - reach)); x <= SDL_min(w - 1, (int)(cx + reach) + 1); ++x)
@@ -791,8 +818,9 @@ static void build_cloud_canvas(int c, int set, int layer, bool blended, float ba
 			const float k = SDL_clamp((solid[i] - 0.05f) / 0.55f, 0.0f, 1.0f);
 			cover[i] *= 1 - k * k * (3 - 2 * k);
 		}
-	if (episodeNum == EPISODE_GBC)
-		thin_clouds_over_enemies(set, x0, z0, w, h, cover);
+	const bool low = cloud_frame != NULL && cloud_frame->layers[layer].type == L3D_BG2_LOW;
+	if (low || episodeNum == EPISODE_GBC)
+		thin_clouds_over_enemies(set, low, x0, z0, w, h, cover);
 
 	// Puffs where the cloud is thick, at places fixed to the map: a few per tile, jittered, heaped
 	// highest in the middle of the cloud (`wide`), small and sparse at its edges; those that can reach
@@ -965,6 +993,41 @@ static void add_cloud_quad(int c, float height, float x_shift, float z_shift, fl
 }
 
 // The puffs, farthest first (they are blended), as billboards facing the camera.
+// The puffs near the player's ship lie under it where the game draws it over the clouds: they reach above its height, and
+// covered its nose like glass (SAVARA II). Under the enemies the game draws over them too: SAVARA's ring ships were a
+// ghost in the cloud (the critic of both views, 2026-12-23).
+#define PUFF_UNDER_SHIP 5.0f   // this much under its height
+#define PUFF_UNDER_ENEMY 12.0f // (a puff is as high as wide)
+#define PUFF_SHIP_REACH 18.0f  // whole again this far from it
+
+static float puff_under_ships(const CloudPuff *puff, float x, float y, float z)
+{
+	const __typeof__(cloud_canvases[0]) *canvas = &cloud_canvases[puff->canvas];
+	int phase = -1;
+	for (int b = 0; b < l3d_frame.background_count; ++b)
+		if (l3d_frame.backgrounds[b].set == cloud_canvases[puff->canvas].set)
+			phase = l3d_frame.backgrounds[b].phase;
+	float under;
+	for (int n = 0; n < l3d_frame.object_count; ++n)
+	{
+		const L3DObject *o = &l3d_frame.objects[n];
+		const bool enemy = o->enemy_sheet != 0 && o->standin == 0;
+		if ((!enemy && !player_ship(o)) || o->phase <= phase)
+			continue;
+		const float dx = o->x - x, dz = o->y - z;
+		if (enemy)
+			under = SDL_max(canvas->base + 1.0f, over_clouds(canvas->set, l3d_layer_height(o->layer) * rgpu_camera.height_scale) -
+			                                         PUFF_UNDER_ENEMY * rgpu_camera.height_scale);
+		else
+			under = (l3d_layer_height(L3D_PLAYER) - PUFF_UNDER_SHIP) * rgpu_camera.height_scale;
+		if (y <= under)
+			continue;
+		const float near = SDL_clamp((puff->radius + 2 * PUFF_SHIP_REACH - sqrtf(dx * dx + dz * dz)) / PUFF_SHIP_REACH, 0.0f, 1.0f);
+		y -= (y - under) * near * near * (3 - 2 * near);
+	}
+	return y;
+}
+
 static void add_cloud_puffs(const Camera3D *camera, int *instance_count, int *batch_count)
 {
 	if (cloud_puff_count == 0 || *batch_count >= MAX_BATCHES)
@@ -980,6 +1043,7 @@ static void add_cloud_puffs(const Camera3D *camera, int *instance_count, int *ba
 		position[i][0] = puff->x + cloud_canvases[puff->canvas].dx + sinf(glint_time * 0.4f + puff->z * 0.05f) * 1.2f;
 		position[i][1] = cloud_canvases[puff->canvas].base + puff->rise;
 		position[i][2] = puff->z + cloud_canvases[puff->canvas].dz + speed;
+		position[i][1] = puff_under_ships(puff, position[i][0], position[i][1], position[i][2]);
 		const float d[3] = { position[i][0] - camera->position[0], position[i][1] - camera->position[1],
 		                     position[i][2] - camera->position[2] };
 		depth[i] = d[0] * camera->forward[0] + d[1] * camera->forward[1] + d[2] * camera->forward[2];
@@ -1171,6 +1235,15 @@ void note_cloud_ground(const L3DFrame *frame, const L3DBackground *background, f
 		top += SDL_max(frame_terrains[background->set]->highest, 0) * align_scale(height);
 	else if (relief)
 		top += relief_height() * align_scale(height);
+	// (Low clouds, under the ground's enemies, lie over its palms too: SAVARA Y's tops stood through them.)
+	const B3DVegetation *plants = background->set == 1 ? b3d_vegetation() : NULL;
+	if (plants != NULL && plants->set == 1)
+		for (int i = 0; i < frame->background_count; ++i)
+			if (frame->layers[frame->backgrounds[i].layer].type == L3D_BG2_LOW && b3d_set_has_clouds(frame->backgrounds[i].set))
+			{
+				top += CLOUD_OVER_PLANTS * align_scale(height);
+				break;
+			}
 	if (background->set == 1 || solid || frame->layers[background->layer].type == L3D_BG2_LOW)
 		cloud_ground_top = SDL_max(cloud_ground_top, top);
 	if (solid && cloud_solid_count < (int)COUNTOF(cloud_solids))

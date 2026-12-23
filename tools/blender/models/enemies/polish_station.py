@@ -89,6 +89,12 @@ strip; over each pod's shoulder the pipe that arches from the neck out and down 
 (the sprite's hooks: L 3's was the torn part); the yoke over the throat, the two red lamps beside it, the two flanges
 round the waist and the glowing exhaust. Height -8.9 to 9.1, as it was. All six pieces exported again.
 
+The straight panels and the dock, 2026-12-23 (the view critic's finding, TIME WAR: "the solar panels are dark with a thin
+light rim in 2D, except the upper one next to the body, which is grey; in 3D three of the five are light grey plates"):
+the panel straight down and the dock's face have dark cells now (pv_dark, 0x03, matte; a finer grid on the panel) in a
+rim of 0x07 and 0x09 (STRAIGHT_LOOK), the upper panel's cells are a shade the sprite's (0x07, matte; they were 0x09 and
+shone white in the sun). The damaged look's fragments with them. All eight pieces of either half with a panel exported.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera. A half's origin is
 its picture's middle (its pixel edge 36, 28): column c's left edge is x = c - 36, row r's top edge y = 28 - r; its
 pieces' origins are their sprites' middles: half B's end (-24, 0), 7 (0, 14), 9 (24, 14), 45 (0, -14), 47 (24, -14);
@@ -157,7 +163,9 @@ MATS = {
     "flange": (0x0b, 0.5, 0.24, 0.0),     # the two flanges
     "strut": (0x08, 0.45, 0.3, 0.0),      # the struts and stems
     "frame": (0x0a, 0.3, 0.42, 0.0),      # the panels' frames, the saddles, the dock
-    "cell": (0x09, 0.3, 0.28, 0.0),       # the panels' cells
+    "cell": (0x07, 0.0, 0.7, 0.0),        # the upper straight panel's cells (matte)
+    "pv_dark": (0x03, 0.0, 0.8, 0.0),     # the lower straight panel's and the dock's
+    "dock_rim": (0x09, 0.1, 0.5, 0.0),    # the dock's rim
     "groove": (0x04, 0.2, 0.5, 0.0),      # the dark grooves between the cells; the lower slanted panels' frames
     "pv_frame": (0x07, 0.0, 0.85, 0.0),   # the upper slanted panels' frames (matte)
     "pv_cell": (0x05, 0.0, 0.85, 0.0),    # their cells
@@ -321,6 +329,9 @@ def grid_boxes(w, h, across, along, gap):
 # and their grid (cells across, along, the groove between them).
 SLANT_LOOK = {False: ("soot", "pv_cell", "pv_frame"), True: ("soot", "soot", "groove")}
 SLANT_GRID = (4, 4, 0.45)
+# The straight panels', upper and lower, and the dock's (2026-12-23); the lower one's grid.
+STRAIGHT_LOOK = {False: ("groove", "cell", "frame"), True: ("soot", "pv_dark", "pv_frame"), "dock": ("soot", "pv_dark", "dock_rim")}
+LOWER_GRID = (3, 3, 0.45)
 
 
 def panel_parts(name, w, h, m, base, fragment=None, look=None, grid=None):
@@ -460,7 +471,7 @@ def dock_parts(m, fragment=None):
     outline = rect_outline(w, h) if fragment is None else fragment[0]
     body = bevelled(mk.prism("dock_body", outline, -DOCK_BASE, -0.25, m["frame"]), 0.45, 2)
     mk.apply(body)
-    return [body] + panel_parts("dock", w, h, m, 0.4, fragment)
+    return [body] + panel_parts("dock", w, h, m, 0.4, fragment, STRAIGHT_LOOK["dock"])
 
 
 def half(m, damaged=False):
@@ -478,14 +489,15 @@ def half(m, damaged=False):
     (_, wd, hd, _, _, _) = PANEL_DIAG
     if not damaged:
         for lower in (False, True):
-            parts += place_panel(panel_parts("panel_top_%d" % lower, w, h, m, PANEL_BASE), PANEL_TOP, lower,
+            parts += place_panel(panel_parts("panel_top_%d" % lower, w, h, m, PANEL_BASE, None, STRAIGHT_LOOK[lower],
+                                             LOWER_GRID if lower else None), PANEL_TOP, lower,
                                  (-h / 2, DROOP))
             parts += place_panel(panel_parts("panel_diag_%d" % lower, wd, hd, m, PANEL_BASE, None, SLANT_LOOK[lower],
                                              SLANT_GRID), PANEL_DIAG, lower, (-hd / 2, DROOP))
         parts += place_panel(dock_parts(m), DOCK)
     else:
-        parts += place_panel(panel_parts("panel_top_0", w, h, m, PANEL_BASE, TOP_SHARD), PANEL_TOP, False, TOP_BEND)
-        parts += place_panel(panel_parts("panel_top_1", w, h, m, PANEL_BASE, BOTTOM_TORN), PANEL_TOP, True,
+        parts += place_panel(panel_parts("panel_top_0", w, h, m, PANEL_BASE, TOP_SHARD, STRAIGHT_LOOK[False]), PANEL_TOP, False, TOP_BEND)
+        parts += place_panel(panel_parts("panel_top_1", w, h, m, PANEL_BASE, BOTTOM_TORN, STRAIGHT_LOOK[True]), PANEL_TOP, True,
                              BOTTOM_BEND)
         parts += place_panel(panel_parts("panel_diag_0", wd, hd, m, PANEL_BASE, DIAG_SHARD, SLANT_LOOK[False]),
                              PANEL_DIAG, False, DIAG_BEND)

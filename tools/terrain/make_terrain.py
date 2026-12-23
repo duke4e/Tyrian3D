@@ -23,6 +23,7 @@ usage: <python with numpy, scipy and PIL> tools/terrain/make_terrain.py classify
        ... make_terrain.py build <map hash>...      (or "all": every map in levels.json)
        ... make_terrain.py sheets                   (contact sheets of the built terrain)
        ... make_terrain.py freeze <map hash>...     (or "all": keep the maps' classes as they are now)
+       ... make_terrain.py stale <map hash>...      (or "all": which assets no longer fit their maps; writes nothing)
 
 classify writes export/terrain/<map>_classes.png (the map beside its classes, numbered, with how
 many standing enemies each holds) for choosing the heights; build writes the asset and
@@ -41,7 +42,7 @@ levels.json, by map: "classes" (how many), "heights" ({class: height or "~"}), a
 (the height of gentle hills and hollows over the whole map, for a map of one surface), "void"
 (the height of black space, e.g. -40, or "hole": nothing there, the platforms' walls going down
 into the dark, and the stars far below where the level has them; "rim" and "rim_depth" round the
-platforms' edges off), "tiles" ({tile shape: height or "~"}: tiles the classes misread, such as
+platforms' edges off; "least_void": black patches of fewer pixels are dimples of the ground: GREY MOON's), "tiles" ({tile shape: height or "~"}: tiles the classes misread, such as
 MINERS's heaps and ridges of hex rock on the plateau (0), sorted with its sunken hex rock, or its
 craters: their surfaces other than the plain ground round them take the tile's height, found by
 their pixels, so in the generated side columns too), "textured" ({"min": local contrast, "height"}:
@@ -49,7 +50,14 @@ where the surface is textured, a forest's canopy as opposed to the smooth floor 
 "ceiling" (the height of a flat background 2 drawn over the ground enemies, its plane with the
 headroom, e.g. 48: standing enemies tall enough to show through it stand on lower ground: DELIANI's
 towers under its girders), "roads": false (no roads along what moves, for maps where ground enemies
-swim or hover over the terrain rather than walk on it).
+swim or hover over the terrain rather than walk on it), "thin" (pixels: raised ground narrower than that is a cliff's
+lit rim or dark wall read as a surface of its own, a wall standing round the island: it takes the height beside it;
+SAVARA V, HARVEST, both TYRIANs, 2026-12-23), "least" (pixels: a raised patch smaller than that is a spot of another
+ground, not a pillar: TYRIAN's dark spots in its sand), "foot" (pixels: the shadow painted under
+every cliff, read as part of it, was a ledge at its foot: CAMANIS), "blocks" ({"lit": [classes], "dark": [classes], "between": [classes],
+"height"}: buildings painted with a lit rim above and a dark one below, raised whole, roof and rims: ASTCITY's, of which
+only the lit rim stood up, a dam along each block), "pits" (pixels: the other way round, a hollow narrower than that in raised
+ground is a shadow painted on it: WINDY's boulders had a hole each).
 
 Backgrounds 2 and 3 (their maps' entries with "solid": true) become solids: their plane on top,
 rounded off over "bevel" pixels at the edges, walls down to the ground where they are clear (the game only makes them
@@ -351,6 +359,8 @@ ROAD_MARGIN = 3      # and round a moving one's, along its track
 ROAD_SLOPE = 0.12    # at most this much rise per pixel on a road (rigid models on it stand flat)
 ROAD_AREA = 40000    # an object whose boxes cover more of the map than this (pixels) roams (bosses): no road
 ROAD_WEAVE = 1.5     # nor one whose steadiest piece turns more than this (radians a 100 pixels): it weaves
+CLIFF = 8.0          # ground this much under a standing enemy's is another floor, over the edge of its own: its pad
+OVERHANG = 0.5       # stops there, unless more than this share of what the enemy covers would hang over it
 BLEND = 4.0          # pixels over which level ground blends into the terrain round it,
 BLEND_PER_HEIGHT = 0.8  # and this many more for each pixel of height between them
 SOLID_CLEAR = 4      # pixels a solid keeps clear round what a ground enemy's model covers
@@ -544,6 +554,8 @@ def level_under_enemies(name, h, hole, info, s):
     all of it is made gentle (at most ROAD_SLOPE a pixel any way, as much cut as filled: envelope), so
     tracks over a cliff's edge get ramps and shallow cuttings, and tracks along one a shelf. Pads and
     roads blend into the terrain round them, over the more pixels the more they differ from it.
+    A pad towards the camera ends at the edge of a cliff its enemy stands on (CLIFF, OVERHANG: DESERTRUN's
+    hatches raised the sand in front of their building, a smear of it, 2026-12-23).
     Launched and random enemies (no object) get no road: their ways change from game to game; nor do
     objects that roam over much of the level (bosses) or weave about (fliers): a road would level all of
     it."""
@@ -554,6 +566,7 @@ def level_under_enemies(name, h, hole, info, s):
     offset = map_offset(tracks, h.shape[1])
     own, pads, roads = Splat(h.shape), Splat(h.shape), Splat(h.shape)
     standing = []
+    low = np.zeros(h.shape, bool)
     objects = ground_objects(tracks)
     for obj in objects:
         pieces = [tracks[i] for i in obj]
@@ -580,10 +593,26 @@ def level_under_enemies(name, h, hole, info, s):
             around = box_samples(h, valid, region)
             height = float(np.median(np.concatenate([around, under, under])))
         height = min(height, cap)
-        for rect in region:
-            pads.add(*rect, height)
-        for x0, y0, x1, y1 in mine:
-            own.add(x0 - PAD_MARGIN, y0 - PAD_MARGIN, x1 + PAD_MARGIN, y1 + PAD_MARGIN, height)
+        # (the part of the map round them, x0..x1, y0..y1; under has every other pixel both ways)
+        x0, y0 = max(int(min(r[0] for r in region)) - 1, 0), max(int(min(r[1] for r in region)) - 1, 0)
+        x1, y1 = int(max(r[2] for r in region)) + 3, int(max(r[3] for r in region)) + 3
+        cliff = valid[y0:y1, x0:x1] & (h[y0:y1, x0:x1] < height - CLIFF)
+        near, itself = Splat(cliff.shape), Splat(cliff.shape)
+        for r in region:
+            near.add(r[0] - x0, r[1] - y0, r[2] - x0, r[3] - y0, height)
+        for r in mine:
+            itself.add(r[0] - PAD_MARGIN - x0, r[1] - PAD_MARGIN - y0, r[2] + PAD_MARGIN - x0, r[3] + PAD_MARGIN - y0, height)
+        # What it covers itself goes too where the cliff's edge is on its far side (up the map): the game stands it on
+        # what is under its near edge (render_gpu_terrain.c stand_lift). DELIANI's towers' heads hang over so.
+        far = np.logical_and.accumulate(cliff | (itself.weight == 0), axis=0)
+        below = cliff & (near.weight > 0) & ((itself.weight == 0) | far)
+        if below.any() and below.sum() < OVERHANG * under.size * 4:
+            low[y0:y1, x0:x1] |= below
+            for splat in (near, itself):
+                splat.sum[below] = splat.weight[below] = 0
+        for splat, part in ((pads, near), (own, itself)):
+            splat.sum[y0:y1, x0:x1] += part.sum
+            splat.weight[y0:y1, x0:x1] += part.weight
     for obj in objects:
         pieces = [tracks[i] for i in obj]
         if pieces[0].standing or all(t.group == 0 for t in pieces) or not s.get("roads", True):
@@ -645,6 +674,9 @@ def level_under_enemies(name, h, hole, info, s):
     width = BLEND + BLEND_PER_HEIGHT * np.abs(wanted - h)
     keep = np.clip(1.0 - distance / width, 0.0, 1.0)
     keep = keep * keep * (3 - 2 * keep)  # (smoothly)
+    if low.any():  # (nor do they slope down to what is below the cliff)
+        beside = ndimage.distance_transform_edt(~low) < BLEND + BLEND_PER_HEIGHT * TERRAIN_MAX / 4
+        keep[beside & ~covered & (wanted - h > CLIFF)] = 0
     return h + keep * (wanted - h), standing
 
 
@@ -776,6 +808,31 @@ def material_heights(rgb, labels, s):
     return out
 
 
+def painted_blocks(labels, lit, dark, between):
+    """Buildings painted with the light from the top left: a lit rim above, a dark one below, the ground's own tiles
+    between them on the roof (ASTCITY's rounded blocks and pipes). What lies from a lit rim to the dark one after it, down
+    each column or along each row; `between`: classes that end a block (its canals)."""
+    def large(mask, least=60):
+        parts, n = ndimage.label(mask, np.ones((3, 3)))
+        return mask & (np.bincount(parts.ravel(), minlength=n + 1) >= least)[parts]
+    lit, dark, stop = (large(np.isin(labels, c)) for c in (lit, dark, between))
+    marks = np.select([lit, dark, stop], [1, 2, 3], 0)
+
+    def from_lit_to_dark(marks):
+        rows = np.arange(marks.shape[0])[:, None]
+        last = np.maximum.accumulate(np.where(marks > 0, rows, -1), axis=0)
+        after = np.minimum.accumulate(np.where(marks > 0, rows, len(rows))[::-1], axis=0)[::-1]
+        before_it = np.where(last >= 0, np.take_along_axis(marks, np.maximum(last, 0), 0), 0)
+        after_it = np.where(after < len(rows), np.take_along_axis(marks, np.minimum(after, len(rows) - 1), 0), 0)
+        return (marks == 0) & (before_it == 1) & (after_it == 2)
+    roof = from_lit_to_dark(marks) | from_lit_to_dark(marks.T).T
+    # A dark rim is a block's where a roof or a lit rim ends on it, not the shade in a recess.
+    parts, n = ndimage.label(dark, np.ones((3, 3)))
+    touched = np.unique(parts[ndimage.binary_dilation(roof | lit, np.ones((5, 5))) & dark])
+    block = roof | lit | np.isin(parts, touched[touched > 0])
+    return large(ndimage.binary_opening(ndimage.binary_closing(block, np.ones((9, 9))), np.ones((7, 7))), 200)
+
+
 def heights(name, rgb, opaque, info, s, fit=None):
     """The heights (game pixels) and where there is nothing (holes). rgb: the clean ground; fit: the map as
     exported (its classes)."""
@@ -807,9 +864,18 @@ def heights(name, rgb, opaque, info, s, fit=None):
         else:
             target[where] = float(height)
             inherit &= ~where
+    if "blocks" in s:
+        block = painted_blocks(labels, s["blocks"]["lit"], s["blocks"]["dark"], s["blocks"].get("between", []))
+        target[block] = float(s["blocks"]["height"])
+        inherit &= ~block
     hole = np.zeros(labels.shape, bool)
     if "void" in s:
         space = void_mask(rgb)
+        if s.get("least_void"):  # black patches smaller than this many pixels: dimples in the ground, no holes through it
+            parts, n = ndimage.label(space)
+            small = np.bincount(parts.ravel(), minlength=n + 1) < s["least_void"]
+            small[0] = False
+            space &= ~small[parts]
         if s["void"] == "hole":  # nothing there: chasms with walls down into the dark
             hole = space
         else:
@@ -818,6 +884,19 @@ def heights(name, rgb, opaque, info, s, fit=None):
     if inherit.any():
         _, (iy, ix) = ndimage.distance_transform_edt(inherit, return_indices=True)
         target = target[iy, ix]
+    if s.get("thin"):  # crests thinner than this: the painted rim or wall of a cliff read as ground of its own
+        opened = ndimage.grey_opening(target, size=(s["thin"], s["thin"]))
+        target = np.where((target > 0) & (target - opened > 3), opened, target)
+    if s.get("least"):  # raised patches smaller than this many pixels: spots of another ground, no pillars
+        parts, n = ndimage.label(target > 3)
+        small = np.bincount(parts.ravel(), minlength=n + 1) < s["least"]
+        small[0] = False
+        target = np.where(small[parts], 0, target)
+    if s.get("foot"):  # what is raised ends this much higher up the map: the shadow painted under a cliff is flat ground
+        target = ndimage.grey_erosion(target, footprint=np.ones((s["foot"] + 1, 1)), origin=(-((s["foot"] + 1) // 2), 0))
+    if s.get("pits"):
+        closed = ndimage.grey_closing(target, size=(s["pits"], s["pits"]))
+        target = np.where((closed > 0) & (closed - target > 3), closed, target)
     # Slopes and cliffs: the classes' heights softened a little; the surface's own detail on top,
     # more of it on raised ground.
     h = ndimage.gaussian_filter(target, s.get("softness", 2.5))
@@ -858,7 +937,31 @@ def relief_image(rgb, h, hole, standing, top, tracks=()):
     return out.resize((out.width // 2, out.height // 2))
 
 
-def cmd_build(name):
+def cmd_stale(name):
+    """Says if the asset is not what build would write now: the map's side columns, its settings or the
+    enemies' log changed since (GRYPHON's, LAVA I's and TUNNEL's sides had the relief of older ones, 2026-12-23)."""
+    path = os.path.join(OUT, f"{name}.ter")
+    if not os.path.exists(path):
+        return
+    if not os.path.exists(os.path.join(MAPS, f"map_{name}.json")):
+        print(f"{name}: no exported map")
+        return
+    old = open(path, "rb").read()
+    new = cmd_build(name, write=False)
+    if new is None:
+        print(f"{name}: an asset that build no longer makes")
+    elif new != old:
+        size, side = struct.unpack("<IIII", old[8:24])[:2], struct.unpack("<I", new[20:24])[0] * 24 // SAMPLE
+        a, b = (np.frombuffer(zlib.decompress(x[24:]), np.int8).astype(int) for x in (old, new))
+        if a.size != b.size:
+            print(f"{name}: of another size")
+            return
+        off = np.abs(a - b).reshape(size[1], size[0]) > 3
+        own = int(off[:, side:size[0] - side].sum())
+        print(f"{name}: {own} samples of the level's columns and {int(off.sum()) - own} of the sides differ by more than 3")
+
+
+def cmd_build(name, write=True):
     info, exported, opaque = load_map(name)
     rgb = cleaned(name, exported) if info["background"] == 1 else exported  # (the clean ground, make_cleanground.py)
     s = settings(name)
@@ -877,6 +980,8 @@ def cmd_build(name):
     covers = info["background"] == 1 and np.abs(grid).max() > 3 and not black_space(rgb)
     version = 2 if holes.any() or covers else 1
     header = struct.pack("<4sIIIII", b"TYTR", version, data.shape[1], data.shape[0], SAMPLE, info["side_columns"])
+    if not write:
+        return header + zlib.compress(data.tobytes(), 9)
     with open(os.path.join(OUT, f"{name}.ter"), "wb") as f:
         f.write(header + zlib.compress(data.tobytes(), 9))
     os.makedirs(REVIEW, exist_ok=True)
@@ -930,7 +1035,7 @@ def main():
     if len(sys.argv) >= 2 and sys.argv[1] == "sheets":
         cmd_sheets()
         return 0
-    if len(sys.argv) < 3 or sys.argv[1] not in ("classify", "build", "freeze"):
+    if len(sys.argv) < 3 or sys.argv[1] not in ("classify", "build", "freeze", "stale"):
         print(__doc__)
         return 1
     names = sys.argv[2:]
@@ -941,7 +1046,7 @@ def main():
         return 0
     read_ground_log(names)  # (the log in one pass for all of them)
     for name in names:
-        (cmd_classify if sys.argv[1] == "classify" else cmd_build)(name)
+        {"classify": cmd_classify, "build": cmd_build, "stale": cmd_stale}[sys.argv[1]](name)
     return 0
 
 

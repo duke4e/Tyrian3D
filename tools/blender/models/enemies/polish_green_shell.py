@@ -68,6 +68,11 @@ in strips along it (0x2a on the flank towards the light: the sprites' bright lef
 stands 3 pixels over its housing on a turned collar with a dark bore, four bolts at the housing's corners. All 29
 models exported again. Heights now to 17.
 
+2026-12-23, the view critic's finding (?TUNNEL?: "the boss's eyes glow green with a white core in 2D; in 3D they are burnt
+out to white, with green only at the lower rim"): the hottest looks (GLASS_LOOKS dome165 and dome203) keep the white to
+the middle third of each lobe, and it glows 0.22-0.28 (was 0.55-0.62); round it the greens 0xc7 and 0xca. Exported:
+green_shell_165, _167, _203, _205.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera. The whole's origin
 is the picture's middle (its pixel edge 48, 56): column c's left edge is x = c - 48, row r's top edge y = 56 - r; a
 piece whose sprite's top left pixel is (c0, r0) has its origin at (c0 + 12 - 48, 42 - r0) (models.cfg origin).
@@ -230,8 +235,8 @@ GLASS_LOOKS = {
     "dome199": [(-9.0, 0x29, 0.12), (0.5, 0x2a, 0.16)],
     "dome237": [(-9.0, 0xc5, 0.3), (0.45, 0xc8, 0.38)],
     "dome275": [(-9.0, 0xc7, 0.34), (0.35, 0xca, 0.42), (0.7, 0xcd, 0.5)],
-    "dome165": [(-9.0, 0xc9, 0.38), (0.3, 0xcc, 0.46), (0.62, 0x2e, 0.55)],
-    "dome203": [(-9.0, 0xcb, 0.42), (0.22, 0x2e, 0.55), (0.52, 0x2f, 0.62)],
+    "dome165": [(-9.0, 0xc7, 0.3), (0.35, 0xca, 0.32), (0.7, 0x2e, 0.22)],
+    "dome203": [(-9.0, 0xc7, 0.3), (0.32, 0xca, 0.32), (0.6, 0x2e, 0.22), (0.76, 0x2f, 0.28)],
 }
 CONDUIT_LIT = (0xc7, 0.0, 0.25, 0.42)  # the conduits as the eye's frame lights them
 GEM = [(-9.0, 0xc5, 0.42), (0.55, 0xc9, 0.5), (0.85, 0xcd, 0.6)]   # the eye's gem (231, 233): bands by height

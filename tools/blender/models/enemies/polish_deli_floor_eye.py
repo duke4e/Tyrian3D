@@ -18,6 +18,15 @@ sloping tops (wedges), bevelled; ribs and the grille's bars are bevelled boxes; 
 axis (which leans towards the game's camera), cut along smooth contours into its bands (polish_orb_red.band_split),
 each glowing moderately in its own colour (0.25-0.7: the game's bloom burns strong emission white).
 
+2026-12-23, the view critic's finding (UNDERDELI, a row of seven: "round in 2D: a dome with vertical slots, a red eye, a
+wider dome with a light band and a dark skirt; in 3D two square grilles, a ball and a flat arch with a black hole, like
+legs without a body"): made again as the gun it is, round: a housing (HOUSING: a dome, columns 2-20 of rows 1-12) with
+slots down it on either side of the eye, the eye in its socket in the housing's front; in front of it and half under it a
+wider, lower dome (APRON), lit at its upper left, a dark notch in the middle of its front; both on a round foot (FOOT): a
+light band round it, broken in the middle of its front (the sprite's rows 18-20), over a dark skirt. The pillars, the
+grille, the hood and the steps described above are the wreck's only (polish_deli_floor_eye_wreck.py builds on them). The
+steels are two shades lighter and hardly metal (0.12, from 0.55: they mirrored UNDERDELI's dark).
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the floor (z = 0); origin at the
 sprite's centre (pixel 12, 14): column c's left edge is x = c - 12, row r's top edge y = 14 - r.
 
@@ -121,6 +130,16 @@ STEP = [(2.4, 17.6), (10.0, 17.6), (10.0, 21.0), (2.4, 21.0)]  # the left one; m
 STEP_Z = 2.9
 RAMP = [(9.6, 15.0), (13.4, 15.0), (13.4, 21.0), (9.6, 21.0)]
 RAMP_Z = (1.9, 0.9)
+# The live machine (2026-12-23), columns and rows as above: each dome's middle, half sizes and height; how far down it is
+# painted in its lighter shades (the normal along SUN).
+HOUSING = ((11.5, 7.2), (9.2, 6.4), 8.6)
+SLOTS = [(5.0, 0.55, 3.2), (7.4, 0.55, 5.0), (15.6, 0.55, 5.0), (18.0, 0.55, 3.2)]  # column, half width, half length
+SLOT_DEPTH = 1.5
+EYE_AT = (11.5, 9.6, 6.9)
+APRON = ((11.5, 15.0), (9.6, 5.6), 6.2)
+NOTCH = (1.5, 17.6, 21.6)       # its half width, its rows
+FOOT = ((11.5, 13.2), (10.2, 8.4))
+FOOT_PROFILE = [(1.0, 0.0), (1.0, 0.9), (0.955, 1.2), (0.955, 2.5), (0.92, 2.9), (0.80, 2.9), (0.78, 2.3), (0.02, 2.3)]
 
 
 def materials(glow_scale=1.0):
@@ -135,14 +154,15 @@ def materials(glow_scale=1.0):
     return {
         "black": mat("feye_black", 0x01, 0.2, 0.6),
         "dark": mat("feye_dark", 0x03, 0.4, 0.5),
-        "shade": mat("feye_shade", 0x05, 0.5, 0.42),
-        "steel": mat("feye_steel", 0x07, 0.55, 0.36),
-        "lit": mat("feye_lit", 0x09, 0.55, 0.32),
-        "light": mat("feye_light", 0x0b, 0.55, 0.28),
+        "shade": mat("feye_shade", 0x07, 0.12, 0.5),
+        "steel": mat("feye_steel", 0x09, 0.12, 0.45),
+        "lit": mat("feye_lit", 0x0a, 0.12, 0.42),
+        "light": mat("feye_light", 0x0c, 0.12, 0.4),
+        "bright": mat("feye_bright", 0x0d, 0.12, 0.38),
         "eye_rim": lit("feye_eye_rim", 0x74, 0.3),
-        "eye": lit("feye_eye", 0x77, 0.45),
-        "eye_orange": lit("feye_eye_orange", 0x7a, 0.55),
-        "eye_hot": lit("feye_eye_hot", 0x7d, 0.65),
+        "eye": lit("feye_eye", 0x75, 0.5),
+        "eye_orange": lit("feye_eye_orange", 0x78, 0.5),
+        "eye_hot": lit("feye_eye_hot", 0x7b, 0.55),
     }
 
 
@@ -215,10 +235,72 @@ def grille(m):
         paint_by_normal(bar, m["lit"], m["shade"], lit=m["steel"])
 
 
-def eye(m):
+def housing(m):
+    """The round housing at the back, slots down it either side of the eye."""
+    (c, r), (hx, hy), h = HOUSING
+    body = mk.lathe("housing", [(max(0.02, math.cos(t)), h * math.sin(t)) for t in (math.pi / 2 * i / 14 for i in range(15))],
+                    (XE(c), YE(r)), m["steel"], 48, squash=(hx, hy))
+    cuts = []
+    for sc, half, length in SLOTS:
+        u = (sc - c) / hx
+        z = h * math.sqrt(max(0.0, 1 - u * u))
+        tool = mk.box("slot", XE(sc) - half, XE(sc) + half, YE(r) - length, YE(r) + length, z - SLOT_DEPTH, z + 9.0)
+        cuts.append(tool)
+    mk.boolean(body, cuts, "DIFFERENCE")
+    mk.cleanup(body)
+    mk.shade(body, 30)
+
+    def pick(c, n):
+        e = math.sqrt(max(0.0, ((c.x - XE(HOUSING[0][0])) / hx) ** 2 + ((c.y - YE(HOUSING[0][1])) / hy) ** 2))
+        skin = h * math.sqrt(max(0.0, 1 - e * e))
+        if c.z < skin - 0.12:
+            return m["black"]                      # the slots
+        s = n.dot(SUN)
+        return m["light"] if s > 0.93 else m["lit"] if s > 0.76 else m["steel"] if s > 0.42 else m["shade"]
+    mk.paint(body, pick)
+
+
+def apron(m):
+    """The wider dome in front of it, a dark notch in the middle of its front."""
+    (c, r), (hx, hy), h = APRON
+    body = mk.lathe("apron", [(max(0.02, math.cos(t)), h * math.sin(t)) for t in (math.pi / 2 * i / 14 for i in range(15))],
+                    (XE(c), YE(r)), m["steel"], 48, squash=(hx, hy))
+    mk.boolean(body, mk.box("notch", AXIS_X - NOTCH[0], AXIS_X + NOTCH[0], YE(NOTCH[2]), YE(NOTCH[1]), -1.0, 9.0),
+               "DIFFERENCE")
+    mk.cleanup(body)
+    mk.shade(body, 30)
+
+    def pick(c, n):
+        if abs(c.x - AXIS_X) < NOTCH[0] + 0.05 and c.y < YE(NOTCH[1]) + 0.05:
+            return m["dark"]
+        s = n.dot(SUN)
+        return m["bright"] if s > 0.965 else m["light"] if s > 0.9 else m["lit"] if s > 0.72 else m["steel"] if s > 0.35 else m["shade"]
+    mk.paint(body, pick)
+
+
+def foot(m):
+    """The round foot: a light band, broken in the middle of its front, over a dark skirt."""
+    (c, r), squash = FOOT
+    body = mk.lathe("foot", FOOT_PROFILE, (XE(c), YE(r)), m["dark"], 56, squash=squash)
+    mk.boolean(body, mk.box("gap", AXIS_X - NOTCH[0], AXIS_X + NOTCH[0], YE(24.0), YE(18.6), 0.95, 9.0), "DIFFERENCE")
+    mk.cleanup(body)
+    mk.shade(body, 30)
+
+    def pick(c, n):
+        gap = abs(c.x - AXIS_X) < NOTCH[0] + 0.05 and c.y < 0
+        if c.z < 1.15 or gap or n.z < -0.2:
+            return m["dark"]
+        e = mk.plan_radius(c.x - XE(FOOT[0][0]), c.y - YE(FOOT[0][1]), squash)
+        if e < 0.81:
+            return m["dark"]
+        return m["light"] if n.z > 0.3 else m["lit"]
+    mk.paint(body, pick)
+
+
+def eye(m, at=EYE):
     """The eye: a dark socket ring leaning towards the camera, the lens in it in glowing bands (a hot core at its
     upper left, orange, red, a dark red rim)."""
-    c, r, z = EYE
+    c, r, z = at
     centre = Vector((XE(c), YE(r), z))
     turn = EYE_AXIS.to_track_quat("Z", "Y").to_matrix().to_4x4()
     place = Matrix.Translation(centre) @ turn
@@ -298,11 +380,10 @@ def build():
     k.reset()
     options = k.args()
     m = materials()
-    pillars(m)
-    grille(m)
-    hood(m)
-    eye(m)
-    steps(m)
+    foot(m)
+    housing(m)
+    apron(m)
+    eye(m, EYE_AT)
     parts = mk.meshes()
     for obj in parts:
         mk.apply(obj)

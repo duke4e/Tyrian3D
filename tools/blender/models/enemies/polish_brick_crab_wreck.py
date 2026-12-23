@@ -20,6 +20,13 @@ along the field's contours: polish_jaw_gun_wreck.scorch). Cut along x = -12 and 
 cut()); the left piece is the live left piece but lightly scorched, so that the mid wreck meets the live left piece
 (the stand-in the map's "own" places show) along x = -12 as well as its own.
 
+2026-12-23, the view critic's finding (UNDERDELI: "in 2D its right arm is frayed into black bits, the claws are notched and
+the body has black gaps; in 3D only the right arm's ball is darker, so it can be taken for the live one above it"): the
+game draws the wreck as the sprites 157-161's dead look, which is worse off than the map's painting. Both hooks are eaten
+into now (RAGGED: ragged notches in their edges, down to the wall, five in the right one, three in the left), so
+are the dome's shoulders and the tops of the red balls; the right grey ball is a broken shell with its splinters beside it
+(SPLINTERS), and the reds and greys near the bites are scorched further.
+
 Coordinates as in polish_brick_crab.py: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the wall (z = 0);
 the whole's origin is the middle of the picture (the middle of 159).
 
@@ -47,6 +54,15 @@ import polish_jaw_gun_wreck as wk  # noqa: E402  (the shared wreck helpers)
 XE, YE = bc.XE, bc.YE
 # The bites taken out of the parts: (part, centre (x, y, z), radius).
 BITES = [("red_ball", (-5.9, 3.0, 5.0), 3.1), ("red_ball_r", (7.0, 2.6, 4.8), 3.4), ("dome", (0.5, -1.6, 0.9), 3.2)]
+# More of them, ragged (2026-12-23): the same, each with its own seed.
+RAGGED = [("hook_r", (30.1, 3.6, 3.0), 2.3), ("hook_r", (24.7, -0.9, 3.0), 2.0), ("hook_r", (30.9, -1.9, 3.0), 1.7),
+          ("hook_r", (26.4, -5.2, 2.0), 1.3), ("hook_r", (23.4, 6.3, 3.0), 1.8),
+          ("hook", (-30.0, 3.4, 3.0), 2.1), ("hook", (-24.9, -1.2, 3.0), 1.7), ("hook", (-30.4, -4.4, 2.0), 1.3),
+          ("dome", (5.0, 0.9, 5.0), 2.2), ("dome", (-4.4, 0.4, 5.2), 1.7), ("dome", (7.3, 7.6, 5.4), 1.8),
+          ("red_ball_r", (10.9, 3.2, 5.9), 2.0), ("red_ball", (-9.4, 2.6, 6.0), 1.7),
+          ("grey_ball_r", (20.2, 0.6, 4.6), 2.4), ("grey_ball_r", (18.0, 2.6, 6.3), 1.8), ("joint_r", (12.6, -1.4, 3.2), 1.6)]
+SPLINTERS = [([(21.4, -1.2), (23.4, -2.0), (21.9, -3.3)], 0.2, (14.0, 8.0)), ([(16.0, -2.4), (17.6, -1.6), (17.0, -3.6)], 0.1, (-10.0, 12.0)),
+             ([(24.4, -5.6), (25.9, -5.0), (25.0, -7.0)], 0.1, (8.0, -14.0)), ([(19.0, -4.4), (20.4, -4.2), (19.4, -5.7)], 0.1, (6.0, 6.0))]
 # The cracks in the right grey ball: wedges (x, y of the crack's line through it, its direction in degrees, width).
 CRACKS = [(18.4, 2.6, 62.0, 0.75), (19.6, 3.0, -28.0, 0.6)]
 GREY_R_DENT = ((16.0, 4.4, 4.9), 2.9)       # a bite in its top left (the dent)
@@ -62,7 +78,8 @@ PIT = [(-4.6, 2.6), (4.8, 2.6), (5.2, -0.4), (2.6, -3.0), (-1.6, -3.0), (-4.2, -
 PIT_LUMPS = [((-2.6, 0.6, 0.6), (1.6, 1.3, 0.8)), ((2.2, 0.4, 0.5), (1.8, 1.4, 0.8)),
              ((0.2, -1.6, 0.4), (1.5, 1.0, 0.6)), ((-0.4, 1.6, 1.0), (1.2, 1.0, 0.8))]
 BURN = [((0.5, 0.2, 2.0), (7.0, 5.0, 6.0), 1.0), ((18.6, 2.4, 2.0), (5.0, 5.0, 5.0), 0.9),
-        ((-7.0, 2.8, 3.0), (3.5, 3.5, 4.0), 0.55), ((8.0, 2.8, 3.0), (4.0, 3.5, 4.0), 0.7)]
+        ((-7.0, 2.8, 3.0), (3.5, 3.5, 4.0), 0.55), ((8.0, 2.8, 3.0), (4.0, 3.5, 4.0), 0.7),
+        ((27.6, -1.0, 3.0), (4.5, 5.0, 5.0), 0.75), ((-28.4, -2.6, 3.0), (3.5, 3.5, 4.0), 0.6)]
 
 
 def burn(co):
@@ -104,6 +121,14 @@ def build_whole():
         mk.boolean(by[name], bite, "DIFFERENCE")
         mk.cleanup(by[name], dissolve=0.0)
         k.smooth(by[name], 60)
+    for i, (name, centre, radius) in enumerate(RAGGED):
+        tall = 6.0 if name.startswith("hook") else radius * 0.9       # (the hooks' go through to the wall: notches)
+        bite = wk.lump(f"ragged{i}", centre, (radius, radius * 0.95, tall), m["pit"], 5.0 + 2.3 * i, 0.34, 2)
+        mk.boolean(by[name], bite, "DIFFERENCE")
+        mk.cleanup(by[name], dissolve=0.0)
+        k.smooth(by[name], 50)
+    for i, (outline, z, tilt) in enumerate(SPLINTERS):
+        wk.shard(f"splinter{i}", outline, z, 0.5, m["red_dark" if i % 2 else "shade"], tilt)
     # The right grey ball: dented, cracked through by two wedges, sunk and rolled.
     grey = by["grey_ball_r"]
     centre, radius = GREY_R_DENT

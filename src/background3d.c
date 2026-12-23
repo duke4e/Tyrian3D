@@ -31,12 +31,16 @@ typedef struct
 	int tile_count;
 } MapSet;
 
+// Map 1 as the 3D view has it: the game's, but for what the 2D view needs painted and a model shows whole
+// (clear_arch_feet). Copied as a level's maps are loaded (b3d_note_tileset).
+static Uint8 *ground_map[300][14];
+
 static MapSet map_set(int set)
 {
 	switch (set)
 	{
 	case 1:
-		return (MapSet){ &megaData1.mainmap[0][0], 14, 300, megaData1.shapes[0].sh,
+		return (MapSet){ &ground_map[0][0], 14, 300, megaData1.shapes[0].sh,
 		                 sizeof(megaData1.shapes[0]), COUNTOF(megaData1.shapes) };
 	case 2:
 		return (MapSet){ &megaData2.mainmap[0][0], 14, 600, megaData2.shapes[0].sh,
@@ -1270,10 +1274,55 @@ void b3d_compose(const L3DFrame *frame, const bool composed[L3D_MAX_BACKGROUNDS]
 static char tileset_letter;
 static Uint16 tile_shapes[B3D_SETS][128];
 
+// Episode 7's stone arches (OASIS, DESERT; tools/gbc/episode.py's decor): the maps paint the arch's feet under the
+// enemies that are its top, as DESERTRUN's do, but their models are the whole arch: the 3D view's map has sand
+// there, or each leg showed twice.
+#define ARCH_TILESET ')'
+#define ARCH_SAND 1
+#define ARCH_COLUMNS 7
+
+static void clear_arch_feet(void)
+{
+	static const Uint8 feet[] = { 27, 28, 29, 30, 9, 10, 37, 38, 39, 40, 19, 20 };
+	const MapSet m = map_set(1);
+	Uint8 *sand = NULL;
+	for (int k = 0; k < m.tile_count && sand == NULL; ++k)
+		if (tile_shapes[0][k] == ARCH_SAND)
+			sand = megaData1.shapes[k].sh;
+	if (sand == NULL)
+		return;
+	for (int i = 0; i < (m.rows - 1) * m.width; ++i)
+	{
+		const int top = tile_kind(&m, m.map[i]), low = tile_kind(&m, m.map[i + m.width]);
+		if (top == m.tile_count || low == m.tile_count || tile_shapes[0][top] != 27 || tile_shapes[0][low] != 37)
+			continue;
+		for (int c = i % m.width; c < SDL_min(m.width, i % m.width + ARCH_COLUMNS); ++c)
+			for (int r = 0; r < 2; ++r)
+			{
+				Uint8 **cell = &m.map[(i / m.width + r) * m.width + c];
+				const int kind = tile_kind(&m, *cell);
+				for (size_t f = 0; f < COUNTOF(feet) && kind < m.tile_count; ++f)
+					if (tile_shapes[0][kind] == feet[f])
+					{
+						*cell = sand;
+						break;
+					}
+			}
+	}
+}
+
+Uint8 **b3d_map_entry(int set, Uint8 **entry)
+{
+	return set == 1 ? &ground_map[0][0] + (entry - &megaData1.mainmap[0][0]) : entry;
+}
+
 void b3d_note_tileset(char letter, const Uint16 shape_numbers[3][128])
 {
 	tileset_letter = letter;
 	memcpy(tile_shapes, shape_numbers, sizeof(tile_shapes));
+	memcpy(ground_map, megaData1.mainmap, sizeof(ground_map));
+	if (episodeNum == EPISODE_GBC && letter == ARCH_TILESET)
+		clear_arch_feet();
 }
 
 /*
@@ -1993,7 +2042,7 @@ static int water_class(int set, int tile)
 			if (!water_set || t >= m.tile_count)
 				continue;
 			const Uint8 *data = m.first_tile + t * m.tile_stride;
-			int opaque = 0, water = 0, cool = 0, light = 0;
+			int opaque = 0, water = 0, cool = 0, light = 0, blue = 0, green = 0;
 			for (int p = 0; p < B3D_TILE_W * B3D_TILE_H; ++p)
 				if (data[p] != 0)
 				{
@@ -2002,6 +2051,8 @@ static int water_class(int set, int tile)
 					water += water_pixel(data[p]);
 					cool += water_like(data[p]);
 					light += SDL_max(c[0], SDL_max(c[1], c[2]));
+					blue += b3d_blue_pixel(data[p]);
+					green += c[1] >= c[0] + 8 && c[1] >= c[2] + 8;
 				}
 			// Tiles with water in good part, or drawn all in the water's cool colours (the sun's
 			// glare); shores, with a little of it (their plainly blue pixels only, so the land's
@@ -2011,7 +2062,8 @@ static int water_class(int set, int tile)
 				continue;
 			if (water * 100 >= opaque * 40 || cool * 100 >= opaque * 90)
 				waters[set - 1].water[t] = WATER_TILE;
-			else if (water * 100 >= opaque * 6)
+			// (Where there is green, the dark teal is the shade between the leaves: SAVARA's jungle stood in the sea.)
+			else if ((green * 100 >= opaque * 12 ? blue : water) * 100 >= opaque * 6)
 				waters[set - 1].water[t] = WATER_SHORE;
 		}
 		waters[set - 1].made_for = b3d_map_generation + 1;

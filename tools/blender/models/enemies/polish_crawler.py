@@ -48,6 +48,11 @@ and what stands on it bends with it; the wagon has a second roof plate lapping o
 its turret sunk in a ring with stepped barrels, a hooded lamp that glows between the three plates of its front; both cars have road wheels under a skirt
 (wheels()). The head was exported with it, so that the train keeps one roof.
 
+2026-12-23, the critic of the views (MINERS: "blue-black in 2D, black-grey in 3D"): the hull took its colour from the dark
+sky it mirrored (metallic 0.4). It has hardly any metal now (0.1) and its body, front and shadows are ramp 3's dark
+blues (0x33-0x36), its lit parts ramp 6's as before; the brown turret and the blue lamp are untouched. The head was
+exported with it.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each car's silhouette as the
 camera sees it against its sprite's pixels), --preview <prefix>, --only <name,...>, --train <prefix> (the three cars
 placed as the level places them, for looking at).
@@ -97,9 +102,9 @@ def mat(name, index, metallic=0.4, roughness=0.4, glow=None):
 
 
 def materials():
-    return {"front": mat("crawler_front", 0x69, 0.15, 0.5),     # (its slope faces away from the sun: lighter than the sprite)
-            "hull": mat("crawler_hull", 0x65, 0.4, 0.38), "hull_lit": mat("crawler_hull_lit", 0x68, 0.4, 0.35),
-            "hull_dark": mat("crawler_hull_dark", 0x62, 0.4, 0.42), "edge": mat("crawler_edge", 0x6a, 0.4, 0.32),
+    return {"front": mat("crawler_front", 0x36, 0.1, 0.5),      # (ramp 3's blue: ramp 6's 0x62-0x64 hold none once lit)
+            "hull": mat("crawler_hull", 0x35, 0.1, 0.45), "hull_lit": mat("crawler_hull_lit", 0x67, 0.1, 0.45),
+            "hull_dark": mat("crawler_hull_dark", 0x33, 0.1, 0.5), "edge": mat("crawler_edge", 0x6a, 0.12, 0.45),
             "line": mat("crawler_line", 0xd0, 0.3, 0.5), "black": mat("crawler_black", 0x30, 0.3, 0.6),
             "brown": mat("crawler_brown", 0x17, 0.45, 0.32), "brown_lit": mat("crawler_brown_lit", 0x1b, 0.45, 0.3),
             "brown_dark": mat("crawler_brown_dark", 0x12, 0.45, 0.36), "steel": mat("crawler_steel", 0x03, 0.6, 0.35),

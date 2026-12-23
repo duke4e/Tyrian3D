@@ -53,13 +53,17 @@ right, orange along the left and at the lower right, never as bright as the rim 
 before, is the same crust in plates with glowing cracks between them (crust()). The pieces of a cut are joined into one
 mesh. All four pieces exported again.
 
+2026-12-23, the critic of the views (BUBBLES, WARP: "a smooth black ball with a red rim in 2D; in 3D a jagged crack runs
+across it like a grin"): the toothed edge and the flames of 2026-12-22 are gone: from the game's camera they joined into
+one zigzag from the lower left to the right. The black's edge is the sprite's smooth curve again, raised only a little
+(CAP_RAISE), the red shell with its hot lower right smooth outside it. The side the camera never sees keeps its crust.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the
 whole and of each piece against enemy_E.png), --preview <prefix> (the whole's top and 3/4 views; --pieces 1 also each
 piece's), --only <name,...> (pieces to export), --whole <file.glb> (the uncut ball as well, for looking at).
 """
 import math
 import os
-import random
 import sys
 
 import bmesh
@@ -97,14 +101,7 @@ CAP = [(0, 0.46), (10, 0.53), (20, 0.6), (30, 0.74), (40, 0.84), (50, 0.905), (6
        (250, 0.445), (260, 0.405), (270, 0.36), (280, 0.355), (290, 0.37), (300, 0.39), (310, 0.39), (320, 0.42),
        (330, 0.44), (340, 0.445), (350, 0.46)]
 SEAM = 0.022
-CAP_RAISE = 1.0
-# Its edge is a crust's: teeth so far in and out (fractions of the radius), so many of them round it.
-TEETH, TEETH_COUNT = 0.045, 46
-# The flames that lick out from under it over the red shell: how many, their length and half their width (pixels), how
-# high their ridge stands, how far they lean round as they go out (degrees), how much hotter than the shell's rim
-# their roots are and how much cooler their tips.
-FLAMES, FLAME_LONG, FLAME_WIDE, FLAME_HIGH, FLAME_LEAN = 58, (1.8, 3.7), (0.75, 1.15), 0.62, 7.0
-FLAME_HOT, FLAME_COOL, FLAME_MOST = 2.6, -1.6, 10.0
+CAP_RAISE = 0.35
 # The side the camera doesn't see: black crust in plates, glowing cracks between them (how wide, their heat).
 CRACK, CRACK_HEAT = 0.085, 5.0
 
@@ -221,70 +218,6 @@ def outward(p):
     return Vector((rel.x / RX ** 2, rel.y / RY ** 2, rel.z / RZ ** 2)).normalized()
 
 
-def cap_edge(angle):
-    """How far out the black crust reaches at an angle: CAP, in teeth of uneven length."""
-    turn = angle / 360.0 * TEETH_COUNT
-    i = math.floor(turn)
-    tooth = 1.0 - 2.0 * abs(turn - i - 0.5)                 # 0 between two teeth, 1 at a tooth's point
-    long_ = 0.55 + 0.45 * math.sin(i * 12.9898 + 4.1) * math.cos(i * 4.7)
-    return periodic(CAP, angle) + TEETH * (2.0 * tooth * long_ - 0.7)
-
-
-def surface_at(angle, rho):
-    """The ellipsoid's point the view sees at an angle and a distance out (as view() gives them, rho below 1)."""
-    a = math.radians(angle)
-    x = RX * rho * math.cos(a)
-    v = VIEW_H * rho * math.sin(a)                         # = y cos T + z sin T
-    left = 1.0 - (x / RX) ** 2
-    # y = v cos T - w sin T, z = v sin T + w cos T, w along the view: the larger root of the ellipsoid's equation
-    c, s = math.cos(T), math.sin(T)
-    qa = (s / RY) ** 2 + (c / RZ) ** 2
-    qb = 2 * v * c * s * (1 / RZ ** 2 - 1 / RY ** 2)
-    qc = (v * c / RY) ** 2 + (v * s / RZ) ** 2 - left
-    w = (-qb + math.sqrt(max(0.0, qb * qb - 4 * qa * qc))) / (2 * qa)
-    return CENTRE + Vector((x, v * c - w * s, v * s + w * c))
-
-
-def flames(mats):
-    """The flames round the crust's edge: pointed tongues lying on the shell, a ridge along each, hottest at the root,
-    each as hot as the sprite's rim is there."""
-    rng = random.Random(191)
-    verts, faces, heats = [], [], []
-    rows = 5
-    for i in range(FLAMES):
-        angle = 360.0 * (i + rng.uniform(-0.3, 0.3)) / FLAMES
-        long_, wide = rng.uniform(*FLAME_LONG), rng.uniform(*FLAME_WIDE)
-        _, _, peak, _ = rim_at(angle)
-        root = periodic(CAP, angle) - 0.03
-        reach = min(long_ / 16.0, 0.985 - root)
-        first = len(verts)
-        for r in range(rows):
-            t = r / (rows - 1)
-            half = wide * (1.0 - t) ** 0.75 * (0.75 + 0.5 * math.sin(math.pi * min(1.0, t * 1.4)))
-            a = angle + FLAME_LEAN * t * t * (1.0 if i % 3 else -0.6)
-            c = surface_at(a, root + reach * t)
-            ahead = (surface_at(a + 0.5, root + reach * t) - c).normalized()
-            n = outward(c)
-            verts += [c - ahead * half - n * 0.12, c + n * (0.1 + FLAME_HIGH * (1.0 - t) ** 0.6), c + ahead * half - n * 0.12]
-        for r in range(rows - 1):
-            t = (r + 0.5) / (rows - 1)
-            for q in (0, 1):
-                a0 = first + r * 3 + q
-                faces.append((a0, a0 + 1, a0 + 4, a0 + 3))
-                heats.append(min(FLAME_MOST - 2.0 * t, max(2.6, peak * 0.8 + 1.0) + FLAME_HOT * (1.0 - t) ** 1.3 + FLAME_COOL * t) - 0.5 * q)
-    obj = k.mesh_object("flames", verts, faces, None)
-    names = [index for _, index, _, _ in BANDS]
-    for index in names:
-        obj.data.materials.append(mats[index])
-    for poly, heat in zip(obj.data.polygons, heats):
-        band = max(j for j, (low, *_) in enumerate(BANDS) if heat >= low)
-        poly.material_index = band
-        if poly.normal.dot(outward(poly.center)) < 0:
-            poly.flip()
-    obj.data.update()
-    return k.smooth(obj, 50)
-
-
 def crust(d):
     """The unseen side's plates: (heat, how far they stand out) at a direction from the ball's middle."""
     n = noise.noise(d * 2.1 + Vector((7.0, 3.0, 5.0))) + 0.35 * noise.noise(d * 4.7 + Vector((1.0, 9.0, 2.0)))
@@ -318,7 +251,7 @@ def heat_and_lift(p):
             plate, out = crust(d)
             heat, lift = heat * (1.0 - far) + plate * far, lift + out * far
         return heat, lift
-    inside = cap_edge(angle) - rho            # > 0 inside the cap
+    inside = periodic(CAP, angle) - rho       # > 0 inside the cap
     # The black glass, raised over the red.
     black = smoothstep(-SEAM, SEAM, inside)
     heat = heat * (1.0 - black) + (-2.0) * black
@@ -392,7 +325,7 @@ def build_whole():
         v.co = p + outward(p) * lift
     band_split(orb, values, [(lowest, mats[index]) for lowest, index, _, _ in BANDS])
     k.smooth(orb, 50)
-    return [orb, flames(mats)], mats
+    return [orb], mats
 
 
 def object_mask(sheet):

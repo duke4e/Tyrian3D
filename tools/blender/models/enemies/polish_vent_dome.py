@@ -29,6 +29,12 @@ out to a raised rim, wide (WIDE) at the front and narrowing to its ends (TIP), i
 smooth contours (polish_orb_red.band_split: hottest along the trough's middle at the front, cooler towards its ends and
 its edges, the rim dark), glowing a little in its own colours (emission 0.08-0.36 in 241, to 0.5 in 239, 0.6 in 243).
 
+2026-12-23, the critic of the views (AST ROCK: "a smooth, round, light grey dome with one seam in a dark red bowl in 2D; a
+square strapped box on a ball, like a backpack, in 3D"): the post's head, shield and pipes are gone from the three live
+models. It is one smooth half ball (BALL: columns 3-19 of rows 0-14), light grey, its left and upper side lighter in
+broad soft bands, one groove across it (row 6: BALL_SEAM), the hot crescent round its foot as before, on the ball's own
+outline (foot()). head(), shield(), pipes() and their constants stay for polish_vent_dome_wreck.py.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the ground (z = 0); origin at
 the sprite's centre (pixel 12, 14): column c is x = c + 0.5 - 12, row r is y = 13.5 - r. Drawn at its origin (origin),
 height=-4 on the ground layer: on the terrain (the bunker's model stands on z = 0 as this one).
@@ -94,9 +100,12 @@ SEAMS = [(-4.5, 0.32, 0.45), (3.5, 0.32, 0.45)]
 PLATE_RISE = 0.3
 # The vent: along the shield's foot from the angle START (degrees round the shield's middle, 180 its left side) to
 # 360 - START, the trough WIDE wide at the front, TIP at its ends; how far it tucks under the shield.
-START = 208.0
+START = 212.0
 WIDE, TIP = 4.6, 0.9
 TUCK = 0.7
+# The live dome: a half ball's middle, its half sizes and height; the groove across it: where, half its width, its depth.
+BALL = (-0.5, 6.7, 8.1, 7.3, 6.9)
+BALL_SEAM = (7.0, 0.3, 0.45)
 # The frames: (model, sprite, the vent's bands: [(lowest heat, palette index, emission strength)]).
 FRAMES = [
     ("vent_dome", 241, [(-9.0, 0x70, 0.08), (0.18, 0x71, 0.12), (0.36, 0x72, 0.2), (0.56, 0x73, 0.28),
@@ -118,6 +127,10 @@ def materials(bands):
         "seam": k.material("ventdome_seam", palette=0x03, metallic=0.2, roughness=0.6),
         "pipe": k.material("ventdome_pipe", palette=0x0b, metallic=0.55, roughness=0.3),
         "flange": k.material("ventdome_flange", palette=0x07, metallic=0.5, roughness=0.35),
+        "ball": k.material("ventdome_ball", palette=0x0a, metallic=0.05, roughness=0.5),
+        "ball_lit": k.material("ventdome_ball_lit", palette=0x0b, metallic=0.05, roughness=0.5),
+        "ball_low": k.material("ventdome_ball_low", palette=0x09, metallic=0.05, roughness=0.55),
+        "ball_dark": k.material("ventdome_ball_dark", palette=0x07, metallic=0.05, roughness=0.6),
         "rim": k.material("ventdome_rim", palette=0x70, metallic=0.3, roughness=0.45),
     }
     m["heat"] = [(low, k.material("ventdome_heat_%x" % index, palette=index, metallic=0.0, roughness=0.3,
@@ -179,13 +192,45 @@ def pipes(m):
         mk.bevel(strap, 0.15, 2, 40)
 
 
+def ball(m):
+    """The live dome: a smooth half ball, a groove across it, light bands towards the sun."""
+    cx, cy, rx, ry, h = BALL
+    at, half, depth = BALL_SEAM
+    steps, count = 26, 72
+    rings = []
+    for i in range(steps):
+        t = (math.pi / 2) * i / steps
+        rings.append([Vector((cx + rx * math.cos(t) * math.cos(2 * math.pi * j / count),
+                              cy + ry * math.cos(t) * math.sin(2 * math.pi * j / count), h * math.sin(t)))
+                      for j in range(count)])
+    obj = k.loft("ball", rings, m["ball"], start_point=(cx, cy, 0.0), end_point=(cx, cy, h))
+    core = Vector((cx, cy, 0.0))
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    for y in (at - half * 1.6, at - half * 0.5, at + half * 0.5, at + half * 1.6):      # the groove's edges and floor
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-4, plane_co=(0, y, 0),
+                               plane_no=(0, 1, 0))
+    for v in bm.verts:
+        if abs(v.co.y - at) < half * 0.5 + 0.01 and v.co.z > 0.4:
+            v.co -= (v.co - core).normalized() * depth
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    bm.to_mesh(obj.data)
+    bm.free()
+    k.recalc_normals(obj)
+    sun = Vector((-0.55, 0.35, 0.76)).normalized()
+    values = [((v.co - core).x / rx * sun.x + (v.co - core).y / ry * sun.y + v.co.z / h * sun.z) for v in obj.data.vertices]
+    band_split(obj, values, [(-9.0, m["ball_dark"]), (0.05, m["ball_low"]), (0.42, m["ball"]), (0.86, m["ball_lit"])])
+    mk.paint(obj, lambda c, n: m["seam"] if abs(c.y - at) < half * 0.6 and c.z > 0.5 else None)
+    return k.smooth(obj, 55)
+
+
 def foot(a):
-    """The shield's foot outline at angle a (degrees round its middle) and its outward normal there (plan)."""
-    cx, cy, rx, ry, _ = glb.SHIELD
+    """The ball's foot outline at angle a (degrees round its middle) and its outward normal there (plan)."""
+    cx, cy, rx, ry, _ = BALL
     t = math.radians(a)
-    u, v = mk.superellipse_point(t, glb.SHIELD_POWER)
+    u, v = mk.superellipse_point(t, 2.0)
     p = Vector((cx + rx * u, cy + ry * v))
-    q = Vector(mk.superellipse_point(t + 0.002, glb.SHIELD_POWER))
+    q = Vector(mk.superellipse_point(t + 0.002, 2.0))
     tangent = Vector((rx * (q[0] - u), ry * (q[1] - v))).normalized()
     normal = Vector((tangent.y, -tangent.x))
     if normal.dot(p - Vector((cx, cy))) < 0:
@@ -240,9 +285,7 @@ def build():
             continue
         k.reset()
         m = materials(bands)
-        head(m)
-        shield(m)
-        pipes(m)
+        ball(m)
         vent(m)
         parts = mk.meshes()
         clip_below_ground(parts)

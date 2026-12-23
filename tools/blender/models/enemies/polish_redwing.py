@@ -71,6 +71,12 @@ under the red panel and thins to the duct and to its rounded tip (wing_thick()),
 lie sunk in frames standing round them (coaming()), the slats and the lamps are round glowing bars. 237 to 243 were
 exported again (they share the wing), the other three were not.
 
+The firing frames, 2026-12-23 (the critic of the views, SAVARA: "the red jets that fire show a nose with two guns in 2D; in
+3D they keep the plain red cone"): enemy 308 runs through I 278, 268, 270 and 272 as it fires, the beak folded away to
+row 64 of the picture and two guns run out of a dark cross-bar there, one or the other thrust out. redwing_268, _270 and
+_272 (GUN_FRAMES) are 278's piece cut off there with the bar and the guns (nose_guns()), each muzzle's row its frame's;
+models.cfg: model redwing_268 / _270 / _272 ... origin and frame i 268 / 270 / 272. The other pieces as they were.
+
 Replaces wave3_k.py (redwing_whole and its helpers, REDWING_PIECES, OBJECTS; nothing else is left in it).
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the
@@ -96,6 +102,10 @@ from polish_jets import (Curve, Plan, lifting_surface, mirrored, smoothstep, spa
                          tip_planform, to_fin, tube)
 
 AXIS_X = 0.5
+# The firing frames of the beak: name, sprite, the row of 278's picture where each gun's muzzle block starts (left, right).
+GUN_FRAMES = [("redwing_268", 268, (15.0, 13.0)), ("redwing_270", 270, (14.0, 14.0)), ("redwing_272", 272, (13.0, 15.0))]
+GUN_CUT = -22.0                 # the beak ends here (row 8 of 278's picture)
+GUN_X, GUN_Z = 3.0, 5.4         # the guns' axes beside the middle, their height
 # name, sprite, the box it covers in the whole's coordinates (x0, x1, y0, y1)
 PIECES = [("redwing_201", 201, (-24, 0, 14, 42)), ("redwing_203", 203, (0, 24, 14, 42)),
           ("redwing_237", 237, (-48, -24, -14, 14)), ("redwing_239", 239, (-24, 0, -14, 14)),
@@ -126,6 +136,7 @@ def materials():
         "glint": mat("glint", 0x0c, 0.0, 0.3),          # their glints
         "lamp": mat("lamp", 0x4a, 0.0, 0.3, emission=pal[0x4b], emission_strength=0.6),
         "slat": mat("slat", 0x4a, 0.1, 0.34, emission=pal[0x48], emission_strength=0.3),   # the wings' vents
+        "muzzle": mat("muzzle", 0x76, 0.0, 0.4, emission=pal[0x77], emission_strength=0.7),    # the nose guns'
         "exhaust": mat("exhaust", 0x4a, 0.0, 0.4, emission=pal[0x4c], emission_strength=0.3),
     }
 
@@ -760,6 +771,35 @@ def tail_fin(m):
 
 # --- Checks, previews and export ------------------------------------------------------------------------------
 
+def nose_guns(m, rows):
+    """The dark cross-bar where the beak was and the two guns out of it, whose muzzle blocks start at rows (the left
+    one's, the right one's) of 278's picture: a socket, a thin barrel, the block with its lit collar, the red muzzle."""
+    made = []
+    bar = mk.box("gun_bar", -5.6, 5.6, GUN_CUT - 2.7, GUN_CUT + 0.6, 2.6, 7.4, m["duct"])
+    mk.bevel(bar, 0.7, 3, 35)
+    mk.shade(bar, 35)
+    made.append(bar)
+    for side in (-1, 1):          # the cheeks of the bar, back along the beak's sides
+        cheek = mk.box("gun_cheek%d" % side, *sorted((side * 4.3, side * 6.3)), GUN_CUT - 0.8, GUN_CUT + 3.0, 3.0, 7.0, m["steel"])
+        mk.bevel(cheek, 0.6, 2, 35)
+        mk.shade(cheek, 35)
+        made.append(cheek)
+        x, muzzle = side * GUN_X, -14.0 - rows[0 if side < 0 else 1]
+        made.append(lathe_y("gun_socket%d" % side, [(GUN_CUT + 1.0, 1.9), (GUN_CUT - 2.6, 1.9), (GUN_CUT - 3.2, 1.5), (GUN_CUT - 3.3, 0.0)],
+                            m["spine"], x, GUN_Z + 0.6, squash=1.0))
+        made.append(lathe_y("gun_barrel%d" % side, [(GUN_CUT - 2.0, 0.95), (muzzle + 0.2, 0.95)], m["steel"], x, GUN_Z, squash=1.0))
+        made.append(lathe_y("gun_collar%d" % side, [(muzzle + 0.4, 0.9), (muzzle + 0.2, 1.75), (muzzle - 1.3, 1.95), (muzzle - 1.5, 1.7)],
+                            m["glint"], x, GUN_Z, squash=1.0))
+        made.append(lathe_y("gun_block%d" % side, [(muzzle - 1.3, 1.9), (muzzle - 3.0, 1.9), (muzzle - 3.4, 1.55)],
+                            m["wing"], x, GUN_Z, squash=1.0))
+        made.append(lathe_y("gun_muzzle%d" % side, [(muzzle - 3.2, 1.45), (muzzle - 4.4, 1.6), (muzzle - 5.2, 1.2), (muzzle - 5.6, 0.5), (muzzle - 5.65, 0.0)],
+                            m["muzzle"], x, GUN_Z, squash=1.0))
+    mk.transform(made, Matrix.Translation((AXIS_X, 0, 0)))
+    for obj in made:
+        mk.apply(obj)
+    return made
+
+
 def cell_of(box):
     """The top left pixel (column, row) of a piece's sprite in the 96 x 84 picture."""
     return int(box[0] + 48), int(42 - box[3])
@@ -812,10 +852,15 @@ def build():
         mk.preview(options["preview"] + "redwing_whole", whole, size=(96, 84), scale=8, distance=1.7)
     if "whole" in options:
         mk.export(whole, options["whole"])
-    for name, sprite, box in PIECES:
+    jobs = [(name, sprite, box, None) for name, sprite, box in PIECES]
+    jobs += [(name, sprite, PIECES[-1][2], rows) for name, sprite, rows in GUN_FRAMES]
+    for name, sprite, box, rows in jobs:
         if only and name not in only:
             continue
-        parts = [p for p in (cut(src, box, m["dark"]) for src in whole) if p is not None]
+        inside = box if rows is None else (box[0], box[1], GUN_CUT, box[3])
+        parts = [p for p in (cut(src, inside, m["dark"]) for src in whole) if p is not None]
+        if rows is not None:
+            parts += nose_guns(m, rows)
         mk.transform(parts, Matrix.Translation((-(box[0] + box[1]) / 2, -(box[2] + box[3]) / 2, 0)))
         bpy.context.view_layer.update()
         for src in whole:

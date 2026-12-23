@@ -1,7 +1,7 @@
 """Slugs, shells, bombs, a throwing star and balls of the shots sheet, as their sprites are drawn.
 
-- shot_rail_slug (sprite 72; 91 is the same slug flying down): Atomic RailGun, a grey slug with a
-  pointed nose, two driving bands and a hot base
+- shot_rail_slug (sprite 72): Atomic RailGun, a grey slug with a pointed nose, two driving bands and a hot base
+- shot_rail_slug_enemy (sprite 91, the same slug flying down): the enemies' slug, banded white
 - shot_rail_shell (11): Atomic RailGun, a mauve bottle-necked shell with a black cap and two grooves
 - shot_rail_canister (12): Atomic RailGun, a grey canister with a green glowing core behind a caged
   window and a yellow lamp on its shoulder
@@ -31,6 +31,13 @@ thrown back inside that rim, a dark green ring round its middle; the steel ball 
 steel falling to near black at the right, the pale crescent along the lower right rim, a dark ring as the sprite's
 outline (still darker than its flashing frames, polish_shot_special.py's 127 and 128). Sizes and places as before.
 
+2026-12-23, the enemies' slug (the critic of the views, 2D beside 3D: a small white and grey striped shot in a black
+outline that stands out on ASTEROID2's deck, and in 3D the player's dark steel cartridge, easy to miss though it hurts;
+the brightest tenth of its pixels 140 of 255 against 234): a model of its own, the same slug banded as the sprite's rows
+are (white, light steel and dark gaps, the white ones with a little light of their own), without the player's hot base,
+in a dark skirt as wide as the sprite's outline. The player's slug the same day (TIME WAR: "bright white, striped shells in
+2D; in 3D dull brown-grey cartridges inside a pale halo, darker than their own glow"): banded alike, with its hot base.
+
 Run: Blender -b --factory-startup -P shots_objects.py -- [--only ...] [--sheets <dir>] [--preview <dir>]
      [--cfg <dir>] [--out <dir>]
 """
@@ -42,29 +49,47 @@ from mathutils import Matrix, Vector, noise
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import shot_kit as sk  # noqa: E402
-from shot_kit import model, s  # noqa: E402
+from shot_kit import k, model, s  # noqa: E402
 import painted_ball as pb  # noqa: E402  (beside the sidekicks' kit, which shot_kit puts on the path)
 
 
 # --- Atomic RailGun ---------------------------------------------------------------------------------------
 
 @model("shot_rail_slug", ("shots", 72),
-       [("shots", 72, 0, "", "Atomic RailGun"),
-        ("shots", 91, 180, "", "an enemy's slug flying down")],
-       note="grey slug, pointed nose, two driving bands, hot base")
+       [("shots", 72, 0, "", "Atomic RailGun")],
+       note="the slug banded white and grey, in a dark skirt, a hot base")
 def rail_slug():
     """Columns 4-7 (x = 0) inside a dark outline, rows 0-11: the nose (rows 0-4), the body with two
     dark bands (rows 5 and 9), a flat base (row 11)."""
-    metal = sk.pal("rs_metal", 0x0a, metallic=0.6, roughness=0.2)
-    pale = sk.pal("rs_pale", 0x0d, metallic=0.6, roughness=0.15)
-    dark = sk.pal("rs_dark", 0x03, metallic=0.5, roughness=0.35)
     hot = sk.light("rs_hot", (255, 170, 80), 1.6)
+    banded_slug("rs")
+    s.sphere("rs_base", (0, -4.95, 0), (1.5, 0.12, 1.5), hot, 14, 4)
+
+
+@model("shot_rail_slug_enemy", ("shots", 72), [("shots", 91, 180, "", "an enemy's slug flying down")],
+       note="the slug banded white and grey, in a dark skirt")
+def rail_slug_enemy():
+    """Sprite 91 is 72 upside down: authored as 72, nose up."""
+    banded_slug("rse")
+
+
+def banded_slug(name):
+    """The slug's rows from the nose down: 7, 11, 15, 13, dark, 15, 11, 14, dark, 11 (row r is y 6.5 - r)."""
+    glow = k.level_palette()
+
+    def band(shade, strength=0.0):
+        return sk.pal(name + "_band", shade, metallic=0.1, roughness=0.4, glow=glow[shade], strength=strength)
+    tip, steel, pale, white = band(8), band(11), band(13, 0.12), band(15, 0.2)
+    dark = sk.pal(name + "_dark", 0x03, metallic=0.1, roughness=0.6)
+    outline = sk.pal(name + "_outline", 0x01, metallic=0.0, roughness=0.7)
     profile = [(-4.95, 1.7), (-4.8, 2.2), (-4.4, 2.45), (-2.9, 2.45), (-2.7, 2.2), (-2.3, 2.2), (-2.1, 2.45),
                (1.1, 2.45), (1.3, 2.2), (1.7, 2.2), (1.9, 2.45), (3.0, 2.45), (4.0, 2.25), (4.8, 1.8),
                (5.6, 1.2), (6.4, 0.6), (6.9, 0.0)]
-    sk.body("rs_body", profile, [(-4.95, -2.8, metal), (-2.8, -2.0, dark), (-2.0, 1.2, metal), (1.2, 2.0, dark),
-                                 (2.0, 3.6, metal), (3.6, 6.9, pale)], step=0.45, segments=14)
-    s.sphere("rs_base", (0, -4.95, 0), (1.5, 0.12, 1.5), hot, 14, 4)
+    sk.body(name + "_body", profile, [(-4.95, -2.9, steel), (-2.9, -2.0, dark), (-2.0, -1.0, white), (-1.0, 0.0, steel),
+                                  (0.0, 1.1, white), (1.1, 1.95, dark), (1.95, 3.0, pale), (3.0, 4.1, white),
+                                  (4.1, 5.1, steel), (5.1, 6.9, tip)], step=0.45, segments=16)
+    sk.body(name + "_skirt", [(-5.6, 1.9), (-5.0, 2.9), (-4.4, 3.1), (2.8, 3.1), (4.0, 2.9), (5.0, 2.3), (5.9, 1.6),
+                          (6.8, 0.9), (7.4, 0.0)], [(-5.6, 7.4, outline)], z=-1.0, squash=0.3, segments=14)
 
 
 @model("shot_rail_shell", ("shots", 11), [("shots", 11, 0, "", "Atomic RailGun")],

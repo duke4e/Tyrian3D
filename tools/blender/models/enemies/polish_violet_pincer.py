@@ -18,6 +18,13 @@ The head: a painted ball (polish_balls): its body, a highlight in bands and a da
 bead lofted between its two joints (fattest past its middle, a little flattened), dark knobs at the joints, the
 fangs tapering tubes along curved paths, glossy gold.
 
+Lighter (2026-12-23, the critic of the views, 2D beside 3D in JUNGLE: "light violet with white glints in 2D and dark plum in
+3D"): the arms' segments were one middle shade (0x58), a little metallic, which the game's light reads as plum. They are
+painted now as the sprite shades them (SEGMENT_BANDS, along the way each spot faces to LIGHT): light (0x5d, 0x5b) towards
+the upper left, the middle shades across, dark along the right and the lower edge; no metal. The head's body is a shade or
+two lighter round its glint, the fangs lit along the same side (gold_light);
+the charged head (125) glows half as much, as it was a white disc over the sprite's pale violet.
+
 The sprite is symmetric about its column 12 (x 0.5 here): the creature is built about u = 0 and moved there. Origin
 at the sprite's centre (pixel 12, 14); +Y up the sprite, +Z towards the camera.
 
@@ -34,6 +41,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
@@ -42,7 +50,7 @@ sys.path.insert(0, os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
 from polish_balls import Ellipsoid, painted_ball, preview, triangles  # noqa: E402
-from polish_sphere_nozzle import smoothstep  # noqa: E402
+from polish_sphere_nozzle import smoothstep, split_along  # noqa: E402
 from polish_squid_ship import catmull, tube  # noqa: E402
 
 AXIS_X = 0.5
@@ -63,27 +71,38 @@ FANG_ROOT = 1.85
 # body, its mid band, its light band and its core, and their emission strengths)).
 FRAMES = [
     ("violet_pincer", 121, (0.0, 0.0, 0.0),
-     (1.0, (0x57, 0x5a, 0x5d, 0x5f), (0.12, 0.2, 0.35, 0.6))),
+     (1.25, (0x59, 0x5b, 0x5d, 0x5f), (0.12, 0.2, 0.4, 0.8))),
     ("violet_pincer_123", 123, (1.0, 1.0, 1.0),
-     (1.3, (0x58, 0x5b, 0x5e, 0x5f), (0.2, 0.4, 0.75, 1.1))),
+     (1.5, (0x5a, 0x5c, 0x5e, 0x5f), (0.2, 0.4, 0.75, 1.1))),
     ("violet_pincer_125", 125, (2.0, 3.0, 3.1),
-     (2.4, (0x5a, 0x5d, 0x5e, 0x5f), (0.45, 0.8, 1.15, 1.5))),
+     (2.4, (0x5b, 0x5d, 0x5e, 0x5f), (0.25, 0.4, 0.55, 0.7))),
 ]
 HIGHLIGHT = Vector((-0.9, 10.15))      # the highlight's middle in the top view (columns 10-12 of rows 3-4)
 HIGHLIGHT_SIZE = Vector((1.6, 1.35))
+# The arms' segments and the fangs in bands of the sprite's shades: how far a spot faces LIGHT (1: straight at it), from
+# the darkest up: (from, material).
+LIGHT = Vector((-0.5, 0.33, 0.8)).normalized()
+SEGMENT_BANDS = [(-2.0, "segment_dark"), (0.12, "segment_low"), (0.42, "segment"), (0.7, "segment_light"),
+                 (0.9, "segment_glint")]
+FANG_BANDS = [(-2.0, "gold"), (0.62, "gold_light")]
 RIM_Z = 0.32                          # the head darker where its normal's z is below this
 
 
 def materials(shades, glows):
     pal = k.level_palette()
     m = {
-        "segment": k.material("pincer_segment", palette=0x58, metallic=0.3, roughness=0.24),
+        "segment_dark": k.material("pincer_segment_dark", palette=0x54, metallic=0.0, roughness=0.4),
+        "segment_low": k.material("pincer_segment_low", palette=0x57, metallic=0.0, roughness=0.35),
+        "segment": k.material("pincer_segment", palette=0x59, metallic=0.0, roughness=0.32),
+        "segment_light": k.material("pincer_segment_light", palette=0x5b, metallic=0.0, roughness=0.3),
+        "segment_glint": k.material("pincer_segment_glint", palette=0x5d, metallic=0.0, roughness=0.3),
         "joint": k.material("pincer_joint", palette=0x53, metallic=0.25, roughness=0.4),
-        "gold": k.material("pincer_gold", palette=0x1c, metallic=0.15, roughness=0.2),
-        "head_rim": k.material("pincer_head_rim", palette=0x55, metallic=0.2, roughness=0.3),
+        "gold": k.material("pincer_gold", palette=0x1a, metallic=0.0, roughness=0.3),
+        "gold_light": k.material("pincer_gold_light", palette=0x1d, metallic=0.0, roughness=0.3),
+        "head_rim": k.material("pincer_head_rim", palette=0x56, metallic=0.0, roughness=0.35),
     }
     for key, index, glow in zip(("head", "head_mid", "head_light", "head_core"), shades, glows):
-        m[key] = k.material(f"pincer_{key}_{index:x}", palette=index, metallic=0.15, roughness=0.14,
+        m[key] = k.material(f"pincer_{key}_{index:x}", palette=index, metallic=0.0, roughness=0.2,
                             emission=pal[index], emission_strength=glow)
     return m
 
@@ -138,9 +157,9 @@ def arm(m, moves):
     wrist = WRIST + Vector((w_in, 0.0, 0.0))
     parts = []
     parts.append(bead("upper_l", SHOULDER + Vector((0.35, 0.75, 0.2)), elbow + Vector((0.15, -0.35, 0.0)),
-                      UPPER_RADII, m["segment"]))
+                      UPPER_RADII, None))
     parts.append(bead("lower_l", elbow + Vector((0.1, 0.45, 0.0)), wrist + Vector((0.1, -0.2, 0.0)), LOWER_RADII,
-                      m["segment"]))
+                      None))
     for name, p, r in (("shoulder_l", SHOULDER, 1.15), ("elbow_l", elbow, 1.05), ("wrist_l", wrist, 1.05)):
         parts.append(k.smooth(k.ellipsoid(name, tuple(p), (r, r * 0.95, r * 0.85), m["joint"], 14, 7), 60))
     # The fang: from the wrist down and curling in to its point, tapering.
@@ -152,8 +171,32 @@ def arm(m, moves):
     path = catmull(pts, 0.3)
     n = len(path)
     radii = [FANG_ROOT * (1 - (i / (n - 1)) ** 2.0) ** 0.75 + 0.05 for i in range(n)]
-    parts.append(tube("fang_l", path, radii, m["gold"], segments=12, squash=0.8))
+    parts.append(tube("fang_l", path, radii, None, segments=12, squash=0.8))
     return parts
+
+
+def paint(obj, bands, m):
+    """Paints the part in bands of how far it faces LIGHT, cut along smooth lines."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.normal_update()
+    values = {v: v.normal.dot(LIGHT) for v in bm.verts}
+    for border, _ in bands[1:]:
+        bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        split_along(bm, values, border)
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    kinds = []
+    for f in bm.faces:
+        value = sum(values[v] for v in f.verts) / 3
+        kinds.append(sum(value > border for border, _ in bands[1:]))
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.materials.clear()
+    for _, key in bands:
+        obj.data.materials.append(m[key])
+    for polygon, kind in zip(obj.data.polygons, kinds):
+        polygon.material_index = kind
+    k.smooth(obj, 60)
 
 
 def build_model(moves, light):
@@ -165,6 +208,9 @@ def build_model(moves, light):
         copy = k.mirror_x(part, part.name[:-2] + "_r")
         copy.data.name = copy.name
         k.smooth(copy, 60)
+        for obj in (part, copy):
+            if not obj.data.materials or obj.data.materials[0] is None:
+                paint(obj, FANG_BANDS if obj.name.startswith("fang") else SEGMENT_BANDS, m)
     for obj in bpy.context.scene.objects:
         if obj.type == "MESH":
             obj.data.transform(Matrix.Translation((AXIS_X, 0.0, 0.0)))

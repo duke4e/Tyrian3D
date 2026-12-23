@@ -37,6 +37,15 @@ Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z 
 the whole's origin is V 91's centre (the picture's pixel 36, 14), its base on z = 0. The blocks are
 built for the left side and mirrored.
 
+2026-12-23, the view critic's findings (GEM WAR: "the carrier's two housings are round, glossy light blue in 2D; in 3D
+flat-faced dull slate boxes"; GRYPHON's claw, polish_grey_claw.py, which is built from this block: "an angular matt grey
+box"): the block was a CAD prism with a flat deck and a flat slope, its edges softened. It is two round bodies now, as
+the sprite shades it: the shoulder, a fat barrel lying along the block (SHOULDER: rows 4-13, lit along its crown,
+running down into the inner end), and the belly in front of it, domed across and rolling over to the front (BELLY: rows
+14-24), run together and smoothed. The fins are three white bars that follow the shoulder over its back (no pocket), the
+ridge and the trim lie on the new skin. The steel is less metal (0.6 to 0.25: a metal shows what is round it, and in
+space that is black), glossier and a shade lighter. Same outline, height, places and pieces.
+
 Replaces wave1_b.py's arm_ball_left / arm_ball_right (arm_ball()) and wave3_t.py's arm_bridge
 (bridge_whole()): remove those from their registries so that they don't overwrite these models.
 
@@ -49,6 +58,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
@@ -156,32 +166,28 @@ PIECES = [("arm_ball_left", 89, (-36.0, -12.0, -20.0, 20.0), -24.0),
 FIRING = ("arm_bridge_129", 129, (-12.0, 12.0, -20.0, 20.0), 0.0)
 
 # --- The left block (the right one is its mirror image) -------------------------------------------
-# Its plan, counter-clockwise from its lower left: the slanting lower edge (rows 19-24), the inner face
-# (V 91's columns 0-1), the shoulder (V 91's columns 0-3 of rows 6-14), the back (rows 4-6), the
-# outer face (column 8 above the ball).
-HOUSING = [(-29.4, -6.3), (-27.0, -7.5), (-25.0, -8.5), (-23.0, -9.5), (-21.2, -10.55), (-15.0, -10.55),
-           (-13.8, -9.45), (-12.8, -8.4), (-12.0, -7.65), (-10.7, -7.65), (-10.7, -0.9), (-7.65, -0.9),
-           (-7.65, 7.65), (-12.2, 7.65), (-13.3, 8.65), (-14.4, 9.62), (-21.6, 9.62), (-22.7, 8.65),
-           (-27.3, 8.65), (-27.75, 8.2), (-27.75, 1.2)]
-# Its side profile: the deck from its back (BACK_Y, DECK_BACK) to the crease along its front edge
-# (CREASE_Y, CREASE_Z, row 14), the slope from there towards the front (FRONT_Y, FRONT_Z).
-BACK_Y, DECK_BACK = 9.9, 11.0
-CREASE_Y, CREASE_Z = -0.75, 10.6
-FRONT_Y, FRONT_Z = -10.9, 2.8
+# The shoulder: a barrel along x (x, its back and front edge, its top), and the belly in front of it: sections along y
+# (y, its outer and inner side, its top). Each is a superellipse over an upright foot; their outlines are the sprite's.
+SHOULDER = [(-27.75, 7.7, 0.4, 8.9), (-27.2, 8.4, -0.4, 10.0), (-25.6, 8.65, -0.8, 10.8), (-22.9, 8.75, -0.9, 11.4),
+            (-21.6, 9.55, -0.95, 11.7), (-19.0, 9.65, -0.95, 11.9), (-15.6, 9.6, -0.95, 11.6), (-14.0, 9.2, -0.95, 11.2),
+            (-12.2, 7.7, -0.9, 10.6), (-10.0, 7.65, -0.9, 10.0), (-7.65, 7.6, -0.9, 9.6)]
+SHOULDER_Z, SHOULDER_POWER = 4.4, 2.25   # where its upright foot ends, how round it is
+BELLY = [(2.5, -27.75, -10.7, 9.5), (-0.5, -28.0, -10.7, 9.4), (-2.6, -28.4, -10.7, 9.0), (-4.6, -28.8, -10.7, 8.2),
+         (-6.2, -29.2, -10.8, 7.2), (-7.4, -27.2, -11.8, 6.2), (-8.4, -25.2, -12.8, 5.1), (-9.4, -23.2, -13.8, 3.8),
+         (-10.1, -21.9, -14.5, 2.6), (-10.55, -20.9, -15.3, 1.5)]
+BELLY_Z, BELLY_POWER = 1.0, 2.5
+CREASE_Y = -0.75                         # the light trim in the fold between them (row 14)
 # The jaw under the ball (columns 1-7 of rows 13-19): plan, its top and front heights.
 JAW = [(-32.7, -5.65), (-29.4, -5.65), (-28.5, -6.25), (-27.0, -6.25), (-27.0, 2.3), (-34.0, 2.3), (-34.67, 1.4),
        (-34.67, -2.7), (-33.67, -3.4), (-33.67, -4.67), (-32.7, -5.05)]
 JAW_BACK_Y, JAW_TOP, JAW_SLOPE_Y, JAW_FRONT_Z = 2.3, 5.3, -1.8, 3.2
 BALL = (Vector((-30.85, 3.3, 7.35)), 3.35)  # the red ball (columns 2-7 of rows 8-12)
 COLLAR = [(0.0, 3.9), (2.5, 3.9), (3.15, 4.15), (3.38, 4.8), (3.25, 5.55), (2.75, 6.0), (0.0, 6.0)]
-# The fins on the deck's outer back corner (columns 9, 11, 13 of rows 6-10), in a shallow pocket.
-FINS_X, FINS_Y = (-26.5, -24.5, -22.5), (3.3, 7.95)
-POCKET = (-27.45, -21.55, 2.65, 8.4, 0.75)  # x0, x1, y0, y1, depth
+# The fins over the shoulder's outer back corner (columns 9, 11, 13 of rows 6-10).
+FINS_X, FINS_Y = (-26.4, -24.45, -22.5), (3.2, 8.1)
 RIDGE_X = -20.5             # the seam ridge over deck and slope (column 15)
-# The blocks' edges all rounded softly, as the upscales paint them: voxel size, smoothing, decimation.
-SOFT_VOXEL, SOFT_ITERATIONS, SOFT_RATIO = 0.3, 7, 0.16
-# Their tops bulge a little across their width (CROWN higher over CROWN_X than at CROWN_HALF from it).
-CROWN, CROWN_X, CROWN_HALF = 1.0, -18.5, 11.5
+# The bodies run together softly, as the upscales paint them: voxel size, smoothing, decimation.
+SOFT_VOXEL, SOFT_ITERATIONS, SOFT_RATIO = 0.3, 6, 0.16
 TRIM_X = (-20.0, -7.9)      # the light trim along the deck's front edge (row 14, columns 16-27)
 LAMP = (Vector((-10.7, -5.6, 2.6)), 0.85, 0.95)  # on the inner face: centre, radius, how far it stands out
 
@@ -211,11 +217,13 @@ def materials(firing):
     def lit(name, index, strength, **kw):
         return k.material(name, palette=index, emission=glow[index], emission_strength=strength, **kw)
     m = {
-        "deck": k.material("armbridge_steel_hull", palette=0x3b, metallic=0.6, roughness=0.24),
-        "trim": k.material("armbridge_trim", palette=0x3e, metallic=0.55, roughness=0.22),
+        "deck": k.material("armbridge_steel_hull", palette=0x3b, metallic=0.25, roughness=0.2),
+        "belly": k.material("armbridge_belly", palette=0x3a, metallic=0.25, roughness=0.24),
+        "fin": k.material("armbridge_fin", palette=0x3f, metallic=0.1, roughness=0.25),
+        "trim": k.material("armbridge_trim", palette=0x3d, metallic=0.25, roughness=0.24),
         "seam": k.material("armbridge_seam", palette=0x33, metallic=0.4, roughness=0.5),
-        "saddle": k.material("armbridge_saddle", palette=0x3c, metallic=0.65, roughness=0.16),
-        "ledge": k.material("armbridge_ledge", palette=0x3a, metallic=0.55, roughness=0.28),
+        "saddle": k.material("armbridge_saddle", palette=0x3c, metallic=0.3, roughness=0.15),
+        "ledge": k.material("armbridge_ledge", palette=0x3a, metallic=0.3, roughness=0.28),
         "steel": k.material("armbridge_steel", palette=0x38, metallic=0.5, roughness=0.34),
         "ball": lit("armbridge_ball", 0x47, 0.35, metallic=0.2, roughness=0.22),
         "collar": k.material("armbridge_collar", palette=0x43, metallic=0.4, roughness=0.35),
@@ -228,35 +236,40 @@ def materials(firing):
     return m
 
 
-def housing_side():
-    """The block's side profile (y, z)."""
-    slope = (CREASE_Z - FRONT_Z) / (CREASE_Y - FRONT_Y)
-    return [(FRONT_Y - 3, 0.0), (BACK_Y + 1, 0.0), (BACK_Y + 1, DECK_BACK + 0.04),
-            (CREASE_Y, CREASE_Z), (FRONT_Y - 3, FRONT_Z - 3 * slope)]
+def section(u0, u1, z, foot, power, count=48):
+    """A body's cross-section from u0 to u1: upright from z = 0 to foot, a superellipse over it up to z."""
+    middle, half = (u0 + u1) / 2, abs(u1 - u0) / 2
+    out = []
+    for j in range(count):
+        c, s = mk.superellipse_point(2 * math.pi * j / count, power if j <= count / 2 else 8.0)
+        out.append((middle + half * c, foot + (z - foot) * s if s >= 0 else foot * (1 + s)))
+    return out
 
 
-def crown(obj, side):
-    """Bulges a block's top a little across its width, so that the light runs over it as over the
-    upscale's rounded steel."""
-    for v in obj.data.vertices:
-        u = (v.co.x - side * CROWN_X) / CROWN_HALF
-        v.co.z += CROWN * max(0.0, 1 - u * u) * mk.smoothstep(3.0, 8.0, v.co.z)
-    obj.data.update()
+def housing(s, m, shoulder):
+    """The block's body: the shoulder and the belly, run together."""
+    rings = [[Vector((s * x, u, z)) for u, z in section(back, front, top, SHOULDER_Z, SHOULDER_POWER)]
+             for x, back, front, top in shoulder]
+    body = k.loft(f"housing{s}", rings, m["deck"])
+    rings = [[Vector((s * u, y, z)) for u, z in section(x0, x1, top, min(BELLY_Z, 0.6 * top), BELLY_POWER)]
+             for y, x0, x1, top in BELLY]
+    mk.boolean(body, k.loft("belly", rings, m["deck"]), "UNION")
+    mk.soften(body, SOFT_VOXEL, SOFT_ITERATIONS, 0.6, SOFT_RATIO)
+    # (cut along the crease first, so that the belly's shade ends in a straight line)
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5,
+                           plane_co=(0.0, CREASE_Y + 0.4, 0.0), plane_no=(0.0, 1.0, 0.0))
+    bm.to_mesh(body.data)
+    bm.free()
+    body.data.update()
+    return mk.paint(body, lambda c, n: m["belly"] if c.y < CREASE_Y + 0.4 else m["deck"])
 
 
-def block(side, m):
+def block(side, m, shoulder=SHOULDER, ridge=True):
     """The left (side 1) or right (side -1) block: housing, jaw, ball, fins, ridge, lamp."""
     s = side
-    body = mk.prism(f"housing{s}", mirror_plan(HOUSING, s), -1.0, 14.0, m["deck"])
-    mk.boolean(body, mk.prism("housing_side", housing_side(), -40.0, 40.0, axis="x"))
-    x0, x1, y0, y1, depth = POCKET
-    xa, xb = sorted((s * x0, s * x1))
-    pocket = mk.box("pocket", xa, xb, y0, y1, DECK_BACK - depth, 20.0, m["seam"])
-    mk.boolean(body, pocket, "DIFFERENCE")
-    mk.soften(body, SOFT_VOXEL, SOFT_ITERATIONS, 0.6, SOFT_RATIO)
-    crown(body, s)
-    mk.paint(body, lambda c, n: m["seam"] if c.z < DECK_BACK - depth + 0.25 + CROWN and
-             xa + 0.3 < c.x < xb - 0.3 and y0 + 0.3 < c.y < y1 - 0.3 and n.z > 0.5 else None)
+    body = housing(s, m, shoulder)
 
     # The jaw under the ball.
     jaw = mk.prism(f"jaw{s}", mirror_plan(mk.chaikin(JAW, 2), s), -1.0, 10.0, m["deck"])
@@ -271,32 +284,23 @@ def block(side, m):
     k.smooth(mk.lathe(f"collar{s}", COLLAR, (c.x, c.y), m["collar"], segments=40), 50)
     mk.ball(f"ball{s}", tuple(c), (r, r, r * 0.97), m["ball"], 36, 18)
 
-    # The fins in their pocket.
-    for i, fx in enumerate(FINS_X):
-        fin = mk.box(f"fin{s}_{i}", s * fx - 0.42, s * fx + 0.42, FINS_Y[0], FINS_Y[1], DECK_BACK - depth - 0.1,
-                     DECK_BACK + 0.28, m["trim"])
-        mk.bevel(fin, 0.3, 2, 35)
-        mk.shade(fin, 40)
-
-    # The seam ridge over the deck and down the slope.
+    # The fins, following the shoulder over its back.
     hit = mk.surface([body])
-    points, ups = [], []
-    for i in range(40):
-        y = 9.35 - (9.35 + 10.1) * i / 39
-        h = hit(s * RIDGE_X, y)
-        if h is not None:
-            points.append(h[0])
-            ups.append(h[1])
-    k.smooth(mk.bar(f"ridge{s}", points, ups, 0.36, 0.3, 0.4, m["trim"], 12, 3.0), 40)
-    # The light trim along the deck's front edge, from the ridge to the shoulder's end (row 14).
-    points, ups = [], []
-    for i in range(24):
-        x = s * (TRIM_X[0] + (TRIM_X[1] - TRIM_X[0]) * i / 23)
-        h = hit(x, CREASE_Y + 0.1)
-        if h is not None:
-            points.append(h[0])
-            ups.append(h[1])
-    k.smooth(mk.bar(f"crease{s}", points, ups, 0.42, 0.22, 0.4, m["trim"], 12, 3.0), 40)
+
+    def along(name, spots, half_width, top, mat):
+        points, ups = [], []
+        for x, y in spots:
+            h = hit(s * x, y)
+            if h is not None:
+                points.append(h[0])
+                ups.append(h[1])
+        return k.smooth(mk.bar(name, points, ups, half_width, top, 0.4, mat, 12, 3.0), 40)
+    for i, fx in enumerate(FINS_X):
+        along(f"fin{s}_{i}", [(fx, FINS_Y[0] + (FINS_Y[1] - FINS_Y[0]) * j / 14) for j in range(15)], 0.5, 0.42, m["fin"])
+    # The seam ridge over the shoulder and down the belly, the light trim in the fold (row 14).
+    if ridge:
+        along(f"ridge{s}", [(RIDGE_X, 9.2 - (9.2 + 10.0) * i / 45) for i in range(46)], 0.36, 0.22, m["trim"])
+    along(f"crease{s}", [(TRIM_X[0] + (TRIM_X[1] - TRIM_X[0]) * i / 23, CREASE_Y) for i in range(24)], 0.42, 0.22, m["trim"])
 
     # The lamp low on the inner face, a short red glass emitter facing across the bridge.
     centre, r, out = LAMP

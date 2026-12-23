@@ -28,6 +28,11 @@ greys were the sprite's own indices, which the game's light shows darker (the ba
 base, the housing's walls and front, the chamfers and frames and the edges are two shades lighter now
 (69, 6a, 66, 6c) and less metallic (0.25, 0.4 before). The red lamps are as they were.
 
+2026-12-23, the critic of the views (MARKERS: "the marker's bright white steel middle is its most visible part in 2D; in 3D
+a dark box with a small white slit"): the housing's sides and chamfers were the dark grey of the base's grooves. All of
+the housing is the sprite's white steel now (0x6d, its rails, cap and bar 0x6f, little metal, a faint glow of their
+own), only the grooves beside the bar grey; the base and the lamps as they were.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the
 silhouette against enemy_V.png sprite 8), --preview <prefix>.
 """
@@ -288,9 +293,9 @@ def housing(mats):
         c = poly.center
         u = abs(c.x)
         if poly.normal.z < 0.2:
-            return "dark" if u > HOUSING_X - 0.05 else "tower"
+            return "tower"
         if u > RAIL_X[1]:
-            return "dark"  # the chamfers down its sides
+            return "channel"  # the chamfers down its sides
         if c.y > CAP_Y[0]:
             return "light"  # the cap
         if u > RAIL_X[0]:
@@ -399,14 +404,15 @@ def materials():
     return {
         "base": k.material("marker_base", palette=0x69, metallic=0.25, roughness=0.4),
         "edge": k.material("marker_edge", palette=0x6c, metallic=0.25, roughness=0.3),
-        "tower": k.material("marker_tower", palette=0x6a, metallic=0.25, roughness=0.36),
-        "channel": k.material("marker_channel", palette=0x6b, metallic=0.25, roughness=0.32),
-        "groove": k.material("marker_groove", palette=0x67, metallic=0.3, roughness=0.4),
-        "light": k.material("marker_rail", palette=0x6d, metallic=0.4, roughness=0.26),
+        "tower": k.material("marker_tower", palette=0x6d, metallic=0.1, roughness=0.36),
+        "channel": k.material("marker_channel", palette=0x6d, metallic=0.1, roughness=0.32),
+        "groove": k.material("marker_groove", palette=0x6a, metallic=0.15, roughness=0.4),
+        "light": k.material("marker_rail", palette=0x6f, metallic=0.05, roughness=0.32, emission=lp[0x6f],
+                            emission_strength=0.12),
         "dark": k.material("marker_dark", palette=0x66, metallic=0.3, roughness=0.5),
         "slot": k.material("marker_slot", palette=0x61, metallic=0.2, roughness=0.6),
-        "silver": k.material("marker_silver", palette=0x6f, metallic=0.45, roughness=0.2, emission=lp[0x6f],
-                             emission_strength=0.1),
+        "silver": k.material("marker_silver", palette=0x6f, metallic=0.05, roughness=0.3, emission=lp[0x6f],
+                             emission_strength=0.25),
         "lamp_core": k.material("marker_lamp_core", palette=0x7b, roughness=0.2, emission=lp[0x7b],
                                 emission_strength=2.4),
         "lamp_mid": k.material("marker_lamp_mid", palette=0x77, roughness=0.2, emission=lp[0x77],

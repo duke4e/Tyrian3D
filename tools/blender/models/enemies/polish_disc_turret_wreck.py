@@ -60,6 +60,8 @@ CHUNKS = [((AX.x - 0.9, AX.y + 0.5, 2.55), (0.9, 0.75, 0.45)), ((AX.x + 1.1, AX.
 EMBER = ((AX.x + 0.25, AX.y - 0.1, 2.4), (0.55, 0.45, 0.25))
 # The gun snapped past its collar: a plane through (x, y, z) slanting by its normal (the part in front dropped).
 SNAP = ((live.GUN_X, -8.55, live.GUN_Z), (0.18, -1.0, 0.32))
+# The dome's shades (the live one has five: polish_disc_turret.DOME_BANDS, since 2026-12-23).
+DOME_BANDS = [(-1.0, 0x18), (0.34, 0x1b), (0.7, 0x1e)]
 # The scorch: strongest at the hole's rim, falling off over the dome.
 BURN_REACH = 2.6
 
@@ -119,7 +121,7 @@ def build():
     k.reset()
     m = live.materials(live.FRAMES[0][2])
     live.base_ring(m)
-    live.dome(m)
+    live.dome(m, DOME_BANDS)
     live.knob(m)
     live.gun(m)
     dome = bpy.data.objects["dome"]

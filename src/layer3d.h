@@ -108,6 +108,9 @@ typedef enum
 	L3D_EFFECT_ICE,    // iced_blur_filter
 } L3DEffect;
 
+#define L3D_ICE_FILTER 0x80   // the hue the ice filter turns all it has under it
+#define L3D_LAVA_FILTER 0x71  // ... and the lava filter (its hue 0x70; the 1 says a shade darker, as it averages)
+
 #define L3D_MAX_EFFECTS 4
 
 // A background map drawn in a phase, with the scroll state it was drawn with. The 3D view uses it
@@ -197,7 +200,14 @@ typedef struct
 	// JE_filterScreen parameters, applied when layers are converted to colour.
 	int filter_hue;         // -99 for none
 	int filter_brightness;  // -99 for none
+
+	int player_phase;  // the draw phase of the player and the shots; 0 for none
 } L3DFrame;
+
+// Enemies the game draws after the player (events 29, 73: TIME WAR's stations, over the lightning between them) are over
+// the ship and the shots here too: this much over the player's layer, and the blasts in the air as much higher.
+#define L3D_OVER_PLAYER 10.0f
+extern bool l3d_enemies_over;  // this level draws some so (as of the last frame)
 
 extern bool l3d_enabled;  // the 3D view is active (set by the renderer)
 // The level is seen from the side (Tyrian3D event 200, episode 6's side-scrolling levels): the 3D

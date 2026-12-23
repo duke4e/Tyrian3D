@@ -43,6 +43,11 @@ Replaces wave3_ao_deli.py's burnt mast: remove M_INT, M_DMG, mast_damaged_whole(
 ball_mast_dmg bullet of its docstring; and wave3_ao_art.py's MAST_DMG (only M_DMG reads it). The tower's and the
 cannons' damaged looks stay (deli_painter() and holes_of() too).
 
+2026-12-23, the critic of the views (DELIANI: "the shot ball is a crushed dark heap in 2D; in 3D still a round ball with
+its rods"): the ball's piece is crushed now (crush(): half its height, its skin buckled, moved up the screen so that the
+camera sees it where it was), sootier (MOTTLE), lumps of its skin on it (SHARDS), and without the rods that stood on it.
+The gun's piece is as it was.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the whole's and each piece's
 silhouette against enemy_C.png, the floor left out), --preview <prefix>, --only <name,...>, --whole <file.glb>.
 """
@@ -61,6 +66,7 @@ sys.path.insert(0, HERE)
 import polish_machine_kit as mk  # noqa: E402
 from polish_machine_kit import k  # noqa: E402
 import polish_ball_mast as bmast  # noqa: E402
+from polish_pyramid_wreck import chunk  # noqa: E402
 
 PIECES = [("ball_mast_dmg_gun", 229, (-12.0, 12.0, 0.0, 28.0)), ("ball_mast_dmg_ball", 267, (-12.0, 12.0, -28.0, 0.0))]
 SEED = 229
@@ -78,7 +84,7 @@ BALL_BURNS = [(-8.9, -2.9, -8.4, -3.2, 1.6, 1.0),     # the pale left panel
               (-9.5, 9.5, -20.0, -12.4, 2.0, 0.42)]   # the lower half, scorched dark
 RAGGED = {"gun": (0.16, 0.85), "ball": (0.38, 1.05)}
 CHAR, SCORCH = 0.62, 0.3
-MOTTLE = (0.55, 0.3)             # soot mottling the ball's grey: noise frequency, darker above this
+MOTTLE = (0.55, 0.02)            # soot mottling the ball's grey: noise frequency, darker above this
 # The cracks: lines (picture coordinates) made jagged (a point every JAG_STEP moved up to JAG across); their strips'
 # half-width (wider where they cross: HOT spots, (x, y), radius) and lift off the surface; the grooves under them;
 # the pits at their ends ((x, y), radius).
@@ -105,6 +111,13 @@ FIN_ARM = [(3.8, 16.3, 1.0), (4.7, 18.0, 1.0), (5.9, 19.4, 1.0), (7.3, 19.95, 1.
            (9.05, 17.9, 1.15), (9.0, 16.1, 1.15), (8.7, 14.6, 1.05), (8.45, 13.3, 0.8)]
 SHRED = [(5.5, 16.7), (6.1, 18.2), (7.3, 18.8), (8.1, 18.1), (8.0, 16.3), (7.4, 15.4), (6.6, 16.1)]
 LUMP = ((5.7, 9.3), (1.95, 0.95, 1.65))
+# The ball crushed (2026-12-23): what stands over CRUSH_FLOOR keeps CRUSH of its height, its skin buckled (up and down:
+# amplitude, frequency; across the screen: amplitude, frequency), shards of it lying on it ((x, y), size).
+CRUSH_FLOOR, CRUSH = 2.0, 0.5
+BUCKLE = [(1.5, 0.27), (0.75, 0.7)]
+BUCKLE_ACROSS = (0.55, 0.45)
+SHARDS = [((-5.6, -13.4), 3.0), ((4.9, -7.0), 3.4), ((5.4, -14.0), 2.6), ((-1.4, -5.6), 2.8), ((1.2, -17.0), 2.4),
+          ((-6.6, -9.6), 2.2), ((0.6, -10.0), 2.0)]
 # The fine faces where cracks and pits are pressed: edges are cut until shorter than this near them.
 FINE = 0.75
 
@@ -519,6 +532,39 @@ def build_whole(m):
     return [o for o in mk.meshes() if len(o.data.polygons) > 0]
 
 
+def crush(objects):
+    """The burnt ball crushed to a heap: lowered onto its floor and buckled by noise, and moved back up the screen as
+    far as the lowering shows, so that the game's camera sees every part of it where it was."""
+    slant = math.tan(math.radians(bmast.CAMERA))
+    off = Vector((SEED * 0.13, 4.1, -SEED * 0.07))
+    for obj in objects:
+        for v in obj.data.vertices:
+            x, y, z = v.co
+            if z <= CRUSH_FLOOR:
+                continue
+            up = (z - CRUSH_FLOOR) * CRUSH
+            free = mk.smoothstep(0.0, 3.0, up)
+            for a, f in BUCKLE:
+                up += free * a * noise.noise(Vector((x * f, y * f, 0.9)) + off)
+            a, f = BUCKLE_ACROSS
+            v.co.x += free * a * noise.noise(Vector((y * f, z * f, 5.1)) + off)
+            v.co.z = CRUSH_FLOOR + max(up, 0.0)
+            v.co.y += (z - v.co.z) * slant
+        obj.data.update()
+        k.smooth(obj, 32)
+
+
+def shards(targets, m):
+    """Broken lumps of the ball's skin lying on the heap."""
+    rng = random.Random(SEED + 3)
+    hit = mk.surface(targets)
+    for i, ((x, y), size) in enumerate(SHARDS):
+        h = hit(x, y)
+        if h:
+            chunk("ball_shard%d" % i, (x, y, h[0].z - 0.35), size, rng,
+                  m[("ball_ash", "ball_soot", "ball_metal", "ball_char")[i % 4]], 0.45)
+
+
 def build():
     options = k.args()
     k.reset()
@@ -534,7 +580,19 @@ def build():
         mk.preview(options["preview"] + "ball_mast_dmg_whole", whole, size=(24, 56), scale=10, distance=1.6)
     if "whole" in options:
         mk.export(whole, options["whole"])
-    bmast.export_pieces(whole, m, options, PIECES, sprite_masks)
+    bmast.export_pieces(whole, m, options, PIECES[:1], sprite_masks)
+    # The ball's piece: crushed, without the rods that stood on it.
+    for obj in [o for o in whole if o.name.split(".")[0] in ("rod0", "rod1", "web")]:
+        whole.remove(obj)
+        bpy.data.objects.remove(obj)
+    crushed = [o for o in whole if o.name.split(".")[0] in ("ball", "cracks_ball")]
+    print("crushed: " + ", ".join(o.name for o in crushed))
+    crush(crushed)
+    bpy.context.view_layer.update()
+    shards([o for o in crushed if o.name.startswith("ball")], m)
+    bpy.context.view_layer.update()
+    whole = [o for o in mk.meshes() if len(o.data.polygons) > 0]
+    bmast.export_pieces(whole, m, options, PIECES[1:], sprite_masks)
 
 
 if __name__ == "__main__":

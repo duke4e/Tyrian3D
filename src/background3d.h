@@ -47,6 +47,10 @@ void b3d_prepare_sides(void);
 // shape number (1-based, in shapes<letter>.dat) of each of its tiles (JE_loadMap's mapSh).
 void b3d_note_tileset(char letter, const Uint16 shape_numbers[3][128]);
 
+// The same place in the 3D view's own map as `entry` in the game's (map 1 has a copy of its own; the others are the
+// game's): for the pointers of a frame's backgrounds (l3d_add_background).
+Uint8 **b3d_map_entry(int set, Uint8 **entry);
+
 // Dev tool (TYR3D_EXPORT_MAPS=<dir>): writes the maps just loaded as images in the levels'
 // palette, in parts of at most 72 rows, with a JSON index naming every cell's tile; maps already
 // written are skipped. For upscaling the tiles in context (tools/export_maps.sh).

@@ -11,6 +11,12 @@ Facets, from the sprite's light and dark lines: the two upper wings, the recesse
 between the upper arms (under the loop), two lower side facets below the lower arms and the lower
 centre lobe down to the point, with grooves at the sprite's dark lines. Origin at the sprite's
 centre (pixel 12, 14); +Y up the sprite, +Z towards the camera.
+
+2026-12-23 (the critic of the views, 2D beside 3D: dull olive bronze on ASTEROID2's deck, the brightest tenth of its
+pixels 107 of 255 against the sprite's 189): the facets were the sprite's middle golds 22-25, half metal, which shows
+the dark sky. They are now 26 to 28, the lower scales the lightest as in the sprite, and each has a
+wider bevel whose sides are painted (paint_bevel): 30 where it faces the light (up and left), 21 where it
+turns away; the X's ridges and the bezel are 30 and 28, a little wider.
 """
 import math
 import os
@@ -123,6 +129,23 @@ def facet(name, outline, z0, z1, mat, rim=0.7, steps=3, dome=0.2, dome_rings=2, 
     obj = k.mesh_object(name, vertices, faces, mat)
     k.recalc_normals(obj)
     return k.smooth(obj, 50)
+
+
+def paint_bevel(obj, lit, shade, light=(-0.6, 0.8)):
+    """The facet's bevel in the sprite's light and dark golds: `lit` where it faces the light (in plan), `shade` where
+    it turns away from it; the face and the bevel's other sides keep the facet's gold."""
+    obj.data.materials.append(lit)
+    obj.data.materials.append(shade)
+    for polygon in obj.data.polygons:
+        n = polygon.normal
+        flat = math.hypot(n.x, n.y)
+        if n.z < 0.05 or flat < 0.33:
+            continue
+        facing = (n.x * light[0] + n.y * light[1]) / flat
+        if facing > 0.35:
+            polygon.material_index = 1
+        elif facing < -0.35:
+            polygon.material_index = 2
 
 
 def sweep(name, path, section, mat, start_point=None, end_point=None):
@@ -276,13 +299,16 @@ def convex(x, y):
 def build():
     k.reset()
     backing = k.material("ornament_backing", palette=18, metallic=0.2, roughness=0.55)
-    gold = k.material("ornament_gold", palette=25, metallic=0.45, roughness=0.28)
-    gold_mid = k.material("ornament_gold_mid", palette=24, metallic=0.45, roughness=0.3)
-    gold_low = k.material("ornament_gold_low", palette=22, metallic=0.45, roughness=0.32)
-    ridge = k.material("ornament_ridge", palette=29, metallic=0.25, roughness=0.22)
-    bezel = k.material("ornament_bezel", palette=27, metallic=0.45, roughness=0.22)
-    loop_gold = k.material("ornament_loop", palette=26, metallic=0.45, roughness=0.24)
-    bead = k.material("ornament_bead", palette=27, metallic=0.4, roughness=0.25)
+    gold = k.material("ornament_gold", palette=26, metallic=0.4, roughness=0.36)
+    gold_light = k.material("ornament_gold_light", palette=28, metallic=0.4, roughness=0.36)
+    gold_mid = k.material("ornament_gold_mid", palette=27, metallic=0.4, roughness=0.36)
+    gold_low = k.material("ornament_gold_low", palette=22, metallic=0.25, roughness=0.45)
+    lit = k.material("ornament_lit", palette=30, metallic=0.1, roughness=0.4)
+    shade = k.material("ornament_shade", palette=21, metallic=0.1, roughness=0.5)
+    ridge = k.material("ornament_ridge", palette=30, metallic=0.2, roughness=0.35)
+    bezel = k.material("ornament_bezel", palette=28, metallic=0.2, roughness=0.3)
+    loop_gold = k.material("ornament_loop", palette=28, metallic=0.2, roughness=0.3)
+    bead = k.material("ornament_bead", palette=29, metallic=0.1, roughness=0.35)
     socket = k.material("ornament_socket", palette=17, metallic=0.1, roughness=0.65)
     gem = k.material("ornament_gem", palette=56, metallic=0.1, roughness=0.06, emission=(40, 105, 180),
                      emission_strength=0.38)
@@ -294,13 +320,15 @@ def build():
 
     # The facets.
     wing = wing_outline()
-    wing_l = facet("wing_l", wing, 0.8, 2.55, gold, rim=0.7, dome=0.2, lift=convex)
-    wing_r = facet("wing_r", mirror_points(wing), 0.8, 2.55, gold, rim=0.7, dome=0.2, lift=convex)
-    facet("top_centre", top_centre_outline(), 0.8, 1.9, gold_low, rim=0.55, dome=0.15, lift=convex)
+    wing_l = facet("wing_l", wing, 0.8, 2.55, gold, rim=1.0, dome=0.2, lift=convex)
+    wing_r = facet("wing_r", mirror_points(wing), 0.8, 2.55, gold, rim=1.0, dome=0.2, lift=convex)
+    top = facet("top_centre", top_centre_outline(), 0.8, 1.9, gold_low, rim=0.55, dome=0.15, lift=convex)
     side = lower_side_outline()
-    facet("lower_l", side, 0.8, 2.3, gold_mid, rim=0.65, dome=0.2, lift=convex)
-    facet("lower_r", mirror_points(side), 0.8, 2.3, gold_mid, rim=0.65, dome=0.2, lift=convex)
-    facet("lower_centre", lower_centre_outline(), 0.8, 2.45, gold, rim=0.7, dome=0.3, lift=convex)
+    lower_l = facet("lower_l", side, 0.8, 2.3, gold_light, rim=0.95, dome=0.2, lift=convex)
+    lower_r = facet("lower_r", mirror_points(side), 0.8, 2.3, gold_mid, rim=0.95, dome=0.2, lift=convex)
+    lower = facet("lower_centre", lower_centre_outline(), 0.8, 2.45, gold_mid, rim=0.95, dome=0.3, lift=convex)
+    for part in (wing_l, wing_r, top, lower_l, lower_r, lower):
+        paint_bevel(part, lit, shade)
 
     # The X's upper arms: bright ridges from the lobe tips to the bezel, rising towards the centre.
     for name, sign in (("arm_l", 1), ("arm_r", -1)):
@@ -314,7 +342,7 @@ def build():
             narrow = min(1.0, t / 0.08 + 0.35)                      # the tip end narrows and sinks
             sink = 0.25 + 0.75 * min(1.0, t / 0.18) ** 0.7          # into the lobe's point
             base = 1.6 + convex(path[i][0], path[i][1])
-            return ridge_section(0.62 * narrow, (0.7 + 0.4 * t) * sink, base)
+            return ridge_section(0.75 * narrow, (0.7 + 0.4 * t) * sink, base)
         k.smooth(sweep(name, path, section, ridge), 50)
 
     # The X's lower arms: lower ridges from the bezel's flanks out to the edges.
@@ -327,7 +355,7 @@ def build():
         def section(i, t, path=path):
             end = min(1.0, (1 - t) / 0.15 + 0.3)                   # the outer end sinks into the rim
             base = 1.5 + convex(path[i][0], path[i][1])
-            return ridge_section(0.5 * min(1.0, (1 - t) / 0.1 + 0.4), (0.6 - 0.15 * t) * end, base)
+            return ridge_section(0.62 * min(1.0, (1 - t) / 0.1 + 0.4), (0.6 - 0.15 * t) * end, base)
         k.smooth(sweep(name, path, section, ridge), 50)
 
     # The bezel: a rounded ring round the gem, standing proud of the facets.

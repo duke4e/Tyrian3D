@@ -512,10 +512,11 @@ float tile_fade = 1.0f;  // (declared above, for set_glints)
 /*
  * And under the game's brightness filter (the Flare special's flicker, stepping every tick; a level coming up from
  * dark) the tiles, terrain and plants keep the frame's colours without it and are dimmed by tile_filter_dim instead
- * (not brightened): coloured anew at every step, they showed at their own size all through it (the user: the
+ * (brightened: tile_filter_light): coloured anew at every step, they showed at their own size all through it (the user: the
  * Flare shows the old textures).
  */
 float tile_filter_dim = 1.0f;
+float tile_filter_light = 0.0f;  // and what a brightening one adds to them, in linear light (BRAINIAC's white flashes)
 
 bool uniform_fade(float *fade)
 {
@@ -570,6 +571,15 @@ void dim_by_fade(BTBHGPUSceneGeometryBatch *b)
 void dim_tiles(BTBHGPUSceneGeometryBatch *b)
 {
 	dim_by_fade(b);
+	if (tile_filter_light > 0.0f && b->emission_texture == NULL)
+	{
+		const Uint8 light = (Uint8)lroundf(255.0f * SDL_min(tile_filter_light, 1.0f));
+		b->emission_red = SDL_max(b->emission_red, light);
+		b->emission_green = SDL_max(b->emission_green, light);
+		b->emission_blue = SDL_max(b->emission_blue, light);
+		b->emission_alpha = 255;
+		b->emission_energy = SDL_max(b->emission_energy, 1.0f);
+	}
 	if (tile_filter_dim >= 1.0f)
 		return;
 	const Uint8 k = (Uint8)lroundf(255.0f * SDL_max(tile_filter_dim, 0.0f));
@@ -598,8 +608,10 @@ const L3DBackground *lift_ground = NULL;  // this frame's ground when it is terr
 const B3DTerrain *lift_terrain = NULL;    // and its terrain
 float object_lifts[L3D_MAX_OBJECTS];  // how high the frame's objects stand on the ground (compute_object_lifts)
 float object_bases[L3D_MAX_OBJECTS];  // and the heights their layers put them at (layer_base)
+float object_squash[L3D_MAX_OBJECTS];  // how much of its own height each has (slot_lifts; 1 all)
 ObjectLean object_leans[L3D_MAX_OBJECTS];
 float object_shown[L3D_MAX_OBJECTS];  // how much of each is shown: 0 hidden in a solid (hide_in_solids), 1 all
+bool object_covered[L3D_MAX_OBJECTS];  // whether it is partly under a solid: its shadow would lie on the rock over it
 
 // A piece standing `offset` higher than its object's plane at the translation height `height` is that
 // piece placed on the plane and moved along the camera's rays (scaled about the camera by this), so its
@@ -2167,12 +2179,11 @@ static bool flame_models(void)
 // its colours it shows with no light on it.
 #define SHIP_RIM 0.55f
 #define SHIP_OWN_LIGHT 0.09f
+#define SHIP_RIM_DARK 0.9f  // in the levels lit by its lamp alone, which shines ahead of it (ASSASSIN: a shadow in the dark)
+#define SHIP_OWN_LIGHT_DARK 0.4f
 
-// A player's ship (its model, or one of the two halves of a ship drawn as volumes).
-static bool player_ship(const L3DObject *object)
-{
-	return object->key >= L3D_KEY_PLAYER && object->key < L3D_KEY_SIDEKICK;
-}
+#define FROZEN_FILTER 0x09
+#define FROZEN_GLOW 0.45f  // how much of white shines from what is frozen: the rest is its own shading
 
 // Quads of a model's words (M3DModel.text) in the plane of the screen, in model units: its corners' positions, its
 // texture's corners and its colours.
@@ -2324,7 +2335,8 @@ void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], bool gr
 			{
 				const L3DObject *object = &frame->objects[o];
 				if (done[o] || object->model != model_index || object->filter != state->filter || object->ghost != state->ghost ||
-				    object->appear != state->appear || shown_step(o) != shown_step(f) || player_ship(object) != player_ship(state) ||
+				    object->appear != state->appear || shown_step(o) != shown_step(f) ||
+				    object_covered[o] != object_covered[f] || player_ship(object) != player_ship(state) ||
 				    draw_group(object->layer, object->phase) != group)
 					continue;
 				done[o] = true;
@@ -2337,6 +2349,12 @@ void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], bool gr
 				if (object->standin == L3D_STANDIN_PLACEHOLDER)  // (a wreck's place, until it has a model)
 					for (int k = 1; k < 12; k += 4)
 						transform.m[k] *= STANDIN_SLUMP;
+				if (object_squash[o] != 1.0f)
+				{
+					for (int k = 1; k < 12; k += 4)
+						transform.m[k] *= object_squash[o];
+					transform.m[13] = height + (transform.m[13] - height) * object_squash[o];
+				}
 				// Nothing sinks into the ground: models centred on their layer's height (items on
 				// the ground enemies' layer) are lifted by what their turned bounds reach below it
 				// (the ground under them: as high above it as they would stand above a flat ground).
@@ -2430,8 +2448,11 @@ void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], bool gr
 					if (loaded->palette_index[m] >= 0)
 					{
 						// Palette materials take the sprite filter as the sprite does: index = filter | shade.
-						const int index = state->filter != 0 ? state->filter | (loaded->palette_index[m] & 0x0f)
-						                                     : loaded->palette_index[m];
+						// (The lava's averages and rounds down: a shade darker.)
+						const int shade = loaded->palette_index[m] & 0x0f;
+						const int index = state->filter == L3D_LAVA_FILTER ? (state->filter & 0xf0) | SDL_max(shade - 1, 0)
+						                  : state->filter != 0             ? state->filter | shade
+						                                                   : loaded->palette_index[m];
 						const Uint8 *c = (const Uint8 *)&colors[index];
 						b->albedo_red = palette_albedo(c[0]);
 						b->albedo_green = palette_albedo(c[1]);
@@ -2446,6 +2467,15 @@ void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], bool gr
 						}
 					}
 				}
+				// Frozen by the Ice Beam (tyrian2.c's filter): white, as the sprite's brightest greys, whatever the light and the
+				// material. That it is white says it can't fire.
+				if (state->filter == FROZEN_FILTER && b->emission_texture == NULL)
+				{
+					b->emission_red = 214;
+					b->emission_green = 224;
+					b->emission_blue = 236;
+					b->emission_energy = FROZEN_GLOW;
+				}
 				if (b->albedo_alpha < 255)  // see-through materials (glass)
 					b->transparency_enabled = 1;
 				else if (m < COUNTOF(loaded->flat) && loaded->flat[m])
@@ -2459,8 +2489,9 @@ void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], bool gr
 					b->surface_parameters0[0] = 0.12f + 0.88f * srgb_to_linear(b->albedo_red);
 					b->surface_parameters0[1] = 0.12f + 0.88f * srgb_to_linear(b->albedo_green);
 					b->surface_parameters0[2] = 0.12f + 0.88f * srgb_to_linear(b->albedo_blue);
-					b->surface_parameters0[3] = SHIP_RIM;
-					b->surface_parameters1[0] = SHIP_OWN_LIGHT;
+					const bool dark = starShowVGASpecialCode == 2 && processorType >= 2 && dark_lighting();
+					b->surface_parameters0[3] = dark ? SHIP_RIM_DARK : SHIP_RIM;
+					b->surface_parameters1[0] = dark ? SHIP_OWN_LIGHT_DARK : SHIP_OWN_LIGHT;
 				}
 				glowing_shot_batch[b - batches] =
 					SDL_strncmp(m3d_models[model_index].name, "shot_", 5) == 0 &&
@@ -2502,7 +2533,7 @@ void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], bool gr
 					b->emission_energy *= shown;
 				}
 				faint_object_batch[b - batches] = (state->appear != 0 && appear_alpha(state->appear) < 0.5f) ||
-				                                  shown_step(f) < SHOWN_STEPS / 2;
+				                                  shown_step(f) < SHOWN_STEPS / 2 || object_covered[f];
 			}
 		}
 	}
@@ -2557,7 +2588,7 @@ BTBHGPUTexture *filtered_volume_texture(VolumeSheet *entry, const Uint32 colors[
 	}
 	static Uint32 rgba[V3D_ATLAS_W * V3D_ATLAS_H];
 	for (int i = 0; i < V3D_ATLAS_W * V3D_ATLAS_H; ++i)
-		rgba[i] = entry->cover[i] ? colors[filter | (entry->indices[i] & 0x0f)] : 0;
+		rgba[i] = entry->cover[i] ? colors[(filter & 0xf0) | (entry->indices[i] & 0x0f)] : 0;
 	if (entry->filtered[slot].texture == NULL)
 	{
 		BTBHGPUTextureReport report;

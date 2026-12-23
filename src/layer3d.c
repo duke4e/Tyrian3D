@@ -4,6 +4,7 @@
 #include "layer3d.h"
 
 #include "backgrnd.h"
+#include "background3d.h"
 #include "debugmode.h"
 #include "devtools.h"
 
@@ -84,6 +85,7 @@ static const struct
 };
 
 float l3d_terrain_headroom = 0;
+bool l3d_enemies_over = false;
 
 float l3d_layer_height(L3DLayerType type)
 {
@@ -249,7 +251,7 @@ void l3d_frame_begin(L3DLayerType first_type)
 {
 	frame_ready = false;
 	++l3d_frames_begun;
-	if (!l3d_enabled || debug_flight_replaying())
+	if (!l3d_enabled || debug_flight_replaying() || dev_flat_tick())
 		return;
 
 	++l3d_frame_number;
@@ -262,6 +264,7 @@ void l3d_frame_begin(L3DLayerType first_type)
 	l3d_frame.value_count = 0;
 	l3d_frame.filter_hue = -99;
 	l3d_frame.filter_brightness = -99;
+	l3d_frame.player_phase = 0;
 	memset(owner, 0xff, sizeof(owner));
 
 	l3d_capturing = true;
@@ -284,6 +287,8 @@ void l3d_phase(L3DLayerType type)
 	phase_type = type;
 	phase_blur = false;
 	++phase_number;
+	if (type == L3D_PLAYER && l3d_frame.player_phase == 0)
+		l3d_frame.player_phase = phase_number;
 }
 
 void l3d_modify(void)
@@ -323,8 +328,10 @@ void l3d_frame_end_early(void)
 
 static const char *const decor_sets[][6] = {
 	{ NULL },
-	{ "asteroid_lumpy", "crag_13", "crag_31", "crag_49", "asteroid_lumpy", "crag_88" },
-	{ "crag_15", "crag_34", "crag_51", "crag_53", "crag_89", "crag_91" },
+	// (Whole rocks: the crags are tiles of a bigger asteroid, cut straight where the next one goes on, and lay along the
+	// edges like flat grey boards until 2026-12-23.)
+	{ "asteroid_lumpy", "rock_a", "rock_b", "rock_c", "asteroid_lumpy", "rock_a" },
+	{ "rock_a", "rock_b", "rock_c", "rock_b", "asteroid_lumpy", "rock_c" },
 };
 
 static Uint32 decor_hash(Uint32 x)
@@ -890,10 +897,10 @@ void l3d_add_background(int set, Uint8 **top_row, Uint8 **position, Uint8 **wrap
 	background->layer = (int)(new_layer(phase_type) - l3d_frame.layers);
 	background->set = (Uint8)set;
 	background->blend = blend;
-	background->top_row = top_row;
-	background->position = position;
-	background->wrap = wrap;
-	background->wrap_to = wrap_to;
+	background->top_row = b3d_map_entry(set, top_row);
+	background->position = b3d_map_entry(set, position);
+	background->wrap = b3d_map_entry(set, wrap);
+	background->wrap_to = b3d_map_entry(set, wrap_to);
 	background->x = x;
 	background->top_y = top_y;
 	background->effect_count = 0;
@@ -1097,6 +1104,12 @@ void l3d_add_effect(L3DEffect effect, int param)
 		background->effect_params[background->effect_count] = (Uint8)param;
 		++background->effect_count;
 	}
+	// What the game has drawn by now it recolours too: the ice turns the ground's enemies its own blue (ICE EXIT's balls
+	// and berry rings lay glossy black on the white field), the lava red (LAVA II's rock gates stood tan in it).
+	if (effect == L3D_EFFECT_ICE || effect == L3D_EFFECT_LAVA)
+		for (int i = 0; i < l3d_frame.object_count; ++i)
+			if (l3d_frame.objects[i].enemy_sheet != 0)
+				l3d_frame.objects[i].filter = effect == L3D_EFFECT_ICE ? L3D_ICE_FILTER : L3D_LAVA_FILTER;
 }
 
 void l3d_set_filter(int hue, int brightness)

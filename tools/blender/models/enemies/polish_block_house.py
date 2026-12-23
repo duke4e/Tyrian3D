@@ -55,6 +55,14 @@ The map's ground stays the map's (the user, 2026-12-22): a course of stones alon
 out again. The sprites' rows 48-55 are pixel for pixel the map's tiles 431-434, and a piece of its paving in a model
 never matches the tile beside it. The glacis, its ribs and the side walls end at the ground themselves (SKIRT).
 
+2026-12-23, the critic of the views (ASTEROID?: "the raised slab is a smooth light grey block of paving stones in 2D; in
+3D a darker machine box with a vent grille, bolts and a pipe"): the bare house is what the sprites draw again, a block
+of plain flat stones in one light grey (0x0a) with thin dark joints and light upper and left edges: no vent, cap,
+manhole, bolts, hinges, conduit (slab j is a stone as the others) or buttresses down its sides; the hatches sink as
+they did; the outer stones reach the roof's edge (PAVING_INSET), as the sprite's do. conduit(), vent() and fittings() and the levelled, bolted roof (slabs() without paving) stay for the pump,
+the rig and the cargo pod, whose houses are as they were (materials() without paving: the same greys). The wreck
+(polish_block_house_wreck.py) is made from the plain house too.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the
 whole and of each piece against the house's pixels in enemy_P.png), --preview <prefix> (the whole's and each piece's
 top and 3/4 views), --only <model,...> (pieces by model name), --frames 1,2,3.
@@ -79,7 +87,7 @@ PIECES = [("block_house_tl", (153, 157, 161), (-24.0, 0.0, 0.0, 28.0)),
           ("block_house_br", (193, 197, 201), (0.0, 24.0, -28.0, 0.0))]
 SPRITE_AT = {"tl": (0, 0), "tr": (24, 0), "bl": (0, 28), "br": (24, 28)}  # top left corners in the picture
 # The frames: how far the hatches are sunk below the slabs, their shade.
-FRAMES = [(0.0, 0x09), (1.0, 0x08), (2.7, 0x06)]
+FRAMES = [(0.0, 0x0a), (1.0, 0x09), (2.7, 0x07)]
 
 
 def P(c, r):
@@ -98,6 +106,7 @@ LIP, LIP_H = 0.45, 0.9                 # the cornice under it: how far it stands
 BATTER = 1.7                           # how far the side walls' foot stands out of the roof's edge
 SKIRT = -4.0                           # how far the walls reach below the floor
 PANEL_H, PANEL_CHAMFER = 0.62, 0.3     # the slabs: how far they stand above the roof, their chamfer
+PAVING_INSET = 0.15                    # the bare house's outer stones reach this near the roof's edge
 # How much higher the slabs stand than that, each its own (the roof's levels; all of it on the bare house, a part of it
 # where another machine stands on the roof: slabs()).
 LIFTS = {"a": 0.5, "b": 1.5, "c": 0.0, "d": 0.0, "e": 0.0, "f": 0.0, "g": 1.9, "h": 0.6, "i": 1.3, "k": 0.0, "l": 0.0,
@@ -120,9 +129,18 @@ VENT = ("b", 4)                        # the vent: a slanted hood on slab b, wit
 MAST, COVER = "g", "o"                 # the slabs with the round lamp-like cap and the manhole
 
 
-def materials(hatch_shade):
+def materials(hatch_shade, paving=False):
+    """The house's greys; paving: the bare house's (since 2026-12-23), plain stone, no metal, the slabs one light grey."""
     def mat(name, index, metallic=0.15, roughness=0.6):
-        return k.material(name, palette=index, metallic=metallic, roughness=roughness)
+        return k.material(name, palette=index, metallic=0.0 if paving else metallic,
+                          roughness=max(roughness, 0.7) if paving else roughness)
+    if paving:
+        return {
+            "roof": mat("house_roof", 0x0a), "lit": mat("house_lit", 0x0d), "shade": mat("house_shade", 0x07),
+            "groove": mat("house_groove", 0x05), "slab": mat("house_slab", 0x0a), "wall": mat("house_wall", 0x07),
+            "glacis": mat("house_glacis", 0x04), "well": mat("house_well", 0x02),
+            "hatch": mat(f"house_hatch_{hatch_shade:x}", hatch_shade), "seam": mat("house_seam", 0x03),
+        }
     return {
         "roof": mat("house_roof", 0x0a),
         "lit": mat("house_lit", 0x0c),
@@ -168,13 +186,12 @@ def paint_plate(obj, m, top):
     mk.paint(obj, pick)
 
 
-def panel_box(spec):
+def panel_box(spec, inset=EDGE + 0.12):
     """A slab's plan: its pixels less a little (the grooves), kept inside the roof's rounded edge, its outer corners
     rounded with the roof's where it reaches them."""
     name, c0, c1, r0, r1 = spec[:5]
     (x0, y1), (x1, y0) = P(c0, r0), P(c1 + 1, r1 + 1)
     x0, x1, y0, y1 = x0 + 0.08, x1 - 0.08, y0 + 0.08, y1 - 0.08
-    inset = EDGE + 0.12
     x0, x1 = max(x0, X0 + inset), min(x1, X1 - inset)
     y0, y1 = max(y0, Y_FRONT + inset), min(y1, Y_BACK - inset)
     radii = []
@@ -253,14 +270,19 @@ def wells(m, hatches):
     mk.paint(house, pick)
 
 
-def slabs(m, drop, lift=0.3):
+def slabs(m, drop, lift=0.3, paving=False):
     """The slabs and the hatches (drop: how far the hatches are sunk; lift: how much of their LIFTS the slabs take),
-    bolts at the slabs' corners."""
+    bolts at the slabs' corners. paving: plain stones, all one grey, level but for a hair (lift), slab j one of them,
+    no bolts and no hinges, the outer ones out to the roof's edge."""
     hatches = {}
-    for spec in PANELS:
-        x0, x1, y0, y1, radii = panel_box(spec)
+    for spec in PANELS + ([("j", *CONDUIT)] if paving else []):
+        x0, x1, y0, y1, radii = panel_box(spec, PAVING_INSET) if paving else panel_box(spec)
         if len(spec) > 5:
             hatches[spec[0]] = (x0, x1, y0, y1, radii)
+            continue
+        if paving:
+            plate(f"slab_{spec[0]}", x0, x1, y0, y1, radii, H - EDGE - 0.1, H + PANEL_H +
+                  LIFTS.get(spec[0], 0.0) * lift, m, m["slab"])
             continue
         top = H + PANEL_H + LIFTS[spec[0]] * lift
         plate(f"slab_{spec[0]}", x0, x1, y0, y1, radii, H - 0.1, top, m, m[SHADES.get(spec[0], "slab")],
@@ -272,6 +294,8 @@ def slabs(m, drop, lift=0.3):
     for name, (x0, x1, y0, y1, radii) in hatches.items():
         z0 = H - 0.1 - drop
         plate(f"hatch_{name}", x0, x1, y0, y1, radii, z0, H + PANEL_H - drop, m, m["hatch"])
+        if paving:
+            continue
         # Hinges along its upper edge: short rods lying across it.
         spots = (x0 + 1.4, x1 - 1.4) if x1 - x0 >= 4.0 else ((x0 + x1) / 2,)
         for j, hx in enumerate(spots):
@@ -360,8 +384,8 @@ def fittings(m):
                         z + 0.44, m["lit"], 6, 2)
 
 
-def ribs(m):
-    """Half round pipes down the glacis, where the sprites draw them, and down both battered sides."""
+def ribs(m, sides=True):
+    """Half round pipes down the glacis, where the sprites draw them, and down both battered sides (sides)."""
     wall_z = H - EDGE - LIP_H
     made = []
 
@@ -375,7 +399,7 @@ def ribs(m):
     for c in RIB_COLUMNS:
         x = P(c + 0.5, 0)[0]
         pipe(f"rib{c}", (x, Y_FOOT, 0.0), (x, Y_FRONT, wall_z))
-    for r in SIDE_RIBS:
+    for r in SIDE_RIBS if sides else ():
         y = P(0, r)[1]
         for side, x in (("l", X0), ("r", X1)):
             out = -1 if side == "l" else 1
@@ -387,12 +411,9 @@ def ribs(m):
 
 def build_whole(m, drop):
     body(m)
-    hatches = slabs(m, drop, 1.0)
+    hatches = slabs(m, drop, 0.1, paving=True)
     wells(m, hatches)
-    conduit(m)
-    vent(m)
-    fittings(m)
-    ribs(m)
+    ribs(m, sides=False)
     whole = mk.meshes()
     for obj in whole:
         mk.apply(obj)
@@ -429,7 +450,7 @@ def build():
     for f in frames:
         drop, shade = FRAMES[f - 1]
         k.reset()
-        m = materials(shade)
+        m = materials(shade, paving=True)
         whole = build_whole(m, drop)
         print("whole block house, frame %d: %d triangles, %d objects" % (f, mk.triangles(whole), len(whole)))
         bpy.context.scene.view_settings.view_transform = "Standard"  # previews in the game's colours

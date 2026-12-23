@@ -60,6 +60,10 @@ GX, G_CENTRE, G_RADII, on_globe(), build_globe() and the a.pieced("ice_globe", .
 ice_globe paragraph of its docstring; and wave3_ac_art.py's SPHERE (only that section reads it). quarters() stays
 (the bunker uses it), and so does build_drill() (wave3_at_misc.py imports wave3_ac_ice and calls it).
 
+2026-12-23, the critic of the views (2D beside 3D: "a bright polished globe in 2D, a dull grey one in 3D"): the shell was
+nearly half metal, which mirrors the game's dark sky. It is light paint now (0x0c, hardly metallic, glossier, a little of
+its own light), and the purple armour is likewise lighter, so that its lit edges show. The wreck takes the same materials.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the
 whole and of each piece against the object's own pixels of enemy_7.png), --preview <prefix> (the whole's top and
 3/4 views; --pieces 1 also each piece's), --only <name,...> (pieces to export), --whole <file.glb> (the uncut walker
@@ -138,15 +142,17 @@ PELVIS = (-8.6, 8.6, 0.0, 6.5, 3.4, 7.2)  # the beam between the hips under the 
 def materials():
     pal = k.level_palette()
     return {
-        "shell": k.material("globe_shell", palette=0x0b, metallic=0.45, roughness=0.3, emission=pal[0x08],
-                            emission_strength=0.08),
-        "seam": k.material("globe_seam", palette=0x07, metallic=0.45, roughness=0.45),
-        "hub": k.material("globe_hub", palette=0x09, metallic=0.6, roughness=0.28),
-        "axle": k.material("globe_axle", palette=0x07, metallic=0.6, roughness=0.35),
-        "armour": k.material("globe_armour", palette=0x59, metallic=0.35, roughness=0.34),
-        "light": k.material("globe_armour_light", palette=0x5c, metallic=0.35, roughness=0.3),
-        "recess": k.material("globe_armour_recess", palette=0x55, metallic=0.3, roughness=0.45),
-        "under": k.material("globe_armour_under", palette=0x53, metallic=0.25, roughness=0.5),
+        "shell": k.material("globe_shell", palette=0x0c, metallic=0.12, roughness=0.24, emission=pal[0x0c],
+                            emission_strength=0.14),
+        "seam": k.material("globe_seam", palette=0x07, metallic=0.2, roughness=0.45),
+        "hub": k.material("globe_hub", palette=0x0a, metallic=0.3, roughness=0.32),
+        "axle": k.material("globe_axle", palette=0x07, metallic=0.3, roughness=0.4),
+        "armour": k.material("globe_armour", palette=0x59, metallic=0.08, roughness=0.42, emission=pal[0x59],
+                             emission_strength=0.14),
+        "light": k.material("globe_armour_light", palette=0x5d, metallic=0.08, roughness=0.38, emission=pal[0x5d],
+                            emission_strength=0.14),
+        "recess": k.material("globe_armour_recess", palette=0x55, metallic=0.05, roughness=0.5),
+        "under": k.material("globe_armour_under", palette=0x53, metallic=0.05, roughness=0.55),
         "deep": k.material("globe_armour_deep", palette=0x51, metallic=0.2, roughness=0.6),
     }
 

@@ -44,6 +44,13 @@ rows 42-45, 17-20 of row 41), mirrored, all in the lighter green. The top's dome
 (plate_top_z()), so it shows no creases towards the plan's corners. No new material; the two upper pieces are as
 they were.
 
+2026-12-23, the drums (the critic of the views, 2D beside 3D: pale green glass with white glints in 2D, "matt beige like
+rolled cloth" in 3D; the stem's ribs grey-brown, the body a darker green): each drum was one pale shade, 0x2d, which
+JUNGLE's sun warms to beige. They are painted as the sprite shades them now (DRUM, drum_glass(): curves cut into the
+mesh): green 0x2b round the glass, its darker edge 0x2c, the pale glass, a white glint in a lighter patch at the upper
+left, light caught inside the lower right corner. The stem's ribs are the sprite's white (0x2f) with a little light of
+their own, and the greens of the body a shade lighter. The slats share the side's green (15 materials at most).
+
 Replaces wave3_m.py's tower: remove TOWER_ORIGIN, tower_whole() (its @whole("tower", ...) registration),
 tower_piece() and the four model("green_tower_..") lines, and wave3_m_art.py's TOWER (nothing else uses it);
 pod(), plate_outline(), plate(), plate_details() and greens() stay: the green skiff (J 169, 207, 245, 283) is
@@ -149,15 +156,17 @@ def materials():
         return k.material(name, palette=index, metallic=0.0, roughness=roughness, emission=glow[index],
                           emission_strength=strength)
     return {
-        "green": mat("tower_green", 0x28, 0.35, 0.38),
-        "green_side": mat("tower_green_side", 0x27, 0.35, 0.42),
-        "green_top": mat("tower_green_top", 0x29, 0.35, 0.38),
+        "green": mat("tower_green", 0x29, 0.35, 0.38),
+        "green_side": mat("tower_green_side", 0x28, 0.3, 0.45),
+        "green_top": mat("tower_green_top", 0x2a, 0.35, 0.38),
         "light": mat("tower_light", 0x2b, 0.35, 0.32),
         "dark": mat("tower_dark", 0x24, 0.3, 0.5),
         "slot": mat("tower_slot", 0x21, 0.2, 0.6),
-        "slat": mat("tower_slat", 0x26, 0.3, 0.45),
-        "pale": mat("tower_pale", 0x2d, 0.15, 0.16),
-        "flute": mat("tower_flute", 0x2e, 0.15, 0.22),
+        "slat": mat("tower_green_side", 0x28, 0.3, 0.45),  # (shared: a model has at most 15 materials)
+        "glass_edge": mat("tower_glass_edge", 0x2c, 0.05, 0.2),
+        "pale": mat("tower_pale", 0x2d, 0.05, 0.2),
+        "flute": mat("tower_flute", 0x2e, 0.05, 0.3),
+        "white": lit("tower_white", 0x2f, 0.12, 0.3),
         "red": mat("tower_red", 0x75, 0.35, 0.3),
         "red_dark": mat("tower_red_dark", 0x72, 0.35, 0.4),
         "slit": lit("tower_slit", 0x7c, 1.9, 0.2),
@@ -314,7 +323,7 @@ def stem(m):
             rr = r * (1 - FLUTE_DEPTH * (0.5 - 0.5 * math.cos(FLUTES * a)))
             ring.append(c + (u * math.cos(a) + v * math.sin(a)) * rr)
         rings.append(ring)
-    obj = k.loft("stem", rings, m["flute"], start_point=tuple(STEM_FOOT + d * prof[0][0]),
+    obj = k.loft("stem", rings, m["white"], start_point=tuple(STEM_FOOT + d * prof[0][0]),
                  end_point=tuple(STEM_FOOT + d * prof[-1][0]))
     k.smooth(obj, 70)
 
@@ -415,6 +424,52 @@ def pod_radius(x):
     return max(r, 0.02)
 
 
+def drum_place(co):
+    """A point of the pod on its segment (drum) as the camera sees it: (across, up the screen), each -1 to 1."""
+    ax = abs(co.x)
+    g0, g1 = GROOVES
+    middle, half = (0.0, g0) if ax < g0 else (math.copysign((g0 + g1) / 2, co.x), (g1 - g0) / 2)
+    turn = math.atan2(co.y - POD_Y, (co.z - POD_Z) / POD_SQUASH)     # from straight up, away from the camera
+    if turn > math.radians(110):
+        turn -= 2 * math.pi
+    return (co.x - middle) / half, math.sin(max(-math.pi / 2, min(math.pi / 2, turn + math.radians(20))))
+
+
+def cushion(u, v, half_u, half_v, at=(0.0, 0.0)):
+    """Below 0 inside a rectangle with well rounded corners, half_u by half_v about `at`."""
+    return ((u - at[0]) / half_u) ** 4 + ((v - at[1]) / half_v) ** 4 - 1
+
+
+def oval(u, v, half_u, half_v, at):
+    return ((u - at[0]) / half_u) ** 2 + ((v - at[1]) / half_v) ** 2 - 1
+
+
+# A drum's glass, as the sprite shades it (rows 5-14: columns 9-19 of J 13, 5-14 of J 15): the pale glass, its darker
+# edge, the green round it; the glint at its upper left in a lighter patch, and the light caught inside its lower right
+# corner (what the pale glass, shifted up and to the left, leaves of itself there).
+DRUM = {
+    "edge": lambda u, v: cushion(u, v, 0.93, 0.87, (0.0, -0.02)),
+    "glass": lambda u, v: cushion(u, v, 0.80, 0.72, (0.0, -0.03)),
+    "caught": lambda u, v: cushion(u, v, 0.80, 0.72, (-0.13, 0.19)),
+    "corner": lambda u, v: 0.62 - u + v,
+    "patch": lambda u, v: oval(u, v, 0.42, 0.36, (-0.3, 0.27)),
+    "glint": lambda u, v: oval(u, v, 0.25, 0.21, (-0.36, 0.33)),
+}
+
+
+def drum_glass(co):
+    """The glass's material at a point of a drum (DRUM)."""
+    u, v = drum_place(co)
+    inside = {key: field(u, v) < 0 for key, field in DRUM.items()}
+    if not inside["edge"] or abs(u) > 0.93:
+        return "light"
+    if not inside["glass"]:
+        return "glass_edge"
+    if inside["glint"] or (inside["corner"] and not inside["caught"]):
+        return "white"
+    return "flute" if inside["patch"] else "pale"
+
+
 def pod_z(x, dy, upper=True):
     """The pod's surface height at x, dy across from its axis (upper or lower side)."""
     r = pod_radius(x)
@@ -431,9 +486,9 @@ def pod(m):
         xs.append(x)
         ax = abs(x)
         near = min(abs(ax - g) for g in GROOVES)
-        x += 0.3 if near < 1.1 else 0.45 if ax > POD_CAP else 0.7 if near < 2.6 else 1.15
+        x += 0.3 if near < 1.1 else 0.45 if ax > POD_CAP else 0.7
     xs.append(POD_END)
-    segments = 36
+    segments = 48
     rings = []
     for x in xs[1:-1]:
         r = pod_radius(x)
@@ -449,6 +504,10 @@ def pod(m):
         limit = -0.15 if dy < 0 else 0.3
         return (co.z - POD_Z) / (R_SIDE * POD_SQUASH) - limit
     mk.split_along(bm, {vv: pale_field(vv.co) for vv in bm.verts}, 0.0)
+    mk.split_along(bm, {vv: min(abs(abs(vv.co.x) - g) for g in GROOVES) - 0.3 for vv in bm.verts}, 0.0)
+    for field in DRUM.values():
+        mk.split_along(bm, {vv: field(*drum_place(vv.co)) if abs(drum_place(vv.co)[0]) < 0.94 and pale_field(vv.co) > -0.05
+                            else 1.0 for vv in bm.verts}, 0.0)
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     bm.to_mesh(obj.data)
     bm.free()
@@ -461,7 +520,7 @@ def pod(m):
         if n.z < -0.45:
             return m["dark"]
         if ax < GROOVES[1] - 0.25 and pale_field(c) > 0:
-            return m["pale"]
+            return m[drum_glass(c)]
         return None
     mk.paint(obj, pick)
     # The ribs round the caps.

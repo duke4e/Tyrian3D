@@ -24,6 +24,10 @@ hot cluster's core 0x7c at 0.42, under the bloom's white); three small shards of
 plates lying nearly flat, two of them still glowing dimly), white ice chips on the upper right rim. Lower than the live
 vent (its top 2.6 where the orb's was 5.66; the model has the origin flag, so the game places it as the live one).
 
+2026-12-23, with the live vent (the critic of the views: a plate of ice, "a manhole cover"): the cone of ice is gone here
+too. The blown pit is a black floor in the live vent's ring, wider, charred and broken by gaps (polish_ice_vent.lip()), with
+the live claws round it, some snapped off short (CLAWS), the ones by the gaps gone.
+
 Coordinates as polish_ice_vent.py's: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the ground (z = 0);
 origin at the sprite's centre (pixel 12, 14).
 
@@ -42,24 +46,17 @@ sys.path.insert(0, HERE)
 import polish_machine_kit as mk  # noqa: E402
 from polish_machine_kit import k  # noqa: E402
 import polish_ice_vent as live  # noqa: E402
-from polish_panel_pills_wreck import clip_below, fbm, heightfield_cutter, perlin  # noqa: E402
+from polish_panel_pills_wreck import clip_below, fbm, heightfield_cutter  # noqa: E402
 from polish_jaw_gun_wreck import ember, ember_material, rock, shard  # noqa: E402
 from polish_pyramid_wreck import canonical, triangulate  # noqa: E402
 
 SEED = 55
-# The blown pit: its wall's foot and floor, the broken lip round it (radius, height, width), the lip's gaps.
-PIT_R, PIT_FLOOR = 5.3, 0.12
-LIP_R, LIP_H, LIP_W = 6.15, 0.8, 1.0
+# The blown pit: its floor, the broken ring round it (radius, height), the ring's gaps.
+PIT_FLOOR = 0.12
+LIP_R, LIP_H = 6.15, 1.5
 LIP_GAPS = [(-90.0, 22.0), (146.0, 18.0)]   # (direction, half-width in degrees: where the big cracks run out)
-# The cracks (polish_ice_vent's streaks: from (direction, distance) to (direction, distance), depth, half-width,
-# branch): the painting's five, deeper than the live ones.
-CRACKS = [(-86.0, 5.6, -83.0, 11.6, 0.8, 1.2, False), (-116.0, 6.0, -108.0, 9.6, 0.5, 0.6, False),
-          (-32.0, 6.2, -40.0, 9.8, 0.55, 0.7, False), (146.0, 5.8, 136.0, 10.4, 0.5, 0.85, False),
-          (58.0, 6.0, 50.0, 9.4, 0.4, 0.55, False)]
-# The ridges kept from the live vent (the white ones that still run out from the lip), shortened a little.
-RIDGES = [(-130.0, 6.2, -128.0, 12.0, 1.4, 1.3, False), (-70.0, 6.2, -63.0, 11.4, 1.3, 1.25, False),
-          (10.0, 6.2, 4.0, 9.4, 1.0, 1.05, False), (176.0, 6.2, 184.0, 9.6, 1.05, 1.1, False),
-          (118.0, 6.4, 112.0, 8.0, 0.6, 0.85, False), (-142.0, 8.6, -156.0, 11.6, 0.85, 0.85, True)]
+# The live vent's claws that still stand: (which, how much of its length is left, 0-1).
+CLAWS = [(0, 0.55), (1, 1.0), (3, 0.45), (4, 1.0), (6, 1.0), (7, 0.5)]
 # The burst orb: the live orb's middle and radii; the fracture's height (mean, how much it wanders), the shell's wall.
 ORB_C = Vector((live.CENTRE[0], live.CENTRE[1], live.ORB_Z))
 ORB_RADII = (live.ORB_R, live.ORB_R * 0.96, live.ORB_R * 0.92)
@@ -95,40 +92,11 @@ def gap(theta):
     return out
 
 
-def fields(r, theta):
-    """polish_ice_vent.fields() for the wreck: the cone, the lip lower and broken by gaps, the ridges kept and the
-    deeper cracks; inside the lip the blown pit."""
-    s = r / live.edge_r(theta)
-    cone = live.CONE_H * max(0.0, 1.0 - s * s) ** 1.6 / max(1e-3, (1.0 - (LIP_R / live.edge_r(theta)) ** 2) ** 1.6)
-    cone = min(cone, live.CONE_H * 1.25)
-    wobble = 1.0 + 0.3 * perlin(math.cos(theta) * 2.2 + 3.1, math.sin(theta) * 2.2 - 1.7, 0.4)
-    lip = LIP_H * wobble * (1.0 - 0.85 * gap(theta)) * math.exp(-((r - LIP_R - 0.2 * math.sin(5 * theta + 1.3))
-                                                                  / LIP_W) ** 2)
-    p = Vector((r * math.cos(theta), r * math.sin(theta), 0.0))
-    ridge = height = 0.0
-    for seg in RIDGES:
-        f, t = live.streak(p, seg)
-        h = seg[4] * (1.0 - 0.5 * t) * (1.0 + 0.1 * math.sin(9.0 * t + seg[0]))
-        if f * h > height:
-            height, ridge = f * h, f
-    crack = depth = 0.0
-    for seg in CRACKS:
-        f, _ = live.streak(p, seg)
-        if f * seg[4] > depth:
-            depth, crack = f * seg[4], f
-    z = cone + lip + height * smoothstep(PIT_R, LIP_R, r) - depth
-    if r < LIP_R:  # the fall into the pit inside the lip
-        f = smoothstep(PIT_R - 0.7, LIP_R - 0.1, r)
-        z = PIT_FLOOR + (z - PIT_FLOOR) * f
-    z *= smoothstep(1.0, 0.85, s)
-    return max(z, 0.0), ridge, crack
-
-
-def ring_radii():
-    """The rings' radii (polish_ice_vent.ring_radii() for the wider pit): dense over the pit's wall and the lip."""
-    inner = [1.6, 2.6, 3.4, 4.0, 4.45, 4.8, 5.05, 5.3, 5.55, 5.8, 6.05, 6.3, 6.6, 6.95, 7.35]
-    outer = [7.35 + (live.EDGE_R - 7.35) * (i / 12) ** 0.92 for i in range(1, 13)]
-    return inner, outer
+def on_ring(x, y):
+    """The height of the blown ring (or the ground outside it) under (x, y)."""
+    dx, dy = x - live.CENTRE[0], y - live.CENTRE[1]
+    off = (math.hypot(dx, dy) - LIP_R) / 1.1
+    return LIP_H * (1.0 - 0.75 * gap(math.atan2(dy, dx))) * max(0.0, 1.0 - off * off)
 
 
 def materials():
@@ -137,14 +105,10 @@ def materials():
         "ice": k.material("ventwreck_ice", palette=0x3b, **ice_),
         "ice_light": k.material("ventwreck_lip", palette=0x66, metallic=0.15, roughness=0.55),
         "ice_white": k.material("ventwreck_ice_white", palette=0x3e, metallic=0.1, roughness=0.22),
-        "crack": k.material("ventwreck_crack", palette=0x31, metallic=0.1, roughness=0.5),
         "scorch": k.material("ventwreck_pit_wall", palette=0x63, metallic=0.15, roughness=0.65),
         "scorch_hot": k.material("ventwreck_pit", palette=0x02, metallic=0.1, roughness=0.8),
     }
     m["lip_broken"] = k.material("ventwreck_lip_broken", palette=0x64, metallic=0.15, roughness=0.6)
-    m["ice_burnt"] = k.material("ventwreck_ice_burnt", palette=0x38, **ice_)
-    m["ice_dark"] = m["ice_burnt"]   # (the skirt, under the ground)
-    m["ice_char"] = k.material("ventwreck_ice_char", palette=0x35, metallic=0.1, roughness=0.4)
     m["shell"] = m["scorch_hot"]   # (the orb's charred shell: the pit's black)
     m["shell_red"] = k.material("ventwreck_shell_red", palette=0x70, metallic=0.2, roughness=0.6)
     m["inside"] = m["shell_red"]
@@ -152,40 +116,6 @@ def materials():
                                    ("core_red", RED[1])):
         m[key] = ember_material(index, strength)   # (ember_material names them by colour: shared where alike)
     return m
-
-
-def burn(x, y):
-    """The scorch round the pit: strongest at its rim, torn by noise."""
-    r = math.hypot(x - live.CENTRE[0], y - live.CENTRE[1])
-    near = 1.0 if r <= 6.0 else math.exp(-((r - 6.0) / 1.7) ** 2)
-    return near + 0.4 * fbm(x * 0.35 + 7.0, y * 0.35 - 3.0, 0.5, 3)
-
-
-def ice(m):
-    live.PIT_R, live.PIT_FLOOR, live.LIP_R, live.LIP_H, live.LIP_W = PIT_R, PIT_FLOOR, LIP_R, LIP_H, LIP_W
-    live.fields = fields
-    live.ring_radii = ring_radii
-    live.SEGMENTS = 96
-    obj = live.ice(m)
-    cx, cy = live.CENTRE
-    # The lip broken where its gaps are; the ice round the pit scorched darker.
-    slots = {mat.name: i for i, mat in enumerate(obj.data.materials)}
-    lip, white, plain = slots.get(m["ice_light"].name), slots.get(m["ice_white"].name), slots.get(m["ice"].name)
-    for poly in obj.data.polygons:
-        c = poly.center
-        if c.z < -0.02:
-            continue
-        theta = math.atan2(c.y - cy, c.x - cx)
-        b = burn(c.x, c.y)
-        if poly.material_index == lip and gap(theta) > 0.4:
-            poly.material_index = mk.slot_of(obj, m["lip_broken"])
-        elif poly.material_index == plain and b > 0.95:
-            poly.material_index = mk.slot_of(obj, m["ice_char"])
-        elif poly.material_index == plain and b > 0.55:
-            poly.material_index = mk.slot_of(obj, m["ice_burnt"])
-        elif poly.material_index == white and b > 0.8:
-            poly.material_index = mk.slot_of(obj, m["ice"])
-    return obj
 
 
 def fracture_z(x, y):
@@ -225,13 +155,11 @@ def debris(m):
         parts.append(rock(f"lump{i}", (x, y, PIT_FLOOR - 0.1), (size * 0.6, size * 0.5, size * 0.4),
                           (m["shell"], m["shell_red"])[i % 2], 9.0 + i, flat=0.0))
     for i, ((x, y), outline, tilt, glowing) in enumerate(SHARDS):
-        z = fields(math.hypot(x - live.CENTRE[0], y - live.CENTRE[1]),
-                   math.atan2(y - live.CENTRE[1], x - live.CENTRE[0]))[0]
+        z = on_ring(x, y)
         pts = [(x + dx, y + dy) for dx, dy in outline]
-        parts.append(shard(f"shard{i}", pts, z - 0.1, 0.28, m["rim_red"] if glowing else m["shell_red"], tilt))
+        parts.append(shard(f"shard{i}", pts, z + 0.1, 0.28, m["rim_red"] if glowing else m["shell_red"], tilt))
     for i, ((x, y), size) in enumerate(CHIPS):
-        z = fields(math.hypot(x - live.CENTRE[0], y - live.CENTRE[1]),
-                   math.atan2(y - live.CENTRE[1], x - live.CENTRE[0]))[0]
+        z = on_ring(x, y)
         parts.append(rock(f"chip{i}", (x, y, z - 0.15), (size * 0.6, size * 0.45, size * 0.55), m["ice_white"],
                           21.0 + rng.uniform(0, 5), flat=z - 0.15))
     return parts
@@ -241,7 +169,14 @@ def build():
     options = k.args()
     k.reset()
     m = materials()
-    ice(m)
+    live.lip(dict(m, ice_white=m["ice_light"], ice_light=m["lip_broken"]), LIP_R, LIP_H, gap)
+    floor = mk.prism("pit", [(live.CENTRE[0] + LIP_R * math.cos(math.pi * j / 24),
+                              live.CENTRE[1] + LIP_R * math.sin(math.pi * j / 24)) for j in range(48)], -1.0, PIT_FLOOR,
+                     m["scorch_hot"])
+    k.smooth(floor, 30)
+    for i, until in CLAWS:
+        a0, r0, a1, r1, height, half = live.CLAWS[i]
+        live.claw(dict(m, ice_light=m["ice"]), f"claw{i}", a0, r0 + 0.9, a1, r1, height * 0.8, half * 0.9, until)
     burst_orb(m)
     debris(m)
     parts = [o for o in mk.meshes() if len(o.data.polygons) > 0]

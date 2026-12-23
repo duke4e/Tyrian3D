@@ -46,6 +46,15 @@ Replaces wave3_t_ships.py's chevron_ship() (its "# --- V 159: the steel ship wit
 @model("chevron_ship", [159]) registration, and the docstring's chevron_ship lines) and wave3_t_art.py's SPEAR (only
 chevron_ship() reads it): remove them so that they don't overwrite this model.
 
+2026-12-23, the canister (the critic of the views, 2D beside 3D: pale blue-white with a white glint in 2D, dark slate and
+easy to miss over JUNGLE's leaves in 3D, though it hurts): its body was the sprite's middle blue 0x3a, half metal, which
+shows the dark sky. It is painted in the sprite's rows now (zones round the drum: 0x3e along its top, a shade darker
+each down to 0x39 at its foot), its grooves two shades darker instead of black-blue, hardly metallic, with a little light of
+its own. The ship is as it was.
+
+2026-12-23, the ship too (the same critic: "light ice blue in 2D, dull slate in 3D"): its shoulders, faces and blades are
+hardly metallic now, the shoulders a shade lighter, with a little light of their own.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes against
 enemy_V.png sprites 159 and 171), --preview <prefix>, --only <name,...>, --stats 1.
 """
@@ -135,9 +144,9 @@ def materials():
         return k.material(name, palette=index, metallic=metallic, roughness=roughness, emission=pal[glow or index],
                           emission_strength=strength)
     return {
-        "shoulder": steel("chv_shoulder", 0x3c, 0.55, 0.22),
-        "face": steel("chv_face", 0x3b, 0.55, 0.25),
-        "blade": steel("chv_blade", 0x3a, 0.55, 0.25),
+        "shoulder": lit("chv_shoulder", 0x3d, 0.14, 0.32, 0.12),
+        "face": lit("chv_face", 0x3b, 0.14, 0.34, 0.12),
+        "blade": lit("chv_blade", 0x3a, 0.14, 0.34, 0.12),
         "dark": steel("chv_dark", 0x34, 0.45, 0.4),
         "deep": steel("chv_deep", 0x32, 0.3, 0.55),
         "band_red": lit("chv_band_red", 0x74, 0.2, glow=0x76),
@@ -400,24 +409,33 @@ def ship():
 # --- The canister --------------------------------------------------------------------------------------------------------
 
 def canister():
-    m = materials()
+    pal = k.level_palette()
+
+    def ice(index, glow):
+        return k.material("can_ice", palette=index, metallic=0.15, roughness=0.36, emission=pal[index], emission_strength=glow)
+    # The sprite's rows as zones round the drum, by degrees from its top: (up to, its middle, its ends); the grooves
+    # and the end faces two shades darker.
+    zones = [(12, ice(0x3e, 0.25), ice(0x3d, 0.25)), (32, ice(0x3d, 0.25), ice(0x3c, 0.25)),
+             (52, ice(0x3c, 0.25), ice(0x3b, 0.25)), (72, ice(0x3b, 0.25), ice(0x3a, 0.25)),
+             (181, ice(0x39, 0.25), ice(0x39, 0.25))]
+    groove = [ice(0x3b, 0.25), ice(0x3a, 0.25), ice(0x39, 0.25), ice(0x38, 0.2), ice(0x36, 0.1)]
     y0, z0 = CAN_AXIS
     profile = [(-x, r) for x, r in reversed(CAN[1:])] + CAN
     segments = 36
     rings = [[Vector((x, y0 + r * math.cos(2 * math.pi * j / segments), z0 + r * math.sin(2 * math.pi * j / segments)))
               for j in range(segments)] for x, r in profile if r > 1e-6]
-    obj = k.loft("canister", rings, m["shoulder"], start_point=(profile[0][0], y0, z0),
+    obj = k.loft("canister", rings, None, start_point=(profile[0][0], y0, z0),
                  end_point=(profile[-1][0], y0, z0))
     k.smooth(obj, 45)
     g0, g1 = CAN_GROOVE
 
     def pick(c, n):
         ax = abs(c.x)
-        if g0 <= ax <= g1:
-            return m["dark"]
-        if ax > CAN_END:
-            return m["blade"]
-        return None
+        off = abs(math.degrees(math.atan2(c.y - y0, c.z - z0)))
+        zone = next(i for i, z in enumerate(zones) if off < z[0])
+        if g0 <= ax <= g1 or ax > CAN_END:
+            return groove[zone]
+        return zones[zone][1 if ax < g0 else 2]
     mk.paint(obj, pick)
     return [obj]
 

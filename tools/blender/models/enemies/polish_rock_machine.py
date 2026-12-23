@@ -66,8 +66,18 @@ cell (column 24, rows 51-53; the sprite has them): the neighbour continues it, i
 light-blue shape under 341's arch is the arc, frames 7 and 9 of that sprite, which rock_machine_bc_7 and _9 draw
 (models.cfg: frame x5e 7 and 9) - sprite 117 itself, the rest frame, has no blue.
 
-Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's outline as the
-camera sees it against its sprite's pixels), --preview <prefix>, --only <name,...>.
+2026-12-23, the view critic's finding (SURFACE, the game's 2D picture beside its 3D one: "the rock arch with a machine in
+its middle is one even arch in 2D; in 3D the middle is a separate, much lower box with cut ends"): the machine stands in
+the arch's middle (at the joints polish_rock_arch.py makes alike), in place of the three columns of span, and its rock was
+a slab of its own, 2-7 high, where the arch made on 22 December is lifted on its legs, 20-23 high. Its rock is now the
+arch's own: each piece carries the span piece it stands in for (ROCK_FROM: 166 168 170 above 204 206 208, read from their
+.glb files: run polish_rock_arch.py first when the arch changes, then this), so the joints meet as the arch's do, and the
+machine is bolted on over it: a heightfield of the grey pixels alone, as high over the rock's own top (seat()) as it was
+over the slab, the claws hanging from the lip over the opening (DROOP), the arcs between their points (BOLT_H). Nothing is
+sheared to the camera any more (the arch isn't: machine and rock are seen shifted alike). The rock's shades are pressed
+into a few (ROCK_SHADES) and the machine's into GREY, for the 15 materials a model may have.
+
+Options after "--": --outdir <dir> (default assets/models/enemies), --preview <prefix>, --only <name,...>.
 """
 import math
 import os
@@ -75,6 +85,7 @@ import sys
 
 import bpy
 import numpy as np
+from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
@@ -85,35 +96,34 @@ import polish_sheet9_kit as nk  # noqa: E402
 from polish_sheet9_kit import Pic, parse, blur, smoothstep, smax, Zone, Painter, round_rise  # noqa: E402
 
 MIRROR_U = 33.5                   # the machine's mirror line (column 33's middle): u' = 2 MIRROR_U - u
-ROCK = (2.0, 4.8, 2.6, (3.0, 11.0), 1.5)   # base height, more where lit, rounding, the lit shades' range, its blur
-ROCK_DETAIL = (0.16, 0.45)        # the rock's fine shading as relief: per shade, its limit
-ROCK_END = 4.5                    # the rock, cut off by the picture's sides, falls to the sand over this
-ROCK_CRACK = 0.9                  # its dark cracks (a shade 3+ darker than round them) creased this deep
-TOWER = [(33.5, 4.0, 4.6, 11.5), (33.5, 16.4, 4.7, 11.5)]   # a lying post (column, row, half width, height)
-BODY = ((33.5, 25.6), (11.7, 10.7), 4.0, 9.0, 2.6)          # middle, half sizes, superellipse power, height, rounding
+ROCK_FROM = {"tl": 166, "tc": 168, "tr": 170, "bl": 204, "bc": 206, "br": 208}   # the arch's span pieces
+ROCK_SHADES = {False: [0x13, 0x15, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c], True: [0x13, 0x15, 0x17, 0x19]}   # (with the arcs)
+DROOP, HANG = 0.32, 0.8           # off the rock the machine hangs this much lower a pixel, and is this thick under itself
+BURIED = 3.5                      # on the rock its underside is this deep in it
+TOWER = [(33.5, 4.0, 4.6, 6.2), (33.5, 16.4, 4.7, 6.6)]     # a lying post (column, row, half width, height over the rock)
+BODY = ((33.5, 25.6), (11.7, 10.7), 4.0, 5.2, 2.6)          # middle, half sizes, superellipse power, height, rounding
 GRIP = [(23.0, 20.6), (19.6, 20.0), (16.2, 19.2), (13.4, 17.9), (11.5, 16.0), (10.3, 13.0), (9.9, 9.6), (10.0, 6.6),
         (10.7, 4.4), (12.5, 3.0), (14.7, 2.7), (16.9, 3.3), (18.5, 4.7), (19.3, 6.5)]  # the left grip's bar
-GRIP_W = (2.0, 2.2, 6.2)          # its half width, how far it stands over the rock, its arch's least height
+GRIP_W = (2.0, 2.6, 1.4)          # its half width, how far it stands over the rock, how much more where it arches
 ARM = [(19.5, 24.4), (16.5, 25.4), (13.6, 27.0), (11.6, 28.8), (10.5, 30.8), (9.8, 32.8), (8.4, 34.6), (6.6, 35.8),
        (5.0, 36.6)]               # the left arm
 ARM_W = (1.8, 2.4, 1.7)           # its half width, its foot's, how far it stands over the rock
-CLAW = [(28.0, 30.0, 5.6, 9.0), (24.0, 35.5, 5.1, 7.4), (21.0, 40.0, 4.5, 6.0), (20.4, 44.0, 4.1, 4.9),
-        (21.0, 48.0, 3.3, 3.9), (22.4, 50.8, 2.5, 3.0), (24.2, 53.3, 1.7, 2.3)]  # the left claw (column, row, hw, h)
+CLAW = [(28.0, 30.0, 5.6, 5.0), (24.0, 35.5, 5.1, 4.8), (21.0, 40.0, 4.5, 4.4), (20.4, 44.0, 4.1, 3.9),
+        (21.0, 48.0, 3.3, 3.2), (22.4, 50.8, 2.5, 2.4), (24.2, 53.3, 1.7, 1.6)]  # the left claw (column, row, hw, h)
 CREASE = 0.8
 DETAIL = (0.08, 0.2)
 OUTLINE = 0.9                     # the outline: the pixels blurred this much (polish_gyges_wall.Contour), the arcs'
 ARC_OUTLINE = 0.55                # less (thin strands)
-STUMP = (6.0, 0.35, (37.2, 6.0), (0.9, 1.6), 2.2)  # the wreck's tower: its broken top's height, rising this much a
+STUMP = (2.6, 0.35, (37.2, 6.0), (0.9, 1.6), 2.2)  # the wreck's tower: its broken top's height, rising this much a
                                   # column to the right, a shard standing at (column, row), its size, how high
 DENT = 0.9                        # the wreck's body this much lower
 HOLE = 2.6                        # and its dark cracks sunk this deep
-GREY = list(range(0x01, 0x10))
-TAN = list(range(0x10, 0x1f))
-BLUE = [0x39, 0x3a, 0x3b, 0x3c, 0x3d, 0x3e]
-BLUE_GLOW = {0x39: 0.3, 0x3a: 0.34, 0x3b: 0.38, 0x3c: 0.44, 0x3d: 0.5, 0x3e: 0.55}
-BOLT_H = (0.7, 2.6, 0.5, 0.35)    # the arc: half its thickness, its middle's height, its sag, its wander
+GREY = [0x02, 0x04, 0x05, 0x06, 0x08, 0x0a, 0x0c]
+BLUE = [0x39, 0x3b, 0x3c, 0x3e]
+BLUE_GLOW = {0x39: 0.3, 0x3b: 0.38, 0x3c: 0.44, 0x3e: 0.55}
+BOLT_H = (0.7, 9.6, 0.5, 0.35)    # the arc: half its thickness, its middle's height, its sag, its wander
 BOLT_MID = -2.5                   # the arc's middle (x): half way between the claws' points
-FINISH = {"grey": (0.3, 0.36), "tan": (0.0, 0.8), "blue": (0.1, 0.3), "dark": (0.1, 0.6)}
+FINISH = {"grey": (0.3, 0.36), "blue": (0.1, 0.3), "dark": (0.1, 0.6)}
 PIECES = [("tl", 77, 1, (0, 0)), ("tc", 79, 3, (24, 0)), ("tr", 81, 5, (48, 0)), ("bl", 115, 39, (0, 28)),
           ("bc", 117, 41, (24, 28)), ("br", 119, 43, (48, 28))]
 
@@ -321,63 +331,112 @@ def path_tube(u, v, path, hw, power=0.5):
     return np.clip(1.0 - (best / hw) ** 2, 0.0, None) ** power, along
 
 
+def rock_pieces(mats):
+    """The arch's span pieces in the machine's picture (ROCK_FROM), each with its shades pressed into those of mats."""
+    folder = os.path.join(HERE, "..", "..", "..", "..", "assets", "models", "enemies")
+    shades = sorted(mats)
+    out = {}
+    for key, _, _, (c0, r0) in PIECES:
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=os.path.join(folder, "rock_arch_%d.glb" % ROCK_FROM[key]))
+        new = [o for o in bpy.data.objects if o not in before]
+        obj = next(o for o in new if o.type == "MESH")
+        world = obj.matrix_world.copy()
+        obj.parent = None
+        obj.matrix_world = Matrix.Identity(4)
+        obj.data.transform(Matrix.Translation((c0 + 12 - 36.0, 28.0 - r0 - 14, 0.0)) @ world)
+        for o in new:
+            if o is not obj:
+                bpy.data.objects.remove(o)
+        # (its materials by their palette index: "arch_rock@24.001" is 24)
+        want = [int(m.name.split("@")[1].split(".")[0]) for m in obj.data.materials]
+        near = [min(range(len(shades)), key=lambda i: (abs(shades[i] - w), shades[i])) for w in want]
+        index = np.zeros(len(obj.data.polygons), int)
+        obj.data.polygons.foreach_get("material_index", index)
+        obj.data.materials.clear()
+        for shade in shades:
+            obj.data.materials.append(mats[shade])
+        obj.data.polygons.foreach_set("material_index", np.array(near)[index])
+        # (the game's .glb files have their triangles the other way round: turned over, their normals as they were)
+        mesh = obj.data
+        normals = [Vector(cn.vector) for cn in mesh.corner_normals]
+        kept = {(p.index, mesh.loops[li].vertex_index): normals[li] for p in mesh.polygons for li in p.loop_indices}
+        mesh.flip_normals()
+        mesh.normals_split_custom_set([tuple(kept[(p.index, mesh.loops[li].vertex_index)])
+                                       for p in mesh.polygons for li in p.loop_indices])
+        mesh.update()
+        obj.name = "rock_" + key
+        obj.hide_render = True
+        out[key] = obj
+    bpy.context.view_layer.update()
+    return out
+
+
+def seat(pic, rocks):
+    """The rock's top under each of the picture's pixels, its cracks and small ledges levelled, going on outwards from
+    the rock's rim and drooping there; and how much of it is rock (0-1)."""
+    from mathutils.bvhtree import BVHTree
+    trees = [BVHTree.FromPolygons([tuple(v.co) for v in o.data.vertices], [tuple(p.vertices) for p in o.data.polygons])
+             for o in rocks.values()]
+    top = np.full(pic.a.shape, np.nan)
+    for r in range(pic.h):
+        for c in range(pic.w):
+            hits = [t.ray_cast(Vector((pic.left + c + 0.5, pic.top - r - 0.5, 80.0)), Vector((0.0, 0.0, -1.0))) for t in trees]
+            zs = [h[0].z for h in hits if h[0] is not None]
+            if zs:
+                top[r, c] = max(zs)
+    there = ~np.isnan(top)
+    level = nk.max_filter(np.where(there, top, 0.0), 1.5)
+    level = nk.fill(level, there)
+    # How far off the rock (pixels): the machine droops there.
+    far = np.zeros(there.shape)
+    grown = there.copy()
+    for step in range(1, 24):
+        more = nk.dilate(grown, 1)
+        far[more & ~grown] = step
+        grown = more
+    far[~grown] = 24.0
+    return blur(level - DROOP * far, 1.3), blur(there.astype(float), 0.8)
+
+
 class Machine:
-    def __init__(self, art, wreck=False):
-        self.pic = Pic(parse(art), -36.0, 28.0)
+    def __init__(self, art, rocks, wreck=False):
+        whole = Pic(parse(art), -36.0, 28.0)
+        self.pic = pic = whole
         self.wreck = wreck
-        a = self.pic.a
-        own = a >= 0
-        self.region = nk.gw.Contour(self.pic, own, sigma=OUTLINE)
-        shade = np.where(own, a & 15, 0).astype(float)
-        grey = own & (a >> 4 == 0)
-        tan = own & (a >> 4 == 1)
-        self.grey = blur(grey.astype(float), 0.7)
+        a = pic.a
+        grey = (a >= 0) & (a >> 4 == 0)
+        self.own = grey
+        self.region = nk.gw.Contour(pic, grey, sigma=OUTLINE)
+        self.seat, self.on_rock = seat(pic, rocks)
+        shade = np.where(grey, a & 15, 0).astype(float)
         h, w = a.shape
-        p = np.pad(own, 1)
-        surrounded = np.ones_like(own)
+        p = np.pad(grey, 1)
+        surrounded = np.ones_like(grey)
         for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
             surrounded &= p[1 + dr:1 + dr + h, 1 + dc:1 + dc + w]
         dark = grey & (shade <= (2 if wreck else 1))
         self.crease = blur((dark & surrounded).astype(float), 0.45)
-        tan_shade = nk.fill(shade, tan)
-        round_ = blur(tan_shade, 1.0)
-        self.crack = blur((tan & surrounded & (tan_shade <= round_ - 3.0)).astype(float), 0.45)
-        self.lit = blur(tan_shade, ROCK[4])
-        # The rock goes on under the machine near its own pixels, not under the claws out over the sand.
-        self.near = np.clip(blur(nk.dilate(tan, 4).astype(float), 1.2) * 1.6, 0.0, 1.0)
-        self.soft = blur(nk.fill(shade, own), 0.6)
-        self.broad = blur(nk.fill(shade, own), 2.0)
-        self.rsoft = blur(tan_shade, 0.6)
-        self.rbroad = blur(tan_shade, 2.0)
+        self.soft = blur(nk.fill(shade, grey), 0.6)
+        self.broad = blur(nk.fill(shade, grey), 2.0)
 
-    def rock(self, X, Y, d):
-        pic = self.pic
-        base, more, rnd, (s0, s1), _ = ROCK
-        z = (base + more * smoothstep(s0, s1, pic.sample(self.lit, X, Y))) * round_rise(d, rnd)
-        z = z * pic.sample(self.near, X, Y)
-        z = z * round_rise(np.minimum(X + 36.0, 36.0 - X), ROCK_END)
-        fine = pic.sample(self.rsoft, X, Y) - pic.sample(self.rbroad, X, Y)
-        z = z + np.clip(ROCK_DETAIL[0] * fine, -ROCK_DETAIL[1], ROCK_DETAIL[1]) * smoothstep(0.8, 2.0, z)
-        return z - ROCK_CRACK * pic.sample(self.crack, X, Y) * np.clip(z / 3.0, 0.0, 1.0)
-
-    def half(self, u, v, rock):
-        """The machine's left half over the rock (its right half mirrored)."""
+    def half(self, u, v):
+        """The machine's left half, its height over the rock (its right half mirrored)."""
         sec, along = path_tube(u, v, GRIP, GRIP_W[0])
         arch = GRIP_W[2] * np.sin(np.pi * np.clip((along - 0.45) / 0.55, 0.0, 1.0)) ** 0.5
-        grip = np.where(sec > 0, np.maximum(rock + GRIP_W[1] * (0.45 + 0.55 * sec), arch * (0.55 + 0.45 * sec)), 0.0)
+        grip = np.where(sec > 0, (GRIP_W[1] + arch) * (0.45 + 0.55 * sec), 0.0)
         sec, along = path_tube(u, v, ARM, ARM_W[0])
         foot, _ = path_tube(u, v, ARM[-3:], ARM_W[1])
         sec = np.maximum(sec, foot)
-        arm = np.where(sec > 0, rock + ARM_W[2] * (0.4 + 0.6 * sec), 0.0)
+        arm = np.where(sec > 0, ARM_W[2] * (0.4 + 0.6 * sec), 0.0)
         claw = lying(u, v, CLAW, power=0.4)
         return np.maximum(np.maximum(grip, arm), claw)
 
-    def heights(self, X, Y):
+    def over(self, X, Y):
+        """How high the machine stands over its seat."""
         X, Y = np.asarray(X, float), np.asarray(Y, float)
         u, v = X + 36.0, 28.0 - Y
-        d = self.region.depth(X, Y)
-        rock = self.rock(X, Y, d)
-        machine = np.maximum(self.half(u, v, rock), self.half(2 * MIRROR_U - u, v, rock))
+        machine = np.maximum(self.half(u, v), self.half(2 * MIRROR_U - u, v))
         (bu, bv), (bx, by), power, bh, brnd = BODY
         q = np.abs((u - bu) / bx) ** power + np.abs((v - bv) / by) ** power
         body = bh * round_rise((1.0 - q) * min(bx, by) / power * 2.0, brnd) * (q < 1.0)
@@ -387,16 +446,20 @@ class Machine:
             top, rise, (su, sv), (sx, sy), sh = STUMP
             teeth = top + rise * (u - MIRROR_U) + sh * np.exp(-((u - su) / sx) ** 2 - ((v - sv) / sy) ** 2)
             tower = np.minimum(tower, teeth)
-        machine = smax(machine, smax(body, tower, 0.9), 0.6)
-        g = self.pic.sample(self.grey, X, Y)
-        z = rock + g * np.maximum(machine - rock, 0.0)
+        z = np.maximum(smax(machine, smax(body, tower, 0.9), 0.6), 0.5)
         pic = self.pic
         deep = HOLE if self.wreck else CREASE
-        z = z - deep * pic.sample(self.crease, X, Y) * np.clip(z / 4.0, 0.0, 1.0) * g
+        z = z - deep * pic.sample(self.crease, X, Y) * np.clip(z / 4.0, 0.0, 1.0)
         fine = pic.sample(self.soft, X, Y) - pic.sample(self.broad, X, Y)
-        z = z + np.clip(DETAIL[0] * fine, -DETAIL[1], DETAIL[1]) * smoothstep(1.0, 3.0, z) * g
-        z = z * round_rise(d, 0.8)
-        return np.where(d > 0, np.maximum(z, 0.0), 0.0)
+        z = z + np.clip(DETAIL[0] * fine, -DETAIL[1], DETAIL[1]) * smoothstep(1.0, 3.0, z)
+        return np.maximum(z, 0.2) * (0.35 + 0.65 * round_rise(np.maximum(self.region.depth(X, Y), 0.0), 0.9))
+
+    def heights(self, X, Y):
+        return self.pic.sample(self.seat, X, Y) + self.over(X, Y)
+
+    def under(self, X, Y):
+        on = np.clip(1.6 * self.pic.sample(self.on_rock, X, Y) - 0.3, 0.0, 1.0)
+        return self.pic.sample(self.seat, X, Y) - (HANG * self.over(X, Y) * (1.0 - on) + BURIED * on)
 
 
 def arc_plate(frame):
@@ -421,6 +484,21 @@ def arc_plate(frame):
     return pic, nk.gw.Plate((-12.0, 12.0, -28.0, 0.0), top, base=base, cells=region.inside, outline=region.signed)
 
 
+def finish(name, parts, centre, out, options):
+    """polish_sheet9_kit.finish without the shear to the camera and the check against the sprite (the rock isn't the
+    sprite's pixel for pixel)."""
+    mk.transform(parts, Matrix.Translation((-centre[0], -centre[1], 0.0)))
+    bpy.context.view_layer.update()
+    nk.triangulate(parts)
+    piece = nk.join(parts, name) if len(parts) > 1 else parts[0]
+    nk.drop_unused([piece])
+    bpy.context.scene.view_settings.view_transform = "Standard"
+    mk.report(name, [piece], os.path.join(out, name + ".glb"))
+    if "preview" in options:
+        mk.preview(options["preview"] + name, [piece])
+    return piece
+
+
 def build():
     options = k.args()
     out = mk.outdir(options)
@@ -437,30 +515,26 @@ def build():
         if only is not None and not any(n[0] in only for n in names):
             continue
         k.reset()
-        machine = Machine(art, wreck)
+        stone = ROCK_SHADES[frame is not None]
+        rocks = rock_pieces({i: k.material("arch_rock", palette=i, metallic=0.0, roughness=0.86) for i in stone})
+        machine = Machine(art, rocks, wreck)
         pic = machine.pic
-        a = pic.a
-        own = a >= 0
-        zones = [Zone("grey", own & (a >> 4 == 0), GREY, FINISH["grey"]),
-                 Zone("tan", own & (a >> 4 == 1), TAN, FINISH["tan"], sigma=0.7),
-                 Zone("blue", own, BLUE, FINISH["blue"], glow=BLUE_GLOW, lift=0.0, comp=0.0, pick=False),
-                 Zone("dark", own, [0x01, 0x02, 0x10, 0x11], FINISH["dark"], lift=0.0, comp=0.0, pick=False)]
+        zones = [Zone("grey", machine.own, GREY if frame is None else [0x02, 0x04, 0x05, 0x07, 0x08, 0x0a], FINISH["grey"]),
+                 Zone("blue", machine.own, BLUE, FINISH["blue"], glow=BLUE_GLOW, lift=0.0, comp=0.0, pick=False)]
         painter = Painter(pic, zones, "rockm")
-        plate = nk.gw.Plate((-36.0, 36.0, -28.0, 28.0), machine.heights, cells=machine.region.inside,
+        plate = nk.gw.Plate((-36.0, 36.0, -28.0, 28.0), machine.heights, base=machine.under, cells=machine.region.inside,
                             outline=machine.region.signed)
         solids = []
         bolt = arc_plate(frame) if frame is not None else None
 
         def keys(obj, kinds, wall_z):
-            centres, normals = nk.face_data(obj)
-            near = painter.zone_at(centres[:, 0], centres[:, 1])
-            out_ = painter.keys(obj, zones=["dark" if kinds[i] != 0 else near[i] for i in range(len(kinds))])
-            return [("dark", 0x01) if kinds[i] != 0 else key for i, key in enumerate(out_)]
+            out_ = painter.keys(obj, zones=["grey"] * len(kinds))
+            return [("grey", 0x02) if kinds[i] == 2 else key for i, key in enumerate(out_)]
         for name, key, sprite, dsprite, (c0, r0) in names:
             if only is not None and name not in only:
                 continue
             box = nk.sprite_box(pic, c0, r0)
-            parts = nk.piece_parts(plate, keys, solids, box, nk.box_owner(box), name, painter, ("dark", 0x01))
+            parts = nk.piece_parts(plate, keys, solids, box, nk.box_owner(box), name, painter, ("grey", 0x02))
             if bolt is not None:
                 bpic, bplate = bolt
                 obj, kinds, _ = bplate.mesh(name + "_arc", nk.box_owner(box))
@@ -469,16 +543,13 @@ def build():
                 picks = nk.gw.nearest(shade + 0.4, BLUE)
                 nk.assign(obj, [("blue", int(v)) for v in picks], painter)
                 parts.append(obj)
+            rock = rocks[key].copy()
+            rock.data = rocks[key].data.copy()
+            bpy.context.scene.collection.objects.link(rock)
+            parts.append(rock)
             for p in parts:
                 p.hide_render = False
-            mask = None
-            if "check" in options:
-                mask = nk.sprite_mask(pic, c0, r0)
-                if frame is not None:      # the frame's own pixels: 117's with the arc's over them
-                    arc_rows = parse(ARC_ART[frame])
-                    mask = [[mask[r][c] or arc_rows[r][c] is not None for c in range(24)] for r in range(28)]
-            piece = nk.finish(name, parts, box, out, options, painter, mask=mask,
-                              origin=(pic.left + c0 + 12, pic.top - r0 - 14))
+            piece = finish(name, parts, (pic.left + c0 + 12, pic.top - r0 - 14), out, options)
             bpy.data.objects.remove(piece)
 
 

@@ -37,6 +37,12 @@ Replaces wave1_c.py's STARGATE section: remove BLADE_TOP, BLADE_BOTTOM, stargate
 stargate_blade() uses it), stargate_top(), stargate_bottom(), their two MODELS entries and the stargate lines of its
 docstring, so that it doesn't overwrite these models.
 
+2026-12-23, the critic of the views (STARGATE: "dark red opaque flanks in 2D, milky pink ones in 3D"): the broad faces were
+glossy, mirroring the sky's haze, and glowed at half strength. They are the sprite's dark red (0x72) now but for narrow
+bands by the spine (FACE_BANDS), glow a little in it, and are rough metal: what a metal mirrors takes its own colour, so
+the sky's haze shows dark red (matt and not metallic they were still greyish mauve). The spine, the rims and the arch are
+as they were.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the whole
 and of each piece against enemy_E.png), --preview <prefix> (the whole's and each piece's top and 3/4 views),
 --only <name,...>.
@@ -84,7 +90,8 @@ NOTCH = [(4.0, 21.0), (4.0, 20.0), (5.0, 20.0), (5.0, 19.0), (6.0, 19.0), (6.0, 
 
 # Colours (palette indices). The broad faces in bands by their distance from the spine: within the first, the second,
 # beyond.
-FACE_BANDS = [(1.3, 0x77), (2.4, 0x74), (99.0, 0x72)]
+FACE_BANDS = [(1.1, 0x77), (1.9, 0x74), (99.0, 0x72)]
+DARK = (0x71, 0x72, 0x74)            # the broad faces' shades: rough metal
 # The spine's sections along y (from, colour): white-hot rows 8-19, cooler to the top and down the middle, hot again
 # near the point.
 SPINE = [(-99.0, 0x79), (-24.0, 0x7d), (-16.0, 0x7a), (-14.5, 0x78), (2.0, 0x7a), (7.5, 0x7f), (20.5, 0x7b)]
@@ -93,7 +100,7 @@ RIM_LEFT, RIM_LOW_LEFT, RIM_RIGHT, RIM_LOW_RIGHT = 0x79, 0x7a, 0x76, 0x74
 CROWN, ARCH_LINE, ARCH_RIM, WALL, SLIT_WALL = 0x74, 0x79, 0x77, 0x71, 0x40
 FACE, SPINE_ROLE = 1, 2              # the facets' roles (a face attribute), for painting them in bands
 # How strongly each shade glows (emission in its own colour): the lighter, the stronger.
-STRENGTH = {0x71: 0.35, 0x72: 0.55, 0x74: 0.75, 0x76: 0.95, 0x77: 1.05, 0x78: 1.15, 0x79: 1.3, 0x7a: 1.45,
+STRENGTH = {0x71: 0.4, 0x72: 0.5, 0x74: 0.55, 0x76: 0.95, 0x77: 1.05, 0x78: 1.15, 0x79: 1.3, 0x7a: 1.45,
             0x7b: 1.6, 0x7d: 1.9, 0x7f: 2.2}
 
 
@@ -102,8 +109,9 @@ def materials():
     glow = k.level_palette()
     m = {}
     for index, strength in STRENGTH.items():
-        m[index] = k.material(f"gate_{index:x}", palette=index, metallic=0.15, roughness=0.18, emission=glow[index],
-                              emission_strength=strength)
+        dark = index in DARK
+        m[index] = k.material(f"gate_{index:x}", palette=index, metallic=1.0 if dark else 0.0,
+                              roughness=0.8 if dark else 0.25, emission=glow[index], emission_strength=strength)
     m[SLIT_WALL] = k.material("gate_slit", palette=SLIT_WALL, metallic=0.0, roughness=0.9)
     return m
 

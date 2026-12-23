@@ -22,6 +22,13 @@ the whole window blazes light green (rows 2-5), in 11 it is out (grey glass). On
 geometry with the window's materials changed: green_lamp_bunker (277), green_lamp_bunker_125 and
 green_lamp_bunker_11 (frames that change only colours share their bounds, so the game places them alike).
 
+One dome (2026-12-23, the critic of the views, 2D beside 3D in ASTEROID1 and 2: "a smooth round dome with a green slot in
+2D, a console with a box on top in 3D"): the squat head and the shield against its front are one dome now (dome(): the
+sprite's columns 4-18, straight sides from row 0 to 7, then a half disc down to row 14, the same light grey over all of
+it), and the visor is a slot sunk in its top. The pipes lie half sunk in the dome's face; the straps over them, the bolts
+beside the visor and the rivets are gone. The dome is matt and hardly metallic, with a little light of its own. head(),
+shield() and their constants stay: polish_vent_dome.py and this post's wreck are built with them.
+
 Origin at the sprite's centre (pixel 12, 14); +Y up the sprite, +Z up from the ground (z = 0).
 
 Replaces wave3_u.py's green_lamp_bunker() and grey_mats() (and wave3_u_art.py's BUNKER and BUNKER_ON, which
@@ -88,6 +95,13 @@ LAMP_SPLIT = 10.0           # y between the window's front band (the lamp in 277
 # fuller than an ellipse (POWER), standing on the ground.
 SHIELD = (-0.45, 7.0, 7.55, 7.75, 5.9)
 SHIELD_POWER = 2.8
+# The dome (the live post): the middle of its plan (x, y), its half-width, how far it reaches down the screen (a half
+# ellipse) and up it (a rounded box, BACK_POWER), its height and how full it is (DOME_POWER); the slot in its top (x0, x1,
+# y0, y1, its floor's height).
+DOME = (-0.45, 7.8, 7.5, 8.6, 6.1, 7.4)
+BACK_POWER, DOME_POWER = 5.0, 2.7
+SLOT = (-3.7, 3.7, 7.9, 12.9, 5.3)
+LIT_X = -6.2                # the dome's left edge up to here is lit (the sprite's columns 4-5)
 # The pipes: x of the two over the shield (columns 10 and 12) and of the one from its foot (column 16), their
 # radius, where they end on the ground (y) with a flange.
 PIPES = (-1.5, 0.5)
@@ -237,6 +251,67 @@ def shield(m):
         mk.ball(f"rivet{i}", (x, y, max(z, 0.6)), (0.3, 0.3, 0.22), m["flange"], 10, 5)
 
 
+def dome_reach(x, y):
+    """Where (x, y) lies between the dome's crest (0) and its foot (1)."""
+    cx, cy, rx, front, back, _ = DOME
+    u, v = abs((x - cx) / rx), (y - cy) / (back if y > cy else -front)
+    power = BACK_POWER if y > cy else 2.0
+    return (u ** power + v ** power) ** (1 / power)
+
+
+def dome_z(x, y):
+    d = dome_reach(x, y)
+    return DOME[5] * (1 - d ** DOME_POWER) ** (1 / DOME_POWER) if d < 1 else 0.0
+
+
+def dome(m):
+    """The post's armour, one dome with straight sides and a round front; the slot cut in its top, the lamp in it."""
+    cx, cy, _, _, _, top = DOME
+    segments, steps, rings = 96, 18, []
+    for i in range(steps):
+        t = (math.pi / 2) * i / steps
+        d, h = math.cos(t) ** (2 / DOME_POWER), math.sin(t) ** (2 / DOME_POWER)
+        ring = []
+        for j in range(segments):
+            a = 2 * math.pi * j / segments
+            r = d / dome_reach(cx + math.cos(a), cy + math.sin(a))
+            ring.append(Vector((cx + r * math.cos(a), cy + r * math.sin(a), top * h)))
+        rings.append(ring)
+    body = k.loft("dome", rings, m["dome"], start_point=(cx, cy, 0.0), end_point=(cx, cy, top))
+    x0, x1, y0, y1, floor = SLOT
+    slot = mk.prism("slot", rounded_outline(x0, x1, y0, y1, 0.7), floor, top + 2.0)
+    mk.apply(body)
+    mk.boolean(body, slot, "DIFFERENCE")
+    mk.cleanup(body)
+
+    def pick(c, n):
+        if x0 - 0.02 < c.x < x1 + 0.02 and y0 - 0.02 < c.y < y1 + 0.02 and c.z < dome_z(c.x, c.y) - 0.12:
+            return m["frame"]
+        if c.z < 0.7 and n.z < 0.6:
+            return m["seam"]
+        return m["dome_lit"] if c.x < LIT_X else None
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    mk.split_along(bm, {v: v.co.x for v in bm.verts}, LIT_X)
+    bm.to_mesh(body.data)
+    bm.free()
+    mk.paint(body, pick)
+    k.smooth(body, 42)
+    # The lamp's glass on the slot's floor, in its two bands.
+    wx0, wx1, wy0, wy1 = WINDOW
+    middle, hw, hd = ((wx0 + wx1) / 2, (wy0 + wy1) / 2), (wx1 - wx0) / 2, (wy1 - wy0) / 2
+    rings = [mk.rounded_rect_ring(middle, hw * s, hd * s, 0.6 * s, floor - 0.05 + dz, 48)
+             for s, dz in ((1.0, 0.0), (1.0, 0.35), (0.92, 0.6), (0.7, 0.75))]
+    lens = k.loft("lens", rings, m["back"], cap_start=False, end_point=(*middle, floor + 0.75))
+    bm = bmesh.new()
+    bm.from_mesh(lens.data)
+    mk.split_along(bm, {v: v.co.y for v in bm.verts}, LAMP_SPLIT)
+    bm.to_mesh(lens.data)
+    bm.free()
+    mk.paint(lens, lambda c, n: m["front"] if c.y < LAMP_SPLIT else m["back"])
+    k.smooth(lens, 60)
+
+
 def pipe_path(x, start_y, start_z):
     """A pipe from (x, start_y, start_z) over the shield's face (just above it) to the ground and along it to
     its flange."""
@@ -248,6 +323,22 @@ def pipe_path(x, start_y, start_z):
     pts += [(x, -1.6, PIPE_R + 0.15, PIPE_R), (x, -4.0, PIPE_R + 0.3, PIPE_R),
             (x, PIPE_END + 0.6, PIPE_R + 0.3, PIPE_R), (x, PIPE_END, PIPE_R + 0.3, PIPE_R)]
     return pts
+
+
+def dome_pipes(m):
+    """The live post's pipes: two from under the slot down the dome's face, half sunk in it, and along the ground, a
+    third out of its foot; flanges at their ends."""
+    runs = []
+    for x in PIPES:
+        pts = [(x, y, dome_z(x, y) + 0.1, PIPE_R) for y in (7.2, 5.6, 4.0, 2.4, 1.0, 0.2) if dome_z(x, y) > 1.0]
+        runs.append(pts + [(x, -1.2, 0.8, PIPE_R), (x, -2.4, PIPE_R, PIPE_R), (x, PIPE_END, PIPE_R, PIPE_R)])
+    runs.append([(PIPE_SIDE, 2.4, 1.6, PIPE_R), (PIPE_SIDE, 0.6, 1.1, PIPE_R), (PIPE_SIDE, -1.0, PIPE_R, PIPE_R),
+                 (PIPE_SIDE, PIPE_END, PIPE_R, PIPE_R)])
+    for i, pts in enumerate(runs):
+        k.smooth(mk.smooth_tube(f"pipe{i}", pts, m["pipe"], 10), 70)
+        x = pts[-1][0]
+        foot = mk.box(f"foot{i}", x - 1.0, x + 1.0, PIPE_END - 0.35, PIPE_END + 0.5, 0.0, 1.3, m["flange"])
+        mk.bevel(foot, 0.25, 2, 40)
 
 
 def pipes(m):
@@ -302,9 +393,12 @@ def build():
     for name, sprite, front, back in FRAMES:
         k.reset()
         m = materials(front, back)
-        head(m)
-        shield(m)
-        pipes(m)
+        glow = k.level_palette()
+        for key, index in (("dome", 0x0a), ("dome_lit", 0x0d), ("pipe", 0x0c)):
+            m[key] = k.material("lampbunker_" + key + "_matt", palette=index, metallic=0.08, roughness=0.5,
+                                emission=glow[index], emission_strength=0.12)
+        dome(m)
+        dome_pipes(m)
         parts = mk.meshes()
         clip_below_ground(parts)
         if "check" in options:

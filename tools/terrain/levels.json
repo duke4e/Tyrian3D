@@ -8,7 +8,8 @@
    "3": "~",
    "5": "~"
   },
-  "level": "WINDY"
+  "level": "WINDY",
+  "pits": 10
  },
  "02fc4f32cb074e2d": {
   "classes": 6,
@@ -23,9 +24,11 @@
  "0dc8da96218c0667": {
   "classes": 6,
   "heights": {
-   "0": 12,
-   "3": 12,
-   "5": "~"
+   "0": 6,
+   "3": 6,
+   "5": "~",
+   "1": 6,
+   "4": 6
   },
   "level": "UNDERDELI"
  },
@@ -61,7 +64,8 @@
    "3": "~",
    "5": "~"
   },
-  "level": "WINDY"
+  "level": "WINDY",
+  "pits": 10
  },
  "230f88c59db284e0": {
   "classes": 6,
@@ -128,6 +132,7 @@
    "5": "~"
   },
   "level": "SAVARA IV",
+  "pits": 8,
   "forest": "palm"
  },
  "3b9fdfa4d722a381": {
@@ -153,7 +158,7 @@
   "heights": {
    "3": 6,
    "2": 14,
-   "5": 18,
+   "5": "~",
    "0": "~"
   },
   "level": "SAVARA V",
@@ -168,13 +173,25 @@
  "6498eda0c182465c": {
   "classes": 6,
   "heights": {
-   "2": 10,
+   "2": 0,
    "4": 0,
    "1": -4,
    "3": "~"
   },
   "detail": 1.5,
-  "level": "ASTCITY"
+  "level": "ASTCITY",
+  "blocks": {
+   "lit": [
+    2
+   ],
+   "dark": [
+    4
+   ],
+   "between": [
+    1
+   ],
+   "height": 10
+  }
  },
  "67c010441cb0af2d": {
   "classes": 6,
@@ -189,13 +206,10 @@
   "void": "hole"
  },
  "6ecacae4c50b7490": {
-  "classes": 6,
+  "classes": 7,
   "heights": {
-   "0": 0,
-   "2": 10,
-   "4": 10,
-   "3": 0,
-   "5": "~"
+   "5": -4,
+   "6": 8
   },
   "level": "AST. CITY",
   "void": "hole",
@@ -269,9 +283,11 @@
    "3": 18,
    "1": "~",
    "4": "~",
-   "5": "~"
+   "5": "~",
+   "2": "~"
   },
-  "level": "CAMANIS"
+  "level": "CAMANIS",
+  "foot": 8
  },
  "8e44b37fb2bd8e70": {
   "classes": 6,
@@ -305,7 +321,9 @@
   "heights": {
    "2": 12,
    "1": "~",
-   "5": "~"
+   "5": "~",
+   "3": 12,
+   "4": 12
   },
   "level": "HARVEST"
  },
@@ -330,7 +348,9 @@
    "5": 0,
    "6": "~"
   },
-  "level": "TYRIAN"
+  "level": "TYRIAN",
+  "thin": 12,
+  "least": 1100
  },
  "9d99104f710e2a29": {
   "classes": 6,
@@ -422,12 +442,13 @@
   "classes": 6,
   "heights": {
    "5": 16,
-   "3": "~",
-   "1": "~",
-   "4": "~"
+   "3": 0,
+   "1": 16,
+   "4": 16,
+   "2": 16
   },
-  "ceiling": 48,
-  "level": "DELIANI"
+  "level": "DELIANI",
+  "roads": false
  },
  "e6f152b03ea0a81a": {
   "classes": 6,
@@ -464,7 +485,21 @@
    "5": "~"
   },
   "level": "DESERTRUN",
-  "palms": true
+  "palms": true,
+  "tiles": {
+   "27": 0,
+   "28": 0,
+   "29": 0,
+   "30": 0,
+   "37": 0,
+   "38": 0,
+   "39": 0,
+   "40": 0,
+   "9": 0,
+   "10": 0,
+   "19": 0,
+   "20": 0
+  }
  },
  "fb9aa666d65584d7": {
   "classes": 6,
@@ -590,7 +625,7 @@
   "rolling": 10,
   "level": "GLACIER"
  },
- "a6ca654524ee4446": {
+ "254fe82d404bc06a": {
   "classes": 6,
   "heights": {},
   "void": "hole",
@@ -692,7 +727,7 @@
   },
   "level": "DIG SITE"
  },
- "79d27e430535fa0d": {
+ "f54092587db9d62a": {
   "classes": 6,
   "heights": {},
   "void": "hole",
@@ -709,6 +744,7 @@
   "classes": 6,
   "heights": {},
   "void": "hole",
+  "least_void": 700,
   "level": "GREY MOON"
  },
  "ca85ba2e1518665f": {
@@ -733,7 +769,7 @@
   "background": 2,
   "solid": true
  },
- "3251886469792a85": {
+ "b94f3e062c78cf59": {
   "level": "ROOST",
   "background": 3,
   "solid": true
@@ -768,7 +804,7 @@
   "level": "TUNNEL (gbc)",
   "episode": 7
  },
- "4d39bdd541139299": {
+ "47f1fb2acc8e690c": {
   "classes": 6,
   "void": "hole",
   "heights": {},
@@ -811,7 +847,7 @@
   "materials": {
    "#69a2b0": 0,
    "#5e8299": "~",
-   "#223f52": 0,
+   "#223f52": "~",
    "#48708a": 18,
    "#1f425a": "~",
    "#678c9a": "~"
@@ -851,7 +887,7 @@
    "#224e1c": 14,
    "#6f542a": 6,
    "#173b52": 0,
-   "#372a19": 18
+   "#372a19": "~"
   },
   "level": "SAVARA II (gbc)",
   "episode": 7
@@ -892,7 +928,7 @@
    "#473430": 0,
    "#181818": 0,
    "#323333": 12,
-   "#3b3b3b": 0,
+   "#3b3b3b": 12,
    "#1b1b1b": "~"
   },
   "level": "DELI CORE (gbc)",
@@ -911,9 +947,11 @@
    "#543e1f": "~"
   },
   "level": "TYRIAN (gbc)",
-  "episode": 7
+  "episode": 7,
+  "thin": 16,
+  "least": 1100
  },
- "de8b0e08b70e7017": {
+ "33bc7a91a156267e": {
   "classes": 6,
   "heights": {},
   "materials": {
@@ -1008,7 +1046,7 @@
   "level": "OASIS (gbc)",
   "episode": 7
  },
- "5bba886a9f325ce3": {
+ "8858e117a09a0fba": {
   "classes": 6,
   "palms": true,
   "heights": {},

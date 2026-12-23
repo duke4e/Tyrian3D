@@ -460,7 +460,7 @@ def boss_template(src):
     body = {e["t"] for e in events if e["type"] in waves.SPAWNS and e["d4"] in links and start <= e["t"] <= start + 300}
     along = [e for e in events if e["type"] in waves.SPAWNS | waves.CUSTOM_SPAWNS and e["d1"] > 0 and e["d4"] not in links
              and any(abs(e["t"] - t) <= 2 for t in body)]
-    more = {e["d4"] for e in along if e["d4"]}
+    more = {e["d4"] for e in along if e["d4"]} | BOSS_ESCORT.get((src.episode, src.name), set())
     block += [dict(e, t=e["t"] - start) for e in events
               if id(e) not in taken and start <= e["t"] <= start + length
               and (linked(e) in more or any(e is a for a in along))]
@@ -484,6 +484,9 @@ BOSS_LEAVE_OUT = {(4, "APPROACH"): {803, 805, 806, 808}}
 # the ground layer puts them, coming down the ground's scroll faster), and its speed changes (19) hold it against the
 # ground's scroll as before; TUNNEL's rolls over the rocks, background 3, which hid it: 2026-12-22)
 BOSS_FLY = {"SAVARA II", "TUNNEL"}
+# (what comes on in an original's boss fight on links of its own: FLEET's torpedoes and the long ships after them, all
+# its danger, 5 damage a minute without them against 700: 2026-12-23)
+BOSS_ESCORT = {(3, "FLEET"): set(range(10, 20))}
 REPEAT = 100  # (ticks: a boss's piece made again this much later is its next coming)
 
 
@@ -493,6 +496,49 @@ class BossLinks:
     def remap(self, links, start, end):
         low = iter(range(31, 41))
         return {link: (next(low, link) if link <= 40 else link) for link in sorted(links)}
+
+
+TOUGH = 206  # (tyrian2.h TOUGH_EVENT: link d4's enemies d1 times as tough)
+
+
+def tougher_boss(level, events):
+    """The level's "boss_tough": its boss so many times as tough. The GBC's bosses have the GBC's hit points, made for its one
+    gun: SAVARA's, WARP's and DESERT's fell in 4 to 5 seconds, the originals' stand 23 (the median; tools/parameters.py,
+    2026-12-23)."""
+    times = level.get("boss_tough", 0)
+    links = {e["d4"] for e in events if e["type"] in SPAWNS and (e.get("boss") or e.get("ep") == "boss") and e["d4"]}
+    first = min((e["t"] for e in events if e["type"] in SPAWNS and (e.get("boss") or e.get("ep") == "boss")), default=None)
+    if times < 2 or not links:
+        return events
+    return EV.insert_at_ticks(events, [dict(t=first, type=TOUGH, d1=times, d2=0, d3=0, d5=0, d6=0, d4=link)
+                                       for link in sorted(links)])
+
+
+# (a gun more for a boss whose own hardly hurt: the GBC's plain aimed one, so it takes no weapon slot)
+BOSS_GUN = {"multi": 1, "max": 1, "aim": 9, "shots": [{"sx": 0, "sy": 0, "bx": 6, "by": 8, "attack": 2}]}
+
+
+def armed_boss(level):
+    """The level's "boss_gun": pieces of its boss (their numbers in gbc_boss) that fire BOSS_GUN too, every so many
+    ticks, whatever its script does with its own guns. WARP's orbs only launch bubbles, shot before they come near, and
+    ASTEROID2's tank fires in short bursts: 7 and 29 damage a minute, the originals' bosses 162 to 1577
+    (tools/parameters.py, 2026-12-23)."""
+    want = level.get("boss_gun")
+    if not want:
+        return
+    boss = level["gbc_boss"]
+    boss["guns"]["more"] = BOSS_GUN
+    for n in want["pieces"]:
+        record = boss["records"][n - 1]
+        assert record["tur"][2] is None, (level["name"], n)
+        record["tur"][2], record["freq"][2] = "more", want["every"]
+
+
+def boss_gun_kept(level, events):
+    """Its script's gun changes (31: a link's three guns) leave that gun on."""
+    want = level.get("boss_gun")
+    links = {e["d4"] for e in events if e["type"] in SPAWNS and e.get("ep") == "boss"}
+    return [dict(e, d3=want["every"]) if want and e["type"] == 31 and e["d4"] in links and not e["d6"] else e for e in events]
 
 
 def boss_fight(level, events):
@@ -768,7 +814,8 @@ def main():
         level["placements"] = [p for p in level["placements"] if p["kind"] != "boss"]
         expanded = compose.expand(level)
         level["placements"] += bosses
-        level["events"] = boss_fight(level, expanded)
+        armed_boss(level)
+        level["events"] = boss_gun_kept(level, tougher_boss(level, boss_fight(level, expanded)))
     static = {tuple(x) for x in json.load(open(os.path.join(HERE, "static_ground.json")))} - FLOATING
     anchored = 0
     for level in levels:
@@ -776,7 +823,7 @@ def main():
         anchored += k
         if "fire" in level:  # (the level's enemies fire more than the rest's: tyrian2.c gbc_arm)
             f = level["fire"]
-            level["events"].insert(0, dict(t=0, type=FIRE, d1=f["nth"], d2=f["apart"], d3=f.get("pace", 0), d5=0, d6=0, d4=0))
+            level["events"].insert(0, dict(t=0, type=FIRE, d1=f["nth"], d2=f["apart"], d3=min(f.get("pace", 0), 100), d5=max(f.get("pace", 0) - 100, 0), d6=f.get("least", 0), d4=0))
     # (as episode 6: episode 5's enemies used as they are keep their weapons)
     probe = Importer()
     kept = set()

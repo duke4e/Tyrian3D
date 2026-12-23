@@ -4,6 +4,7 @@
 #include "particles3d.h"
 #include "settings3d.h"
 #include "joystick.h"
+#include "layer3d.h"
 #include "player.h"
 
 #include <math.h>
@@ -111,11 +112,11 @@ static void wisp(float x, float y, float height)
 		p->vy = random_range(-0.15f, 0.05f);
 		p->vheight = random_range(0.15f, 0.3f);
 		p->drag = 0.97f;
-		p->size = random_range(4.5f, 6.0f);
+		p->size = random_range(5.0f, 7.0f);
 		p->grow = 0.22f;
 		p->age = -random_range(0, 2);
 		p->life = random_range(18, 28);
-		set_colors(p, 200, 200, 200, 52, 100, 100, 100, 0);
+		set_colors(p, 215, 215, 215, 84, 120, 120, 120, 0);
 	}
 }
 
@@ -182,7 +183,7 @@ int p3d_light_count = 0;
 P3DPlume p3d_plumes[P3D_MAX_PLUMES];
 int p3d_plume_count = 0;
 #define PLUME_RADIUS 50.0f  // the lights of large explosions (56, 60; hits' 30) leave plumes
-#define PLUME_LIFE 110.0f   // frames
+#define PLUME_LIFE 80.0f    // frames
 
 // A flash's light; flashes close together in the same frame (the quarters of a large explosion)
 // make one brighter, larger light.
@@ -213,7 +214,9 @@ float p3d_light_energy(const P3DLight *l, float ahead)
 	return t >= 1 ? 0 : l->energy * (1 - t) * (1 - 0.5f * t);
 }
 
-// Billowing fire: noisy puffs that swell, rise a little and cool from white-hot to dark red.
+// Billowing fire: noisy puffs that swell, rise a little and cool from white-hot to dark red. A large explosion's fire
+// stays within about 1.5 times its sprites (24 x 28), its shock ring within 2: both were 2 to 3 times as wide and lay
+// over the enemies beside it (the critic of both views, 2026-12-23).
 static void fireball(float x, float y, float height, int count, float size, float life, float spread)
 {
 	for (int i = 0; i < count; ++i)
@@ -227,7 +230,7 @@ static void fireball(float x, float y, float height, int count, float size, floa
 		p->vheight = random_range(0.15f, 0.5f);
 		p->drag = 0.92f;
 		p->size = size * random_range(0.55f, 0.9f);
-		p->grow = size * random_range(0.03f, 0.06f);
+		p->grow = size * random_range(0.015f, 0.035f);
 		p->age = -random_range(0, 3);
 		p->life = life * random_range(0.75f, 1.2f);
 		// A fireball has a body and a heart: the last puff, drawn over the others, thin, at the middle, pale yellow
@@ -445,7 +448,8 @@ void p3d_field(float x, float y, float height, P3DField field, float reach, bool
 	if (pulse && (field == P3D_FIELD_REPULSE || field == P3D_FIELD_ATTRACT))
 	{
 		// (One faint ring a pulse: two bright ones every 14 frames, from several fields, covered the screen in
-		// overlapping blue rings, 1:19, 3:6.)
+		// overlapping blue rings, 1:19, 3:6. Nor as wide as its whole reach, 180 pixels: BONUS's globes, 2026-12-23.)
+		const float wide = SDL_min(2 * reach, 110.0f);
 		for (int k = 0; k < 1; ++k)
 		{
 			P3DParticle *p = spawn(P3D_RING, x, y, height);
@@ -455,16 +459,16 @@ void p3d_field(float x, float y, float height, P3DField field, float reach, bool
 			if (field == P3D_FIELD_REPULSE)
 			{
 				p->size = 8;
-				p->grow = (2 * reach - 8) / life;
+				p->grow = (wide - 8) / life;
 			}
 			else
 			{
-				p->size = 2 * reach;
-				p->grow = -(2 * reach - 8) / life;
+				p->size = wide;
+				p->grow = -(wide - 8) / life;
 			}
 			p->age = -6.0f * k;
 			p->life = life;
-			set_colors(p, 150, 220, 255, 80, 40, 90, 255, 0);
+			set_colors(p, 150, 220, 255, 55, 40, 90, 255, 0);
 		}
 	}
 	const int count = pulse ? 10 : 2;
@@ -523,11 +527,11 @@ static void plume(float x, float y, float height, int count, float size, Uint8 g
 		p->vheight = random_range(0.35f, 0.7f);
 		p->drag = 0.985f;
 		p->size = size * random_range(0.5f, 0.8f);
-		p->grow = size * 0.035f;
+		p->grow = size * 0.024f;
 		p->age = -random_range(4, 12);  // after the fire
-		p->life = random_range(40, 60);
+		p->life = random_range(30, 46);  // (longer and thicker it hid the enemies that stood in it: DELI CORE's tanks)
 		p->height = SDL_max(p->height, p->size * 0.5f);
-		set_colors(p, grey, grey, grey, 110, grey / 2, grey / 2, grey / 2, 0);
+		set_colors(p, grey, grey, grey, 90, grey / 2, grey / 2, grey / 2, 0);
 	}
 }
 
@@ -651,46 +655,47 @@ bool p3d_explosion(int x, int y, int type)
 {
 	// The explosion sprite's centre (they are 12x14).
 	const float cx = x + 6.0f, cy = y + 7.0f;
+	const float air = 30.0f + (l3d_enemies_over ? L3D_OVER_PLAYER : 0.0f);
 	switch (type)
 	{
 	case 0: case 1: case 11: case 12: case 13:  // hits
-		flash(cx, cy, 30, 10, 5);
-		fireball(cx, cy, 30, 3, 8, 14, 2);
-		sparks(cx, cy, 30, 6, 2.4f);
+		flash(cx, cy, air, 10, 5);
+		fireball(cx, cy, air, 3, 8, 14, 2);
+		sparks(cx, cy, air, 6, 2.4f);
 		light(cx, cy, 24, 30, 2.5f, 6);
 		return true;
 	case 2: case 3: case 4: case 5:  // a quarter of a large explosion on the ground
 		// (One flash at the middle of the four: a flash each burned into a white rounded square.)
 		if (type == 5)
 			flash(cx - 6, cy - 7, 10, 34, 8);
-		fireball(cx, cy, 8, 6, 18, 28, 5);
+		fireball(cx, cy, 8, 6, 18, 28, 4);
 		sparks(cx, cy, 8, 6, 2.8f);
 		embers(cx, cy, 6, 5, 1.5f);
 		debris(cx, cy, 6, 5);
-		plume(cx, cy, 8, 3, 18, 40);
+		plume(cx, cy, 8, 2, 16, 40);
 		if (type == 5)  // once, at the middle of the four
 		{
 			shake_near(cx - 6, cy - 7);
-			shock_ring(cx - 6, cy - 7, 2, 90, 16);
+			shock_ring(cx - 6, cy - 7, 2, 46, 14);
 			scorch(cx - 6, cy - 7, 36);
 		}
 		light(cx, cy, 12, 56, 5.5f, 12);
 		return true;
 	case 6:  // white smoke (the game's missiles leave it every few frames: a wisp each, or they drew thick grey worms)
-		wisp(cx, cy, 30);
+		wisp(cx, cy, air);
 		return true;
 	case 7: case 8: case 9: case 10:  // a quarter of a large explosion in the air
 		if (type == 10)
-			flash(cx - 6, cy - 7, 30, 34, 8);
-		fireball(cx, cy, 30, 6, 17, 24, 5);
-		sparks(cx, cy, 30, 9, 3.2f);
-		embers(cx, cy, 30, 4, 1.7f);
-		plume(cx, cy, 30, 2, 15, 60);
-		shards(cx, cy, 30, 2);
+			flash(cx - 6, cy - 7, air, 34, 8);
+		fireball(cx, cy, air, 6, 17, 24, 4);
+		sparks(cx, cy, air, 9, 3.2f);
+		embers(cx, cy, air, 4, 1.7f);
+		plume(cx, cy, air, 1, 14, 60);
+		shards(cx, cy, air, 2);
 		if (type == 10)
 		{
 			shake_near(cx - 6, cy - 7);
-			shock_ring(cx - 6, cy - 7, 30, 80, 14);
+			shock_ring(cx - 6, cy - 7, air, 42, 12);
 		}
 		light(cx, cy, 24, 60, 5.5f, 12);
 		return true;

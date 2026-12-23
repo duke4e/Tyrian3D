@@ -34,6 +34,11 @@ of wave3_ai.py) and
 wave3_ai_art.py's EYE_POD and EYE_POD_131 (nothing else reads them): remove them so that they don't overwrite these
 models.
 
+2026-12-23, the critic of the views (BOTANY A: "the ring turrets are blue steel in 2D, plain grey in 3D"): the pod's upper
+faces were the palest shades of the sprite's blue (0x3c to 0x3e, nearly grey), and the level's warm light took the rest.
+The steel's bands are the ramp's clearer blues now (0x39 to 0x3b, only the edges facing the camera 0x3d), hardly metal,
+with a faint blue glow (BLUE).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each frame's silhouette
 against its sprite in enemy_0.png), --preview <prefix>, --only <name,...>.
 """
@@ -74,7 +79,9 @@ EDGE = 1.2             # the shell's top rounds down to its outline over this
 # lids, a dark roll round the eye's opening resting on the eye (per frame: the opening, the roll's radius, height).
 SOCKET_AT, SOCKET, RIM_Z, SOCKET_BLEND = (0.0, 1.0), (3.15, 3.55), 3.75, 0.5
 # The steel's shades by how far a surface faces the camera (its normal's z): borders and palette indices.
-STEEL = ((0.25, 0.5, 0.72, 0.9), (0x37, 0x3a, 0x3c, 0x3d, 0x3e))
+STEEL = ((0.25, 0.5, 0.72, 0.9), (0x36, 0x39, 0x3a, 0x3b, 0x3d))
+# The steel glows a little in a clear blue: the level's warm light turned the ramp's own grey-blue plain grey.
+BLUE, BLUE_GLOW = (16, 84, 170), 0.22
 BASE = ((0.0, 0.9, 0.55), (6.9, 5.4, 0.55))   # the dark floor under it all, seen in the gaps: middle, radii
 # The eye: middle and radii (mostly sunk in the socket).
 EYE = (Vector((0.0, 1.0, 0.95)), Vector((2.3, 2.75, 2.45)))
@@ -135,8 +142,9 @@ def materials(eye):
          "lid": k.material("eyepod_lid", palette=0x33, metallic=0.25, roughness=0.3),
          "lid_edge": k.material("eyepod_lid_edge", palette=0x36, metallic=0.3, roughness=0.25)}
     for index in STEEL[1]:
-        m[index] = k.material(f"eyepod_steel_{index:x}", palette=index, metallic=0.15,
-                              roughness=0.42 if index < 0x38 else 0.3 if index < 0x3c else 0.22)
+        m[index] = k.material(f"eyepod_steel_{index:x}", palette=index, metallic=0.05,
+                              roughness=0.45 if index < 0x38 else 0.38 if index < 0x3c else 0.3, emission=BLUE,
+                              emission_strength=BLUE_GLOW)
     pal = k.level_palette()
     for i, (index, glow) in enumerate(eye):
         m[("eye", i)] = k.material(f"eyepod_eye_{index:x}", palette=index, metallic=0.0, roughness=0.1,

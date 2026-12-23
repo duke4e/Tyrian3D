@@ -13,6 +13,15 @@ moved by X0 at the end (origin at the sprite's centre, pixel 12, 14). Like talon
 keeps about half a pixel inside the sprite's dark outline.
 
 Polish (2026-10-18): replaces later_episodes.py's extruded silhouette (silhouette_ship).
+
+2026-12-23 (the critic of the views, 2D beside 3D: the claw ships vanished on ASTEROID2's deck, the brightest
+tenth of their pixels 93 of 255 against the sprite's 162): claws and dome were one gunmetal, the sprite's middle
+grey 8. The claws are now painted as the sprite paints them (CLAW_SHADES, a shade for each strip along the claw):
+12 down the ridge and on the slopes that face the light, 10 and 8 beside it, 4 to 6 on the right claw's outer slope,
+in the barbs' shade and at the points; the head's steel is 10; less metallic, as a metal shows the dark sky
+here; and a dark skirt (RIM) stands out under claws and head where the sprite has its black outline.
+The same day again (still "brownish and dark", mean brightness 70 against the sprite's 98): the steel is hardly metallic and
+glows a seventh of its own neutral grey, so the levels' warm light cannot tint it brown.
 """
 import math
 import os
@@ -99,6 +108,16 @@ PLATE = [
 ]
 PLATE_ROOT, PLATE_TIP = (4.3, 4.15, 2.6), (4.65, -3.25, 2.0)
 
+# The shades (grey ramp) of the strips along a claw, from its outer edge over the ridge (between the fourth and the
+# fifth) to its inner edge, as the sprite's columns have them: the light comes from the left, so the left claw's outer
+# slope is the light one and the right claw's inner one. The strips end at 0.87, 0.55, 0.19 and 0 of the slope's width.
+CLAW_SHADES = {
+    ("blade", 1): (5, 7, 8, 11, 12, 12, 10, 6), ("blade", -1): (7, 9, 12, 12, 11, 10, 8, 4),
+    ("plate", 1): (5, 7, 8, 11, 12, 10, 8, 6), ("plate", -1): (7, 10, 12, 12, 11, 10, 8, 6),
+}
+BARB_SHADES = {1: (5, 7, 8, 11, 12, 7, 5, 4), -1: (7, 9, 12, 12, 11, 7, 5, 4)}  # the plate's lower part (rows 14-16)
+RIM = 0.55  # how far the dark skirt stands out round claws and head: the sprite's black outline
+
 # The short prong in the middle under the neck (the sprite's columns 10-11, rows 8-10): x, y,
 # centre height, half-width, top, bottom.
 PRONG = [
@@ -158,6 +177,29 @@ def claw_part(name, table, mat, root, tip, fine=(), step=0.7, segments=16, p_top
     ys.append(table[-1][0])
     rings = [claw_ring(y, *(f(y) for f in curves), segments=segments, p_top=p_top) for y in ys]
     return k.loft(name, rings, mat, start_point=tip, end_point=root)
+
+
+def paint_strips(part, name, side, steel, segments=16):
+    """The claw part's faces in the sprite's shades (CLAW_SHADES), darker towards the point as the sprite's rows are."""
+    shades = sorted(steel)
+    for shade in shades:
+        part.data.materials.append(steel[shade])
+    for polygon in part.data.polygons:
+        strip = polygon.index % segments if len(polygon.vertices) == 4 else 0
+        y = polygon.center.y
+        if strip >= segments // 2:
+            shade = 4
+        else:
+            shade = (BARB_SHADES[side] if name == "plate" and y < 0.1 else CLAW_SHADES[name, side])[strip]
+            if name == "blade":
+                shade -= max(0, round((-4.5 - y) * 0.6))
+        polygon.material_index = shades.index(max(shades[0], shade))
+
+
+def skirt(table):
+    """A claw's table as its dark skirt: RIM wider all round, low and flat."""
+    return [(y - (RIM if i == 0 else 0), inner - RIM, ridge, outer + RIM, zc - 0.35, min(top, 0.3), bottom)
+            for i, (y, inner, ridge, outer, zc, top, bottom) in enumerate(table)]
 
 
 def section(half_width, top, bottom, segments, p_top=2.0, p_bottom=2.0):
@@ -240,7 +282,11 @@ def on_head(name, half_width, sink, size, mat, segments, ends=0.3, count=9):
 
 def build():
     k.reset()
-    metal = k.material("claw_metal", palette=8, metallic=0.45, roughness=0.24)
+    glow = k.level_palette()
+    steel = {shade: k.material("claw_steel", palette=shade, metallic=0.08, roughness=0.36, emission=glow[shade],
+                               emission_strength=0.15) for shade in range(4, 13)}
+    metal = steel[10]
+    rim = k.material("claw_rim", palette=1, metallic=0.0, roughness=0.6)
     joint = k.material("claw_joint", palette=7, metallic=0.5, roughness=0.35)
     glass = k.material("claw_visor", palette=2, metallic=0.2, roughness=0.12)
     slit = k.material("claw_slit", palette=119, roughness=0.3, emission=(255, 45, 8), emission_strength=3.0)
@@ -259,6 +305,10 @@ def build():
         if w > 0:
             v.co = p - head_normal(p.x, p.y) * VISOR_SINK * w
     k.smooth(head, 50)
+
+    # Its dark skirt.
+    k.smooth(k.loft("head_rim", [k.ring(6.6 + (y - 6.85) * 1.06, hw * HEAD_SLIM + RIM, 1.0, 26, z=zc - 0.9, top=0.35,
+                                        bottom=0.5, power=HEAD_POWER) for y, hw, zc, top, bottom in samples], rim), 50)
 
     # The visor: a dark glass plate in the groove, the red slit on it.
     on_head("visor", PLATE_HALF_WIDTH, 0.42, (0.85, 0.22, 0.25), glass, 12)
@@ -287,8 +337,12 @@ def build():
 
     # The claws: the blade and the plate over it.
     for side in (1, -1):
-        parts = [claw_part("blade", BLADE, metal, BLADE_ROOT, BLADE_TIP, step=0.85),
-                 claw_part("plate", PLATE, metal, PLATE_ROOT, PLATE_TIP, fine=((-3.3, -2.4),), step=0.65)]
+        parts = [claw_part("blade", BLADE, None, BLADE_ROOT, BLADE_TIP, step=0.85),
+                 claw_part("plate", PLATE, None, PLATE_ROOT, PLATE_TIP, fine=((-3.3, -2.4),), step=0.65)]
+        for name, part in zip(("blade", "plate"), parts):
+            paint_strips(part, name, side, steel)
+        parts += [claw_part("blade_rim", skirt(BLADE), rim, BLADE_ROOT, (4.0, -13.0, 0.5), step=0.85),
+                  claw_part("plate_rim", skirt(PLATE), rim, PLATE_ROOT, (4.65, -3.8, 1.6), step=0.65)]
         for part in parts:
             k.smooth(part, 32)
             if side < 0:

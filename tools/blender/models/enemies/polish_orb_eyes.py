@@ -16,6 +16,16 @@ The face (the hood and the eyes) sits FACE_SHIFT (2 pixels) lower on the orb tha
 it: the game's camera, slanted 20 degrees, sees the orb a little from the bottom of the screen and
 shows the face, high on the orb, where the sprite does (as polish_blocks.py moves its emblems).
 
+2026-12-23 (the critic of the views, 2D beside 3D, in every wave of WARP: black glass in a broad red shell with an orange
+lower rim in 2D; "brown-grey smoky glass with a hair-thin red line" in 3D, dark on black space): the red round the hood gave
+no light, so in space it was the sheen of the sky on it that showed. The sprite's band of red takes the outer fifth of the
+radius now (SHELL_HEAT: dim at the top, red at the sides, orange along the bottom, laid out for the slanted camera), all the
+reds glow faintly in their own shade, and the shell's glass is rougher, so the sheen is gone.
+The same day again (STARGATE: "the big orb without its red shell"): a grey sheen still lay on the black and paled the red.
+Black and reds below the seam's are metal now: what a metal mirrors takes its own colour, black or dark red. In space there
+is next to nothing to mirror, so the reds give their own light, as bright as the sprite's (BANDS). The shell reaches a
+little farther in (SHELL).
+
 Built as polish_orb_red.py builds its orb: an ellipsoid of even triangles painted in bands of heat
 (band_split), the hotter bands glowing in their own colour.
 
@@ -76,6 +86,14 @@ SEAM = [(190, 0.98, 0.0, 0.6), (210, 0.97, 0.5, 0.7), (235, 0.97, 0.52, 0.65), (
 SEAM_GLOW = 0.45  # the red glass lit round the seam: the heat 2.5 half-widths out (of the seam's)
 SEAM_SINK = 0.3
 
+# The shell round the outline, as the slanted camera sees it: (angle round the orb's middle on the screen (degrees), heat
+# at the outline). Dim over the hood, red at the sides, orange along the bottom, as the sprite's edge pixels. It takes the
+# outer quarter of the radius: from SHELL[0] to SHELL[1] of it the heat rises to that.
+SHELL_HEAT = [(-90, 0.62), (-65, 0.72), (-45, 0.77), (-25, 0.52), (0, 0.38), (30, 0.28), (60, 0.16), (90, 0.05), (120, 0.16),
+              (150, 0.3), (180, 0.38), (205, 0.46), (232, 0.6)]
+SHELL = (0.68, 0.94)
+CAMERA_SLANT = math.radians(20)
+
 # The red glass: its heat (0x72 in the middle of its band) and how much it varies.
 BODY, BODY_PATCHES = 0.21, 0.08
 BLACK = -0.6
@@ -84,14 +102,14 @@ BLACK = -0.6
 BANDS = [
     (-9.0, 0x01, 0.0),
     (-0.35, 0x40, 0.0),
-    (-0.1, 0x70, 0.0),
-    (0.08, 0x71, 0.0),
-    (0.17, 0x72, 0.0),
-    (0.3, 0x73, 0.0),
-    (0.4, 0x74, 0.35),
-    (0.48, 0x75, 0.6),
-    (0.56, 0x77, 0.8),
-    (0.64, 0x78, 1.0),
+    (-0.1, 0x70, 0.8),
+    (0.08, 0x71, 1.0),
+    (0.17, 0x72, 1.1),
+    (0.3, 0x73, 1.1),
+    (0.4, 0x74, 1.1),
+    (0.48, 0x75, 1.1),
+    (0.56, 0x77, 1.1),
+    (0.64, 0x78, 1.15),
     (0.72, 0x79, 1.2),
     (0.8, 0x7a, 1.4),
     (0.88, 0x7c, 1.7),
@@ -166,6 +184,15 @@ def seam(d):
     return best, core
 
 
+def shell(d):
+    """The shell at direction d: its heat at the outline the camera sees (SHELL_HEAT), and how far into it d is (0-1)."""
+    up = d.y * math.cos(CAMERA_SLANT) + d.z * math.sin(CAMERA_SLANT)
+    rho = math.hypot(d.x, up)
+    if d.z * math.cos(CAMERA_SLANT) - d.y * math.sin(CAMERA_SLANT) < 0:
+        rho = 1.0     # (the far side)
+    return periodic(SHELL_HEAT, math.degrees(math.atan2(up, d.x))), smoothstep(SHELL[0], SHELL[1], rho)
+
+
 def radial(profile, r):
     """Linear through (distance, value) points."""
     for (r0, v0), (r1, v1) in zip(profile, profile[1:]):
@@ -204,6 +231,9 @@ def heat_and_lift(p):
     h = smoothstep(-HOOD_EDGE, HOOD_EDGE, inside)
     heat = heat * (1 - h) + BLACK * h
     lift += HOOD_RAISE * smoothstep(-0.6, 0.5, inside)
+    # The shell round the outline, over the hood too.
+    rim, t = shell(d)
+    heat += max(0.0, rim - heat) * t
     # The eyes in the hood.
     if inside > -1.0:
         e, eye_lift = eye_heat(p)
@@ -249,12 +279,12 @@ def build():
     options = k.args()
     outdir = options.get("outdir", os.path.join(HERE, "..", "..", "..", "..", "assets", "models", "enemies"))
     k.reset()
-    # Glossy black and red glass (the black a little metallic, for a sheen); the hotter bands glow in
-    # their own colour.
+    # Glossy black glass (and the dark reds, the eyes' halos in it) and a rougher shell, metal both (as glass they showed the
+    # sky as a pale sheen all round); the reds glow in their own colour, the hotter the more.
     mats = {}
     for _, index, glow in BANDS:
-        mats[index] = k.material(f"orbeyes_{index:x}", palette=index, metallic=0.15 if index < 0x70 else 0.05,
-                                 roughness=0.18 if glow < 0.5 else 0.35,
+        mats[index] = k.material(f"orbeyes_{index:x}", palette=index, metallic=1.0 if index < 0x78 else 0.0,
+                                 roughness=0.25 if index < 0x74 else 0.5,
                                  emission=k.level_palette()[index] if glow > 0 else None, emission_strength=glow)
     orb = orb_mesh("orb_eyes")
     values = []

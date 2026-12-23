@@ -272,6 +272,7 @@ BTBHGPUCustomMesh *relief_mesh(int cell)
 // further in (a texture pixel for each two of its depth, as far as the tile goes), so it shows the surface's
 // pattern rather than its edge stretched down into streaks (TUNNEL's solids).
 #define TERRAIN_WALL_INSET 3
+#define ICE_DARKEST 0.8f  // light comes through a solid of ice (ICE EXIT's crystals: their walls stood black round them)
 #define TERRAIN_RING_ROWS_HD 40
 
 int terrain_ring_rows(void)
@@ -280,6 +281,7 @@ int terrain_ring_rows(void)
 }
 
 TerrainRowMesh terrain_rows[TERRAIN_ROWS_CACHED];
+bool terrain_ice[B3D_SETS + 1];
 static Uint32 terrain_clock = 0;
 bool terrain_batch[MAX_BATCHES];  // batches of terrain (they cast shadows)
 
@@ -512,6 +514,14 @@ static bool plane_has_pixel(const MapAnchor *a, float shift, float x, float y)
 	return pixels[py * B3D_TILE_W + (flipped ? B3D_TILE_W - 1 - px : px)] != 0;
 }
 
+// Backgrounds 2 and 3 drawn flat in the frame, neither solids nor blended over what is under them (flats_under).
+static struct
+{
+	const L3DBackground *background;
+	float height, k, shift;  // its plane, align_scale there, its scroll since the tick
+} flats[L3D_MAX_BACKGROUNDS];
+static int flat_count = 0;
+
 // The frame's ground for standing on (present_3d, once heights and the camera are known).
 void setup_stand(const L3DFrame *frame, const bool *composed, const float *heights)
 {
@@ -530,13 +540,19 @@ void setup_stand(const L3DFrame *frame, const bool *composed, const float *heigh
 	stand.k = align_scale(stand.height);
 	stand.rise = stand.height - stand.plane;
 	stand.shift = stand.background != NULL ? background_speed[stand.background->set & 3] * ahead : 0.0f;
+	flat_count = 0;
 	for (int i = 0; i < frame->background_count; ++i)
 	{
 		const L3DBackground *b = &frame->backgrounds[i];
-		if (b == lift_ground || b->set < 2 || b->blend || frame->layers[b->layer].type != L3D_BG2_LOW ||
-		    terrain_background(frame, b))
+		if (b == lift_ground || b->set < 2 || b->blend || terrain_background(frame, b))
 			continue;
 		const float height = heights[b->layer] - TILE_BELOW_LAYER - (composed[i] ? 0.1f : 0.0f);
+		flats[flat_count].background = b;
+		flats[flat_count].height = height;
+		flats[flat_count].k = align_scale(height);
+		flats[flat_count++].shift = background_speed[b->set & 3] * ahead;
+		if (frame->layers[b->layer].type != L3D_BG2_LOW)
+			continue;
 		stand.low = b;
 		stand.low_k = align_scale(height);
 		stand.low_rise = height - stand.plane;
@@ -762,6 +778,9 @@ float layer_base(const L3DFrame *frame, const float *heights, L3DLayerType layer
 {
 	const float hs = rgpu_camera.height_scale;
 	float base = l3d_layer_height(layer) * hs;
+	// (Enemies drawn after the player: over the ship and the shots.)
+	if ((layer == L3D_SKY_ENEMY || layer == L3D_TOP_ENEMY) && frame->player_phase > 0 && phase > frame->player_phase)
+		base = (l3d_layer_height(L3D_PLAYER) + L3D_OVER_PLAYER) * hs;
 	const L3DLayerType under = layer == L3D_SKY_ENEMY ? L3D_BG2 : layer == L3D_TOP_ENEMY ? L3D_BG3 : L3D_OVERLAY;
 	if (under == L3D_OVERLAY)
 		return base;
@@ -783,7 +802,21 @@ float layer_base(const L3DFrame *frame, const float *heights, L3DLayerType layer
 // What an object covers of the ground round its position (game pixels as drawn, relative: x0, y0, x1,
 // y1) and how high it is (footprint[4], before alignment): a model's bounds as it is turned and scaled,
 // a volumetric sprite's sprite (nearly flat). False: nothing known.
+static bool object_extent(const L3DObject *object, float footprint[6]);
+
 static bool object_footprint(const L3DObject *object, float footprint[5])
+{
+	float extent[6];
+	if (!object_extent(object, extent))
+		return false;
+	for (int i = 0; i < 4; ++i)
+		footprint[i] = extent[i];
+	footprint[4] = extent[5] - extent[4];
+	return true;
+}
+
+// The same, and from what height to what ([4], [5], round where it is drawn).
+static bool object_extent(const L3DObject *object, float footprint[6])
 {
 	if (object->model == L3D_VOLUME)
 	{
@@ -792,7 +825,8 @@ static bool object_footprint(const L3DObject *object, float footprint[5])
 		footprint[1] = -h;
 		footprint[2] = w;
 		footprint[3] = h;
-		footprint[4] = 2.0f;
+		footprint[4] = 0.0f;
+		footprint[5] = 2.0f;
 		return true;
 	}
 	const LoadedModel *loaded = object->model >= 0 && object->model < m3d_model_count ? get_model(object->model) : NULL;
@@ -817,7 +851,8 @@ static bool object_footprint(const L3DObject *object, float footprint[5])
 		y0 = SDL_min(y0, y);
 		y1 = SDL_max(y1, y);
 	}
-	footprint[4] = y1 - y0;
+	footprint[4] = y0;
+	footprint[5] = y1;
 	return true;
 }
 
@@ -921,17 +956,19 @@ static struct
 	const L3DBackground *background;
 	const B3DTerrain *terrain;
 	float height, k, shift;  // its plane, align_scale there, its scroll since the tick
-	bool over;               // the game draws it over the player (over_solid)
+	bool over;               // the game draws it over what flies (over_solid)
 } solids[L3D_MAX_BACKGROUNDS];
 static int solid_count = 0;
-// The draw phases of the first and of the first the game draws over the player, -1 if there is none.
+// The draw phases of the first and of the first the game draws over what flies, -1 if there is none.
 static int solid_phase = -1, over_solid_phase = -1;
 
-// Whether a solid is drawn over the player by the game.
+// Whether a solid is drawn over what flies by the game: over the player, or background 3 in its usual place, over the
+// sky's enemies (DELIANI's machine under the purple pipe stood on top of it until 2026-12-22).
 bool over_solid(const L3DFrame *frame, const L3DBackground *background)
 {
 	const L3DLayerType type = frame->layers[background->layer].type;
-	return background->set >= 2 && (type == L3D_BG2_OVER || type == L3D_BG3_OVER) && terrain_background(frame, background);
+	return background->set >= 2 && (type == L3D_BG2_OVER || type == L3D_BG3_OVER || type == L3D_BG3) &&
+	       terrain_background(frame, background);
 }
 
 static void setup_solids(const L3DFrame *frame, const float *heights)
@@ -1435,7 +1472,378 @@ static void lean_group(const L3DFrame *frame, const int *members, int count, flo
 // terrain the plane leans with the ground (lean_group). Pieces of different objects never join, however
 // near and alike (TYRIAN's walkers did, into one chain lifted at its middle). On terrain things alone lean
 // with the ground too (lean_alone).
+static void stand_lifts(const L3DFrame *frame, const float *heights);
+static void slot_lifts(const L3DFrame *frame);
+
 void compute_object_lifts(const L3DFrame *frame, const float *heights)
+{
+	stand_lifts(frame, heights);
+	slot_lifts(frame);
+}
+
+// Of two enemies in the air on one layer that overlap, the game shows the one drawn later (the higher slot) in front.
+// Here they fly at one height, and the taller model cut through the other (LAVA II's comets behind the rock gates, the
+// claw ships under SPACE ATK's flames: 2026-12-22): the later one flies as much higher as clears the earlier one,
+// rising as they come to overlap. (Aligned, a thing's height doesn't move it on the screen.) Not the pieces of one enemy.
+// And what the game draws before the player flies low enough for its top to stay under the ship and the shots (JUNGLE's
+// boss, 17 pixels high on the top enemies' layer, had the ship inside its shell), with what it stands over.
+#define SLOT_LIFT_MOST 45.0f  // no more than this altogether (several over one another)
+#define SLOT_LIFT_OVER 5.0f   // pixels of overlap at which it is all there
+#define SLOT_UNDER_PLAYER 3.5f  // the ship's lower half and a little
+#define SLOT_OVER_GROUND 1.0f   // what others push down stays this much over the ground under it
+#define SQUASH_MOST 0.4f        // the least of its own height an enemy keeps where it doesn't fit
+
+// Two objects are pieces of one enemy, drawn on one layer: they keep the order the game draws them in.
+static bool one_enemy(const L3DObject *a, const L3DObject *b)
+{
+	return a->layer == b->layer && a->phase == b->phase &&
+	       ((a->group != 0 && a->group == b->group) || (a->group_link != 0 && a->group_link == b->group_link));
+}
+
+// How high the flat upper maps the game draws an object over lie under a point of it at `height` (HARVEST's grass and
+// trees are background 3, under its globes); none there: -INFINITY.
+static float flats_under(const L3DObject *object, float x, float y, float height)
+{
+	float under = -INFINITY;
+	for (int f = 0; f < flat_count; ++f)
+	{
+		if (flats[f].background->phase >= object->phase || flats[f].height <= under)
+			continue;
+		const float r = align_scale(height) / flats[f].k;
+		const float gx = align.cx + (x - align.cx) * r, gy = align.cz + (y - align.cz) * r;
+		MapAnchor a;
+		if (stand_anchor(flats[f].background, flats[f].shift, gx, gy, &a) && plane_has_pixel(&a, flats[f].shift, gx, gy))
+			under = flats[f].height;
+	}
+	return under;
+}
+
+// How high the ground (its terrain, what stands on background 1), the solids and the flat maps the game draws it over
+// reach under an object, by its extent on the screen.
+static float ground_under(const L3DObject *object, int o, const float at[6])
+{
+	float top = stand.on ? stand.rise : 0.0f;
+	for (int i = 0; i < 9; ++i)
+	{
+		const float x = at[0] + (at[2] - at[0]) * (i % 3) / 2, y = at[1] + (at[3] - at[1]) * (i / 3) / 2;
+		top = SDL_max(top, stand_ground_at(x, y));
+		top = SDL_max(top, flats_under(object, x, y, at[4]) - stand.plane);
+	}
+	const float footprint[4] = { at[0] - object_x(object), at[1] - object_y(object), at[2] - object_x(object), at[3] - object_y(object) };
+	return stand.plane + SDL_max(top, solids_under(object, o, footprint));
+}
+
+// Whether nothing of the ground is drawn under a game point: no background 1, or a hole of its terrain (space).
+static bool over_nothing(float x, float y)
+{
+	const B3DTerrain *t = stand.terrain;
+	if (!stand.on || stand.background == NULL)
+		return true;
+	MapAnchor a;
+	if (t == NULL || !t->holes || !stand_anchor(stand.background, stand.shift, x, y, &a))
+		return false;
+	const float mx = a.column * B3D_TILE_W + (x - a.x), my = a.row * B3D_TILE_H + (y - stand.shift - a.z);
+	const int sx = (int)lroundf(mx / t->sample) + t->side_columns * (B3D_TILE_W / t->sample), sy = (int)lroundf(my / t->sample);
+	return sx >= 0 && sy >= 0 && sx < t->width && sy < t->height && t->heights[sy * t->width + sx] == B3D_TERRAIN_HOLE;
+}
+
+// (What the game draws with the ground's enemies flies too where there is no ground: BONUS's needles went through the
+// domes of the eye turrets they fly over.)
+static bool flying_enemy(const L3DObject *o)
+{
+	return o->enemy_sheet != 0 && (o->layer == L3D_SKY_ENEMY || o->layer == L3D_TOP_ENEMY ||
+	                               (o->layer == L3D_GROUND_ENEMY && o->standin == 0 && over_nothing(object_x(o), object_y(o))));
+}
+
+// An enemy of the ground that moves over it, not with it: IXMUCANE's balls lay buried in the pods they roll over,
+// SAWBLADES's saws in the glass domes, MACES's chests under the anchors they swing over. What stands is left on its ground.
+// (group 0: made by another enemy, not by an event; UNDERDELI's darts lay inside the crabs that launch them.)
+static bool ground_mover(const L3DObject *o)
+{
+	return o->enemy_sheet != 0 && o->layer == L3D_GROUND_ENEMY && o->standin == 0 &&
+	       (o->group == 0 || fabsf(o->vx) > 0.1f || fabsf(o->vy - background_speed[1]) > 0.1f);
+}
+
+// How far a ground enemy is raised where the game draws it mostly over another one drawn before it: it is mounted there
+// (the red dome on AST. CITY's tank, an enemy of its own, was buried in the tank's hull), its top clear
+// of the other's by MOUNTED_CLEAR of its height. (Two made together are two by their links.)
+#define MOUNTED_SHARE 0.5f
+#define MOUNTED_CLEAR 0.4f
+
+static float mounted_lift(const L3DFrame *frame, const int *flying, float (*extents)[6], int count, const L3DObject *a, const float at[6])
+{
+	const float area = SDL_max((at[2] - at[0]) * (at[3] - at[1]), 1.0f);
+	float covered = 0, top = -INFINITY;
+	for (int i = 0; i < count; ++i)
+	{
+		const L3DObject *b = &frame->objects[flying[i]];
+		const float *under = extents[i];
+		const float across = SDL_min(at[2], under[2]) - SDL_max(at[0], under[0]);
+		const float along = SDL_min(at[3], under[3]) - SDL_max(at[1], under[1]);
+		if (across <= 0 || along <= 0 || b->layer != a->layer || b->phase != a->phase ||
+		    (a->group == b->group && a->group_link == b->group_link))
+			continue;
+		covered += across * along;
+		top = SDL_max(top, under[5]);
+	}
+	return covered < MOUNTED_SHARE * area ? 0.0f : SDL_max(top + MOUNTED_CLEAR * (at[5] - at[4]) - at[5], 0.0f);
+}
+
+static void fit_stacks(const L3DFrame *frame, const int *flying, const bool *stays, float (*extents)[6], int count, int player_phase,
+                       float ceiling);
+
+// Whether what an enemy launched (the i-th of flying) is drawn among the pieces of the enemy `piece` is of, after some and
+// before it: it flies over them all. The pieces after it rose over it, away from the others: SAVARA's airship in episode 7
+// opened in steps round each ring it fires (2026-12-23).
+static bool launched_among(const L3DFrame *frame, const int *flying, int i, const L3DObject *piece)
+{
+	if (frame->objects[flying[i]].group != 0)
+		return false;
+	for (int k = 0; k < i; ++k)
+		if (one_enemy(piece, &frame->objects[flying[k]]))
+			return true;
+	return false;
+}
+
+// How many pixels two extents overlap on the screen, the lesser way (0 or less: not at all).
+static float extents_overlap(const float *a, const float *b)
+{
+	return SDL_min(SDL_min(a[2], b[2]) - SDL_max(a[0], b[0]), SDL_min(a[3], b[3]) - SDL_max(a[1], b[1]));
+}
+
+// Whether two of flying (i drawn before j) are pieces of one enemy that rise and come down together: unless the game draws
+// another thing between them that touches the one to be moved (`moved`, i or j). By its own share each, SAVARA's airship
+// stood in steps wherever a ring lay over some of its pieces (2026-12-23).
+static bool move_together(const L3DFrame *frame, const int *flying, const bool *stays, float (*extents)[6], int i, int j, int moved)
+{
+	const L3DObject *a = &frame->objects[flying[i]];
+	if (stays[i] || stays[j] || !one_enemy(a, &frame->objects[flying[j]]))
+		return false;
+	for (int k = i + 1; k < j; ++k)
+	{
+		const L3DObject *b = &frame->objects[flying[k]];
+		if (b->layer == a->layer && b->phase == a->phase && b->group != 0 && !one_enemy(a, b) &&
+		    extents_overlap(extents[k], extents[moved]) > 0)
+			return false;
+	}
+	return true;
+}
+
+static void slot_lifts(const L3DFrame *frame)
+{
+	static bool stays[L3D_MAX_OBJECTS];
+	static int flying[L3D_MAX_OBJECTS];
+	static float extents[L3D_MAX_OBJECTS][6], lifts[L3D_MAX_OBJECTS];
+	const float ceiling = l3d_layer_height(L3D_PLAYER) * rgpu_camera.height_scale - SLOT_UNDER_PLAYER;
+	int count = 0;
+	for (int o = 0; o < frame->object_count; ++o)
+	{
+		const L3DObject *a = &frame->objects[o];
+		const bool flies = flying_enemy(a);
+		if (!flies && (a->layer != L3D_GROUND_ENEMY || a->enemy_sheet == 0 || a->standin != 0))
+			continue;
+		if (!object_extent(a, extents[count]))
+			continue;
+		stays[count] = !flies;
+		float *at = extents[count];
+		at[0] += object_x(a);
+		at[2] += object_x(a);
+		at[1] += object_y(a);
+		at[3] += object_y(a);
+		const float base = object_bases[o] + a->height + object_lifts[o];
+		at[4] += base;
+		at[5] += base;
+		float lift = 0.0f;
+		for (int i = 0; i < count && (flies || ground_mover(a)); ++i)
+		{
+			const L3DObject *b = &frame->objects[flying[i]];
+			const float *under = extents[i];
+			const float over = extents_overlap(at, under);
+			// (A piece drawn later is lifted at least as far as those of its enemy before it.)
+			if (flies && one_enemy(a, b))
+				lift = SDL_max(lift, lifts[i]);
+			if (over <= 0 || a->layer != b->layer || a->phase != b->phase || (a->group != 0 && a->group == b->group) ||
+			    (a->group_link != 0 && a->group_link == b->group_link) || launched_among(frame, flying, i, a))
+				continue;
+			lift = SDL_max(lift, (under[5] + 0.5f - at[4]) * SDL_min(1.0f, over / SLOT_LIFT_OVER));
+		}
+		if (!flies)
+			lift = SDL_max(lift, mounted_lift(frame, flying, extents, count, a, at));
+		lift = SDL_min(lift, SLOT_LIFT_MOST);
+		if (!flies)
+			lift = SDL_clamp(lift, 0.0f, SDL_max(ceiling - at[5], 0.0f));
+		object_lifts[o] += lift;
+		at[4] += lift;
+		at[5] += lift;
+		lifts[count] = lift;
+		flying[count++] = o;
+		for (int i = 0; i < count - 1 && flies && lift > 0; ++i)  // (its enemy's earlier pieces with it)
+			if (lifts[i] < lift && move_together(frame, flying, stays, extents, i, count - 1, i))
+			{
+				object_lifts[flying[i]] += lift - lifts[i];
+				extents[i][4] += lift - lifts[i];
+				extents[i][5] += lift - lifts[i];
+				lifts[i] = lift;
+			}
+	}
+	// (What is launched, over all of its enemy's pieces.)
+	for (int i = 0; i < count; ++i)
+	{
+		if (stays[i] || frame->objects[flying[i]].group != 0)
+			continue;
+		float *at = extents[i], lift = 0.0f;
+		for (int j = 0; j < count; ++j)
+		{
+			const float *under = extents[j];
+			const float over = extents_overlap(at, under);
+			const L3DObject *a = &frame->objects[flying[i]], *b = &frame->objects[flying[j]];
+			if (j != i && over > 0 && a->layer == b->layer && a->phase == b->phase && launched_among(frame, flying, i, b))
+				lift = SDL_max(lift, (under[5] + 0.5f - at[4]) * SDL_min(1.0f, over / SLOT_LIFT_OVER));
+		}
+		lift = SDL_min(lift, SDL_max(SLOT_LIFT_MOST - lifts[i], 0.0f));
+		object_lifts[flying[i]] += lift;
+		at[4] += lift;
+		at[5] += lift;
+		lifts[i] += lift;
+	}
+
+	int player_phase = -1;
+	for (int o = 0; o < frame->object_count && player_phase < 0; ++o)
+		if (player_ship(&frame->objects[o]))
+			player_phase = frame->objects[o].phase;
+	if (player_phase < 0)
+		return;
+	static float rooms[L3D_MAX_OBJECTS];  // how far each can come down, its top under the ship first
+	for (int i = 0; i < count; ++i)
+		rooms[i] = stays[i] ? 0.0f
+		                    : extents[i][4] - (ground_under(&frame->objects[flying[i]], flying[i], extents[i]) + SLOT_OVER_GROUND);
+	for (int i = count - 1; i >= 0; --i)
+	{
+		const L3DObject *a = &frame->objects[flying[i]];
+		float *at = extents[i];
+		lifts[i] = 0.0f;  // (how far it came down)
+		if (a->phase >= player_phase || stays[i])
+			continue;
+		float drop = at[5] - ceiling;
+		// (What lies under others goes no further down than the ground lets all of it: HARVEST's glass globes, 25 pixels
+		// high, went into the trees. Where they don't fit one over the other they cut into one another.)
+		float room = INFINITY;
+		for (int j = 0; j < count; ++j)
+			if (j == i || (one_enemy(a, &frame->objects[flying[j]]) && !stays[j]))
+				room = SDL_min(room, rooms[j]);
+		room = SDL_max(room, 0.0f);
+		for (int j = i + 1; j < count; ++j)
+		{
+			const L3DObject *b = &frame->objects[flying[j]];
+			const float *over_it = extents[j];
+			const float over = extents_overlap(at, over_it);
+			if (over > 0 && a->layer == b->layer && a->phase == b->phase && (a->group == 0 || a->group != b->group) &&
+			    (a->group_link == 0 || a->group_link != b->group_link) && !launched_among(frame, flying, i, b))
+				drop = SDL_max(drop, SDL_min((at[5] + 0.5f - over_it[4]) * SDL_min(1.0f, over / SLOT_LIFT_OVER), room));
+			// (A piece drawn earlier comes down at least as far as those of its enemy after it: each by its own height,
+			// NOSE DRIP's tongue came through the nose.)
+			else if (one_enemy(a, b) && !stays[j])
+				drop = SDL_max(drop, lifts[j]);
+		}
+		if (drop <= 0)
+			continue;
+		lifts[i] = drop;
+		object_lifts[flying[i]] -= drop;
+		at[4] -= drop;
+		at[5] -= drop;
+		for (int j = i + 1; j < count; ++j)  // (its enemy's later pieces with it)
+			if (lifts[j] < drop && move_together(frame, flying, stays, extents, i, j, j))
+			{
+				object_lifts[flying[j]] -= drop - lifts[j];
+				extents[j][4] -= drop - lifts[j];
+				extents[j][5] -= drop - lifts[j];
+				lifts[j] = drop;
+			}
+	}
+
+	fit_stacks(frame, flying, stays, extents, count, player_phase, ceiling);
+}
+
+// What went into the ground so, or into a solid the game draws it over: too tall for the room between it and the ship
+// (HARVEST's three glass globes, each 25 pixels high, over its trees, which leave 20: caps of them in the leaves). Such
+// an enemy is flatter instead, its foot on the ground: from above that hardly shows. Where several lie over one another,
+// each stands half its height over the next, so that its rim, half way up, is over the other's top. The pieces of one
+// enemy as one.
+static void fit_stacks(const L3DFrame *frame, const int *flying, const bool *stays, float (*extents)[6], int count, int player_phase,
+                       float ceiling)
+{
+	static int member[L3D_MAX_OBJECTS];  // the enemy each piece is of, by its first piece; -1 none that this is for
+	static struct
+	{
+		float bottom, top, foot, over, under;  // over, under: how many lie over and under it
+		bool sunk;
+	} enemies[L3D_MAX_OBJECTS];
+	bool any = false;
+	for (int i = 0; i < count; ++i)
+	{
+		const L3DObject *a = &frame->objects[flying[i]];
+		member[i] = -1;
+		if (stays[i] || a->phase >= player_phase)
+			continue;
+		for (int j = 0; j < i && member[i] < 0; ++j)
+			if (member[j] == j && one_enemy(a, &frame->objects[flying[j]]))
+				member[i] = j;
+		if (member[i] < 0)
+		{
+			member[i] = i;
+			enemies[i].bottom = INFINITY;
+			enemies[i].top = enemies[i].foot = -INFINITY;
+			enemies[i].over = enemies[i].under = 0;
+		}
+		const int e = member[i];
+		enemies[e].bottom = SDL_min(enemies[e].bottom, extents[i][4]);
+		enemies[e].top = SDL_max(enemies[e].top, extents[i][5]);
+		enemies[e].foot = SDL_max(enemies[e].foot, ground_under(a, flying[i], extents[i]) + SLOT_OVER_GROUND);
+		any |= enemies[e].sunk = enemies[e].bottom < enemies[e].foot;
+	}
+	if (!any)
+		return;
+	// (How many lie over each, the last drawn first; then under each, the first drawn first.)
+	for (int pass = 0; pass < 2; ++pass)
+		for (int k = 0; k < count; ++k)
+		{
+			const int i = pass == 0 ? count - 1 - k : k;
+			for (int j = pass == 0 ? i + 1 : 0; j < (pass == 0 ? count : i) && member[i] >= 0; ++j)
+			{
+				if (member[j] < 0 || member[j] == member[i] || frame->objects[flying[i]].layer != frame->objects[flying[j]].layer)
+					continue;
+				const float *at = extents[i], *other = extents[j];
+				const float lap = extents_overlap(at, other);
+				if (lap <= 0)
+					continue;
+				const float share = SDL_min(1.0f, lap / SLOT_LIFT_OVER);
+				if (pass == 0)
+					enemies[member[i]].over = SDL_max(enemies[member[i]].over, enemies[member[j]].over + share);
+				else
+					enemies[member[i]].under = SDL_max(enemies[member[i]].under, enemies[member[j]].under + share);
+				// (One of a stack sunk: all of it fitted.)
+				if (enemies[member[i]].sunk || enemies[member[j]].sunk)
+					enemies[member[i]].sunk = enemies[member[j]].sunk = true;
+			}
+		}
+	for (int i = 0; i < count; ++i)
+	{
+		if (member[i] < 0 || !enemies[member[i]].sunk)
+			continue;
+		const int e = member[i], o = flying[i];
+		const float high = SDL_max(enemies[e].top - enemies[e].bottom, 0.01f), room = ceiling - enemies[e].foot;
+		const float levels = 1 + (enemies[e].over + enemies[e].under) / 2;
+		const float squash = SDL_clamp(room / levels / high, SQUASH_MOST, 1.0f);
+		const float bottom = enemies[e].over + enemies[e].under == 0
+		                     ? enemies[e].foot
+		                     : SDL_max(ceiling - (1 + enemies[e].over / 2) * high * squash, enemies[e].foot);
+		const float height = object_bases[o] + frame->objects[o].height + object_lifts[o];
+		object_squash[o] = squash;
+		object_lifts[o] += bottom + (height - enemies[e].bottom) * squash - height;
+	}
+}
+
+static void stand_lifts(const L3DFrame *frame, const float *heights)
 {
 	static int group[L3D_MAX_OBJECTS], pieces[L3D_MAX_OBJECTS];
 	static float piece_heights[L3D_MAX_OBJECTS];
@@ -1448,8 +1856,11 @@ void compute_object_lifts(const L3DFrame *frame, const float *heights)
 	{
 		const L3DObject *object = &frame->objects[o];
 		group[o] = o;
-		object_bases[o] = layer_base(frame, heights, object->layer, object->phase);
+		// (A stand-in lies where the map has it, whenever it is drawn.)
+		object_bases[o] = layer_base(frame, heights, object->layer,
+		                             object->standin != 0 ? SDL_min(object->phase, frame->player_phase) : object->phase);
 		object_lifts[o] = 0.0f;
+		object_squash[o] = 1.0f;
 		object_leans[o] = (ObjectLean){ 0 };
 		covers[o] = false;
 		if (object->layer != L3D_GROUND_ENEMY || !stand.on || stand.background == NULL)
@@ -1573,13 +1984,15 @@ void compute_object_lifts(const L3DFrame *frame, const float *heights)
  *   2  the solids: their tops in the game's order (background 3's over background 2's), their walls by depth, ending
  *      at the top of the rock they stand on
  *   3  what flies (DRAW_OPEN), well above them all (solid_top)
- * and where the game draws a solid over the player (over_solid: TYRIAN's rocks from its platforms with the spikes on,
- * event 21), what it draws before it, the player and the shots too, passes under its top (DRAW_UNDER_OVER_SOLIDS).
+ * and where the game draws a solid over what flies (over_solid: background 3 over the sky's enemies; TYRIAN's rocks from
+ * its platforms with the spikes on, event 21, over the player), what it draws before it passes under its top
+ * (DRAW_UNDER_OVER_SOLIDS).
  * The stencil keeps them apart: the solids' covers (their tops, and their walls down to the ground's plane) are drawn
  * first, the topmost first, and mark their pixels; nothing of the groups under them is drawn there (set_draw_group,
  * add_background_batches). Below the ground's plane the walls go on by depth, down into sunken ground.
  *
- * What is wholly under a solid isn't drawn at all, so its shadow doesn't lie on the rock (hide_in_solids).
+ * What is wholly under a solid isn't drawn at all, so its shadow doesn't lie on the rock (hide_in_solids); what is
+ * partly under one casts none (FRUIT's balls beside the wall put a dark stain on top of it).
  */
 
 // The group of what the game draws in this phase, on this layer.
@@ -1591,6 +2004,8 @@ DrawGroup draw_group(L3DLayerType layer, int phase)
 	return phase < over_solid_phase ? DRAW_UNDER_OVER_SOLIDS : DRAW_OPEN;
 }
 
+#define COVERED_LEAST 3  // of its footprint's nine points (solid_at_footprint) under a solid: its shadow would lie on it
+
 void hide_in_solids(const L3DFrame *frame)
 {
 	for (int o = 0; o < frame->object_count; ++o)
@@ -1599,14 +2014,19 @@ void hide_in_solids(const L3DFrame *frame)
 		const DrawGroup group = draw_group(object->layer, object->phase);
 		float footprint[5], top;
 		object_shown[o] = 1.0f;
+		object_covered[o] = false;
 		if (group == DRAW_OPEN || !object_footprint(object, footprint))
 			continue;
 		const float height = object_bases[o] + object->height + object_lifts[o];
 		for (int s = 0; s < solid_count; ++s)
 			// (cut at the rock's edge until all of it is under)
-			if (solids[s].background->phase > object->phase && (group == DRAW_UNDER_SOLIDS || solids[s].over) &&
-			    solid_at_footprint(s, object_x(object), object_y(object), height, footprint, &top) == 9)
-				object_shown[o] = 0.0f;
+			if (solids[s].background->phase > object->phase && (group == DRAW_UNDER_SOLIDS || solids[s].over))
+			{
+				const int under = solid_at_footprint(s, object_x(object), object_y(object), height, footprint, &top);
+				if (under == 9)
+					object_shown[o] = 0.0f;
+				object_covered[o] |= under >= COVERED_LEAST;
+			}
 	}
 }
 
@@ -1812,10 +2232,13 @@ static void build_terrain_row(const B3DTerrain *t, TerrainRowMesh *row)
 				const float lambert = n[0] * light[0] + n[1] * light[1] + n[2] * light[2];
 				// Deeper is darker: walls fade into the depths.
 				const float deep = h < 0 ? SDL_max(1.0f + h / 70.0f, 0.3f) : 1.0f;
-				const float shade = (0.42f + 0.58f * SDL_max(lambert, 0.0f)) / (0.42f + 0.58f * up) * (1.0f - hollow) * deep;
+				float shade = (0.42f + 0.58f * SDL_max(lambert, 0.0f)) / (0.42f + 0.58f * up) * (1.0f - hollow) * deep;
+				if (row->ice)
+					shade = SDL_max(shade, ICE_DARKEST);
 				// A hole's corner, at the foot of a wall, takes the colour of the surface a little way in
-				// from its edge (in this tile), past the edge's dark outline, so the wall shows the
-				// surface's own colours down to its foot.
+				// from its edge, past the edge's dark outline, so the wall shows the surface's own colours
+				// down to its foot. (Beyond this tile too, in the ring's rows beside it: a surface that ends
+				// at the tile's edge left its feet in the next one with a clear texel, a tear in the wall.)
 				int pi = i, pj = j;
 				const bool hole = terrain_hole(t, sx, sy);
 				any_surface |= !hole;
@@ -1826,7 +2249,8 @@ static void build_terrain_row(const B3DTerrain *t, TerrainRowMesh *row)
 					for (int n = 1; n <= wall_inset; ++n)
 					{
 						const int ni = i + dx[k] * n, nj = j + dy[k] * n;
-						if (ni < 0 || ni > per_x || nj < 0 || nj > per_y || terrain_hole(t, sx + dx[k] * n, sy + dy[k] * n))
+						const int mx = sx + dx[k] * n, my = sy + dy[k] * n;
+						if (mx < 0 || mx >= t->width || my < 0 || my >= t->height || terrain_hole(t, mx, my))
 							break;
 						step = n;
 					}
@@ -1908,13 +2332,14 @@ static void build_terrain_row(const B3DTerrain *t, TerrainRowMesh *row)
 // A terrain row's meshes (NULL without any).
 const TerrainRowMesh *terrain_row_mesh(const B3DTerrain *t, int set, int map_row, float hole_depth, float cover_depth)
 {
+	const bool ice = terrain_ice[set];
 	++terrain_clock;
 	int slot = 0;
 	for (int i = 0; i < TERRAIN_ROWS_CACHED; ++i)
 	{
 		if (terrain_rows[i].generation == b3d_map_generation + 1 && terrain_rows[i].set == set &&
 		    terrain_rows[i].map_row == map_row && terrain_rows[i].hole_depth == hole_depth &&
-		    terrain_rows[i].cover_depth == cover_depth)
+		    terrain_rows[i].cover_depth == cover_depth && terrain_rows[i].ice == ice)
 		{
 			terrain_rows[i].used = terrain_clock;
 			return terrain_rows[i].mesh != NULL ? &terrain_rows[i] : NULL;
@@ -1931,7 +2356,7 @@ const TerrainRowMesh *terrain_row_mesh(const B3DTerrain *t, int set, int map_row
 		btbh_gpu_custom_mesh_destroy(row->lid);
 	if (row->cover != NULL)
 		btbh_gpu_custom_mesh_destroy(row->cover);
-	*row = (TerrainRowMesh){ .set = set, .map_row = map_row, .hole_depth = hole_depth, .cover_depth = cover_depth,
+	*row = (TerrainRowMesh){ .set = set, .map_row = map_row, .hole_depth = hole_depth, .cover_depth = cover_depth, .ice = ice,
 	                         .generation = b3d_map_generation + 1, .used = terrain_clock };
 	build_terrain_row(t, row);
 	return row->mesh != NULL ? row : NULL;

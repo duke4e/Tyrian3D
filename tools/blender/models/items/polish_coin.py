@@ -16,9 +16,15 @@ A minted coin: a flat field with a raised rim, its inner side bevelled so it cat
 outer edge rounded into the coin's edge; on each face a raised five-pointed star, its ten facets meeting in ridges
 from its middle to its points (so the game's sun lights half of them: it reads as a star at 12 pixels and when the
 coin turns). 2.2 pixels thick, so that it is a bar, not a line, when edge on (the sprite's frame 4 is 3 pixels
-wide). Glossy and a little metallic, so it shines in the sprite's colour. Palette shades of ramp 0 without
-emission (polish_item_kit): color=sprite gives them the frame's ramp; the shades sit between the green coin's and
+wide). Glossy and a little metallic, so it shines in the sprite's colour. Palette shades of ramp 0:
+color=sprite gives them the frame's ramp; the shades sit between the green coin's and
 the gold one's, a little lighter (the game's light darkens what faces away from its sun).
+
+2026-12-23 (the critic of the views, 2D beside 3D: the coins cream-gold in 2D, dark bronze and nearly lost on TYRIAN's
+brown ground in 3D; the brightest tenth of their pixels 135 of 255 against 198): a third of it was metal, which shows
+the dark sky, and nothing in it gave light. It is less metallic now, the bevel is 13 and the edge 9, and every shade
+gives off a share of its own colour (OWN_LIGHT; the game turns it into the frame's ramp with the rest), so the coin keeps
+its colour when it turns from the light. Lighter shades (rim 13, field 10) were tried: the green coin came out cream.
 
 The coin's axis is the screen's Z (its face looks at the camera), its middle at (0, 0.5): the sprite's middle row,
 half a pixel right of its middle column, so that it turns in place.
@@ -50,13 +56,16 @@ PROFILE = [
 # field (as high as the rim), its foot sunk into the field.
 STAR_OUT, STAR_IN, STAR_RISE = 3.1, 1.38, 0.56
 
-SHADES = {"field": 9, "bevel": 12, "rim": 11, "outer": 10, "edge": 8, "star": 12}
-METAL = dict(metallic=0.35, roughness=0.3)
-FINISH = {"bevel": dict(metallic=0.35, roughness=0.22), "star": dict(metallic=0.35, roughness=0.24)}
+SHADES = {"field": 9, "bevel": 13, "rim": 11, "outer": 10, "edge": 9, "star": 12}
+OWN_LIGHT = 0.3   # each shade gives off this share of its colour: an item to be picked up, seen on dark ground
+METAL = dict(metallic=0.2, roughness=0.36)
+FINISH = {"bevel": dict(metallic=0.2, roughness=0.28), "star": dict(metallic=0.2, roughness=0.3)}
 
 
 def materials(name, ramp):
-    return {key: kit.shade(f"{name}_{key}", s, ramp, **FINISH.get(key, METAL)) for key, s in SHADES.items()}
+    glow = k.level_palette()
+    return {key: k.material(f"{name}_{key}", palette=16 * ramp + s, emission=glow[16 * ramp + s],
+                            emission_strength=OWN_LIGHT, **FINISH.get(key, METAL)) for key, s in SHADES.items()}
 
 
 def body(name, mats):

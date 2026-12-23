@@ -31,6 +31,12 @@ as before). Each is painted in rings about a point towards its upper right, wher
 it, the rim, the side. The unevenness is halved (a bubble is smooth). The paragraphs above and below describe the
 cushions as they were; the pad, tray and dome profiles are kept for them but no part uses them.
 
+One lump (2026-12-23, the critic of the views, 2D beside 3D: "the balls of the cluster lie over one another as one lump
+with a long middle ball in 2D; in 3D they are separate balls with gaps you see the black through, the middle one small"):
+the balls are up to a third bigger and sink into one another, the middle one a long one again, lying from between the two
+upper balls down to the lower right (columns 7-18 of rows 6-17), over the others. The pad round the glints is a shade
+lighter (0x48) and the glint 0x4d, as the sprite's highlights, its outline round (more rings near the balls' tops). The boiling cluster, built of this mesh, has the shape too.
+
 The footprints (superellipses, the pill's narrowing) were fitted to the sprite's outline. Each part
 is a lathe of its footprint along a profile; where parts meet, the faces near the other part are
 painted dark (a crease between the cushions, a groove round the pill's pad and ridge), cut along a
@@ -69,13 +75,13 @@ def pixel(col, row):
 # the height of their foot and their own height, their profile, segments round, and their group
 # (parts of one group meet in a groove, others in a crease)).
 PARTS = [
-    ("upper_left", (6.0, 7.4), (6.3, 5.9), -39.0, 2.0, 1.0, 0.0, 4.4, "ball", 48, "upper_left"),
-    ("middle", (13.4, 11.7), (5.0, 3.9), -30.0, 2.0, 1.0, 0.0, 4.6, "ball", 44, "middle"),
-    ("upper_right", (18.0, 6.2), (4.5, 4.4), -39.0, 2.0, 1.0, 0.0, 3.6, "ball", 40, "upper_right"),
-    ("right", (20.8, 12.5), (2.9, 2.6), -44.0, 2.0, 1.0, 0.0, 2.4, "ball", 28, "right"),
-    ("lower_left", (5.0, 18.5), (5.4, 4.9), -8.0, 2.0, 1.0, 0.0, 4.0, "ball", 44, "lower_left"),
-    ("small", (16.3, 17.2), (3.0, 2.5), -54.0, 2.0, 1.0, 0.0, 2.9, "ball", 28, "small"),
-    ("bottom", (13.2, 22.6), (4.4, 4.1), 2.0, 2.0, 1.0, 0.0, 3.6, "ball", 40, "bottom"),
+    ("upper_left", (6.2, 7.3), (6.7, 6.2), -39.0, 2.0, 1.0, 0.0, 4.5, "ball", 48, "upper_left"),
+    ("middle", (12.7, 11.6), (7.4, 5.1), -42.0, 2.0, 1.0, 0.0, 5.4, "ball", 52, "middle"),
+    ("upper_right", (17.9, 6.3), (4.9, 4.7), -39.0, 2.0, 1.0, 0.0, 4.0, "ball", 40, "upper_right"),
+    ("right", (20.4, 12.5), (3.4, 3.0), -44.0, 2.0, 1.0, 0.0, 2.9, "ball", 32, "right"),
+    ("lower_left", (5.5, 18.4), (5.9, 5.3), -8.0, 2.0, 1.0, 0.0, 4.2, "ball", 44, "lower_left"),
+    ("small", (15.6, 17.1), (3.9, 3.4), -54.0, 2.0, 1.0, 0.0, 3.6, "ball", 32, "small"),
+    ("bottom", (13.2, 21.9), (4.7, 4.7), 2.0, 2.0, 1.0, 0.0, 3.9, "ball", 40, "bottom"),
 ]
 
 # Profiles from the outline (r 1) to the middle (r 0): (r, height as a fraction of the part's).
@@ -91,7 +97,8 @@ PROFILES = {
              (0.58, 0.95), (0.38, 0.99), (0.0, 1.0)],
     # "ball": half a sphere, flattened by the part's height (the bubbles; the kinds above are no longer used).
     "ball": [(1.0, 0.0), (0.997, 0.08), (0.985, 0.17), (0.96, 0.28), (0.92, 0.39), (0.86, 0.51), (0.78, 0.626),
-             (0.68, 0.733), (0.56, 0.828), (0.42, 0.907), (0.26, 0.966), (0.0, 1.0)],
+             (0.68, 0.733), (0.58, 0.815), (0.48, 0.877), (0.38, 0.925), (0.28, 0.96), (0.18, 0.984), (0.09, 0.996),
+             (0.0, 1.0)],
 }
 # Where the profiles are painted, on their rings' radii: the pad profile's groove (between these r)
 # and raised middle (r below PAD), the profiles' steep sides (r above SIDE) and the dome's top.
@@ -239,8 +246,8 @@ class Part:
 
 def materials():
     return {
-        "core": k.material("bubbles_core", palette=0x49, roughness=0.42),
-        "pad": k.material("bubbles_pad", palette=0x46, roughness=0.46),
+        "core": k.material("bubbles_core", palette=0x4d, roughness=0.42),
+        "pad": k.material("bubbles_pad", palette=0x48, roughness=0.46),
         "rim": k.material("bubbles_rim", palette=0x45, roughness=0.48),
         "side": k.material("bubbles_side", palette=0x44, roughness=0.5),
         "groove": k.material("bubbles_groove", palette=0x43, roughness=0.55),

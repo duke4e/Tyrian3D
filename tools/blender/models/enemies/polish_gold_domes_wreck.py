@@ -26,6 +26,10 @@ model gold_domes_tl_wreck enemies/gold_domes_tl_wreck.glb origin (and _tr_, _bl_
 wreck 2 79 gold_domes_tr_wreck, wreck 2 115 gold_domes_bl_wreck, wreck 2 117 gold_domes_br_wreck (drawn with the live
 sprite lines' options, yaw=0 height=-4, at the live pieces' places).
 
+2026-12-23, the critic of the views (TYRIAN X: "a golden ring and claws in 2D, a dull bronze lump in 3D"): the gold and the
+blue-grey clamps have materials of their own here (wreck_materials: hardly metallic, a little light of their own), and
+only the breaks' very edges are scorched, so the torn gold stands out of the black housing.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --preview <prefix>, --only <model,...>.
 """
 import math
@@ -74,11 +78,11 @@ SOOT = [(Vector((X(19.0), Y(14.0), 3.0)), 9.0), (Vector((X(19.5), Y(32.0), 3.0))
 
 
 def gold_burn(co):
-    v = 0.25 + 0.3 * wk.perlin(co.x * 0.5 + 2.0, co.y * 0.5, co.z * 0.5)
+    v = 0.05 + 0.3 * wk.perlin(co.x * 0.5 + 2.0, co.y * 0.5, co.z * 0.5)
     for name, (c, r, z), radii, _ in BREAKS:
         x, y = P(c, r)
         d = math.sqrt(((co.x - x) / radii[0]) ** 2 + ((co.y - y) / radii[1]) ** 2 + ((co.z - z) / radii[2]) ** 2)
-        v += 0.75 * math.exp(-((d - 1.0) / 0.25) ** 2)
+        v += 0.7 * math.exp(-((d - 1.0) / 0.16) ** 2)
     return v
 
 
@@ -87,6 +91,18 @@ def steel_burn(co):
     for centre, reach in SOOT:
         v += 0.7 * math.exp(-((co - centre).length / reach) ** 2)
     return v
+
+
+def wreck_materials():
+    """The live machine's materials, its gold and clamps brighter (2026-12-23): the live ones, part metal, mirror the
+    dark sky, and scorched they were black."""
+    m = live.materials()
+    pal = k.level_palette()
+    for key, index in (("gold_dark", 0x16), ("gold_shade", 0x18), ("gold", 0x1a), ("gold_lit", 0x1c), ("gold_hi", 0x1e),
+                       ("clamp", 0x0a), ("clamp_lit", 0x6d)):
+        m[key] = k.material("goldmw_" + key, palette=index, metallic=0.1, roughness=0.4, emission=pal[index],
+                            emission_strength=0.2)
+    return m
 
 
 def wreck_whole(m):
@@ -126,7 +142,7 @@ def wreck_whole(m):
         mk.apply(obj)
         if obj.name.startswith(("rib", "clamp")):
             continue
-        gold = any(mt.name.startswith("goldm_gold") for mt in obj.data.materials)
+        gold = any(mt.name.startswith("goldmw_gold") for mt in obj.data.materials)
         scorch(obj, gold_burn if gold else steel_burn, levels=(0.62, 1.0) if gold else (0.55, 0.95))
         k.smooth(obj, 50 if gold else 35)
         # (at most 15 materials a model: the soot is the hole's black-brown)
@@ -143,7 +159,7 @@ def build():
     only = set(options["only"].split(",")) if "only" in options else None
     k.reset()
     bpy.context.scene.view_settings.view_transform = "Standard"
-    m = live.materials()
+    m = wreck_materials()
     whole = wreck_whole(m)
     triangulate(whole)
     print("whole gold domes wreck: %d triangles, %d objects" % (mk.triangles(whole), len(whole)))

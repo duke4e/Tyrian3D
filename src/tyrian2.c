@@ -183,6 +183,7 @@ void JE_starShowVGA(void)
 		}
 		else
 		{
+			dev_on_flat_frame(game_screen->pixels, game_screen->pitch);
 			JE_showVGA();
 		}
 	}
@@ -841,19 +842,60 @@ static void log_pace(void)
 	if (!dev_balance_on() || pace_tick++ % PACE_TICKS != 0)
 		return;
 	int foes = 0, walls = 0, items = 0, shots = 0;
+	// (tools/parameters.py: what the foes and shots are like. moved: pixels since the last sample, of those seen then)
+	static struct { int type, x, y; } last[COUNTOF(enemy)];
+	int kinds = 0, layers[3] = { 0, 0, 0 }, armor = 0, moved = 0, movers = 0, behind = 0, near_ship = 0, cells = 0;
+	int shot_speed = 0, shots_near = 0;
+	bool cell[6 * 4] = { false };
 	for (int i = 0; i < enemy_slots(); ++i)
 	{
+		const int was = last[i].type;
+		last[i].type = -1;
 		if (enemyAvail[i] == 1 || enemy[i].ex < -12 || enemy[i].ex > 300 || enemy[i].ey < -14 || enemy[i].ey > 184)
 			continue;
 		if (enemy[i].scoreitem)
+		{
 			++items;
-		else if (enemyAvail[i] == 0 && enemy[i].armorleft > 0)
-			++*(enemy[i].armorleft < 255 ? &foes : &walls);
+			continue;
+		}
+		if (enemyAvail[i] != 0 || enemy[i].armorleft == 0)
+			continue;
+		if (enemy[i].armorleft == 255)
+		{
+			++walls;
+			continue;
+		}
+		++foes;
+		const int x = enemy[i].ex + enemy[i].mapoffset, y = enemy[i].ey, layer = layer_of_slot(i);
+		bool first = true;
+		for (int k = 0; k < i && first; ++k)
+			first = last[k].type != enemy[i].enemytype;
+		kinds += first;
+		++layers[layer == 0 ? 0 : layer == 50 ? 2 : 1];
+		armor += enemy[i].armorleft;
+		if (was == enemy[i].enemytype)
+			moved += (int)(10 * sqrtf((float)((x - last[i].x) * (x - last[i].x) + (y - last[i].y) * (y - last[i].y)))), ++movers;
+		behind += y > player[0].y;
+		near_ship += abs(x - player[0].x) + abs(y - player[0].y) < 60;
+		bool *at = &cell[MIN(MAX((x - 24) / 44, 0), 5) + 6 * MIN(MAX(y / 46, 0), 3)];
+		cells += !*at;
+		*at = true;
+		last[i].type = enemy[i].enemytype;
+		last[i].x = x;
+		last[i].y = y;
 	}
 	for (int i = 0; i < ENEMY_SHOT_MAX; ++i)
-		shots += enemyShotAvail[i] == 0;
-	printf("pace: tick %d clock %u foes %d walls %d items %d shots %d boss %d\n", pace_tick - 1, (unsigned)curLoc, foes, walls,
-	       items, shots, boss_bar[0].link_num != 0 || boss_bar[1].link_num != 0);
+	{
+		if (enemyShotAvail[i] != 0)
+			continue;
+		++shots;
+		shot_speed += (int)(10 * sqrtf((float)(enemyShot[i].sxm * enemyShot[i].sxm + enemyShot[i].sym * enemyShot[i].sym)));
+		shots_near += abs(enemyShot[i].sx - player[0].x) + abs(enemyShot[i].sy - player[0].y) < 60;
+	}
+	printf("pace: tick %d clock %u foes %d walls %d items %d shots %d boss %d kinds %d sky %d ground %d top %d armor %d moved %d "
+	       "movers %d behind %d near %d cells %d shotspeed %d shotsnear %d scroll %d\n", pace_tick - 1, (unsigned)curLoc, foes, walls,
+	       items, shots, boss_bar[0].link_num != 0 || boss_bar[1].link_num != 0, kinds, layers[0], layers[1], layers[2], armor, moved,
+	       movers, behind, near_ship, cells, shot_speed, shots_near, map1YDelayMax > 1 ? 0 : (int)backMove);
 }
 
 // Tyrian3D: episode 7's enemies as tough as the GBC's and firing as often (event 203, right before the event that
@@ -903,18 +945,19 @@ static void gbc_fire(struct JE_SingleEnemyType *en, int pace, bool plain)
 	}
 	for (int j = 0; j < 3; ++j)
 		if (en->tur[j] < 251)
-			en->freq[j] = j == gun ? pace : 0;
+			en->freq[j] = j == gun ? SDL_min(pace, 255) : 0;
 }
 
 // (Of the GBC enemies that never fire, each GBC_ARMED-th fires after all, now and then: a
 // fifth of the originals' shots flew in most of these levels, none at all in OASIS, LAVA I, TUNNEL and FLEET, "nije
 // izazovna", the user, 2026-12-21. Counted from the level's start, so a level is the same each time.)
 // (A level may ask for more, event 213, GBC_FIRE: each d1-th of them, d2 clock apart at least; all that fire wait d3
-// percent of their time between shots, 0 as it is.)
+// percent of their time between shots, 0 as it is, and none more often than every d6 ticks: ICE EXIT's fighters, which
+// the GBC has fire every 11 ticks into its ten shots at most.)
 #define GBC_ARMED 3
 #define GBC_ARMED_EVERY 40  // clock between two of them at least (LAVA II's swarms)
 #define GBC_PACE_LEAST 30   // ticks between shots a level's pace goes down to (a turret fired an unbroken string)
-static struct { int nth, apart, pace, gun; } gbc_arm = { GBC_ARMED, GBC_ARMED_EVERY, 0, 0 };  // (gun: another episode's, arm_quiet)
+static struct { int nth, apart, pace, gun, least; } gbc_arm = { GBC_ARMED, GBC_ARMED_EVERY, 0, 0, 0 };  // (gun: another episode's, arm_quiet)
 static int gbc_unarmed = 0;
 static unsigned int gbc_armed_next = 0;
 
@@ -1006,6 +1049,8 @@ static void gbc_fight(struct JE_SingleEnemyType *en, int head)
 		}
 		if (pace > 0 && gbc_arm.pace > 0)
 			pace = SDL_max(SDL_min(pace, GBC_PACE_LEAST), pace * gbc_arm.pace / 100);
+		if (pace > 0)
+			pace = SDL_max(pace, gbc_arm.least);
 		gbc_fire(en, pace, plain);
 	}
 }
@@ -1093,6 +1138,18 @@ static int enemy_model_top(unsigned int i)
 	return vy > 0 ? -112 - l3d_field_ahead : -26 - SDL_max(screen_overscan_rows, l3d_field_ahead);
 }
 
+// Tyrian3D: whether another piece of the enemy's object (a "gbc ... alone" line's parts) is near it.
+static bool gbc_piece_beside(unsigned int i, const M3DGbcPart *parts, int count)
+{
+	for (unsigned int j = 0; j < COUNTOF(enemy); ++j)
+		if (j != i && enemyAvail[j] != 1 && abs(enemy[j].ex - enemy[i].ex) <= 60 && abs(enemy[j].ey - enemy[i].ey) <= 60)
+			for (int k = 0; k < count; ++k)
+				if (enemy[j].egr[0] == parts[k].sprite && enemy[j].egr[0] != enemy[i].egr[0] &&
+				    SDL_tolower((unsigned char)enemy_sheet_letter(enemy[j].sprite2s)) == parts[k].sheet)
+					return true;
+	return false;
+}
+
 // Tyrian3D: an episode-7 enemy whose look is a piece of a PC object draws the whole object instead, or nothing where
 // another piece's line draws it (models.cfg "gbc" lines, m3d_gbc_whole; the user, 2026-11-05: "svi protivnici trebali
 // biti u 1 komadu"): ASTEROID's claw orb was its bottom left quarter, SPACE's fish heads their left halves; false: as
@@ -1104,13 +1161,8 @@ static bool draw_gbc_whole(unsigned int i)
 	const int count = m3d_gbc_whole(enemy_sheet_letter(enemy[i].sprite2s), enemy[i].egr[0], &parts, &alone);
 	if (count < 0)
 		return false;
-	if (alone)  // (a line for it without the object's other pieces: with one of them near, as itself)
-		for (unsigned int j = 0; j < COUNTOF(enemy); ++j)
-			if (j != i && enemyAvail[j] != 1 && abs(enemy[j].ex - enemy[i].ex) <= 60 && abs(enemy[j].ey - enemy[i].ey) <= 60)
-				for (int k = 0; k < count; ++k)
-					if (enemy[j].egr[0] == parts[k].sprite && enemy[j].egr[0] != enemy[i].egr[0] &&
-					    SDL_tolower((unsigned char)enemy_sheet_letter(enemy[j].sprite2s)) == parts[k].sheet)
-						return false;
+	if (alone && gbc_piece_beside(i, parts, count))  // (a line for it without the object's other pieces)
+		return false;
 	const float x0 = enemy[i].ex + tempMapXOfs + 6, y0 = enemy[i].ey + 7;
 	const int vx = enemy[i].exc, vy = enemy[i].eyc + enemy[i].fixedmovey + tempBackMove;
 	for (int k = 0; k < count; ++k)
@@ -1151,6 +1203,74 @@ static bool draw_gbc_look(unsigned int i)
 		p->forecast = 0;
 	}
 	smoulder(i, x0, y0, enemy[i].size == 1);
+	return true;
+}
+
+// Tyrian3D: the same two in the 2D view (the critic of both views, 2026-12-23: WARP's and JUNGLE II's bosses were
+// scraps of other bosses there, ASTEROID's claw orb a quarter): the whole object's sprites in place of the piece's.
+static Sprite2_array *loaded_enemy_sheet(char letter)
+{
+	for (size_t k = 0; k < COUNTOF(enemySpriteSheetIds); ++k)
+		if (enemySpriteSheets[k].data != NULL && enemySpriteSheetIds[k] > 0 && enemySpriteSheetIds[k] <= COUNTOF(shapeFile) &&
+		    SDL_tolower((unsigned char)shapeFile[enemySpriteSheetIds[k] - 1]) == SDL_tolower((unsigned char)letter))
+			return &enemySpriteSheets[k];
+	return NULL;
+}
+
+// (dx, dy: its centre from the enemy's)
+static void blit_enemy_part(unsigned int i, const Sprite2_array *sheet, unsigned int sprite, bool large, int dx, int dy)
+{
+	const int left = enemy[i].ex + tempMapXOfs + dx, top = enemy[i].ey + dy;
+	for (int tile = 0; tile < (large ? 4 : 1); ++tile)
+	{
+		const int x = left + (large ? tile % 2 * 12 - 6 : 0), y = top + (large ? tile / 2 * 14 - 7 : 0);
+		const unsigned int index = sprite + tile % 2 + tile / 2 * 19;
+		if (y <= -20 - screen_overscan_rows || y >= 190 || x <= -12 || x >= VGAScreen->w)
+			continue;
+		if (x < 0 || x > VGAScreen->w - 12)
+			blit_sprite2_clip(VGAScreen, x, y, *sheet, index);
+		else if (enemy[i].filter != 0)
+			blit_sprite2_filter(VGAScreen, x, y, *sheet, index, enemy[i].filter);
+		else
+			blit_sprite2(VGAScreen, x, y, *sheet, index);
+	}
+}
+
+// Draws the enemy as the 3D view does its object (draw_gbc_look, draw_gbc_whole); false: as itself.
+static bool blit_gbc_object(unsigned int i)
+{
+	if (episodeNum != EPISODE_GBC || enemy[i].sprite2s == NULL)
+		return false;
+	if (gbc_look_id[i] != 0)
+	{
+		for (unsigned int k = 0; k < gbc_look_parts[i]; ++k)
+		{
+			const GbcLookPart *p = &gbc_look[i][k];
+			const Sprite2_array *sheet = loaded_enemy_sheet(p->sheet);
+			if (sheet == NULL)
+				return false;
+			blit_enemy_part(i, sheet, p->sprite, p->large, p->dx, p->dy);
+		}
+		if (gbc_look_parts[i] > 0)
+			return true;
+		for (unsigned int j = 0; j < COUNTOF(enemy); ++j)
+			if (j != i && enemyAvail[j] != 1 && gbc_look_id[j] == gbc_look_id[i] && gbc_look_parts[j] > 0)
+				return true;
+		return false;
+	}
+	const M3DGbcPart *parts;
+	bool alone;
+	const int count = m3d_gbc_whole(enemy_sheet_letter(enemy[i].sprite2s), enemy[i].egr[0], &parts, &alone);
+	if (count < 0 || (alone && gbc_piece_beside(i, parts, count)))
+		return false;
+	for (int k = 0; k < count; ++k)
+		if (parts[k].model >= 0 || loaded_enemy_sheet(parts[k].sheet) == NULL)
+			return false;
+	// (its frames: the piece's own animation, for a part that is the piece; the others stand)
+	for (int k = 0; k < count; ++k)
+		blit_enemy_part(i, loaded_enemy_sheet(parts[k].sheet),
+		                parts[k].sprite == enemy[i].egr[0] ? enemy[i].egr[enemy[i].enemycycle - 1] : parts[k].sprite, true,
+		                parts[k].dx, parts[k].dy);
 	return true;
 }
 
@@ -1239,6 +1359,12 @@ static bool draw_enemy_model(unsigned int i)
 	case M3D_YAW_FRAMES:
 		yaw = look.yaw + (enemy[i].enemycycle - 1) * look.yaw_step;
 		break;
+	case M3D_YAW_COMPASS:
+	{
+		static const float headings[8] = { -45, 0, 45, -90, 90, -135, 180, 135 };
+		yaw = headings[(enemy[i].enemycycle - 1) & 7];
+		break;
+	}
 	}
 
 	// Turning items: each slot a little ahead of the previous one, so they don't turn in step.
@@ -1853,6 +1979,8 @@ static void draw_coming_enemies(int enemy_offset)
 			ey += ev->eventdat5;
 			if (bottom_y != 0)
 				ey = bottom_y;
+			else if (ey > -14)
+				continue;  // (made in sight, FLEET's escort at the sides: it would come down the screen before it is there)
 			// Events 49-52 give the enemy no speed of their own (eventdat3 and 6 mean other things).
 			const int own_dy = custom ? dat->ymove : dat->ymove + ev->eventdat3 + ev->eventdat6 * (ev->eventtype != 12);
 			const float dy = own_dy + carried;
@@ -1983,6 +2111,10 @@ static void draw_standins(int set)
 		l3d_group_last_object(STANDIN_GROUP + s->group, 0);
 		l3d_key_last_object(STANDIN_KEY + (Uint32)i, NULL, NULL);
 		l3d_standin_last_object(mode);
+		// (Painted on the ground, it is as far down in the game's order as the ground: a map over it covers it, though
+		// that is drawn before the enemies are. DELICORE's wrecks stood on its purple floor.)
+		if (set == 1)
+			l3d_frame.objects[l3d_frame.object_count - 1].phase = ground->phase;
 		if (look.layer > 0)
 			l3d_layer_last_object((L3DLayerType)(look.layer - 1));
 	}
@@ -1996,10 +2128,26 @@ static void show_field(int enemy_index, int x, int y, P3DField field, float reac
 	if (!l3d_enabled || enemy_index < 0 || enemy_index >= 100)
 		return;
 	static Uint32 last_pulse[ENEMY_SLOTS];
-	const bool pulse = l3d_frame_number - last_pulse[enemy_index] >= 24;
+	bool pulse = l3d_frame_number - last_pulse[enemy_index] >= 36;
+	// One of the pieces of a thing pulses, from the middle of them all (a glass globe of four had a pair of rings on it,
+	// like spectacles: HARVEST).
+	float dx = 0, dy = 0;
+	int pieces = 1;
+	for (int i = 0; i < 100 && enemy[enemy_index].linknum != 0; ++i)
+	{
+		const int ox = enemy[i].ex - enemy[enemy_index].ex, oy = enemy[i].ey - enemy[enemy_index].ey;
+		if (i == enemy_index || enemyAvail[i] == 1 || enemy[i].linknum != enemy[enemy_index].linknum || abs(ox) > 60 || abs(oy) > 60)
+			continue;
+		if (i < enemy_index && l3d_frame_number - last_pulse[i] < 36)
+			pulse = false;
+		dx += ox;
+		dy += oy;
+		++pieces;
+	}
 	if (pulse)
 		last_pulse[enemy_index] = l3d_frame_number;
-	p3d_field((float)x + 6, (float)y + 7, enemy[enemy_index].enemyground ? 4.0f : 30.0f, field, reach, pulse);
+	p3d_field((float)x + 6 + (pulse ? dx / pieces : 0), (float)y + 7 + (pulse ? dy / pieces : 0),
+	          enemy[enemy_index].enemyground ? 4.0f : 30.0f, field, reach, pulse);
 }
 
 /*
@@ -2124,6 +2272,10 @@ static void draw_enemy_slots(int layer, int from, int to) // actually does a who
 				{
 					// drawn as a 3D model
 				}
+				else if (blit_gbc_object(i))
+				{
+					// (Tyrian3D: episode 7's whole object)
+				}
 				else if (enemy[i].size == 1) // 2x2 enemy
 				{
 					if (enemy[i].ey > -13 - screen_overscan_rows)
@@ -2145,9 +2297,10 @@ static void draw_enemy_slots(int layer, int from, int to) // actually does a who
 
 				enemy[i].filter = 0;
 			}
-			// Tyrian3D: the wide 3D view sees beyond those sides near its top, as far as enemies live: their models
-			// there too (the game goes on as ever: no animation step, no sprite), so they don't pop in at the edges.
-			else if (l3d_field_wide && l3d_capturing && enemy[i].ex + tempMapXOfs > -80 && enemy[i].ex + tempMapXOfs < 340 &&
+			// Tyrian3D: the 3D view sees beyond those sides near its top, the wide one as far as enemies live: their models
+			// there too (the game goes on as ever: no animation step, no sprite), so they don't pop in at the edges, nor come in
+			// a piece at a time (SAVARA's ring ship).
+			else if (l3d_capturing && enemy[i].ex + tempMapXOfs > -80 && enemy[i].ex + tempMapXOfs < 340 &&
 			         enemy[i].egr[enemy[i].enemycycle - 1] != 999)
 				draw_enemy_model(i);
 
@@ -3076,7 +3229,7 @@ start_level_first:
 	gbc_armed_next = 0;
 	gbc_arm.nth = GBC_ARMED;
 	gbc_arm.apart = GBC_ARMED_EVERY;
-	gbc_arm.pace = gbc_arm.gun = 0;
+	gbc_arm.pace = gbc_arm.gun = gbc_arm.least = 0;
 
 	JE_drawOptionLevel();
 
@@ -3293,9 +3446,10 @@ level_loop:
 	if (SDL_getenv("TYR3D_LOG_MOVES") != NULL)
 		for (int i = 0; i < enemy_slots(); i++)
 			if (enemyAvail[i] != 1)
-				printf("move: clock %u slot %d enemy %u at %d,%d moving %d,%d+%d steer %d,%d link %d\n", (unsigned)curLoc, i,
-				       enemy[i].enemytype, enemy[i].ex, enemy[i].ey, enemy[i].exc, enemy[i].eyc, enemy[i].fixedmovey,
-				       enemy[i].xaccel, enemy[i].yaccel, enemy[i].linknum);
+				printf("move: clock %u slot %d enemy %u at %d,%d moving %d,%d+%d steer %d,%d link %d swing %d,%d item %d first %d\n",
+				       (unsigned)curLoc, i, enemy[i].enemytype, enemy[i].ex, enemy[i].ey, enemy[i].exc, enemy[i].eyc,
+				       enemy[i].fixedmovey, enemy[i].xaccel, enemy[i].yaccel, enemy[i].linknum, enemy[i].excc, enemy[i].eycc,
+				       enemy[i].scoreitem, gbc_head[i]);
 
 	if (isNetworkGame && reallyEndLevel)
 		goto start_level;
@@ -3582,8 +3736,7 @@ level_loop:
 						const bool pooled = gbc_in_pool(b) && armorleft < 255;
 						if (pooled)
 							armorleft = gbc_pool_left();
-						else
-							damage = tough_damage(b, damage);  // (Tyrian3D: a tougher enemy)
+						damage = tough_damage(b, damage);  // (Tyrian3D: a tougher enemy)
 
 						temp = enemy[b].linknum;
 						if (temp == 0)
@@ -3778,6 +3931,7 @@ level_loop:
 											{
 												// in galaga mode player 2 is sidekick, so give cash to player 1
 												player[galagaMode ? 0 : playerNum - 1].cash += enemy[temp2].evalue;
+												dev_balance("cash", enemy[temp2].evalue);  // Tyrian3D dev
 											}
 										}
 
@@ -3972,6 +4126,7 @@ draw_player_shot_loop_end:
 		}
 	}
 
+	l3d_enemies_over = topEnemyOver || skyEnemyOverAll;
 	l3d_phase(L3D_BG3_OVER);
 	if (background3over == 1)
 		draw_background_3(VGAScreen);
@@ -6443,19 +6598,39 @@ void JE_displayText(void)
 	story_end();
 }
 
-// A free slot for a layer (offset: where its 25 start): one of its own, or a spare one; -1 when all are taken.
-static int free_enemy_slot(int offset)
+// A free slot for a layer (offset: where its 25 start) after another one: one of its own, or a spare one; -1 when all are
+// taken.
+static int free_enemy_slot_after(int offset, int last)
 {
 	for (int i = offset; i < offset + LAYER_ENEMIES; ++i)
-		if (enemyAvail[i] == 1)
+		if (enemyAvail[i] == 1 && i > last)
 			return i;
 	for (int i = PC_ENEMY_SLOTS; i < enemy_slots(); ++i)
-		if (enemyAvail[i] == 1)
+		if (enemyAvail[i] == 1 && i > last)
 		{
 			spare_layer[i - PC_ENEMY_SLOTS] = (Uint8)offset;
 			return i;
 		}
 	return -1;
+}
+
+static int free_enemy_slot(int offset)
+{
+	return free_enemy_slot_after(offset, -1);
+}
+
+// A free slot for an event's enemy. Episode 7's come in spare slots too, so what one tick's events make can go after one
+// another there, in the order they are drawn in: TUNNEL's boss and the rocks over it, two layers in their original, took
+// what slots were free and lay through one another.
+static int event_enemy_slot(int offset, Uint32 group)
+{
+	int last = -1;
+	if (episodeNum == EPISODE_GBC)
+		for (int i = 0; i < enemy_slots(); ++i)
+			if (enemyAvail[i] != 1 && enemy_group[i] == group && layer_of_slot(i) == offset)
+				last = i;
+	const int slot = free_enemy_slot_after(offset, last);
+	return slot >= 0 ? slot : free_enemy_slot(offset);
 }
 
 Sint16 JE_newEnemy(int enemyOffset, Uint16 eDatI, Sint16 uniqueShapeTableI)
@@ -6790,7 +6965,7 @@ static void log_lost_enemy(JE_word offset)
 
 void JE_createNewEventEnemy(JE_byte enemyTypeOfs, JE_word enemyOffset, Sint16 uniqueShapeTableI)
 {
-	b = free_enemy_slot(enemyOffset) + 1;
+	b = event_enemy_slot(enemyOffset, (Uint32)eventRec[eventLoc-1].eventtime + 1) + 1;
 
 	if (b == 0)
 	{
@@ -8012,7 +8187,8 @@ void JE_eventSystem(void)
 	case GBC_FIRE:  // Tyrian3D: how much the level's enemies fire (episode 7: gbc_fight; others: arm_quiet)
 		gbc_arm.nth = SDL_max(1, eventRec[eventLoc-1].eventdat);
 		gbc_arm.apart = SDL_max(0, eventRec[eventLoc-1].eventdat2);
-		gbc_arm.pace = eventRec[eventLoc-1].eventdat3;
+		gbc_arm.pace = eventRec[eventLoc-1].eventdat3 + eventRec[eventLoc-1].eventdat5;  // (a byte each, 127 at most)
+		gbc_arm.least = eventRec[eventLoc-1].eventdat6;
 		gbc_arm.gun = episodeNum == EPISODE_GBC ? 0 : eventRec[eventLoc-1].eventdat4;
 		break;
 

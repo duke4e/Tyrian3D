@@ -22,6 +22,12 @@ As the 4x upscale and the frames draw it:
   the tubes from row 2 to row 7, its lower end (rows 8-10) free of them, a dark notch up its middle
   between two short legs (row 10).
 
+2026-12-23, the critic of the views (IXMUCANE: "a light tan bundle that never gets thin in 2D; in 3D two thin dark tubes
+apart as it rolls"): seen on edge, the flat middle tube left a gap between the two tubes, and the tan, a third metal, was
+the dark sky's. The middle tube is nearly as thick as the tubes now (MID_THICK), wide enough to touch them, so that the bundle holds
+together at every angle (the frames roll it from 12 pixels across to one tube's width), and all tans are matt, a shade or
+two lighter, with a little light of their own.
+
 Origin at the sprite's centre (pixel 6, 7); +Y up the sprite, +Z towards the camera.
 
 Replaces wave3_y.py's twin_tube() (with its @y.model decorator) and TWIN, and wave3_y_art.py's TWIN and
@@ -45,7 +51,7 @@ import tyrkit as k  # noqa: E402
 FRAMES = [19, 38, 57, 76, 95, 114, 133, 152, 132, 151]   # the animation; the game rolls 18 degrees a frame
 ROLL_STEP = 18.0
 
-TUBE_X, TUBE_R = 4.05, 1.55
+TUBE_X, TUBE_R = 3.75, 1.75
 TOP, BOTTOM = 6.65, -6.6          # the tubes' ends (2/3 into rows 0 and 13)
 GLOW_Y = 5.05                     # the glowing top below this... (row 1)
 COLLARS = [(4.05, 5.0), (-2.05, -1.0)]  # (from y, to y): rows 2 and 8
@@ -54,7 +60,7 @@ FORK_Y = -4.35                    # the fork's slot from here down (rows 11-12)
 FORK_GAP = 0.36                   # half the slot's width
 # The middle tube: half-width, half-thickness; from its top down to where it leaves the tubes, then its
 # lower end and its legs.
-MID_HALF, MID_THICK = 2.75, 0.95
+MID_HALF, MID_THICK = 2.85, 1.7
 MID_TOP, MID_JOIN, MID_BOTTOM = 5.6, -1.2, -4.6
 LEG_HALF, NOTCH_HALF, NOTCH_TOP = 1.95, 0.72, -2.6
 
@@ -171,11 +177,14 @@ def middle(m):
 
 def materials():
     pal = k.level_palette()
+
+    def matt(name, index):
+        return k.material(name, palette=index, metallic=0.05, roughness=0.45, emission=pal[index], emission_strength=0.18)
     return {
-        "tan": k.material("twin_tan", palette=0x1a, metallic=0.3, roughness=0.38),
-        "collar": k.material("twin_collar", palette=0x1c, metallic=0.3, roughness=0.32),
-        "tan_dark": k.material("twin_tan_dark", palette=0x17, metallic=0.3, roughness=0.42),
-        "middle": k.material("twin_middle", palette=0x19, metallic=0.3, roughness=0.36),
+        "tan": matt("twin_tan", 0x1c),
+        "collar": matt("twin_collar", 0x1e),
+        "tan_dark": matt("twin_tan_dark", 0x18),
+        "middle": matt("twin_middle", 0x1a),
         "notch": k.material("twin_notch", palette=0x12, metallic=0.2, roughness=0.6),
         "glow": k.material("twin_glow", palette=0x77, roughness=0.5, emission=pal[0x77], emission_strength=1.1),
         "glow_hot": k.material("twin_glow_hot", palette=0x7a, roughness=0.5, emission=pal[0x7a], emission_strength=1.6),

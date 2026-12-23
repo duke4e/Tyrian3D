@@ -23,6 +23,9 @@ on z = 0; the game centres it in height on its layer).
 Replaces wave3_j.py's medallion_red() (its @model("medallion_red", [(D, 117, True)]) registration; wave3_j_art.py's
 D117 goes with it, nothing else uses it): remove it so that it doesn't overwrite this model.
 
+2026-12-23: the ornament's facets are lighter and have painted bevels now (its script says why); the copper ones follow
+it (COPPER's _light, _lit and _shade).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouette against
 enemy_D.png's 117), --preview <prefix>.
 """
@@ -42,12 +45,15 @@ from polish_machine_kit import k  # noqa: E402
 # as the gold's in ramp 1), metallic, roughness.
 COPPER = {
     "ornament_backing": ("medal_backing", 0x42, 0.25, 0.5),
-    "ornament_gold": ("medal_copper", 0x49, 0.5, 0.3),
-    "ornament_gold_mid": ("medal_copper_mid", 0x48, 0.5, 0.32),
+    "ornament_gold": ("medal_copper", 0x49, 0.4, 0.36),
+    "ornament_gold_light": ("medal_copper_light", 0x4b, 0.4, 0.36),
+    "ornament_gold_mid": ("medal_copper_mid", 0x4a, 0.4, 0.36),
     "ornament_gold_low": ("medal_copper_low", 0x46, 0.5, 0.34),
-    "ornament_ridge": ("medal_ridge", 0x4d, 0.35, 0.24),
+    "ornament_lit": ("medal_lit", 0x4d, 0.1, 0.4),
+    "ornament_shade": ("medal_shade", 0x45, 0.1, 0.5),
+    "ornament_ridge": ("medal_lit", 0x4d, 0.1, 0.4),      # (shared: a model has at most 15 materials)
     "ornament_bezel": ("medal_bezel", 0x4b, 0.5, 0.24),
-    "ornament_loop": ("medal_loop", 0x4a, 0.5, 0.26),
+    "ornament_loop": ("medal_copper_mid", 0x4a, 0.4, 0.36),
     "ornament_bead": ("medal_bead", 0x4b, 0.45, 0.27),
     "ornament_socket": ("medal_socket", 0x41, 0.1, 0.65),
     "ornament_gem": ("medal_cabochon", 0x75, 0.1, 0.1),   # replaced by the cut stone

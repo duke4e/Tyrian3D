@@ -26,6 +26,11 @@ The sprite is symmetric about the edge between its columns 11 and 12 (x = 0 here
 about x = 0 and its left parts mirrored. Origin at the sprite's centre (pixel 12, 14); +Y up the sprite,
 +Z towards the camera.
 
+2026-12-23, the view critic's finding (VAULT, given to purple_shield, which has no fire: "bright orange-red flames from the
+ship's engines in 2D; in 3D thin, see-through, dull red spikes without glow"): the flames are wider (FLAME_WIDE), their
+layers two to five shades hotter (red-orange tongues, orange inside, yellow at the root), and models.cfg's halo is wider
+and orange (18:0.5:121).
+
 Replaces misc.py's purple_fighter() and PURPLE_FIGHTER: remove them (and the call) so that it doesn't
 overwrite these models.
 
@@ -86,25 +91,26 @@ FLAME_Z = 3.35
 # The flames' layers: (name, the share of the tongue's length they reach, of its width, of its height):
 # each inner layer narrower and shorter but a little taller, so that it shows on top of the outer.
 FLAME_LAYERS = [("flame_tip", 1.0, 1.0, 1.0), ("flame_mid", 0.7, 0.66, 1.12), ("flame_hot", 0.42, 0.4, 1.22)]
+FLAME_WIDE = 1.2
 FRAMES = [
     ("purple_fighter", 45,
      [([(2.55, 4.6), (2.65, 6.0), (2.6, 7.4), (2.45, 8.7), (2.5, 9.95)], [1.45, 1.55, 1.25, 0.65, 0.0], 1.15)],
-     {"flame_tip": (0x73, 1.0), "flame_mid": (0x74, 1.25), "flame_hot": (0x75, 1.6),
+     {"flame_tip": (0x75, 1.0), "flame_mid": (0x77, 1.2), "flame_hot": (0x7a, 1.3),
       "slit_core": (0x74, 1.1), "slit": (0x72, 0.85), "slit_front": (0x51, 0.0)}),
     ("purple_fighter_47", 47,
      [([(2.55, 4.6), (2.7, 6.2), (2.65, 7.9), (2.45, 9.7), (2.5, 11.95)], [1.4, 1.5, 1.1, 0.55, 0.0], 1.1)],
-     {"flame_tip": (0x74, 1.05), "flame_mid": (0x75, 1.35), "flame_hot": (0x77, 1.75),
+     {"flame_tip": (0x75, 1.05), "flame_mid": (0x78, 1.2), "flame_hot": (0x7b, 1.35),
       "slit_core": (0x74, 1.15), "slit": (0x73, 0.9), "slit_front": (0x72, 0.8)}),
     ("purple_fighter_49", 49,
      [([(2.4, 4.6), (2.15, 6.2), (2.3, 8.0), (2.6, 10.1), (2.5, 12.9)], [1.75, 1.95, 1.4, 0.7, 0.0], 1.3),
       ([(3.4, 4.9), (4.55, 6.0), (5.65, 7.3), (6.65, 8.8), (7.45, 10.75)], [0.95, 1.0, 0.72, 0.4, 0.0], 0.8),
       ([(1.2, 4.8), (0.85, 6.2), (0.5, 7.3)], [1.2, 0.95, 0.0], 0.85)],
-     {"flame_tip": (0x73, 1.1), "flame_mid": (0x76, 1.45), "flame_hot": (0x7a, 2.0),
+     {"flame_tip": (0x76, 1.1), "flame_mid": (0x79, 1.25), "flame_hot": (0x7c, 1.4),
       "slit_core": (0x76, 1.3), "slit": (0x74, 1.0), "slit_front": (0x72, 0.85)}),
     ("purple_fighter_51", 51,
      [([(2.55, 4.6), (2.65, 6.1), (2.6, 7.8), (2.45, 9.6), (2.5, 11.95)], [1.5, 1.55, 1.15, 0.58, 0.0], 1.15),
       ([(3.5, 5.0), (4.5, 5.9), (5.4, 7.0), (6.3, 8.35)], [0.8, 0.75, 0.42, 0.0], 0.68)],
-     {"flame_tip": (0x73, 1.05), "flame_mid": (0x74, 1.35), "flame_hot": (0x77, 1.75),
+     {"flame_tip": (0x75, 1.05), "flame_mid": (0x78, 1.2), "flame_hot": (0x7b, 1.35),
       "slit_core": (0x79, 1.45), "slit": (0x76, 1.1), "slit_front": (0x72, 0.85)}),
 ]
 
@@ -324,6 +330,7 @@ def flames(spec, mats):
     parts = []
     segments = 10
     for i, (path, widths, height) in enumerate(spec):
+        widths = [w * FLAME_WIDE for w in widths]
         pts = [Vector((-x, y, FLAME_Z)) for x, y in path]
         # The path smoothed (Catmull-Rom through its points), the widths along it.
         dense, dense_w = [], []

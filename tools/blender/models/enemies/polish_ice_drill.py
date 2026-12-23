@@ -50,6 +50,13 @@ muzzle and the bracket are gone (the bracket was the collar's right side). The n
 runs through the knuckle into the bulb, so the flange, the knuckle and the head are joined by a shaft that shows. The
 frames 205 and 203 slide the socket and the bit with the head.
 
+The hood closed and the head filled (2026-12-23, the critic of the views in CAMANIS: "a hollow ring in 3D, a red claw in
+2D"): the opening began at row 8.6 of the hood's top, 8.6 pixels up, which the camera sees three rows farther up: the hood was
+a red hoop round a black hole. It begins at row 13 (OPENING), so that the red shell covers what the sprite draws red, and the
+inner fingers come out of its edge and reach down to row 19, over the piston. The arm's head was an octagon's rim round a
+black hole: its bulb reaches down to row 46 now, over the socket's back half, and the socket is narrower, tapers to the
+drill's point and is a shallow dark steel trough (SOCKET_FLOOR) with a thicker bit standing out of it.
+
 Where it stands: the drill stands on the ice at its hood, its arm lying on it (the whole on z = 0, the head's lowest
 point just over it); models drawn at their origin stand at the ground enemies' layer, 4 pixels above the terrain, so
 height=-4 on both sprite lines sets them on the ice, as the bunker and the globe stand (the game lifts the two pieces
@@ -109,15 +116,15 @@ def YE(r):
 # flattened, the opening at its front (half-width, from row, down to row), the cavity's floor.
 HOOD = (12.3, 10.0, 12.4, 3.0)
 HOOD_H, HOOD_FLAT = 8.6, 0.82
-OPENING = (7.9, 8.6, 26.0)
+OPENING = (7.9, 13.0, 26.0)
 CAVITY_FLOOR = 0.6
 # The lamp on its back (middle column and row, half-axes, how far it stands out).
 LAMP = (11.0, 3.2, 3.3, 2.0, 0.35)
 # The fingers of the cheeks (the left side's; mirrored): [(column, row, height, radius)] along each.
 FINGERS = [[(3.0, 7.0, 6.2, 1.7), (2.9, 10.0, 5.6, 1.75), (3.1, 13.0, 4.8, 1.65), (3.7, 16.0, 3.8, 1.45),
             (4.6, 18.6, 2.8, 1.15), (5.6, 20.4, 2.0, 0.8), (6.4, 21.3, 1.5, 0.4)],
-           [(6.4, 9.6, 6.8, 1.3), (6.2, 12.0, 6.0, 1.35), (6.0, 14.2, 5.0, 1.2), (6.3, 16.0, 4.0, 0.95),
-            (6.9, 17.4, 3.2, 0.5)]]
+           [(6.6, 11.0, 7.0, 1.4), (6.3, 13.4, 6.5, 1.55), (6.0, 15.6, 5.5, 1.4), (6.3, 17.5, 4.4, 1.1),
+            (7.0, 19.2, 3.4, 0.5)]]
 # The piston's fork in the opening: the prongs (column, rows), their half-width; the pin (rows); the block they stand
 # on (columns, rows, top).
 PRONGS = [(8.5, 13.8, 21.4), (13.5, 13.8, 21.4)]
@@ -135,12 +142,13 @@ KNUCKLE = (36.4, 2.8, 1.6)       # middle row, radius across, radius along
 # The head: the bulb at its back, and in front of it the socket: an eight-sided collar round a dark hollow, the bit
 # lying in it. The socket's plan [(x off the axis, row)], its wall's width, its foot and rim (z), the hollow's floor,
 # how narrow its foot is against its rim; the bit's profile [(row, radius)] and its axis' height.
-BULB = [(37.6, 2.0), (38.2, 4.0), (39.2, 5.5), (40.4, 6.3), (41.8, 6.7), (43.0, 6.7), (43.7, 6.0), (44.1, 0.02)]
+BULB = [(37.6, 2.0), (38.2, 4.0), (39.2, 5.5), (40.4, 6.3), (41.8, 6.7), (43.6, 6.7), (45.0, 6.0), (45.9, 4.4),
+        (46.2, 0.02)]
 HEAD_FLAT = 0.74
-SOCKET = [(-5.6, 41.6), (5.6, 41.6), (7.0, 43.4), (7.0, 48.0), (2.4, 52.8), (-2.4, 52.8), (-7.0, 48.0), (-7.0, 43.4)]
-SOCKET_WALL, SOCKET_Z, SOCKET_FLOOR, SOCKET_FOOT = 1.25, (0.5, 8.9), 1.8, 0.62
-BIT = [(43.4, 0.9), (48.4, 1.15), (50.0, 0.9), (51.3, 0.2)]
-BIT_Z = 6.4
+SOCKET = [(-5.4, 42.4), (5.4, 42.4), (6.6, 44.0), (6.6, 47.0), (2.0, 52.9), (-2.0, 52.9), (-6.6, 47.0), (-6.6, 44.0)]
+SOCKET_WALL, SOCKET_Z, SOCKET_FLOOR, SOCKET_FOOT = 1.45, (0.5, 8.2), 5.4, 0.62
+BIT = [(45.0, 1.2), (48.6, 1.45), (50.4, 1.1), (51.8, 0.2)]
+BIT_Z = 6.9
 
 
 def materials():
@@ -165,6 +173,7 @@ def materials():
         "black": mat("black", 0x01, 0.2, 0.5),
         "bit": mat("bit", 0x0e, 0.3, 0.3, 0.12),
         "rim": mat("rim", 0x0a, 0.3, 0.55),
+        "trough": mat("trough", 0x04, 0.3, 0.55),
     }
 
 
@@ -386,7 +395,7 @@ def socket(m, slide=0.0):
         return obj
     collar = cup("socket", at(z0), at(z1), z0, z1, m["steel"])
     hollow = cup("socket_hollow", at(SOCKET_FLOOR, SOCKET_WALL), at(z1 + 1.0, SOCKET_WALL), SOCKET_FLOOR, z1 + 1.0,
-                 m["black"])
+                 m["trough"])
     mk.boolean(collar, hollow, "DIFFERENCE")
     mk.cleanup(collar, dissolve=0.0)
     mk.bevel(collar, 0.3, 2, 30.0)
@@ -394,7 +403,7 @@ def socket(m, slide=0.0):
 
     def pick(c, n):
         if c.z < z1 - 0.25 and within(reach, c.x, c.y):
-            return m["black"] if n.z > 0.5 else m["dark"]
+            return m["trough"] if n.z > 0.5 else m["steel"]
         if n.z > 0.8:
             return m["rim"]
         if n.z < -0.6:

@@ -43,6 +43,13 @@ damaged sprites draw them darker (polish_track_carrier.soot: the parts cut along
 0x03, 0x02, 0x01 by how much darker, along smooth contours; the maps below are sootmap.py's, S 267 -> 273, 271 -> 237);
 the launcher's lower tubes and the robot's dish and gun bore burnt out.
 
+2026-12-23, the view critic's finding ("a flat, plain grey box like a trunk with a red strip, its holes hardly show"):
+the launcher's pod built again: a barrel with rounded shoulders, three rounded ribs a side with dark grooves between
+them (rows 2-6, 8-11 with a slot through each, 13-16), a light metal face with seven open black holes in light rims,
+the red stripe a frame round a deep red channel (columns 11-13 of rows 4-13), and a column under it down to the floor,
+hidden in a carrier's hull, for DELICORE's and DELI CORE's, which stand on the floor by themselves. Its size and place,
+the robot and the soot map are as before.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the ground (z = 0); origin at
 the sprite's centre (pixel 12, 14), which the levels put 10 pixels up the screen from the carrier's middle: the
 carrier's MOUNT is (MOUNT.x, MOUNT.y - 10, MOUNT.z) here. Drawn at their origins (origin), on the ground layer as the
@@ -91,10 +98,15 @@ POD_TOP_FRONT = POD_FRONT_DRAWN - S(POD_TOP)
 POD_FACE_FOOT = POD_TOP_FRONT - (POD_TOP - POD_BOTTOM)   # the face slopes at 45 degrees down to the pod's bottom
 STRIPE = (-2.0, 3.0, 0.7)                        # x0, x1, how high over the top
 STRIPE_FRONT_DRAWN = -1.5
-SEAM_DRAWN = 6.6                                 # the seam across the top (y as drawn)
-SLOTS_DRAWN = [(-3.5, 4.4), (7.5, 4.4)]          # the slots (x, y as drawn)
+CHANNEL = (-0.9, 2.1, 0.6, 10.2, 1.9)            # the red slot's channel: x0, x1, y0, y1 as drawn, how deep
+RIBS_DRAWN = [(13.0, 7.0), (6.2, 2.2), (1.4, -2.5)]   # the side ribs, back to front (y as drawn: back, front edge)
+RIB_GAP = 0.55                                   # the dark gap between them and the stripe
+RIB_BANDS = [(-9.0, "shade"), (0.25, "steel"), (0.62, "lit"), (0.9, "bright")]
+SLOTS_DRAWN = [(-4.6, 2.9, 5.6), (5.7, 2.9, 5.6)]     # the slots through the middle ribs (x, y0, y1 as drawn)
+FACE_BACK_DRAWN = -2.9                           # where the face's block ends at the back
 TUBES_DRAWN = [(-5.5, -4.5), (-1.5, -4.5), (2.5, -4.5), (6.5, -4.5), (-3.5, -8.5), (0.5, -8.5), (4.5, -8.5)]
-TUBE_R, BORE_R = 1.75, 1.35
+TUBE_R, BORE_R = 1.8, 1.42
+HOLE_DEEP = 0.62                                 # (no deeper: the front ribs stand behind the upper row)
 
 # --- The robot (physical: laid out from the sprite as above) ---------------------------------------------------------
 YOKE = (-8.2, 9.2, -12.2, -6.6, 16.8, 21.0)       # the shoulders: x0, x1, y0, y1, z0, z1 (a capsule across x)
@@ -107,6 +119,7 @@ GUN = ((AX, -10.6, 16.0), (0.0, -0.97, 0.24), 7.0, 3.0, 1.3)   # root, direction
 
 def materials(prefix):
     m = tc.materials(prefix)
+    m["hole"] = k.material(f"{prefix}_hole", palette=0x00, metallic=1.0, roughness=0.9)  # (metal: a black one reflects nothing)
     return tc.soot_materials(m, prefix)
 
 
@@ -140,61 +153,108 @@ def pivot(m, radius=3.4):
     return ring
 
 
+def pod_body(name, m, inset=0.0):
+    """The pod whole, `inset` smaller all round: a barrel lying down the screen, its back corners and its shoulders
+    rounded, its front a 45-degree slope that faces the camera."""
+    x0, x1 = POD_X[0] + inset, POD_X[1] - inset
+    top, back = POD_TOP - inset, POD_BACK - inset
+    plan = rounded_plan(x0, x1, POD_FACE_FOOT + inset, back, 4.8 - inset, 1.8)
+    side = [(back + 1.0, POD_BOTTOM), (back - 0.2, top - 2.6), (back - 1.3, top - 0.9), (back - 3.0, top),
+            (POD_TOP_FRONT, top), (POD_FACE_FOOT + inset, POD_BOTTOM + inset), (POD_FACE_FOOT + inset, POD_BOTTOM)]
+    left = [(x0, POD_BOTTOM), (x0, top - 3.8), (x0 + 0.5, top - 2.3), (x0 + 1.6, top - 1.0), (x0 + 3.2, top - 0.25),
+            (x0 + 4.6, top)]
+    cross = left + [(x0 + x1 - x, z) for x, z in reversed(left)]
+    return profiled(name, plan, side, cross, POD_BOTTOM, m["steel"])
+
+
 def launcher_parts(m):
     parts = [pivot(m)]
+    # The column it stands on where a level puts it on the floor by itself (DELICORE); inside the carrier's hull and
+    # ball on a carrier.
+    column = mk.lathe("column", [(4.0, 0.0), (4.0, 0.7), (3.0, 1.3), (2.8, SEAT.z - 0.8)], (SEAT.x, SEAT.y), m["shade"],
+                      segments=24)
+    k.smooth(column, 40)
+    parts.append(column)
+    core = pod_body("core", m, 1.3)
+    mk.boolean(core, mk.box("core_cut", POD_X[0] - 1.0, POD_X[1] + 1.0, FACE_BACK_DRAWN - S(POD_TOP) - 0.1, POD_BACK + 3.0,
+                            POD_BOTTOM - 1.0, POD_TOP + 3.0), "INTERSECT")   # (not into the face's holes)
+    light_paint(core, m, [(-9.0, "deep")])
+    mk.shade(core, 30)
+    parts.append(core)
     x0, x1 = POD_X
-    plan = rounded_plan(x0, x1, POD_FACE_FOOT, POD_BACK, 3.4, 1.2)
-    side = [(POD_BACK + 1.0, POD_BOTTOM), (POD_BACK + 1.0, POD_TOP), (POD_TOP_FRONT, POD_TOP),
-            (POD_FACE_FOOT, POD_BOTTOM)]
-    pod = profiled("pod", plan, side, None, POD_BOTTOM, m["steel"])
-    # The seam across the top either side of the stripe, the slots.
-    seam_y = SEAM_DRAWN - S(POD_TOP)
-    cutters = [mk.box("seam_l", x0 - 1.0, STRIPE[0] - 0.2, seam_y - 0.3, seam_y + 0.3, POD_TOP - 0.45, POD_TOP + 2.0),
-               mk.box("seam_r", STRIPE[1] + 0.2, x1 + 1.0, seam_y - 0.3, seam_y + 0.3, POD_TOP - 0.45, POD_TOP + 2.0)]
-    for sx, sy in SLOTS_DRAWN:
-        y = sy - S(POD_TOP)
-        cutters.append(mk.box(f"slot{sx}", sx - 0.5, sx + 0.5, y - 0.8, y + 0.8, POD_TOP - 0.7, POD_TOP + 2.0))
-    for c in cutters:
-        mk.boolean(pod, c, "DIFFERENCE")
-    mk.cleanup(pod)
-    mk.bevel(pod, 0.55, 3, 30)
-    face_n = Vector((0.0, -1.0, 1.0)).normalized()
-
-    def pick(c, n):
-        if c.z > POD_TOP - 0.8 and n.z > 0.5 and (abs(c.y - seam_y) < 0.32 or
-                                                   any(abs(c.x - sx) < 0.52 and abs(c.y - (sy - S(POD_TOP))) < 0.82
-                                                       for sx, sy in SLOTS_DRAWN)) and c.z < POD_TOP - 0.1:
-            return "deep"
-        if n.dot(face_n) > 0.9:
-            return "steel"                     # the tubes' face
-        if abs(n.x) > 0.8:
-            return "shade"
-        return None
-    light_paint(pod, m, POST_BANDS, pick)
-    mk.shade(pod, 30)
-    parts.append(pod)
-    # The red stripe along the top.
     sx0, sx1, high = STRIPE
-    front = STRIPE_FRONT_DRAWN - S(POD_TOP + high)
-    stripe = mk.box("stripe", sx0, sx1, front, POD_BACK - 0.3, POD_TOP - 0.5, POD_TOP + high, m["red"])
-    mk.bevel(stripe, 0.3, 2, 35)
-    light_paint(stripe, m, RED_BANDS, lambda c, n: "red_deep" if n.x > 0.7 else "red_lit" if n.z > 0.9 else None)
-    mk.shade(stripe, 35)
-    parts.append(stripe)
-    # The tubes in the face: rims along its normal round dark bores.
-    for i, (tx, ty) in enumerate(TUBES_DRAWN):
+    # The ribs: three rounded lobes of the pod's side either side of the stripe, dark grooves between them.
+    for side, (a, b) in (("l", (x0 - 1.0, sx0 - RIB_GAP)), ("r", (sx1 + RIB_GAP, x1 + 1.0))):
+        for i, (y1, y0) in enumerate(RIBS_DRAWN):
+            rib = pod_body(f"rib_{side}{i}", m)
+            cut = mk.box("rib_cut", a, b, y0 - S(POD_TOP), y1 - S(POD_TOP), POD_BOTTOM - 1.0, POD_TOP + 3.0)
+            mk.boolean(rib, cut, "INTERSECT")
+            for sx, sy0, sy1 in SLOTS_DRAWN:
+                if a < sx < b and y0 < (sy0 + sy1) / 2 < y1:
+                    mk.boolean(rib, mk.box("slot_cut", sx - 0.6, sx + 0.6, sy0 - S(POD_TOP), sy1 - S(POD_TOP),
+                                           POD_BOTTOM - 1.0, POD_TOP + 3.0), "DIFFERENCE")
+            mk.cleanup(rib)
+            mk.bevel(rib, 0.6, 3, 32)
+            light_paint(rib, m, RIB_BANDS)
+            mk.shade(rib, 32)
+            parts.append(rib)
+    # The face: a light metal slope under the ribs, seven open holes through it into the dark.
+    face_n = Vector((0.0, -1.0, 1.0)).normalized()
+    face = pod_body("face", m)
+    mk.boolean(face, mk.box("face_cut", x0 - 1.0, x1 + 1.0, POD_FACE_FOOT - 1.0, FACE_BACK_DRAWN - S(POD_TOP),
+                            POD_BOTTOM - 1.0, POD_TOP + 3.0), "INTERSECT")
+    mk.cleanup(face)
+    mk.bevel(face, 0.5, 3, 32)
+    centres = []
+    for tx, ty in TUBES_DRAWN:
         # A point of the face at height z is at y = POD_TOP_FRONT - (POD_TOP - z) and is seen at y + S(z).
         z = (ty - POD_TOP_FRONT + POD_TOP) / (1.0 + TILT)
-        y = POD_TOP_FRONT - (POD_TOP - z)
-        centre = Vector((tx, y, z))
-        rim = turned(f"tube{i}", [(TUBE_R, -0.6), (TUBE_R, 0.3), (TUBE_R - 0.25, 0.45), (BORE_R + 0.1, 0.45),
-                                  (BORE_R, 0.3), (BORE_R, -0.6)], centre, face_n, m["steel"], segments=20)
-        light_paint(rim, m, POST_BANDS)
+        centres.append(Vector((tx, POD_TOP_FRONT - (POD_TOP - z), z)))
+    for i, centre in enumerate(centres):
+        mk.boolean(face, turned(f"hole_cut{i}", [(0.01, -HOLE_DEEP), (BORE_R + 0.1, -HOLE_DEEP), (BORE_R + 0.1, 1.5),
+                                                 (0.01, 1.5)], centre, face_n, m["hole"], segments=20), "DIFFERENCE")
+
+    def pick(c, n):
+        if any((d := c - centre).dot(face_n) < -0.05 and (d - face_n * d.dot(face_n)).length < BORE_R + 0.25
+               for centre in centres):
+            return "hole"
+        return "bright" if n.dot(face_n) > 0.9 else None
+    light_paint(face, m, RIB_BANDS, pick)
+    mk.shade(face, 30)
+    parts.append(face)
+    for i, centre in enumerate(centres):
+        # (a cup: its floor and its inside black; an open ring's ends would be closed by the lathe, a lid on the hole)
+        rim = turned(f"tube{i}", [(0.01, -HOLE_DEEP - 0.3), (TUBE_R, -HOLE_DEEP - 0.3), (TUBE_R, 0.3), (TUBE_R - 0.15, 0.45),
+                                  (BORE_R + 0.12, 0.45), (BORE_R, 0.3), (BORE_R, -HOLE_DEEP), (0.01, -HOLE_DEEP)],
+                     centre, face_n, m["bright"], segments=20)
+        light_paint(rim, m, [(-9.0, "lit"), (0.3, "bright")],
+                    lambda c, n, o=centre: "hole" if ((c - o) - face_n * (c - o).dot(face_n)).length < BORE_R + 0.05 and
+                    (abs(n.dot(face_n)) < 0.5 or (c - o).dot(face_n) < 0.1) else None)
         k.smooth(rim, 45)
         parts.append(rim)
-        bore = turned(f"bore{i}", [(BORE_R + 0.02, -0.5), (BORE_R + 0.02, 0.0), (0.01, 0.0)], centre - face_n * 0.4,
-                      face_n, m["deep"], segments=16)
-        parts.append(bore)
+    # The red slot along the top: a raised frame, its left bar and its ends lit, a deep red channel down its middle.
+    front, back = STRIPE_FRONT_DRAWN - S(POD_TOP + high), POD_BACK - 0.3
+    stripe = mk.box("stripe", sx0, sx1, front, back, POD_TOP - 1.6, POD_TOP + high, m["red"])
+    (cx0, cx1, cy0, cy1, deep) = CHANNEL
+    channel = (cx0, cx1, cy0 - S(POD_TOP), cy1 - S(POD_TOP))
+    mk.boolean(stripe, mk.box("channel", *channel, POD_TOP + high - deep, POD_TOP + 5.0), "DIFFERENCE")
+    mk.cleanup(stripe)
+    mk.bevel(stripe, 0.22, 2, 35)
+
+    def pick_red(c, n):
+        inside = channel[0] - 0.05 < c.x < channel[1] + 0.05 and channel[2] - 0.05 < c.y < channel[3] + 0.05
+        if inside and c.z < POD_TOP + high - 0.2:
+            return "red_dark" if n.z > 0.5 or n.x < -0.5 else "red"
+        if n.x > 0.7:
+            return "red_deep"
+        return "red_lit" if n.z > 0.5 and c.x < channel[0] + 0.05 else "red" if n.z > 0.5 else None
+    light_paint(stripe, m, RED_BANDS, pick_red)
+    mk.shade(stripe, 35)
+    parts.append(stripe)
+    lit = mk.box("stripe_lit", sx0 - 0.08, channel[0], front - 0.08, back, POD_TOP - 0.6, POD_TOP + high + 0.12, m["red_lit"])
+    mk.bevel(lit, 0.2, 2, 35)
+    mk.shade(lit, 35)
+    parts.append(lit)
     return parts
 
 
@@ -371,8 +431,8 @@ def build():
             mk.apply(obj)
         if damaged == "launcher":
             burn_out(parts, m, ("tube4", "tube5", "tube6"))
-            tc.soot(parts, tc.soot_grid(LAUNCHER_SOOT), m, (-12.0, 14.0), (24, 28), skip=("bore", "tube4", "tube5",
-                                                                                          "tube6"))
+            tc.soot(parts, tc.soot_grid(LAUNCHER_SOOT), m, (-12.0, 14.0), (24, 28), skip=("bore", "column", "core",
+                                                                                          "tube4", "tube5", "tube6"))
         elif damaged == "robot":
             burn_out(parts, m, ("gun",))
             tc.soot(parts, tc.soot_grid(ROBOT_SOOT), m, (-12.0, 14.0), (24, 28), skip=("gun",))

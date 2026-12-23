@@ -28,6 +28,11 @@ every facet is a plane; flat shading. All the palette shades of the sprite's ram
 colour (the lighter, the more): the game's slanted camera sees much of the gem's shaded side, and the item
 turns (spin) so its facets catch the game's sun in turn.
 
+2026-12-23, the view critic's finding (ICE EXIT: "the shards the crystals launch are dark teal in 2D and stand out against
+the pale ice; in 3D they are pale, close to the ice's own colour, so what flies at the player is hard to see"): the teal
+one has shades of its own (TEAL): the facets two to four shades darker, dull (polished, they mirrored the pale sky and were
+grey) and with some light of their own to keep the teal, only the table and the ridges near it light, as the sprite's star is; its halo in models.cfg weaker (12:0.12).
+
 Origin at the sprite's centre (pixel 6, 7); +Y up the screen, +Z towards the camera (the game centres sky
 models in height); the gem's middle at (0.5, -0.5) (row 7, column 6), the girdle's half-diagonal GIRDLE.
 
@@ -69,17 +74,26 @@ SHADES = {
     "girdle": (4, 0.15),
     "pavilion_ridge": (7, 0.3), "pavilion": (5, 0.22),
 }
-# The models: (name, sprite in coins.png, ramp).
-MODELS = [("gem_pyramid", 76, 4), ("gem_pyramid_purple", 57, 5), ("gem_pyramid_teal", 133, 13)]
+TEAL = {
+    "table": (14, 1.1),
+    "ridge_high": (10, 0.6), "ridge_low": (6, 0.4),
+    "crown_high": (4, 0.45), "crown_low": (2, 0.45),
+    "girdle": (0, 0.1),
+    "pavilion_ridge": (3, 0.3), "pavilion": (1, 0.3),
+}
+TEAL_ROUGHNESS = 0.6    # (polished, its facets mirrored the pale sky: grey)
+# The models: (name, sprite in coins.png, ramp, its shades).
+MODELS = [("gem_pyramid", 76, 4, SHADES), ("gem_pyramid_purple", 57, 5, SHADES), ("gem_pyramid_teal", 133, 13, TEAL)]
 
 
-def materials(name, ramp):
+def materials(name, ramp, shades):
     pal = k.level_palette()
+    dull = TEAL_ROUGHNESS if shades is TEAL else None
     out = {}
-    for part, (shade, glow) in SHADES.items():
+    for part, (shade, glow) in shades.items():
         index = 16 * ramp + shade
-        out[part] = k.material(f"{name}_{part}", palette=index, metallic=0.15,
-                               roughness=0.12 if part in ("table", "ridge_high", "ridge_low") else 0.16,
+        out[part] = k.material(f"{name}_{part}", palette=index, metallic=0.0 if dull else 0.15,
+                               roughness=dull or (0.12 if part in ("table", "ridge_high", "ridge_low") else 0.16),
                                emission=pal[index], emission_strength=glow)
     return out
 
@@ -143,11 +157,11 @@ def build():
     options = k.args()
     outdir = options.get("outdir", os.path.join(HERE, "..", "..", "..", "..", "assets", "models", "items"))
     only = set(options["only"].split(",")) if "only" in options else None
-    for name, sprite, ramp in MODELS:
+    for name, sprite, ramp, shades in MODELS:
         if only is not None and name not in only:
             continue
         k.reset()
-        obj = gem(name, materials(name, ramp))
+        obj = gem(name, materials(name, ramp, shades))
         tris = sum(len(p.vertices) - 2 for p in obj.data.polygons)
         used = sorted(mat.name for mat in obj.data.materials)
         print("== %s (coins %d): %d triangles, %d materials: %s" % (name, sprite, tris, len(used), ", ".join(used)))

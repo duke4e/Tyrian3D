@@ -396,6 +396,8 @@ def decor(level, spec, layer1):
                     # (and the rest of its tiles, `clear_tiles` within `clear_span` columns: the decor's pieces are the
                     # whole arch, legs too, and the map's rock under them the terrain raised as cut blocks, one inside
                     # the arch by its right leg, the user's screenshot of the same playtest)
+                    # (No level's spec has it since 2026-12-23: the 2D view needs the feet; the 3D one takes them off its
+                    # own copy of the map, background3d.c clear_arch_feet.)
                     if d.get('clear') is not None:
                         layer1[r][c] = layer1[r + 1][c] = d['clear']
                         for cc in range(c + 1, min(14, c + d.get('clear_span', 1))):

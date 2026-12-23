@@ -29,6 +29,11 @@ the black lines dark, the sides wood (0x14) and steel (0x07). Heights: z -4 (its
 knuckles 10.2, the lid 8.6, the straps 9.3). Deterministic (no random numbers; the faces' centres and normals rounded
 before they pick their shades).
 
+2026-12-23, the critic of the views (MACES: "the skull is the chest's mark in 2D and washed out in 3D"): the lift that
+the game's light needs on the planks (INKS: lift, comp) had raised the skull's browns to the panel's. In the panel the
+wood's shades under SKULL_FROM are drawn SKULL_CONTRAST times as far down now, without the lift, and the darkest (the eye
+holes, the nose, the teeth's gaps, the rim's shadow) are the seams' black-brown.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera. The whole's origin
 is the picture's middle (its pixel edge 48, 28): column c's left edge is x = c - 48, row r's top edge y = 28 - r; a
 piece whose sprite's top left pixel is (c0, r0) has its origin at (c0 + 12 - 48, 14 - r0) (models.cfg origin).
@@ -209,6 +214,8 @@ INKS = {   # shades, (metallic, roughness), lift, contrast (about shade 7), comp
 DARK = 0x01
 WALL = ("wood", 0x14)             # the chest's sides (seen only off the screen's middle)
 LIT_MEAN = 0.72
+SKULL_FROM, SKULL_CONTRAST = 7.0, 1.55      # in the panel: the shades under this, this much farther down
+SKULL_DARK = 1.7                            # and under this the seams' black-brown
 
 
 def pal(prefix, index, metallic, roughness):
@@ -237,6 +244,7 @@ class Paint:
             self.inks.append((name, shades, gw.blur(mask.astype(float), 0.6), 7.0 + contrast * (soft - 7.0), lift,
                               comp))
         self.dark = gw.blur((a == DARK).astype(float), 0.55)
+        self.panel = gw.blur(box_mask(*PANEL).astype(float), 0.4)
 
     def sample(self, field, Xa, Ya):
         fc = np.clip(np.asarray(Xa, float) - LEFT - 0.5, 0.0, W - 1.0)
@@ -254,10 +262,16 @@ class Paint:
         dark = self.sample(self.dark, Xa, Ya)
         per = [gw.nearest(self.sample(soft, Xa, Ya) + lift + comp * (LIT_MEAN - lit_by), shades)
                for name, shades, _, soft, lift, comp in self.inks]
+        # The skull in the panel: the wood's dark shades as deep as the sprite's.
+        wood = self.sample(self.inks[0][3], Xa, Ya)
+        in_panel = self.sample(self.panel, Xa, Ya) > 0.5
+        deep = SKULL_FROM + SKULL_CONTRAST * (wood - SKULL_FROM)
+        skull = in_panel & (wood < SKULL_FROM)
+        per[0] = np.where(skull, gw.nearest(deep, INKS["wood"][0]), per[0])
         out = []
         for i in range(len(Xa)):
             w = 1 if on_handle[i] else which[i]
-            if dark[i] > 0.6 and weights[w, i] < 0.35:
+            if dark[i] > 0.6 and weights[w, i] < 0.35 or w == 0 and skull[i] and deep[i] < SKULL_DARK:
                 out.append("dark")
             else:
                 out.append((self.inks[w][0], int(per[w][i])))

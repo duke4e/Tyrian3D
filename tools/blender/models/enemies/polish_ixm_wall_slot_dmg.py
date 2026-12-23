@@ -17,6 +17,13 @@ under each point, Y of polish_ixm_wall_stones turned round: row()): the faces th
 grid GRID wide where the heat reaches them, in bands with smooth borders (polish_orb_red.band_split): charred black,
 dull embers, red, orange, hot (EMBERS).
 
+2026-12-23, the view critic's finding (LAVA II shows this column alone, its neighbours shot: "straight, narrow stone
+strips on both sides of an open shaft with bright red machinery" in the sprite, "heaps of big round boulders, a third
+wider, the machinery almost black" in the model): the flanks are strips of small stones of their own now (stones()),
+inside the sprite's columns 0-5 and 17-24 and 5 pixels lower, so they shade the shaft less; the joint's boulders are
+left to the neighbours, who bring them both (polish_ixm_wall_stones.column()). In the shaft the burst pipes the sprite
+draws run over the deck, red and glowing (PIPES), and the heat painted on the machine is stronger (HEAT_GAIN, EMBERS).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --only <model,...>.
 """
 import math
@@ -35,7 +42,7 @@ import tyrkit as k  # noqa: E402
 import polish_machine_kit as mk  # noqa: E402
 import polish_ixm_wall_slot as ws  # noqa: E402
 import polish_ixm_wall_stones as st  # noqa: E402
-from polish_ixm_wall_stones import boulder  # noqa: E402
+from polish_ixm_wall_stones import boulder, splinter  # noqa: E402
 from polish_orb_red import band_split  # noqa: E402
 
 # The machine's heat as the damaged sprites draw it (columns 5-16 of rows 0-63): ramp 7's shade (0-c), ramp 4's pinks a
@@ -110,20 +117,79 @@ HEAT_COL0 = 5
 GRID = 1.2                  # the burnt faces are cut into a grid this fine before they are painted (the bevels' narrow
 GRID_MIN_AREA = 0.3          # faces, smaller than this, are left: their corners carry the paint)
 # The heat's bands: (lowest heat, palette index, emission strength).
-EMBERS = [(-99.0, 0x70, 0.0), (1.8, 0x72, 0.08), (3.8, 0x75, 0.35), (6.0, 0x78, 0.6), (8.6, 0x7b, 0.85)]
+EMBERS = [(-99.0, 0x70, 0.0), (1.2, 0x73, 0.3), (3.4, 0x76, 0.65), (5.8, 0x79, 0.85), (8.4, 0x7b, 1.0)]
 GONE = ("pane", "core", "hot", "glow", "vent", "slat", "line2", "line3", "rung3", "lamp1", "clamp1")   # burnt away
-BROKEN = (83, 92, 93, 95)    # the stones shot off the shaft's sides (their seeds in polish_ixm_wall_slot.stones)
+# The dark core behind the strips (as polish_ixm_wall_slot.CORES, lower and inside the columns).
+CORES = {
+    "top": [(-11.6, -7.8, 0.0, 26.0, 1.0, 12.5), (5.8, 11.6, 0.0, 26.0, 1.0, 12.5)],
+    "mid": [(-11.6, -7.8, -14.5, 0.5, 1.0, 11.5), (5.8, 11.6, -14.5, 0.5, 1.0, 11.5)],
+    "low": [(-11.6, -7.8, -22.0, -15.0, 0.0, 5.0), (5.8, 11.6, -22.0, -15.0, 0.0, 5.0)],
+}
+HEAT_GAIN = 1.45             # the soft field's peaks brought back to the sprite's shades
+# The burst pipes over the machine: (piece, points (column, row, z), radius, palette index of its ember).
+PIPES = [
+    ("top", [(15.9, 6.6, 15.4), (15.7, 12.0, 15.9), (16.0, 19.0, 15.5), (15.7, 28.6, 14.9)], 0.62, 0x76),
+    ("top", [(12.2, 7.8, 16.4), (13.4, 10.6, 16.6), (15.2, 13.6, 16.0)], 0.7, 0x79),
+    ("top", [(5.6, 16.6, 15.6), (7.4, 19.4, 16.2), (9.6, 23.6, 15.6), (10.0, 25.4, 14.6)], 0.62, 0x79),
+    ("top", [(9.4, 9.4, 14.9), (9.2, 13.4, 15.2), (9.6, 17.2, 14.8)], 0.5, 0x73),
+    ("mid", [(12.6, 29.8, 15.2), (10.6, 31.4, 15.0), (10.4, 34.6, 13.6), (8.2, 38.4, 12.0), (6.8, 43.2, 10.2)], 0.68, 0x76),
+    ("mid", [(16.0, 36.4, 13.0), (14.2, 40.0, 12.4), (11.4, 43.6, 11.4)], 0.6, 0x76),
+    ("mid", [(9.6, 45.2, 12.0), (12.6, 45.8, 12.4), (16.0, 45.4, 12.0)], 0.5, 0x76),
+]
 
 
 def stones():
-    """The slot's stones without the ones shot off, what is left of those low and dark in the holes."""
-    left = [(piece, s) for piece, s in ws.stones() if s.seed not in BROKEN]
-    return left + [
-        ("top", boulder(17.6, 20.6, 10.0, 14.6, 14.8, 2, 0, 0x14, 5, (-0.3, 0.1), seed=111, slope=0.0)),
-        ("top", boulder(18.6, 22.8, 17.6, 23.6, 16.0, 2, 20, 0x15, 5, (-0.35, 0.05), seed=112, slope=0.0)),
-        ("mid", boulder(18.4, 21.4, 38.4, 46.0, 13.4, 2, -10, 0x15, 5, (-0.3, 0.3), seed=113, slope=0.0)),
-        ("top", boulder(2.6, 4.8, 17.0, 21.6, 14.6, 2, 0, 0x14, 5, (0.3, 0.1), seed=114, slope=0.0)),
+    """The flanks: two straight strips of small stones, inside the sprite's columns; black holes where some are gone."""
+    return [
+        # Left of the shaft (columns 0-5).
+        ("top", boulder(0.3, 4.9, 0.4, 8.4, 20.4, 4, -10, 0x1a, 7, (-0.04, 0.03), glint=(2.0, 3.8, 1.1), seed=81, slope=0.02)),
+        ("top", boulder(0.1, 4.6, 7.8, 14.4, 18.2, 4, 6, 0x18, 6, seed=122, slope=0.0)),
+        ("top", boulder(1.2, 4.9, 13.8, 18.4, 17.2, 4, 0, 0x17, 6, seed=123, slope=0.0, glint=(3.4, 15.0, 0.5))),
+        ("top", boulder(0.1, 3.4, 17.6, 22.2, 14.2, 3, 0, 0x14, 5, (0.3, 0.1), seed=124, slope=0.0)),
+        ("top", boulder(0.2, 4.8, 21.6, 28.6, 17.6, 4, 8, 0x19, 7, seed=125, slope=0.0, glint=(3.6, 25.4, 0.7))),
+        ("mid", boulder(0.1, 4.7, 28.0, 34.6, 17.0, 3, -8, 0x18, 6, seed=126, slope=0.0)),
+        ("mid", boulder(0.3, 3.4, 34.0, 39.6, 15.4, 3, 0, 0x17, 5, seed=127, slope=0.0)),
+        ("mid", boulder(2.4, 5.0, 34.8, 44.0, 16.4, 3, -4, 0x19, 6, (0.0, 0.2), glint=(3.9, 40.8, 1.0), seed=85, slope=0.0)),
+        ("mid", boulder(0.1, 3.0, 39.2, 46.4, 14.6, 3, 0, 0x17, 6, (0.0, 0.25), seed=128, slope=0.0)),
+        ("mid", splinter(3.6, 45.0, 3.8, 60.5, 2.4, 4.4, 1.2, 0x18, 0.2, seed=86)),
+        ("mid", splinter(1.3, 45.6, 1.2, 62.0, 2.4, 4.4, 1.2, 0x19, -0.1, seed=129, glint=(0.8, 51.0, 0.5))),
+        ("low", splinter(1.4, 53.0, 1.3, 67.5, 2.6, 4.6, 0.9, 0x18, -0.2, seed=87)),
+        ("low", splinter(3.7, 53.0, 3.6, 64.0, 2.3, 4.2, 0.6, 0x17, 0.2, seed=88)),
+        ("low", boulder(0.3, 4.8, 46.0, 55.0, 8.0, 0, 0, 0x17, 7, (0.0, 0.1), seed=89, slope=0.0)),
+        # Right of it (columns 17-24).
+        ("top", boulder(17.1, 22.6, 0.6, 9.2, 20.4, 4, 0, 0x1a, 7, (0.05, 0.04), glint=(19.0, 3.4, 0.9), seed=91, slope=0.02)),
+        ("top", boulder(20.4, 23.9, 6.4, 12.6, 18.2, 4, 0, 0x18, 6, seed=130, slope=0.0, glint=(21.4, 9.0, 0.6))),
+        ("top", boulder(17.2, 20.8, 10.0, 15.6, 14.0, 2, 0, 0x14, 5, (-0.3, 0.1), seed=111, slope=0.0)),
+        ("top", boulder(20.0, 23.9, 12.2, 18.4, 17.4, 4, 0, 0x17, 6, seed=131, slope=0.0)),
+        ("top", boulder(17.2, 21.2, 15.4, 21.6, 17.0, 4, 8, 0x18, 6, seed=132, slope=0.0, glint=(18.8, 17.8, 0.5))),
+        ("top", boulder(20.6, 23.9, 18.2, 24.8, 15.0, 3, 0, 0x16, 5, (-0.2, 0.05), seed=112, slope=0.0)),
+        ("top", boulder(17.2, 22.2, 21.4, 28.8, 17.6, 4, -6, 0x19, 7, seed=133, slope=0.0, glint=(18.8, 24.2, 0.6))),
+        ("mid", boulder(18.6, 23.9, 28.4, 34.4, 16.8, 3, 0, 0x17, 6, seed=134, slope=0.0)),
+        ("mid", boulder(17.2, 20.6, 32.4, 37.8, 13.4, 2, -8, 0x14, 5, (-0.3, 0.3), seed=113, slope=0.0)),
+        ("mid", boulder(19.4, 23.9, 34.0, 40.6, 17.0, 3, 0, 0x1a, 7, (0.0, 0.1), glint=(21.0, 37.0, 1.1), seed=135, slope=0.0)),
+        ("mid", boulder(17.1, 20.6, 38.0, 46.0, 16.0, 3, 0, 0x18, 6, (0.0, 0.24), glint=(18.4, 41.6, 0.9), seed=95, slope=0.0)),
+        ("mid", boulder(20.4, 23.9, 40.2, 47.0, 15.0, 3, 0, 0x17, 6, (0.0, 0.24), seed=136, slope=0.0)),
+        ("mid", splinter(18.4, 45.5, 18.3, 62.0, 2.7, 4.6, 1.2, 0x19, 0.0, seed=96, glint=(18.0, 51.0, 0.5))),
+        ("mid", splinter(20.6, 46.0, 20.6, 65.5, 2.5, 4.4, 1.4, 0x18, -0.3, seed=97)),
+        ("mid", splinter(22.7, 46.0, 22.6, 62.5, 2.3, 4.4, 1.2, 0x17, 0.2, seed=137)),
+        ("low", splinter(19.2, 53.0, 19.8, 71.0, 3.8, 5.2, 1.0, 0x18, 0.2, seed=98, glint=(18.8, 63.0, 0.4))),
+        ("low", splinter(22.2, 54.0, 21.9, 68.5, 3.0, 4.6, 0.6, 0x17, -0.2, seed=99)),
+        ("low", boulder(17.3, 23.6, 45.5, 55.0, 8.4, 0, 0, 0x17, 7, (0.0, 0.1), seed=100, slope=0.0)),
     ]
+
+
+def pipes(m, parts):
+    """The burst pipes, laid over the deck and down the shaft, their torn ends open."""
+    for i, (piece, points, radius, index) in enumerate(PIPES):
+        path = [Vector((ws.X(c), ws.Y(r), z)) for c, r, z in points]
+        obj = mk.smooth_tube(f"pipe{i}", [tuple(p) + (radius,) for p in path], m["ember"][index], 10, 2)
+        parts[piece].append(k.smooth(obj, 50))
+        for j, (end, before) in enumerate(((path[0], path[1]), (path[-1], path[-2]))):   # a collar at each end
+            d = (end - before).normalized()
+            collar = mk.lathe(f"pipe_end{i}{j}", [(radius * 0.5, -0.5), (radius + 0.28, -0.5), (radius + 0.28, 0.25),
+                                                  (radius * 0.6, 0.35)], (0.0, 0.0), m["black"], 10)
+            collar.data.transform(Matrix.Translation(end) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4())
+            parts[piece].append(k.smooth(collar, 40))
 
 
 def row(y):
@@ -138,7 +204,7 @@ def heat_field():
         for c, ch in enumerate(line):
             a[r, c] = int(ch, 16) if ch not in "-." else 0.0
     # A little soft: the cracks a pixel wide spread a little over the faces round them.
-    return ws_blur(a, 0.45)
+    return np.minimum(ws_blur(a, 0.45) * HEAT_GAIN, 12.0)
 
 
 def ws_blur(a, sigma):
@@ -254,7 +320,7 @@ def materials():
     m["ember"] = {index: k.material(f"slot_ember_{index:02x}", palette=index, metallic=0.0 if glow == 0 else 0.1,
                                     roughness=0.85 if glow == 0 else 0.5, emission=pal[index] if glow > 0 else None,
                                     emission_strength=glow) for _, index, glow in EMBERS}
-    m["dark"] = m["ember"][0x72]
+    m["dark"] = m["ember"][EMBERS[1][1]]
     m["black"] = m["ember"][0x70]
     return m
 
@@ -264,11 +330,12 @@ def build():
     k.reset()
     bpy.context.scene.view_settings.view_transform = "Standard"
     m = materials()
-    col = st.Column(st.column(stones()), ws.CORES, st.box_distance(ws.MACHINE))
+    col = st.Column(st.column(stones(), left=False, right=False), CORES, st.box_distance(ws.MACHINE))
     parts = damaged_machine(m)
     field = heat_field()
     for some in parts.values():
         burn(some, m, field)
+    pipes(m, parts)
     ws.export_pieces(options, m, col, parts, suffix="_damaged")
 
 

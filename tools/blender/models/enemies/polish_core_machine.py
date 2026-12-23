@@ -59,6 +59,22 @@ dark beds with a gap all round and are cut across by a dark joint (slit()); a se
 hip's outer edge. The critic's "thin back plate" was the cut at column 24 (the shells' flat cut faces): pockets between
 ribs are sunk into it on these two pieces (pockets()); the neighbours cover it in play.
 
+2026-12-23, the view critic's finding (DELIANI, the game's 2D picture beside its 3D one: "the upper arms are dark curved
+horns in 2D; in 3D square boxes with vents on posts, and round barrels stick out at both sides"): what the first round read
+as a stack with a cap, a pipe and a housing with a brow is one swept form, and that is how it is built now: a horn (HORN)
+rising out of the chest's outer side up the screen, its inner edge straight, its outer edge sweeping, its tip hooked
+inward; behind it three fins (FINS) sweep out to the left, each ending in a point, out of a rounded shoulder (SHOULDER)
+with the red vent sunk between them; a small lit block on the horn's inner side. The knees are smooth dark balls, without
+the bright ring and the lens that made a barrel's mouth of them, and the arms end in a dark plate with a lit inner edge
+(END_PLATE), as the sprite's columns 6-11, not in a round post. All eight pieces were exported again.
+
+2026-12-23, the view critic's second finding (LAVA EXIT: "the two uprights are angular, stepped steel blades with a light
+edge in 2D, blue-grey against dark red; in 3D smooth curved bull's horns with quills behind them, in a warm brown-grey"):
+the horn and the fins are gone. The upright is a flat blade with straight edges (BLADE), its tip a square hook to the
+inside, a light strip standing along its inner edge (BLADE_EDGE); behind it three flat plates step down and out to the
+left (STEPS: the sprite's corners at columns 23, 17 and 14), over a flat bevelled shoulder with the red vent. The steels
+are hardly metal (0.12, from 0.35): metal mirrored the lava's red. All eight pieces exported again.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the
 whole and of each piece against enemy_x5e.png), --preview <prefix> (the whole's and each piece's top and 3/4 views),
 --only <name,...> (pieces to export; "none": none), --whole <file.glb> (the uncut machine as well, for looking at).
@@ -129,29 +145,22 @@ CHASSIS = [(MID_C, 17.6), (44.2, 17.6), (41.4, 17.2), (41.4, 11.4), (38.0, 9.8),
            (18.8, 45.0), (21.6, 47.6), (24.6, 48.4), (27.6, 47.6), (29.4, 45.4), (30.2, 41.6), (32.0, 41.2),
            (33.6, 43.2), (37.4, 46.8), (41.8, 46.6), (44.4, 46.2), (MID_C, 46.8)]
 CHASSIS_Z = 2.4
-# The shoulder: the dark outer step (vent slots across it), the housing (its brow running out over the step) and the
-# vent in it.
-STEP = [(14.4, 12.6), (22.6, 12.6), (22.6, 18.4), (15.4, 18.4), (14.4, 17.4)]
-STEP_Z = 4.0
-STEP_SLOTS = [13.9, 15.3, 16.7]
-HOUSING = [(17.4, 10.3), (31.0, 10.3), (31.4, 9.5), (37.8, 9.5), (40.9, 11.0), (40.9, 17.4), (40.0, 18.4), (22.4, 18.4),
-           (22.4, 12.6), (17.4, 12.6)]
-HOUSING_Z = (7.4, 6.2)          # its top at the back (row 10) and at the front (row 18.4)
-BROW = [(17.4, 10.3), (31.0, 10.3), (31.4, 9.5), (32.2, 9.5), (32.2, 12.4), (17.4, 12.4)]
-BROW_UP = 0.6                   # how far the brow stands over the housing
-VENT = (25.9, 14.6, 3.3, 2.15)  # the vent's centre (column, row) and half-width, half-height
-VENT_FLOOR = 3.8                # its well's floor
-# The stack on the housing: its foot (column, row, z) and top, its half-width across and half-depth; the cap on top
-# with its mouth; the pipe out of the cap to the left.
-STACK_FOOT = (34.6, 16.2, 5.2)
-STACK_TOP = (34.5, 8.4, 10.0)
-STACK_HALF = (2.7, 2.0)
-CAP = [(28.6, 8.4), (30.8, 4.4), (38.8, 4.4), (39.0, 8.6), (36.4, 9.4), (30.2, 9.4)]
-CAP_Z = (8.6, 10.6, 11.2)       # its underside, its top at the front (row 9.4) and at the back (row 4.4)
-MOUTH = (31.2, 37.8, 5.0, 7.8, 0.9)  # columns, rows, depth
-PIPE = [(29.6, 8.3, 9.9), (26.6, 8.35, 9.0), (24.0, 8.4, 8.2)]
-PIPE_R = 0.85
-# The arm: the beam, the red strip along its top edge, the studs; the post at its end.
+# The shoulder: a rounded shell, the vent in it.
+SHOULDER = [(15.4, 14.6), (18.4, 12.4), (22.6, 10.6), (27.6, 9.8), (36.0, 9.8), (36.4, 18.4), (28.0, 19.2), (22.0, 18.8), (16.4, 17.8)]
+SHOULDER_Z = 5.3               # its top
+VENT = (25.8, 14.7, 3.0, 1.45)  # the vent's centre (column, row) and half-width, half-height
+# The upright: a flat blade (its outline; its top's height at rows 5 and 18), the light strip along its inner edge, a
+# groove down it, and the plates that step down and out behind it (outline, top).
+BLADE = [(31.2, 4.4), (38.6, 4.4), (38.6, 5.6), (36.8, 6.8), (36.8, 17.8), (29.2, 17.8), (28.4, 16.6), (28.4, 12.6), (29.4, 11.4), (29.4, 6.6), (30.2, 6.4), (30.2, 5.4)]
+BLADE_Z = (9.4, 6.9)
+BLADE_EDGE = [(33.2, 6.8), (36.4, 6.8), (36.4, 17.4), (32.2, 17.4), (32.2, 12.4), (33.2, 11.4)]
+BLADE_GROOVE = (32.0, 5.6, 11.2)     # column, rows
+STEPS = [([(23.2, 7.2), (29.2, 7.2), (29.2, 11.2), (28.2, 12.4), (24.2, 12.4), (24.2, 9.9), (23.2, 9.6)], 7.7),
+         ([(17.2, 10.2), (24.0, 10.2), (24.0, 12.6), (22.0, 13.2), (21.4, 14.2), (15.2, 14.2), (15.2, 12.4), (17.2, 11.9)], 6.9),
+         ([(14.1, 14.4), (21.4, 14.4), (21.8, 16.4), (23.4, 17.4), (23.4, 18.6), (18.4, 18.6), (18.0, 17.5), (14.1, 17.5)], 6.1)]
+INNER_BLOCK = [(36.4, 11.4), (40.4, 11.4), (40.8, 12.4), (40.8, 17.2), (36.4, 17.2)]
+INNER_BLOCK_Z = 5.8
+# The arm: the beam, the red strip along its top edge, the studs; the plate across its end.
 DECK = [(11.0, 20.8), (29.6, 20.8), (33.4, 22.2), (33.4, 26.4), (29.2, 26.2), (27.0, 25.4), (11.0, 25.4)]
 DECK_Z = (5.8, 5.3)             # its top at the back (row 21) and the front (row 25.4)
 LOWER_STEP = [(11.0, 24.6), (27.8, 24.6), (25.0, 29.0), (12.8, 29.4), (11.0, 28.0)]
@@ -161,9 +170,8 @@ DECK_PANEL = [(23.8, 21.6), (29.2, 21.6), (32.4, 22.8), (32.4, 25.4), (23.8, 25.
 STRIP = [(13.6, 18.6), (28.2, 18.6), (29.8, 20.2), (29.0, 22.4), (14.6, 22.4), (13.6, 21.4)]
 STRIP_Z = 6.4
 STUDS = [(15.9, 23.0, 1.0), (21.9, 23.4, 0.9)]
-POST_FOOT = (8.6, 30.4, 0.8)
-POST_TOP = (8.6, 23.0, 10.2)
-POST_R = 2.25
+END_PLATE = [(6.2, 19.6), (9.6, 19.2), (10.6, 21.6), (11.8, 22.4), (11.6, 30.6), (8.6, 31.4), (8.0, 28.6), (6.2, 27.6)]
+END_PLATE_Z = 6.2
 # The plates: the chest plate (the outer and the inner part, a crease between) and the lower plate.
 CHEST = [(36.6, 16.8), (39.0, 16.8), (40.8, 18.0), (44.9, 18.6), (44.9, 24.6), (43.8, 25.4), (43.8, 28.0), (39.8, 28.0),
          (39.4, 25.8), (34.6, 25.8), (33.0, 23.6), (31.6, 22.4), (31.6, 19.4), (33.0, 17.8), (35.6, 17.8)]
@@ -228,19 +236,17 @@ def materials():
     return {
         "black": mat("cm_black", 0x01, 0.2, 0.6),
         "chassis": mat("cm_chassis", 0x03, 0.25, 0.6),
-        "dark": mat("cm_dark", 0x04, 0.3, 0.55),
-        "steel_dark": mat("cm_steel_dark", 0x06, 0.35, 0.48),
-        "steel": mat("cm_steel", 0x08, 0.35, 0.46),
-        "steel_lit": mat("cm_steel_lit", 0x0a, 0.35, 0.45),
-        "steel_light": mat("cm_steel_light", 0x0c, 0.35, 0.5),
+        "dark": mat("cm_dark", 0x04, 0.12, 0.55),
+        "steel_dark": mat("cm_steel_dark", 0x06, 0.12, 0.48),
+        "steel": mat("cm_steel", 0x08, 0.12, 0.46),
+        "steel_lit": mat("cm_steel_lit", 0x0a, 0.12, 0.45),
+        "steel_light": mat("cm_steel_light", 0x0c, 0.12, 0.5),
         "red_dark": mat("cm_red_dark", 0x44, 0.25, 0.45),
         "red_mid": mat("cm_red_mid", 0x45, 0.25, 0.45),
         "red": mat("cm_red", 0x46, 0.25, 0.45),
         "plate": mat("cm_plate", 0x48, 0.2, 0.48),
         "red_light": mat("cm_red_light", 0x4a, 0.2, 0.42),
         "red_hi": mat("cm_red_hi", 0x4c, 0.2, 0.36),
-        "lens": k.material("cm_lens", palette=0x09, metallic=0.0, roughness=0.35, emission=k.level_palette()[0x0a],
-                           emission_strength=0.35),
     }
 
 
@@ -474,97 +480,38 @@ def glossy_bands(obj, m, low=0.2, high=0.85, hot=1.15):
 # --- The parts (left half) -----------------------------------------------------------------------------------------
 
 def shoulder(m):
-    """The dark outer step with slots across it; the housing, its top sloping down to the front, the vent's oval
-    well cut into it, a dark red lens in the well on a black gasket."""
-    step = block("step", STEP, STEP_Z, m["steel_dark"], bevel=0.45)
-    paint_by_normal(step, side=m["dark"], top=m["steel_dark"])
-    for i, r in enumerate(STEP_SLOTS):
-        sunk_strip(f"step_slot{i}", XE(15.4), XE(21.6), YE(r + 0.35), YE(r - 0.35), STEP_Z, m["black"])
-    body = mk.wedge("housing", plan(HOUSING), 0.0, slope(10.3, HOUSING_Z[0], 18.4, HOUSING_Z[1], "y"), m["steel"])
+    """The flat shoulder, the red vent sunk in it, the plates stepping down and out round it."""
+    body = block("shoulder", SHOULDER, SHOULDER_Z, m["steel_dark"], bevel=0.6)
+    paint_by_normal(body, top=m["steel_dark"], side=m["dark"], lit=m["steel"])
     cx, cy = P(VENT[0], VENT[1])
     hw, hh = VENT[2], VENT[3]
-    well = mk.lathe("well_cut", [(1.0, VENT_FLOOR), (1.0, 12.0)], (cx, cy), None, 28, squash=(hw, hh))
-    mk.boolean(body, well, "DIFFERENCE")
-    mk.cleanup(body)
-    mk.bevel(body, 0.65, 3, 35)
-    mk.shade(body, 35)
-
-    def pick(c, n):
-        inside = ((c.x - cx) / (hw + 0.15)) ** 2 + ((c.y - cy) / (hh + 0.15)) ** 2 < 1.0
-        if inside and c.z < HOUSING_Z[1] - 0.25:
-            return m["dark"]
-        if n.z > 0.8:
-            return m["steel"]
-        if n.z < 0.05:
-            return m["dark"]
-        if n.dot(Vector((-0.6, 0.6, 0.5)).normalized()) > 0.5:
-            return m["steel_lit"]
-        return m["steel_dark"]
-    mk.paint(body, pick)
-    housing_top = slope(10.3, HOUSING_Z[0], 18.4, HOUSING_Z[1], "y")
-    brow = block("brow", BROW, lambda x, y: housing_top(x, y) + BROW_UP, m["steel_lit"], bevel=0.4, bottom=2.0)
-    paint_by_normal(brow, top=m["steel_lit"], side=m["steel"], lit=m["steel_light"])
-    rivets(m, [(19.0, 11.4), (30.4, 11.4)], lambda x, y: housing_top(x, y) + BROW_UP)
-    rivets(m, [(23.6, 17.4), (39.8, 12.0), (39.8, 17.2)], housing_top)
-    gasket = mk.lathe("vent_gasket", [(1.0, VENT_FLOOR - 0.1), (1.0, VENT_FLOOR + 0.45), (0.86, VENT_FLOOR + 0.6)],
-                      (cx, cy), m["black"], 28, squash=(hw - 0.05, hh - 0.05))
-    k.smooth(gasket, 40)
-    mk.dome("vent_lens", (cx, cy), (hw - 0.45, hh - 0.45, 1.55), VENT_FLOOR + 0.1, m["red_dark"], 28, 6, power=2.4)
+    top = SHOULDER_Z + 0.2
+    ring = mk.lathe("vent_ring", [(1.18, top - 1.6), (1.18, top + 0.1), (1.05, top + 0.35), (0.9, top + 0.1), (0.9, top - 0.6)],
+                    (cx, cy), m["black"], 28, squash=(hw, hh))
+    k.smooth(ring, 40)
+    mk.dome("vent_lens", (cx, cy), (hw * 0.95, hh * 0.95, 0.9), top - 0.6, m["red_dark"], 28, 6, power=2.4)
+    for i, (outline, z) in enumerate(STEPS):
+        plate = block(f"step{i}", outline, z, m["steel_dark"], bevel=0.35, segments=2)
+        paint_by_normal(plate, top=m["steel" if i == 0 else "steel_dark"], side=m["dark"], lit=m["steel_lit" if i == 0 else "steel"])
 
 
 def stack(m):
-    """The stack leaning back up the screen from the housing, its front lit; the cap on top with a dark mouth and
-    grille bars; the pipe out of the cap's left side."""
-    foot = Vector((*P(STACK_FOOT[0], STACK_FOOT[1]), STACK_FOOT[2]))
-    top = Vector((*P(STACK_TOP[0], STACK_TOP[1]), STACK_TOP[2]))
-    body = leaning("stack", foot, top, STACK_HALF[0], STACK_HALF[1], m["steel"], power=4.0, taper=0.9, top_round=0.3)
-    mk.paint(body, lambda c, n: m["steel_lit"] if n.y < -0.35 and n.x > -0.6 else
-             m["steel_dark"] if n.x > 0.6 else None)
-    # Two ribs down its front face.
-    d = (top - foot).normalized()
-    v = d.cross(Vector((1, 0, 0))).normalized()
-    if v.z < 0:
-        v = -v
-    for i, dx in enumerate((-1.1, 1.1)):
-        a = foot + Vector((dx, 0, 0)) + v * (STACK_HALF[1] - 0.05) + d * 0.6
-        b = top + Vector((dx * 0.9, 0, 0)) + v * (STACK_HALF[1] * 0.9 - 0.05) - d * 0.4
-        rib = mk.tube(f"stack_rib{i}", [a, b], 0.32, m["steel_lit"], 8)
-        k.smooth(rib, 50)
-    z0, z_front, z_back = CAP_Z
-    cap = mk.wedge("cap", plan(CAP), z0, slope(9.4, z_front, 4.4, z_back, "y"), m["steel"])
-    c0, c1, r0, r1, depth = MOUTH
-    mouth = mk.box("mouth_cut", XE(c0), XE(c1), YE(r1), YE(r0), z_back - depth, z_back + 3.0)
-    mk.boolean(cap, mouth, "DIFFERENCE")
-    mk.cleanup(cap)
-    mk.bevel(cap, 0.45, 2, 35)
-    mk.shade(cap, 35)
-
-    def pick(c, n):
-        if XE(c0) - 0.05 < c.x < XE(c1) + 0.05 and YE(r1) - 0.05 < c.y < YE(r0) + 0.05 and c.z < z_back - 0.12:
-            return m["black"]
-        if n.z > 0.8 or n.y < -0.5:
-            return m["steel_lit"]
-        if n.z < 0.05:
-            return m["dark"]
-        return None
-    mk.paint(cap, pick)
-    for i, r in enumerate((5.95, 6.85)):
-        bar = mk.box(f"grille{i}", XE(c0) - 0.1, XE(c1) + 0.1, YE(r + 0.22), YE(r - 0.22), z_back - depth,
-                     z_back - 0.25, m["steel_dark"])
-        mk.bevel(bar, 0.08, 1, 35)
-    pts = [Vector((XE(c), YE(r), z)) for c, r, z in PIPE]
-    pipe = mk.tube("pipe", pts, PIPE_R, m["steel_lit"], 14)
-    k.smooth(pipe, 50)
-    end = pts[-1]
-    d = (pts[-1] - pts[-2]).normalized()
-    flange = leaning("pipe_flange", end - d * 0.2, end + d * 0.5, PIPE_R + 0.35, PIPE_R + 0.35, m["steel_dark"],
-                     power=2.0, steps=1, top_round=0.15)
-    k.smooth(flange, 40)
+    """The blade up the screen, its tip a square hook inward, its light inner edge; the small lit block beside it."""
+    top = slope(5.0, BLADE_Z[0], 18.0, BLADE_Z[1], "y")
+    blade = block("blade", BLADE, top, m["steel"], bevel=0.4, segments=2)
+    paint_by_normal(blade, top=m["steel"], side=m["steel_dark"], lit=m["steel_lit"], top_min=0.85)
+    panel("blade_edge", BLADE_EDGE, 0.0, top, m["steel_lit"], up=0.5, side=m["steel"], lit=m["steel_light"])
+    c, r0, r1 = BLADE_GROOVE
+    groove = mk.prism("blade_groove", plan([(c - 0.22, r0), (c + 0.22, r0), (c + 0.22, r1), (c - 0.22, r1)]), 0.0, 1.0, m["black"])
+    for v in groove.data.vertices:
+        v.co.z = top(v.co.x, v.co.y) + (0.03 if v.co.z > 0.5 else -0.6)
+    inner = block("inner_block", INNER_BLOCK, INNER_BLOCK_Z, m["steel"], bevel=0.7)
+    paint_by_normal(inner, top=m["steel_lit"], side=m["steel_dark"], lit=m["steel_light"])
 
 
 def arm(m):
     """The deck out to the post (a seam across it, rivets) above a lower step, the dark red strip along its top
-    edge, the studs; the post at its end with two bands."""
+    edge, the studs; the dark plate across its end."""
     deck_top = slope(21.0, DECK_Z[0], 25.4, DECK_Z[1], "y")
     deck = block("deck", DECK, deck_top, m["steel_lit"], bevel=0.6)
     paint_by_normal(deck, top=m["steel_lit"], side=m["steel"], under=m["dark"], lit=m["steel_light"])
@@ -585,19 +532,11 @@ def arm(m):
                         m["dark"], 20)
         k.smooth(base, 40)
         mk.dome(f"stud{i}", (x, y), (rad, rad * 1.1, 0.8), z + 0.1, m["red"], 20, 5)
-    foot = Vector((*P(POST_FOOT[0], POST_FOOT[1]), POST_FOOT[2]))
-    top = Vector((*P(POST_TOP[0], POST_TOP[1]), POST_TOP[2]))
-    post = leaning("post", foot, top, POST_R, POST_R * 0.95, m["steel"], power=2.2, taper=0.9, top_round=0.9)
-    mk.paint(post, lambda c, n: m["steel_lit"] if n.x > 0.45 or n.z > 0.85 else None)
-    d = (top - foot).normalized()
-    cap = leaning("post_cap", top - d * 0.5, top + d * 0.35, POST_R * 0.9 + 0.25, POST_R * 0.86 + 0.25, m["steel_dark"],
-                  power=2.2, steps=1, top_round=0.3)
-    k.smooth(cap, 40)
-    for i, t in enumerate((0.36, 0.62)):
-        p = foot + (top - foot) * t
-        band = leaning(f"post_band{i}", p - d * 0.45, p + d * 0.45, POST_R + 0.3, POST_R * 0.95 + 0.3,
-                       m["steel_dark"], power=2.2, steps=1, top_round=0.05)
-        k.smooth(band, 40)
+    # The plate across the arm's end: dark, its inner edge lit (the sprite's light line down column 10).
+    end = block("end_plate", END_PLATE, END_PLATE_Z, m["steel_dark"], bevel=0.8, chaikin=1)
+    paint_by_normal(end, top=m["steel_dark"], side=m["dark"], lit=m["steel"])
+    lip = block("end_lip", [(9.9, 21.8), (11.0, 22.4), (10.9, 30.2), (9.8, 30.4)], END_PLATE_Z + 0.5, m["steel_lit"], bevel=0.25)
+    paint_by_normal(lip, top=m["steel_lit"], side=m["steel"], lit=m["steel_light"])
 
 
 def plates(m):
@@ -620,7 +559,7 @@ def plates(m):
 
 
 def legs(m):
-    """The dark hip housing, the thigh, the knee's hinge, the shin with its keel and teeth, the piston; the claw on its
+    """The dark hip housing, the thigh, the knee's ball, the shin with its keel and teeth, the piston; the claw on its
     knuckle beside its ball."""
     block("hip", HIP, HIP_Z, m["dark"], bevel=0.5, chaikin=1)
     step = block("hip_step", HIP_STEP, HIP_STEP_Z, m["steel_dark"], bevel=0.4)
@@ -634,22 +573,16 @@ def legs(m):
     sun = Vector((-0.6, 0.6, 0.5)).normalized()
     mk.paint(thigh, lambda c, n: m["dark"] if n.z < 0.05 and n.dot(sun) < 0.3 else m["steel_light"] if n.dot(sun) > 0.72 else None)
     slit(thigh, SLITS[0], thigh_top(0.5 * (XE(16.0) + XE(26.0)), YE(35.0)) + THIGH_CROWN - 1.2, m["black"])
-    # The knee: a round boss standing well over the shells, a dark foot with bolts, a bright steel ring, a lit lens in it.
+    # The knee: a smooth dark ball in a low collar.
     c, r, z, rad = KNEE
     x, y = XE(c), YE(r)
-    base = mk.lathe("knee_base", [(rad + 0.95, 0.0), (rad + 0.95, 1.5), (rad + 0.75, 1.9), (rad + 0.75, z - 1.9),
-                                  (rad + 0.55, z - 1.6), (rad + 0.1, z - 1.6), (rad + 0.1, z - 0.6)], (x, y),
-                    m["steel_dark"], 24)
+    base = mk.lathe("knee_base", [(rad + 0.9, 0.0), (rad + 0.9, z - 3.0), (rad + 0.6, z - 2.6), (rad - 0.2, z - 2.6)], (x, y),
+                    m["dark"], 24)
     k.smooth(base, 35)
-    ring = mk.lathe("knee_ring", [(rad + 0.1, z - 0.9), (rad + 0.45, z - 0.6), (rad + 0.45, z + 0.5), (rad + 0.15, z + 0.9),
-                                  (rad - 0.35, z + 0.9), (rad - 0.6, z + 0.3), (0.1, z + 0.3)], (x, y), m["steel_light"], 24)
-    k.smooth(ring, 35)
-    mk.paint(ring, lambda c, n: m["black"] if (c.x - x) ** 2 + (c.y - y) ** 2 < (rad - 0.4) ** 2 else None)
-    mk.dome("knee_lens", (x, y), (rad - 0.95, rad - 0.95, 0.55), z + 0.25, m["lens"], 16, 4)
-    for i in range(6):
-        a = math.radians(60 * i + 15)
-        mk.dome(f"knee_bolt{i}", (x + (rad + 0.5) * math.cos(a), y + (rad + 0.5) * math.sin(a)), (0.32, 0.32, 0.4), z - 1.75,
-                m["steel_light"], 6, 2)
+    ball = mk.ball("knee_ball", (x, y, z - 2.2), (rad + 0.35, rad + 0.35, rad + 0.1), m["steel_dark"], 24, 12)
+    values = [(v.co - Vector((x, y, z - 2.2))).normalized().dot(sun) for v in ball.data.vertices]
+    band_split(ball, values, [(-9.0, m["steel_dark"]), (0.55, m["steel"]), (0.88, m["steel_lit"])])
+    k.smooth(ball, 60)
     # The shin: a cast shell, a keel along it from the piston to its tip, small blocks standing out round its edge.
     shin_side = plane_of(SHIN_TOP)
     shin = pillow("shin", inset_columns(SHIN, 0.35), shin_side, SHIN_CROWN, m["steel_lit"])

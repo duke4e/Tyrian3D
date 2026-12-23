@@ -10,14 +10,18 @@ white ice round the pit (rows 15-16 below it), and light ridges of ice running o
 sides, with dark cracks between them. The rest of the 24 x 28 sprite is CAMANIS' ice plateau, the map's ground: the
 model leaves it out (the 3D ground shows it), so its silhouette covers only the vent, not the sprite's whole cell.
 
-Built as a low cone of ice round the orb: one polar mesh (rings round the orb) whose height is the cone, the lip
-and the ridges (angular bumps of a few pixels' width tapering out to the cone's edge), falling inside the lip to the
-pit's floor; its edge meets the ground (z = 0) and a skirt goes on down to z = -SKIRT, so no gap shows if the model
-stands above the terrain (models drawn at their origin stand at the ground enemies' layer height, about 4 pixels up;
-height=-4 on the sprite line sets it on the terrain and buries the skirt). The orb sits half sunk in the pit, its
-colours cut in along smooth lines (a hot core at its upper left, an orange band round it, red beyond), glowing in
-them. The frames 93 and 131 only make the orb hotter (the rim stays): the frame models are the same mesh, the orb's
-materials orange with a pale glare (93) and white-hot (131); no other enemy uses those sprites.
+Built as a ring of ice round the orb with claws reaching out of it (see below); their feet go on down to z = -SKIRT,
+so no gap shows if the model stands above the terrain (models drawn at their origin stand at the ground enemies' layer
+height, about 4 pixels up; height=-4 on the sprite line sets it on the terrain and buries them). The orb sits half sunk
+in the ring, its colours cut in along smooth lines (a hot core at its upper left, an orange band round it, red beyond),
+glowing in them. The frames 93 and 131 only make the orb hotter (the rim stays): the frame models are the same mesh, the
+orb's materials orange with a pale glare (93) and white-hot (131); no other enemy uses those sprites.
+
+The claws (2026-12-23, the critic of the views in CAMANIS: "the red eye in white ice claws in 2D, a manhole cover in 3D"):
+the low cone read as a round plate, and it was the map's own ice again. It is gone. The orb sits in a broken ring of white
+ice (lip()), and eight long claws of ice (CLAWS) reach out of the ring where the sprite's white ridges run, highest at
+the ring, sharp crested, tapering down to points a pixel over the ground (on it, the terrain's own relief buried them in
+CAMANIS: only stubs showed round the orb), and glow a little in their own white, as the ice under them is as pale.
 
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the ground (z = 0); origin at
 the sprite's centre (pixel 12, 14): its column c, row r is (c + 0.5 - 12, 13.5 - r).
@@ -44,25 +48,14 @@ import polish_machine_kit as mk  # noqa: E402
 from polish_machine_kit import k  # noqa: E402
 
 CENTRE = (0.0, 3.0)             # the orb's middle (the sprite's columns 8-15, rows 7-14)
-ORB_R, ORB_Z = 4.25, 1.75       # its radius and the height of its middle
-PIT_R, PIT_FLOOR = 4.45, 0.35   # the pit's wall foot (radius) and floor
-LIP_R, LIP_H, LIP_W = 5.35, 1.45, 0.9    # the lip round the pit: radius, height above the cone, width
-EDGE_R, EDGE_DOWN = 9.2, 2.6    # the cone's edge: its radius, reaching this much farther down the screen
-CONE_H = 1.0                    # the cone's height at the lip
-SKIRT = 4.2
-# The ridges of white ice running out from the lip (as the sprite's light pixels lie round the orb), two branching
-# off them farther out, as segments from (direction in degrees, 0 right and 90 up the screen; distance from the orb's
-# middle) to (direction; distance), with their height and half-width at the start; the branches (start = True)
-# grow out of their ridge at full height.
-RIDGES = [(-118.0, 4.8, -124.0, 12.2, 1.6, 1.4, False), (-70.0, 4.8, -61.0, 11.8, 1.5, 1.35, False),
-          (10.0, 4.8, 2.0, 9.4, 1.1, 1.1, False), (172.0, 4.8, 182.0, 9.6, 1.15, 1.15, False),
-          (125.0, 4.8, 118.0, 7.8, 0.7, 0.9, False), (55.0, 4.8, 62.0, 7.4, 0.6, 0.85, False),
-          (-121.0, 8.0, -142.0, 11.6, 0.95, 0.9, True), (-66.0, 8.2, -45.0, 11.0, 0.9, 0.85, True)]
-# The dark cracks between them (the sprite's darkest ice), likewise: from, to, depth, half-width.
-CRACKS = [(-82.0, 6.8, -92.0, 11.2, 0.42, 1.15, False), (-27.0, 6.4, -37.0, 11.0, 0.5, 1.25, False),
-          (38.0, 6.4, 45.0, 8.8, 0.3, 0.9, False), (148.0, 6.4, 152.0, 8.6, 0.25, 0.85, False)]
-RIDGE_PAINT, CRACK_PAINT = 0.45, 0.5   # the fields' borders between colours
-SEGMENTS = 128
+ORB_R, ORB_Z = 4.0, 1.75       # its radius and the height of its middle
+SKIRT = 4.2                     # how far the ring and the claws go down under the ground
+# The ice claws round the orb: from (direction, distance) at the ring to (direction, distance) at the point (degrees, 0
+# right and 90 up the screen; from the orb's middle), their height and half-width at the ring.
+CLAWS = [(-114.0, 4.7, -122.0, 13.2, 3.4, 1.7), (-66.0, 4.7, -56.0, 12.8, 3.3, 1.65), (-24.0, 4.8, -36.0, 11.4, 2.8, 1.4),
+         (18.0, 4.8, 10.0, 10.8, 2.9, 1.4), (58.0, 4.8, 47.0, 9.9, 2.5, 1.25), (124.0, 4.8, 134.0, 10.1, 2.5, 1.25),
+         (166.0, 4.8, 172.0, 11.0, 2.9, 1.4), (206.0, 4.8, 214.0, 11.2, 2.8, 1.4)]
+CLAW_FOOT = 1.2                 # how high over the ground the claws' points end
 # The orb's colours by frame: its body, the band round its core, the core, and their emission strengths; the core's
 # direction (from the middle, towards the upper left) and the band's and core's reach (cosine of the angle).
 CORE_DIR = Vector((-0.55, 0.45, 0.7)).normalized()
@@ -73,156 +66,59 @@ FRAMES = {
 }
 
 
-def smoothstep(e0, e1, x):
-    t = min(1.0, max(0.0, (x - e0) / (e1 - e0)))
-    return t * t * (3 - 2 * t)
-
-
-def edge_r(theta):
-    """The cone's edge radius in the direction theta (longer down the screen, where the ridges run)."""
-    return EDGE_R + EDGE_DOWN * max(0.0, -math.sin(theta)) ** 1.5
-
-
 def polar(angle, r):
     a = math.radians(angle)
     return Vector((r * math.cos(a), r * math.sin(a), 0.0))
 
 
-def streak(p, seg):
-    """How much the point p (from the orb's middle) lies on a streak (a ridge or a crack: (from angle, from
-    distance, to angle, to distance, size, half-width, branch)): 1 on its line, falling off across it, narrowing
-    towards its end; and how far along it the point is (0-1)."""
-    a0, r0, a1, r1, _, w, branch = seg
-    p0, p1 = polar(a0, r0), polar(a1, r1)
-    d = p1 - p0
-    t = max(0.0, min(1.0, (p - p0).dot(d) / d.length_squared))
-    dist = (p - (p0 + d * t)).length
-    width = w * (1.0 - 0.6 * t)
-    ends = (1.0 if branch else smoothstep(0.0, 0.1, t)) * smoothstep(1.0, 0.72, t)
-    if not branch and t <= 0.0:
-        ends = smoothstep(-0.9, 0.0, (p - p0).dot(d.normalized()))
-    return math.exp(-(dist / width) ** 2) * ends, t
-
-
-def fields(r, theta):
-    """The ice at (r, theta) from the orb's middle: its height (the cone, the lip, the ridges, the cracks; inside the
-    lip the pit), how much ridge and how much crack it is (0-1)."""
-    s = r / edge_r(theta)
-    cone = CONE_H * max(0.0, 1.0 - s * s) ** 1.6 / max(1e-3, (1.0 - (LIP_R / edge_r(theta)) ** 2) ** 1.6)
-    cone = min(cone, CONE_H * 1.25)
-    wobble = 1.0 + 0.16 * math.sin(3 * theta + 0.7) + 0.1 * math.sin(7 * theta + 2.1)
-    lip = LIP_H * wobble * math.exp(-((r - LIP_R - 0.12 * math.sin(5 * theta + 1.3)) / LIP_W) ** 2)
-    p = Vector((r * math.cos(theta), r * math.sin(theta), 0.0))
-    ridge = height = 0.0
-    for seg in RIDGES:
-        f, t = streak(p, seg)
-        h = seg[4] * (1.0 - 0.5 * t) * (1.0 + 0.1 * math.sin(9.0 * t + seg[0]))
-        if f * h > height:
-            height, ridge = f * h, f
-    crack = depth = 0.0
-    for seg in CRACKS:
-        f, _ = streak(p, seg)
-        if f * seg[4] > depth:
-            depth, crack = f * seg[4], f
-    z = cone + lip + height * smoothstep(PIT_R, LIP_R, r) - depth
-    if r < LIP_R:  # the fall into the pit inside the lip
-        f = smoothstep(PIT_R - 0.6, LIP_R - 0.15, r)
-        z = PIT_FLOOR + (z - PIT_FLOOR) * f
-    z *= smoothstep(1.0, 0.85, s)  # down to the ground at the edge
-    return max(z, 0.0), ridge, crack
-
-
-def ring_radii():
-    """The rings' radii: dense over the pit's wall and the lip, then out to the edge (for those outside the lip,
-    radii of the round EDGE_R, stretched to the edge in each direction)."""
-    inner = [2.6, 3.4, 3.9, 4.2, 4.45, 4.7, 4.95, 5.2, 5.45, 5.7, 6.0, 6.35]
-    outer = [6.35 + (EDGE_R - 6.35) * (i / 15) ** 0.92 for i in range(1, 16)]
-    return inner, outer
-
-
-def ice(m):
-    """The ice cone as one polar mesh, its skirt; its colours cut in along the fields' contours."""
+def lip(m, radius=5.3, height=2.0, gap=lambda theta: 0.0):
+    """The ring of ice round the orb: its height uneven round it (and broken down where gap() is 1), scorched on the
+    inside, its foot under the ground."""
     cx, cy = CENTRE
-    inner, outer = ring_radii()
-    bm = bmesh.new()
-    rows = []
-    polar = {}
-    for j, r in enumerate(inner + outer):
-        row = []
-        for i in range(SEGMENTS):
-            theta = 2 * math.pi * i / SEGMENTS
-            rr = r if j < len(inner) else 6.35 + (r - 6.35) * (edge_r(theta) - 6.35) / (EDGE_R - 6.35)
-            z, _, _ = fields(rr, theta)
-            v = bm.verts.new((cx + rr * math.cos(theta), cy + rr * math.sin(theta), z))
-            row.append(v)
-        rows.append(row)
-    centre = bm.verts.new((cx, cy, PIT_FLOOR - 0.05))
-    for i in range(SEGMENTS):
-        bm.faces.new((centre, rows[0][i], rows[0][(i + 1) % SEGMENTS]))
-    for j in range(len(rows) - 1):
-        for i in range(SEGMENTS):
-            a, b = rows[j][i], rows[j][(i + 1) % SEGMENTS]
-            c, d = rows[j + 1][(i + 1) % SEGMENTS], rows[j + 1][i]
-            bm.faces.new((a, b, c, d))
-    # The skirt round the edge, down below the ground.
-    last = rows[-1]
-    low = [bm.verts.new((v.co.x, v.co.y, -SKIRT)) for v in last]
-    for i in range(SEGMENTS):
-        bm.faces.new((last[i], low[i], low[(i + 1) % SEGMENTS], last[(i + 1) % SEGMENTS]))
-    bm.faces.new(list(reversed(low)))
-
-    def at(co):
-        r = math.hypot(co.x - cx, co.y - cy)
-        return r, math.atan2(co.y - cy, co.x - cx)
-    top = [v for v in bm.verts if v.co.z > -0.01]
-
-    def field(index):
-        values = {}
-        for v in bm.verts:
-            if v.co.z < -0.01:
-                values[v] = -1.0
-            else:
-                values[v] = fields(*at(v.co))[index]
-        return values
-    # The colours' borders: the pit's wall, the lip's outer foot, the ridges' and cracks' contours.
-    for threshold in (PIT_R - 0.3, LIP_R - 0.2, LIP_R + 0.85):
-        mk.split_along(bm, {v: (at(v.co)[0] if v.co.z > -0.01 else 99.0) for v in bm.verts}, threshold)
-    mk.split_along(bm, field(1), RIDGE_PAINT)
-    mk.split_along(bm, field(2), CRACK_PAINT)
-    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    keys = []
-    for f in bm.faces:
-        c = f.calc_center_median()
-        if c.z < -0.02:
-            keys.append("ice_dark")
-            continue
-        r, theta = at(c)
-        _, ridge, crack = fields(r, theta)
-        if r < PIT_R - 0.3:
-            keys.append("scorch_hot")
-        elif r < LIP_R - 0.2:
-            keys.append("scorch")
-        elif r < LIP_R + 0.85:
-            keys.append("ice_light")
-        elif crack > CRACK_PAINT:
-            keys.append("crack")
-        elif ridge > RIDGE_PAINT:
-            keys.append("ice_white")
-        else:
-            keys.append("ice")
-    mesh = bpy.data.meshes.new("ice")
-    bm.to_mesh(mesh)
-    bm.free()
-    obj = bpy.data.objects.new("ice", mesh)
-    bpy.context.scene.collection.objects.link(obj)
-    names = []
-    for poly, key in zip(obj.data.polygons, keys):
-        if key not in names:
-            names.append(key)
-            obj.data.materials.append(m[key])
-        poly.material_index = names.index(key)
+    section = [(-1.5, -SKIRT), (-1.4, 0.1), (-0.8, 0.5), (-0.35, 0.9), (0.05, 1.0), (0.45, 0.84), (0.85, 0.45), (1.15, 0.0),
+               (1.25, -SKIRT)]
+    count, rings = 72, []
+    for i in range(count):
+        theta = 2 * math.pi * i / count
+        h = height * (1.0 + 0.16 * math.sin(3 * theta + 0.7) + 0.12 * math.sin(7 * theta + 2.1)) * (1.0 - 0.75 * gap(theta))
+        r = radius + 0.14 * math.sin(5 * theta + 1.3)
+        rings.append([Vector((cx + (r + dr) * math.cos(theta), cy + (r + dr) * math.sin(theta), z * h if z >= 0 else z))
+                      for dr, z in section])
+    verts = [p for ring in rings for p in ring]
+    n = len(section)
+    faces = [(i * n + j, ((i + 1) % count) * n + j, ((i + 1) % count) * n + j + 1, i * n + j + 1)
+             for i in range(count) for j in range(n - 1)]
+    obj = k.mesh_object("lip", verts, faces, m["ice_light"])
+    k.recalc_normals(obj)
+    if sum(p.normal.z for p in obj.data.polygons) < 0:
+        obj.data.flip_normals()
+    slots = [mk.slot_of(obj, m[key]) for key in ("scorch_hot", "scorch_hot", "scorch", "ice_white", "ice_white", "ice_white",
+                                                 "ice_light", "ice_light")]
+    for i, poly in enumerate(obj.data.polygons):
+        poly.material_index = slots[i % (n - 1)]
     return k.smooth(obj, 50)
+
+
+def claw(m, name, a0, r0, a1, r1, height, half, until=1.0):
+    """One claw of ice, from the ring out to its point on the ground, sharp crested (broken off at until, 0-1)."""
+    cx, cy = CENTRE
+    p0, p1 = polar(a0, r0), polar(a1, r1)
+    across = Vector((-(p1 - p0).y, (p1 - p0).x, 0.0)).normalized()
+    bend = 0.5 if a1 > a0 else -0.5
+    count, rings = 12, []
+    for i in range(count):
+        t = until * i / count
+        middle = Vector((cx, cy, 0.0)) + p0.lerp(p1, t) + across * bend * math.sin(math.pi * t)
+        w, h = half * (1.0 - t) ** 0.75, height + (CLAW_FOOT - height) * t ** 1.7
+        rings.append([middle + across * (w * x) + Vector((0, 0, h * z if z >= 0 else z))
+                      for x, z in ((1.25, -1.0), (1.0, 0.0), (0.62, 0.6), (0.0, 1.0), (-0.62, 0.6), (-1.0, 0.0), (-1.25, -1.0))])
+    if until < 1.0:
+        obj = k.loft(name, rings, m["ice_light"])
+    else:
+        obj = k.loft(name, rings, m["ice_light"], end_point=tuple(Vector((cx, cy, CLAW_FOOT - 0.1)) + p1))
+    k.recalc_normals(obj)
+    mk.paint(obj, lambda c, n: m["ice_white"] if n.z > 0.45 and n.dot(Vector((-0.5, 0.4, 0.75))) > 0.3 else None)
+    return k.smooth(obj, 24)
 
 
 def orb(m, frame):
@@ -261,13 +157,11 @@ def materials(frame):
     glow = k.level_palette()
     f = FRAMES[frame]
     sb, sn, sc = f["strengths"]
-    ice_ = dict(metallic=0.1, roughness=0.28)
     return {
-        "ice": k.material("vent_ice", palette=0x3b, **ice_),
-        "ice_light": k.material("vent_ice_light", palette=0x3d, **ice_),
-        "ice_white": k.material("vent_ice_white", palette=0x3e, metallic=0.1, roughness=0.22),
-        "ice_dark": k.material("vent_ice_dark", palette=0x39, **ice_),
-        "crack": k.material("vent_crack", palette=0x36, metallic=0.1, roughness=0.4),
+        "ice_light": k.material("vent_ice_light", palette=0x3c, metallic=0.0, roughness=0.35, emission=glow[0x3c],
+                                emission_strength=0.2),
+        "ice_white": k.material("vent_ice_white", palette=0x3f, metallic=0.0, roughness=0.3, emission=glow[0x3f],
+                                emission_strength=0.38),
         "scorch": k.material("vent_scorch", palette=0xa6, metallic=0.2, roughness=0.5),
         "scorch_hot": k.material("vent_scorch_hot", palette=0x46, metallic=0.1, roughness=0.45, emission=glow[0x46],
                                  emission_strength=0.5),
@@ -286,7 +180,9 @@ def build():
     for frame, name in ((55, "ice_vent"), (93, "ice_vent_93"), (131, "ice_vent_131")):
         k.reset()
         m = materials(frame)
-        ice(m)
+        lip(m)
+        for i, spec in enumerate(CLAWS):
+            claw(m, f"claw{i}", *spec)
         orb(m, frame)
         objects = mk.meshes()
         bpy.context.scene.view_settings.view_transform = "Standard"

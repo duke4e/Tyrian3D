@@ -41,6 +41,8 @@ holes_of(), TOWER, T_INT, T_DMG, tower_damaged_whole() with its x.whole("tower_d
 tower_damaged_piece() and the model loop; nothing imports it); and wave3_ao_art.py's TOWER_DMG with its comment (only
 T_DMG reads it). wave3_ao_kit.py stays (wave3_ao_works.py and wave3_ar_kit.py import it).
 
+2026-12-23: exported again with the drums in the stripes of polished metal (polish_red_tower.py's note of that day).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the whole's and each piece's
 silhouette as the game's camera sees it against the damaged sprites in enemy_C.png, the floor left out), --preview
 <prefix>, --only <name,...>, --whole <file.glb> (the leaned uncut damaged tower), --stats 1.

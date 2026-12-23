@@ -33,6 +33,12 @@ keeps its colour when it is destroyed; polish_bronze_whorl.py sets its own dome 
 
 Origin at the sprite's centre (pixel 12, 14); +Y up the sprite, +Z up from the ground (z = 0).
 
+2026-12-23, the critic of the views (SOH JIN: "the disc turret is a shiny cream-white bulb that stands out from the sand
+in 2D; in 3D a matt taupe dome without a highlight, nearly the sand's own colour"): the one bronze of 2026-12-19 was as
+dark as the sand round it. The sprite's dome runs from a cream crown at the upper left (0x1f) over the bronze (0x1b) to
+brown at the lower right (0x17); it is painted so now, by how far it faces the sprite's light (DOME_BANDS), little
+metal and a shine on it. The rivets take the gun's bronze. 15 materials. The wreck's dome has three of the shades.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the
 silhouette against the turret's own pixels, written below), --preview <prefix>.
 """
@@ -47,6 +53,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import polish_machine_kit as mk  # noqa: E402
 from polish_machine_kit import k  # noqa: E402
+from polish_orb_red import band_split  # noqa: E402
 
 # The turret's own pixels in F 39 (the sand and the cast shadow left out): '#'.
 TURRET = """
@@ -115,6 +122,11 @@ EYE_BANDS = (0.32, 0.58, 0.82)  # the glass's rings (fractions of its radius) wh
 # there: more metallic and it reads as dull olive on the dome's slopes (little of a metal's colour comes from the
 # light). It was the cream 0x1d (metallic 0.4, roughness 0.18).
 DOME_BRONZE = (0x1b, 0.25, 0.3)
+# Since 2026-12-23 that is the dome's middle shade: its shades, from the side away from the sprite's light to the cream
+# crown facing it (DOME_LIGHT), with where each begins (how far the surface faces the light); metallic, roughness.
+DOME_LIGHT = Vector((-0.6, 0.52, 0.61)).normalized()
+DOME_BANDS = [(-1.0, 0x17), (0.0, 0x19), (0.24, 0x1b), (0.46, 0x1d), (0.7, 0x1f)]
+DOME_FINISH = (0.1, 0.22)
 
 
 def ring_points(r, z, power=PLAN_POWER, centre=AXIS):
@@ -134,11 +146,10 @@ def materials(eye):
     m = {
         "ring": k.material("discturret_ring", palette=0x1a, metallic=0.5, roughness=0.3),
         "foot": k.material("discturret_foot", palette=0x13, metallic=0.3, roughness=0.55),
-        "dome": k.material("discturret_dome", palette=DOME_BRONZE[0], metallic=DOME_BRONZE[1],
-                           roughness=DOME_BRONZE[2]),
+        "dome": k.material("discturret_dome", palette=DOME_BRONZE[0], metallic=DOME_FINISH[0],
+                           roughness=DOME_FINISH[1]),
         "lip": k.material("discturret_lip", palette=0x18, metallic=0.5, roughness=0.28),
         "socket": k.material("discturret_socket", palette=0x10, metallic=0.2, roughness=0.6),
-        "rivet": k.material("discturret_rivet", palette=0x1c, metallic=0.6, roughness=0.25),
         "gun": k.material("discturret_gun", palette=0x1b, metallic=0.5, roughness=0.25),
         "muzzle": k.material("discturret_muzzle", palette=0x17, metallic=0.5, roughness=0.3),
     }
@@ -157,11 +168,11 @@ def base_ring(m):
     for i in range(RIVETS):
         u, v = mk.superellipse_point(2 * math.pi * (i + 0.5) / RIVETS, PLAN_POWER)
         mk.ball(f"rivet{i}", (AXIS.x + r * SQUASH[0] * u, AXIS.y + r * SQUASH[1] * v, 1.55), (0.28, 0.28, 0.2),
-                m["rivet"], 10, 5)
+                m["gun"], 10, 5)
 
 
-def dome(m):
-    """The dome, squarish at its foot like the ring and round at its crown, the lip round the eye's
+def dome(m, bands=DOME_BANDS):
+    """The dome (bands: its shades by the light, DOME_BANDS; its middle one is the material "dome"), squarish at its foot like the ring and round at its crown, the lip round the eye's
     socket and the socket's floor. Returns the crown's height."""
     rings = [ring_points(DOME_R + 0.15, 0.6)]
     steps = 18
@@ -178,6 +189,13 @@ def dome(m):
         rings.append(ring_points(r, crown + dz, 2.0))
     shell = k.loft("dome", rings, m["dome"], start_point=(AXIS.x, AXIS.y, 0.6),
                    end_point=(AXIS.x, AXIS.y, crown - 0.45))
+
+    mk.apply(shell)
+    k.recalc_normals(shell)
+    band_split(shell, [v.normal.dot(DOME_LIGHT) for v in shell.data.vertices],
+               [(t, m["dome"] if index == DOME_BRONZE[0] else
+                 k.material(f"discturret_dome_{index:x}", palette=index, metallic=DOME_FINISH[0],
+                            roughness=DOME_FINISH[1])) for t, index in bands])
 
     def pick(c, n):
         r = radius_of(c, 2.0)

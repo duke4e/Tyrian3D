@@ -52,6 +52,7 @@ typedef enum
 	M3D_YAW_VELOCITY,  // face the direction of movement
 	M3D_YAW_AIM,       // face the player
 	M3D_YAW_FRAMES,    // animation frame k faces yaw + k * yaw_step
+	M3D_YAW_COMPASS,   // eight frames, as the sheet has them in three rows: up left, up, up right, left, right, down left...
 } M3DYawMode;
 
 typedef struct

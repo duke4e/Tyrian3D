@@ -72,6 +72,13 @@ The map's ground stays the map's (the user, 2026-12-22): a stone apron of three 
 block, put in that day, are out again. What the sprites draw round and below the block (rows 14-27) is pixel for pixel
 the map's tile 385, and a piece of it in a model never matches the tile beside it. The block ends at the ground itself.
 
+The view critic's findings (2026-12-23, AST.BONUS, the game's 2D picture beside its 3D one): the block "a raised solid
+block on a rocky foot in 2D and a small framed hatch in 3D", its wreck "a round crater in a mound in 2D and a black square
+box". The block stands RAISE higher, its corners and edge rounder; the round rim, the raised panel and the grip on the lid
+are out, so the lid is the plain pale square in its groove that the sprite draws (all eight: the frames and P 53 are the
+same block). The wreck is a round mound (WRECK_RADII) with a round crater, broken stones of its rim standing round it
+(RIM_STONES), pale outside, burnt inside; the lugs are gone from it. The rocky foot is the map's ground (above): left out.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each model's outline as the
 camera sees it against its sprite's own pixels: columns 4-18 of rows 0-13), --preview <prefix>, --only <model,...>.
 """
@@ -90,15 +97,17 @@ import polish_machine_kit as mk  # noqa: E402
 import polish_asteroid_kit as ak  # noqa: E402
 from polish_block_house import rrect  # noqa: E402
 import polish_seeker_mine as mine  # noqa: E402
+import polish_jaw_gun_wreck as jw  # noqa: E402  (its lumps)
 
 TAN_T = ak.TAN_T
 X0, X1 = -8.0, 7.0               # the block's sides (columns 4-18)
 Y0, Y1 = 0.0, 12.5               # its front and back (the camera sees its back edge at row 0's top)
-RADII = (2.6, 2.4, 1.4, 1.4)     # its corners' radii: front left, front right, back right, back left
-BLOCK_H = 4.0                    # its top
-EDGE = 1.0                       # its rounded top edge: width and drop
-BATTER = 1.2                     # how far its sides' foot stands out of them
-SKIRT = -4.0
+RADII = (3.5, 3.3, 2.7, 2.7)     # its corners' radii: front left, front right, back right, back left
+BLOCK_H = 4.0                    # its top (before it is raised)
+RAISE = 2.6                      # the finished block is lifted this much, its sides carried down to the ground
+EDGE = 1.6                       # its rounded top edge: width and drop
+BATTER = 1.0                     # how far its sides' foot stands out of them
+SKIRT = -4.0 - RAISE
 WELL = (-4.3, 4.3, 0.95, 9.75)   # the well's opening (x0, x1, y0, y1): the lid's place, columns 8-15 of rows 3-11
 WELL_R = 0.45                    # its corners' radius
 GROOVE = (-5.0, 4.75, 0.95, 10.4)   # the groove round the well (x0, x1, y0, y1; none at the front: the edge is there)
@@ -114,10 +123,15 @@ LUGS = [(-7.55, -5.0), (4.75, 6.6)]  # the lugs: x0, x1 (rows 6-9)
 LUG_Y = (2.6, 6.3)
 SLOT_LID = (-4.0, 4.0, 8.3, 0.75)    # P 53's lid: x0, x1, its length, its thickness
 SLOT_HINGE = (12.3, BLOCK_H + 0.65, 30.0)    # its hinge on the block's back edge (y, z) and how far it is swung up
-FRAME_R = 0.85                   # the round rim standing round the well (a pipe, its radius)
-FRAME_X, FRAME_Y = (-5.6, 5.35), (0.9, 11.0)   # its middle line: its sides' columns, its front ends and its back
 SLOT_FLOOR = 0.3                 # P 53's launch pit (at -2.6 the ground stood in it: 2026-12-22)
-CRATER = (-6.2, 6.0, 0.55, 11.2)     # P 87's crater (x0, x1, y0, y1)
+CRATER = (-5.4, 4.9, 1.5, 11.2)      # P 87's crater (x0, x1, y0, y1)
+CRATER_R = 4.8                       # (round: its corners' radius)
+WRECK_RADII = (6.0, 6.0, 5.6, 5.6)   # the wreck's outline: a round mound
+WRECK_EDGE = 2.6
+# The broken stones of the crater's rim: (degrees round it from the right, radii along it, across it, up, shade).
+RIM_STONES = [(4, 2.0, 1.2, 1.3, "top"), (38, 1.7, 1.2, 1.0, "shade"), (72, 2.2, 1.2, 1.5, "lit"), (108, 1.9, 1.3, 1.2, "top"),
+              (140, 1.8, 1.3, 1.8, "lit"), (174, 2.2, 1.3, 1.5, "lit"), (212, 1.7, 1.1, 1.0, "top"), (244, 1.6, 1.0, 0.8, "shade"),
+              (290, 1.9, 1.0, 0.9, "top"), (326, 1.7, 1.1, 1.0, "shade")]
 
 
 def materials():
@@ -133,21 +147,21 @@ def materials():
 
 # --- The block ---------------------------------------------------------------------------------------------------------
 
-def block(m, hole=WELL, floor=WELL_FLOOR, rim=None, name="block", hole_r=WELL_R, groove=None):
+def block(m, hole=WELL, floor=WELL_FLOOR, rim=None, name="block", hole_r=WELL_R, groove=None, radii=RADII, edge=EDGE):
     """The block: lofted from rounded rectangles up its walls, over its rounded top edge, in to the hole's rim and down
     the hole's walls to its floor (rim(x, y): how far the hole's rim sinks, for the crater; groove (x0, x1, y0, y1):
     the top steps down GROOVE_DEPTH there, round the hole, and the hole's walls start from that ledge)."""
     steps = 6
     hx0, hx1, hy0, hy1 = hole
-    foot = [r + BATTER * f for r, f in zip(RADII, (1.0, 1.0, 0.0, 0.0))]
+    foot = [r + BATTER * f for r, f in zip(radii, (1.0, 1.0, 0.0, 0.0))]
     rings = [rrect(X0 - BATTER, X1 + BATTER, Y0, Y1, foot, SKIRT, steps),
-             rrect(X0 - BATTER, X1 + BATTER, Y0, Y1, foot, 0.0, steps),
-             rrect(X0, X1, Y0, Y1, RADII, BLOCK_H - EDGE, steps)]
-    for a in (30, 60, 90):
+             rrect(X0 - BATTER, X1 + BATTER, Y0, Y1, foot, -RAISE, steps),
+             rrect(X0, X1, Y0, Y1, radii, BLOCK_H - edge, steps)]
+    for a in (22, 45, 68, 90):
         t = math.radians(a)
-        inset = EDGE * (1 - math.cos(t))
-        rings.append(rrect(X0 + inset, X1 - inset, Y0 + inset, Y1 - inset, [max(r - inset, 0.05) for r in RADII],
-                           BLOCK_H - EDGE + EDGE * math.sin(t), steps))
+        inset = edge * (1 - math.cos(t))
+        rings.append(rrect(X0 + inset, X1 - inset, Y0 + inset, Y1 - inset, [max(r - inset, 0.05) for r in radii],
+                           BLOCK_H - edge + edge * math.sin(t), steps))
     if groove is None:
         inner = [rrect(hx0 - 0.25, hx1 + 0.25, hy0 - 0.25, hy1 + 0.25, [hole_r + 0.25] * 4, BLOCK_H, steps),
                  rrect(hx0, hx1, hy0, hy1, [hole_r] * 4, BLOCK_H - 0.25, steps),
@@ -175,7 +189,7 @@ def block(m, hole=WELL, floor=WELL_FLOOR, rim=None, name="block", hole_r=WELL_R,
             if c.z < ledge - 0.05:
                 return m["floor"] if n.z > 0.6 else m["well"]
             return m["shade"] if n.z > 0.6 else m["wall"]  # the groove's ledge and its outer wall
-        inside = hx0 - 0.3 <= c.x <= hx1 + 0.3 and hy0 - 0.3 <= c.y <= hy1 + 0.3
+        inside = rim is None and hx0 - 0.3 <= c.x <= hx1 + 0.3 and hy0 - 0.3 <= c.y <= hy1 + 0.3   # (wreck() paints the crater)
         if inside and c.z < BLOCK_H - 0.2:
             return m["floor"] if n.z > 0.6 else m["well"]
         if inside:
@@ -190,25 +204,6 @@ def block(m, hole=WELL, floor=WELL_FLOOR, rim=None, name="block", hole_r=WELL_R,
     mk.paint(obj, pick)
     mk.shade(obj, 35)
     return obj
-
-
-def rim_pipe(m):
-    """The round rim standing round the well's sides and back (the door's frame), its feet in two blocks at the front."""
-    (xa, xb), (ya, yb), r, turn = FRAME_X, FRAME_Y, FRAME_R, 1.9
-    z = BLOCK_H + 0.1
-    path = [(xa, ya, z), (xa, (ya + yb) / 2, z)]
-    path += [(xa + turn - turn * math.cos(t), yb - turn + turn * math.sin(t), z) for t in (math.radians(18 * i) for i in range(6))]
-    path += [(xb - turn + turn * math.sin(t), yb - turn + turn * math.cos(t), z) for t in (math.radians(18 * i) for i in range(6))]
-    path += [(xb, (ya + yb) / 2, z), (xb, ya, z)]
-    pipe = k.smooth(mk.tube("rim", path, r, m["top"], 10), 60)
-    mk.paint(pipe, lambda c, n: m["lit"] if n.z > 0.2 and (n.x < -0.35 or n.y > 0.35) else m["shade"] if n.z < 0.35 else None)
-    parts = [pipe]
-    for i, x in enumerate((xa, xb)):
-        shoe = mk.box("rim_shoe%d" % i, x - 1.05, x + 1.05, ya - 0.75, ya + 0.95, BLOCK_H - 0.7, BLOCK_H + 1.15, m["top"])
-        mk.bevel(shoe, 0.35, 2, 35)
-        mk.shade(shoe, 35)
-        parts.append(mk.paint(shoe, lambda c, n: m["lit"] if n.z > 0.95 else m["shade"] if n.z < 0.3 else None) or shoe)
-    return parts
 
 
 def lugs(m):
@@ -238,8 +233,7 @@ def lid(m, angle):
     x0, x1, y0, y1 = LID
     top = BLOCK_H + 0.2
     parts = [plate("lid", x0, x1, y0, y1, BLOCK_H - LID_T + 0.2, top, m)]
-    swing = [parts[0], fitted_panel(m, x0 + 0.95, x1 - 0.95, y0 + 2.5, y1 - 1.0, top), grip(m, (x0 + x1) / 2, y0 + 1.35, top)]
-    parts += swing[1:]
+    swing = [parts[0]]
     hy, hz = HINGE
     for i, x in enumerate((-2.7, 2.7)):
         knuckle = ak.beam("knuckle%d" % i, (x - 0.8, hy, hz), (x + 0.8, hy, hz), ak.disc_profile(0.42, 10),
@@ -251,19 +245,6 @@ def lid(m, angle):
     for obj in swing:
         obj.data.transform(rot)
     return parts
-
-
-def fitted_panel(m, x0, x1, y0, y1, z):
-    """The raised panel on a lid."""
-    panel = plate("lid_panel", x0, x1, y0, y1, z - 0.1, z + 0.45, m)
-    return panel
-
-
-def grip(m, x, y, z):
-    """A lid's handle: a round bar bent up out of it."""
-    bar = mk.tube("lid_grip", [(x - 1.7, y, z - 0.2), (x - 1.7, y, z + 0.45), (x - 1.35, y, z + 0.8), (x + 1.35, y, z + 0.8),
-                               (x + 1.7, y, z + 0.45), (x + 1.7, y, z - 0.2)], 0.32, m["hinge"], 8)
-    return k.smooth(bar, 60)
 
 
 def mine_in_well(sprite, m):
@@ -294,8 +275,7 @@ def slot_lid(m):
     lid_obj = plate("slot_lid", x0, x1, hy - length, hy, hz - t / 2, hz + t / 2, m)
     rot = (Matrix.Translation((0.0, hy, hz)) @ Matrix.Rotation(-math.radians(angle), 4, "X") @
            Matrix.Translation((0.0, -hy, -hz)))
-    top = hz + t / 2
-    parts = [lid_obj, fitted_panel(m, x0 + 0.95, x1 - 0.95, hy - length + 2.5, hy - 1.0, top), grip(m, (x0 + x1) / 2, hy - length + 1.35, top)]
+    parts = [lid_obj]
     for obj in parts:
         obj.data.transform(rot)
     # the dark arms that hold it up (the sprite draws them at its sides), from the rim's sides to under its near end
@@ -333,27 +313,33 @@ def ragged(x, y):
 
 
 def wreck(m):
-    obj = block(m, CRATER, 0.3, ragged, "wreck", 3.2)
+    """The mound with its round crater, the broken stones of its rim round it, rubble in it."""
+    obj = block(m, CRATER, 0.3 - RAISE * 0.4, ragged, "wreck", CRATER_R, None, WRECK_RADII, WRECK_EDGE)
     x0, x1, y0, y1 = CRATER
+    cx, cy, rx, ry = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
 
     def pick(c, n):
-        inside = x0 - 0.6 <= c.x <= x1 + 0.6 and y0 - 0.6 <= c.y <= y1 + 0.6
-        if inside and c.z < BLOCK_H + 0.1:
-            return m["char"] if c.z < BLOCK_H - 1.2 else m["soot"]
-        if n.z > 0.3 and (x0 - 1.6 <= c.x <= x1 + 1.6 and y0 - 1.2 <= c.y <= y1 + 1.4):
-            return m["soot"] if (math.sin(3.1 * c.x) + math.sin(2.3 * c.y)) > -0.6 else None
+        r = math.hypot((c.x - cx) / rx, (c.y - cy) / ry)
+        if r < 1.06 and c.z < BLOCK_H + 0.1:
+            return m["char"] if c.z < BLOCK_H - 1.6 or n.z > 0.8 else m["soot"]
+        if r < 1.2 and n.z > 0.3:
+            return m["soot"] if math.sin(3.1 * c.x) + math.sin(2.3 * c.y) > 0.4 else None
         return None
     mk.paint(obj, pick)
     parts = [obj]
-    chunks = [((-3.2, 3.6), (1.6, 1.2, 0.7), 20.0), ((2.4, 6.8), (1.3, 1.1, 0.8), -35.0),
-              ((0.2, 9.0), (1.7, 0.9, 0.6), 10.0), ((-4.4, 8.2), (1.0, 0.9, 0.7), 50.0),
-              ((3.6, 2.4), (1.1, 0.8, 0.6), -15.0)]
-    for i, ((x, y), (sx, sy, sz), turn) in enumerate(chunks):
-        chunk = mk.box("chunk%d" % i, -sx, sx, -sy, sy, -sz, sz, m["rubble"])
-        chunk.data.transform(Matrix.Translation((x, y, 0.3 + sz * 0.6)) @ Matrix.Rotation(math.radians(turn), 4, "Z") @
-                             Matrix.Rotation(math.radians(18.0 + 7 * i), 4, "X"))
-        mk.bevel(chunk, 0.2, 1, 35)
-        mk.shade(chunk, 35)
+    for i, (degrees, along, across, up, shade) in enumerate(RIM_STONES):
+        a = math.radians(degrees)
+        at = (cx + (rx + 0.75) * math.cos(a), cy + (ry + 0.6) * math.sin(a), BLOCK_H - 0.45 - 0.25 * (degrees > 200))
+        stone = jw.lump("rim_stone%d" % i, (0.0, 0.0, 0.0), (across, along, up), m[shade], 5.0 + 1.9 * i, 0.45, 2)
+        stone.data.transform(Matrix.Translation(at) @ Matrix.Rotation(a, 4, "Z"))
+        mk.shade(stone, 28)
+        mk.paint(stone, lambda c, n: m["soot"] if math.hypot((c.x - cx) / rx, (c.y - cy) / ry) < 0.96 and n.z < 0.75 else None)
+        parts.append(stone)
+    chunks = [((-2.6, 4.4), (1.5, 1.2, 0.9)), ((1.9, 7.2), (1.3, 1.1, 1.0)), ((-0.8, 8.8), (1.6, 0.9, 0.8)),
+              ((2.6, 3.8), (1.1, 0.9, 0.8)), ((-0.2, 5.8), (0.9, 0.8, 0.7))]
+    for i, ((x, y), radii) in enumerate(chunks):
+        chunk = jw.lump("chunk%d" % i, (x, y, 0.3 - RAISE * 0.4 + 0.4), radii, m["rubble"], 31.0 + 2.3 * i, 0.4, 1)
+        mk.shade(chunk, 28)
         mk.paint(chunk, lambda c, n: m["soot"] if n.z < 0.5 else None)
         parts.append(chunk)
     return parts
@@ -375,8 +361,8 @@ def models():
 
 def build_model(sprite, m):
     if sprite == 87:
-        return wreck(m) + lugs(m)
-    parts = [block(m, floor=SLOT_FLOOR if sprite == 53 else WELL_FLOOR, groove=GROOVE)] + lugs(m) + rim_pipe(m)
+        return wreck(m)
+    parts = [block(m, floor=SLOT_FLOOR if sprite == 53 else WELL_FLOOR, groove=GROOVE)] + lugs(m)
     if sprite == 53:
         return parts + slot_lid(m)
     parts += lid(m, LIDS[sprite])
@@ -396,6 +382,9 @@ def build():
         bpy.context.scene.view_settings.view_transform = "Standard"
         m = materials()
         parts = build_model(sprite, m)
+        for obj in parts:
+            mk.apply(obj)
+        mk.transform(parts, Matrix.Translation((0.0, -RAISE * TAN_T, RAISE)))   # (its top stays where the camera saw it)
         mask = own_mask(options["check"], sprite) if "check" in options else None
         ak.finish(name, parts, (0.0, 0.0), out, options, mask, world=True,
                   label="%s (P %d) as the camera sees it, the block's own pixels" % (name, sprite))

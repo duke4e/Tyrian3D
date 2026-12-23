@@ -47,10 +47,15 @@ Replaces wave3_j_rocks.py (all of it: rock_beacon() and rock_blue_eye() are the 
 only them; nothing imports it now that wave3_ao_works.py's stone face section is gone (round 30)) and wave3_j_art.py's
 D93 and D229 (read only by wave3_j_rocks.py), D18 and D235 (their lit frames' pixels, read by nothing).
 
+2026-12-23, the critic of the views (ASTEROID?: "a bright lumpy cluster in 2D; in 3D a block split by straight cracks"):
+rock_beacon and its frames are the lumpy asteroid's new cluster of rough lumps (polish_asteroid_lumpy.cluster(), D 5's
+own shape, as D 93 has D 5's pixels) with the same lamp set into it. The blue eye and its frames followed the same day:
+their rock is D 123's cluster now (polish_sky_rocks.CLUSTERS["rock_c"]), the gem in its socket as it was;
+the light on the rock keeps to the rock's own even greys, for the fifteen materials a model may have.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each frame's silhouette from
 above against its sprite in enemy_D.png), --preview <prefix> (top and 3/4 views), --only <name,...>.
 """
-import copy
 import math
 import os
 import sys
@@ -159,6 +164,7 @@ def light_rock(rock, grey, centre, reach):
         if index >> 4 != 0:
             continue
         new = min(0x0e, index + (add2 if d < inner else add))
+        new += new & 1                      # (the cluster's own even greys: 15 materials at most a model)
         f.material_index = mk.slot_of(rock, grey(new))
         mats = list(rock.data.materials)
     bm.to_mesh(rock.data)
@@ -233,7 +239,9 @@ def paint_beacon(lens, centre, normal, state):
 
 def build_beacon(options, only):
     k.reset()
-    rock, grey = lumpy.build_rock(lumpy.ROCK)
+    def grey(i):
+        return k.material("beacon_rock", palette=i, metallic=0.0, roughness=0.8)
+    rock = lumpy.cluster(name="beacon_rock", stone=grey, keep=0.19)
     centre, normal, bezel, lens = beacon_parts(rock)
     for obj in (rock, bezel, lens):
         mk.apply(obj)
@@ -332,8 +340,9 @@ def paint_eye(gem, centre, normal, side, other, level):
 
 def build_eye(options, only):
     k.reset()
-    spec = copy.deepcopy(sky.ROCK_C)        # (RockBlock.planes widens the caps of the spec it is given)
-    rock, grey = lumpy.build_rock(spec)
+    def grey(i):
+        return k.material("eye_rock", palette=i, metallic=0.0, roughness=0.8)
+    rock = lumpy.cluster(sky.CLUSTERS["rock_c"], "eye_rock", stone=grey, keep=0.19)
     centre, normal, socket, gem, side, other = eye_parts(rock)
     for obj in (rock, socket, gem):
         mk.apply(obj)

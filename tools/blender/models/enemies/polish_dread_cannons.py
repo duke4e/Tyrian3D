@@ -37,6 +37,17 @@ mean normal (plate_keys: a cell's two triangles the same colour), the fins by th
 FIN_BLUR (zone fin, painted in grey's materials): the sprite's light line along each fin's slant, a pixel wide, was
 painted triangle by triangle, a hatch of stripes. All six models are made again (the two recoil frames with them).
 
+2026-12-23, the critic of the views (2D beside 3D in SPACE ATK: "the cannon's round mount is slate blue with light steel
+in 2D and nearly black in 3D"): every zone was half metal (0.4 to 0.55), which mirrors the game's dark sky. The table is
+painted slate now, no metal and up to a shade lighter (TABLE_SHADES 0x64-0x69), the barrel, the knob and the bands hardly
+metal (FINISH), so they show the sprite's own shades. The same for all six models.
+
+2026-12-23, the critic of the views again (UNDERDELI: "a round blue plate and a short breech block in 2D; in 3D the plate is a
+crescent with a black bite out of it, and the block stands off as a loose plate"): the sprite's dark pixels beside the
+neck are the breech's shadow on the turntable, not a hole: every face of the turntable takes the turntable's own shade
+now (on_table()). The end block is a turned drum on the cannon's axis (DRUM), joined to the knob by a neck of its own, over
+the low foot the rear block has become (REAR, 3.0 high, from 6.4).
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera. The whole's origin
 is the picture's middle (column 24, row 14): column c is x = c + 0.5 - 24, row r is y = 13.5 - r; the pieces' origins
 (-12, 0) and (12, 0) (models.cfg origin).
@@ -75,7 +86,8 @@ COLLAR = ((26.0, 30.6), (1.2, 24.6), 7.6)        # the breech's collar: columns,
 NECK = ((30.6, 33.6), 3.0)        # the neck (columns), radius
 KNOB = ((36.6, 9.0), (3.6, 4.4, 3.7), 5.4)        # the knob: middle, radii, height of its middle
 TABLE = ((34.8, 13.0), (12.6, 12.6), 1.7, 0.6)    # the turntable: middle, radii, height, rim bevel
-REAR = ((40.0, 47.6), (4.6, 17.6), 6.4, 1.6)      # the rear block: columns, rows, height, rounding
+REAR = ((40.0, 47.6), (4.6, 17.6), 3.0, 1.6)      # the rear block's foot: columns, rows, height, rounding
+DRUM = ((38.4, 41.0, 47.3), 9.3, 2.9, 4.5)        # the end block: its neck's start, its ends (columns), row, radii
 FINS = [([(16.6, 5.0), (20.6, 1.6), (23.0, 0.4), (29.0, 0.4), (29.6, 5.0)], 4.6),
         ([(12.6, 14.0), (30.0, 14.0), (29.4, 25.6), (23.6, 26.4), (21.6, 24.6), (18.6, 21.6), (15.4, 18.4)], 4.4)]
 FIN_ROLL = 1.0
@@ -87,8 +99,8 @@ RECOIL = 1.0                      # the recoil frames slide the barrel's front t
 GREY = [0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e]
 BLUE = [0x35, 0x37, 0x39, 0x3a]
 LIGHT = [0x84, 0x88, 0x8c, 0x8d]
-TABLE_SHADES = [0x63, 0x64, 0x66, 0x67, 0x68]
-FINISH = {"grey": (0.55, 0.26), "blue": (0.45, 0.24), "light": (0.4, 0.2), "table": (0.4, 0.3), "dark": (0.3, 0.5)}
+TABLE_SHADES = [0x64, 0x66, 0x67, 0x68, 0x69]
+FINISH = {"grey": (0.15, 0.36), "blue": (0.1, 0.35), "light": (0.1, 0.35), "table": (0.0, 0.5), "dark": (0.2, 0.5)}
 
 CANNON_ART = """
     ..............................................010101010101......................................
@@ -193,6 +205,16 @@ class Cannon:
         X = -np.asarray(X, float) if self.mirror else np.asarray(X, float)
         return X - LEFT, TOP - np.asarray(Y, float)
 
+    def on_table(self, C, R):
+        """Whether points (column, row) lie on the turntable, clear of what stands on it."""
+        (tc, tr), (rx, ry), _, _ = TABLE
+        (c0, _), (r0, r1), _, _ = REAR
+        on = ((C - tc) / rx) ** 2 + ((R - tr) / ry) ** 2 < 1.0
+        on &= ~((C > c0) & (R > r0) & (R < r1)) & (C > COLLAR[0][1])
+        for fd, _ in self.fin_depths(C, R):
+            on &= fd <= 0.0
+        return on
+
     def fin_depths(self, C, R):
         return [(polygon_depth(poly, C, R) + FIN_EDGE, h) for poly, h in FINS]
 
@@ -258,7 +280,12 @@ def solids(cannon, painter, recoil):
     (kc, kr), (krx, kry, krz), kz = KNOB
     kx, ky = XY(kc, kr)
     knob = nk.ellipsoid("knob", (kx, ky, kz), (krx, kry, krz), count=12, around=28, cut_below=0.5)
-    parts = [(front, "grey", 1.4), (bore, "dark", 0.0), (band, "blue", 0.0), (rear, "grey", 1.2), (neck, "grey", 0.0),
+    (d0, d1, d2), dr, dn, drad = DRUM
+    dx, dy = XY(d0, dr)
+    step = d1 - d0
+    drum = nk.lathe_axis("drum", [(0.0, dn), (step - 0.1, dn), (step, drad - 0.7), (step + 0.7, drad), (d2 - d0 - 1.2, drad),
+                                  (d2 - d0 - 0.2, drad - 0.8), (d2 - d0, drad - 1.8)], (dx, dy, 4.9), (1, 0, 0), around=28)
+    parts = [(drum, "grey", 1.2), (front, "grey", 1.4), (bore, "dark", 0.0), (band, "blue", 0.0), (rear, "grey", 1.2), (neck, "grey", 0.0),
              (knob, "grey", 2.4)]
     for obj, zone, off in parts:
         if cannon.mirror:
@@ -298,6 +325,7 @@ def plate_keys(cannon, painter):
             mean[idx] = n / max(1e-9, float(np.linalg.norm(n)))
         near = painter.zone_at(X, Y)
         C, R = cannon.CR(X, Y)
+        table = cannon.on_table(C, R)
         in_fin = np.zeros(len(X), bool)
         for fd, _ in cannon.fin_depths(C, R):
             in_fin |= fd > 0.0
@@ -306,7 +334,7 @@ def plate_keys(cannon, painter):
             if kinds_a[i] != 0:
                 out.append(("dark", 0x01))
                 continue
-            name = near[i] if near[i] in ("table", "blue") else "grey"
+            name = "table" if table[i] and near[i] != "blue" else near[i] if near[i] in ("table", "blue") else "grey"
             source = "fin" if name == "grey" and in_fin[i] else name
             s = painter.shade_of(source, X[i:i + 1], Y[i:i + 1], mean[i:i + 1])
             out.append((name, int(nk.gw.nearest(s, painter.zones[name].shades)[0])))

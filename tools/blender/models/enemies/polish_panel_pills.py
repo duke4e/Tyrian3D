@@ -20,6 +20,10 @@ right capsule glowing), panel_pills_193 (the right one shining), panel_pills_195
 middle one), panel_pills_199 and _201 (the left one). S 153's frames 153-163 show the same states
 in the same order.
 
+2026-12-23, the critic of the views (AST ROCK: "the panel's red lamps are white stripes in 3D; the red can't be told"): the
+glass mirrored the sun as a white line down each capsule (roughness 0.12, now 0.45) and the lit one burnt towards orange
+and white in the bloom (1.1 and 1.6, now 0.6 and 0.75; glowing 0.35 and 0.5). All six frames exported.
+
 Origin at the sprite's centre (pixel 12, 14); +Y up the sprite, +Z towards the camera.
 
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <enemy_S.png> (the
@@ -75,8 +79,8 @@ DARK_RINGS = 2               # the floor and the rim's foot
 # The glass's bands in each state, edge, side, crest: (palette index, emission strength).
 STATES = {
     "dark": ((0x71, 0.0), (0x72, 0.0), (0x73, 0.0)),
-    "glow": ((0x72, 0.15), (0x74, 0.45), (0x75, 0.75)),
-    "shine": ((0x73, 0.4), (0x76, 1.1), (0x77, 1.6)),
+    "glow": ((0x72, 0.15), (0x74, 0.35), (0x75, 0.5)),
+    "shine": ((0x73, 0.35), (0x75, 0.6), (0x77, 0.75)),
 }
 # The frames: (model, sprite, the lit capsule (0 left, 1 middle, 2 right), its state).
 FRAMES = [
@@ -236,7 +240,7 @@ def materials(state):
     socket = k.material("pills_socket", palette=0x03, metallic=0.1, roughness=0.8)
     glass_mats = {}
     for key in ("dark", state):
-        glass_mats[key] = [k.material(f"pills_{key}_{part}", palette=index, metallic=0.0, roughness=0.12,
+        glass_mats[key] = [k.material(f"pills_{key}_{part}", palette=index, metallic=0.0, roughness=0.45,
                                       emission=k.level_palette()[index] if glow > 0 else None, emission_strength=glow)
                            for part, (index, glow) in zip(("edge", "side", "crest"), STATES[key])]
     return {"rim": rim_mat, "socket": socket, "glass": glass_mats}

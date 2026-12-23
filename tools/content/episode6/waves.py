@@ -101,7 +101,23 @@ class Source:
         last = max(bars, key=lambda e: e["t"])
         return {v for v in (last["d1"], last["d2"]) if v}
 
-    def boss(self, stages=False):
+    def companions(self, links):
+        """The links of what is made with a boss, at the tick of a part of it (links: the boss's), and moves with a link
+        of its own, each with the clock its link is that until: IXMUCANE's rock at its left that slides off it, SAVARA's
+        and TYRIAN's wings, FLEET's side guns, the figure MINERS's boss stands in. Left out until 2026-12-23, they left
+        half a boss (HOARD II's IXMUCANE, cut off straight down its middle)."""
+        boss = [e for e in self.events if e["type"] in SPAWNS and e["d4"] in links and e["t"] < 60000]
+        ticks = {e["t"] for e in boss}
+        out = {}
+        for link in {e["d4"] for e in self.events if e["type"] in SPAWNS and e["t"] in ticks} - set(links) - {0}:
+            made = [e["t"] for e in self.events if e["type"] in SPAWNS and e["d4"] == link]
+            first = min(t for t in made if t in ticks)
+            until = min([t for t in made if t > first and t not in ticks] + [60000])
+            if any(e["type"] in (19, 20, 55, 74) and by_link(e) == link and first <= e["t"] < until for e in self.events):
+                out[link] = (first, until)
+        return out
+
+    def boss(self, stages=False, companions=False):
         """The boss block: its time (the first event of it) and events (times relative to it), or
         None. It starts at the boss enemies' first spawn, or the warning before it.
 
@@ -111,7 +127,9 @@ class Source:
         stage to the next and round a stage (70, 54; 71, where the map stops for it) are kept, their
         targets as far into the block ("jump", for compose.place). Without them only its last part
         came, shot at only when its stages' time had run out. And any boss's moves go round (54) as in
-        its original: FLEET's, played once, left DELI RUIN alive (2026-12-21)."""
+        its original: FLEET's, played once, left DELI RUIN alive (2026-12-21).
+
+        companions: with what is made with it and moves with it, on links of its own ("companions", not among its links)."""
         links = self.boss_links()
         if not links:
             return None
@@ -144,11 +162,14 @@ class Source:
             links, staged = links | more, True
             start = first(links)
         end = max(e["t"] for e in self.events if e["t"] < 60000 and linked(e) in links)
+        beside = self.companions(links) if companions else {}
         block = []
         for e in self.events:
             if e["t"] < start or e["t"] >= 60000:
                 continue
             if linked(e) in links or e["type"] in BOSS_SCRIPT and e["type"] != 2 or e["type"] == 39 and e["d1"] in links:
+                block.append(dict(e, t=e["t"] - start))
+            elif linked(e) in beside and beside[linked(e)][0] <= e["t"] < beside[linked(e)][1]:
                 block.append(dict(e, t=e["t"] - start))
             elif staged and e["type"] in (54, 70, 71) and e["t"] <= end and (e["type"] != 70 or e["d2"]):
                 if e["type"] == 54 and e["d1"] == -1:
@@ -157,7 +178,7 @@ class Source:
                     block.append(dict(e, t=e["t"] - start, jump=e["d1"] - start))
             elif stages and e["type"] == 54 and start <= e["d1"] < e["t"] <= end + 200:
                 block.append(dict(e, t=e["t"] - start, jump=e["d1"] - start))  # (its moves round again until it is shot down)
-        return dict(start=start, events=block, links=links)
+        return dict(start=start, events=block, links=links, companions=set(beside))
 
     def waves(self, max_gap=40, max_count=16, span=1500, ground=False):
         """Sky and top waves: spawns in a row (no gap over max_gap, the same kind of enemy, at
@@ -202,7 +223,10 @@ class Source:
         out = []
         for i, w in enumerate(waves):
             links = spawned[i]
-            evs = sorted(w["spawns"] + attached[i] + self.arch_parts(w["spawns"]), key=lambda e: e["t"])
+            # (Without the arches' tip (180), which SURFACE makes 116 pixels below its arch, not at it: alone on the floor.)
+            made = [e for e in w["spawns"] if not (e["type"] in TOP_SPAWNS and e["d5"] == 116 and
+                                                   self.enemies.get(e["d1"], {}).get("egraphic", [0])[0] == 180)]
+            evs = sorted(made + attached[i] + self.arch_parts(made), key=lambda e: e["t"])
             evs = [dict(e, t=e["t"] - w["start"]) for e in evs]
             enemies = [e["d1"] for e in w["spawns"]]
             # (Sheets: of the enemies, what they launch or leave, and what the wave's events put in.)

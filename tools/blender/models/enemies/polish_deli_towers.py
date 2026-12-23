@@ -116,9 +116,17 @@ the bow's red bump is a stepped annex. Tower A's open hull: the core is mid grey
 hoops round it, HOOPS, and a collared port in its open end), its large plates stand 2 to 5 pixels proud at different heights (lift_of) with a lit cover on
 each, and the brown block under its left end (rows 44-47) is a stepped box under its red one.
 
+2026-12-23, the critic of the views (DELIANI 1:19: "the damaged tower's hull is burnt black with red crosses in 2D; in 3D
+it is whole"): u 39, 41, 38 and 53 keep their sprite numbers only until they burn; their burning animations are other
+sprites (39: 115, 117, 119; 41: 121, 123, 125; 38, 1x1: 57, 76, 95; 53: 83, 85, 87), and models.cfg's frame lines give
+those a burnt hull now: deli_tower_115 and 121 (tower A's: burnt_open(), plates gone or askew), deli_tower_57 and 83
+(tower B's, the whole b_dmg: burnt_shut(), the shell crumpled, holed, its top torn, its nose broken), charred black
+with patches of bare metal (soot()) and the last frames' glowing crosses. The live hulls and the other damaged pieces
+are as they were.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each piece's and each tower's
 silhouette as the game's camera sees it against the sprites' own pixels in enemy_U.png, the floor left out), --preview
-<prefix>, --only <name,...>, --towers <a,b,a_dmg> (which wholes to build), --whole <prefix> (the leaned uncut towers as
+<prefix>, --only <name,...>, --towers <a,b,a_dmg,b_dmg> (which wholes to build), --whole <prefix> (the leaned uncut towers as
 <prefix>a.glb, b.glb, a_dmg.glb), --stats 1.
 """
 import math
@@ -136,6 +144,7 @@ import polish_machine_kit as mk  # noqa: E402
 from polish_machine_kit import k  # noqa: E402
 from polish_k_pod import triangulate  # noqa: E402
 import polish_deli_boss as db  # noqa: E402  (drop_unused, join)
+from polish_orb_red import band_split  # noqa: E402
 
 # --- The layout ---------------------------------------------------------------------------------------------------
 CAMERA = math.radians(20.0)
@@ -581,12 +590,12 @@ def matt_nose(m, body):
     return body
 
 
-def hull_shut(m):
+def hull_shut(m, cols=None, segments=40):
     """Tower B's hull: the fuselage with its drooping nose, the gills, the box under its middle with the red hatch, the
     bracket under its stern."""
-    cols = [c for c, _, _ in B_HULL]
+    cols = cols or [c for c, _, _ in B_HULL]
     tip = Vector((X(B_TIP[0]), 0.0, H(B_TIP[1])))
-    body = SHELL.body("shell", m["g8"], cols, 40, tips=(tip, None), smooth=40.0)
+    body = SHELL.body("shell", m["g8"], cols, segments, tips=(tip, None), smooth=40.0)
     shell_paint(m, body)
     matt_nose(m, body)
     parts = [body]
@@ -1050,6 +1059,186 @@ def wreck(m):
     return parts
 
 
+# --- The burnt hulls (2026-12-23) ---
+# The glowing crosses of the burnt hulls' last frames (u 119, 125; u 95, 87): column, row, half width, half height.
+EMBERS_HULL_A = [(21.8, 36.4, 2.3, 4.0), (26.4, 42.0, 1.9, 3.0), (36.6, 40.8, 2.4, 3.2), (35.6, 30.0, 0.9, 2.2)]
+EMBERS_HULL_B = [(21.4, 32.6, 2.3, 3.0), (36.6, 40.8, 2.4, 3.2), (35.6, 30.4, 0.9, 1.9)]
+# Tower B's burnt hull: holes blown in its front (column, row, radius, how deep), its torn top (the row it falls to at
+# most, over the columns), the column its broken nose ends at.
+HOLES_B = [(20.8, 33.2, 3.1, 3.4), (28.6, 32.4, 3.0, 3.6), (36.4, 40.4, 3.9, 3.0), (32.4, 37.4, 2.0, 2.2),
+           (44.6, 39.6, 2.6, 2.6), (24.6, 38.4, 2.2, 2.4)]
+TORN_B = 31.6
+NOSE_B = 15.2
+
+
+def soot(m, objects, inside=lambda c: True, more=0.0):
+    """Chars faces: black, with patches of bare grey metal where noise leaves them, brighter where they face the sun
+    (the burnt hulls' sprites: near black 0x01, patches 0x05-0x0a)."""
+    for obj in objects:
+        def pick(c, n):
+            if not inside(c):
+                return None
+            v = noise.noise(Vector((c.x * 0.34 + 11.3, c.y * 0.3, c.z * 0.34 - 4.7))) + \
+                0.5 * noise.noise(Vector((c.x * 0.9, c.y * 0.9 + 3.3, c.z * 0.9)))
+            sun = n.dot(LIGHT)
+            if v > 0.3 + more:
+                return m["ga"] if sun > 0.8 else m["g8"] if sun > 0.45 else m["g5"]
+            if v > 0.08 + more:
+                return m["g5"] if sun > 0.6 else m["g3"]
+            return m["g2"] if sun > 0.6 else m["char"]
+        mk.paint(obj, pick)
+    return objects
+
+
+def finer(obj, length):
+    """Cuts a part's edges until none is longer than length (so that soot and dents can follow their noise), and drops
+    its stored normals."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    for _ in range(4):
+        edges = [e for e in bm.edges if e.calc_length() > length]
+        if not edges:
+            break
+        bmesh.ops.subdivide_edges(bm, edges=edges, cuts=1)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.to_mesh(obj.data)
+    bm.free()
+    stored = obj.data.attributes.get("custom_normal")
+    if stored is not None:
+        obj.data.attributes.remove(stored)
+    obj.data.update()
+    return obj
+
+
+def soot_bands(m, obj, smooth, keep=0.26):
+    """A large part charred in patches that follow the noise smoothly (soot() paints whole faces): near black, with
+    islands of bare grey metal; keep: the share of its triangles left in the end."""
+    finer(obj, 1.7)
+    values = [0.8 * noise.noise(Vector((v.co.x * 0.3 + 4.1, v.co.y * 0.3, v.co.z * 0.34 - 2.7))) +
+              0.45 * noise.noise(Vector((v.co.x * 0.8, v.co.y * 0.8 + 3.3, v.co.z * 0.8))) for v in obj.data.vertices]
+    band_split(obj, values, [(-9.0, m["char"]), (-0.04, m["g2"]), (0.08, m["g3"]), (0.17, m["g5"]), (0.3, m["g8"])])
+    mod = obj.modifiers.new("fewer", "DECIMATE")          # (the noise needed the fine mesh, the finished skin does not)
+    mod.ratio = keep
+    mk.apply(obj)
+    k.smooth(obj, smooth)
+    return obj
+
+
+def front_of(objects):
+    """The front the camera sees of upright parts: front(col, row) -> the first point a ray from before them meets."""
+    for obj in objects:
+        mk.apply(obj)
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    trees = [BVHTree.FromObject(o, depsgraph) for o in objects]
+
+    def front(col, row):
+        best = None
+        for t in trees:
+            hit = t.ray_cast(Vector((X(col), -60.0, H(row))), Vector((0.0, 1.0, 0.0)), 120.0)[0]
+            if hit is not None and (best is None or hit.y < best.y):
+                best = hit
+        return best if best is not None else Vector((X(col), 0.0, H(row)))
+    return front
+
+
+def burnt_open(m):
+    """Tower A's hull burnt through: what lies wholly in its two hull pieces (u 39, 41: columns 0-48 of rows 28-48) half
+    stripped, the plates left hanging askew, all of it charred."""
+    hull = hull_open(m)
+
+    def mine(obj):
+        cs = [v.co for v in obj.data.vertices]
+        return max(c.x for c in cs) < X(48.0) - 0.1 and max(c.z for c in cs) < H(28.0) - 0.1
+    parts, charred = [], []
+    for i, obj in enumerate(hull):
+        mk.apply(obj)
+        base = obj.name.split(".")[0]
+        if not base.startswith(("frame_", "cover_")) or not mine(obj):
+            parts.append(obj)
+            continue
+        if base.startswith("cover_") or noise.noise(Vector((i * 7.31, 0.4, 2.2))) > 0.12:
+            remove([obj])
+            continue
+        low, high = mk.bounds([obj])
+        c = (low + high) / 2
+        turn = Matrix.Rotation(0.45 * noise.noise(Vector((i * 3.7, 1.1, 0.3))), 4, "Y") @ \
+            Matrix.Rotation(0.6 * noise.noise(Vector((i * 5.3, 4.1, 0.7))), 4, "X")
+        sink = 0.9 + 1.4 * noise.noise(Vector((i * 2.9, 8.1, 0.2)))
+        obj.data.transform(Matrix.Translation(c + Vector((0.0, sink, 0.0))) @ turn @ Matrix.Translation(-c))
+        obj.data.update()
+        parts.append(obj)
+        charred.append(obj)
+    burn(m, parts)
+    soot(m, charred, more=-0.08)
+    for obj in parts:
+        if obj.name.split(".")[0] == "core":
+            soot_bands(m, obj, 40, 0.12)
+        elif obj not in charred:
+            soot(m, [obj], lambda c: c.x < X(48.0) and ROW(c.z) > 28.6)
+    front = front_of(parts)
+    for i, (c, r, hw, hh) in enumerate(EMBERS_HULL_A):
+        parts += embers(m, "ember_hull%d" % i, c, r, hw, hh, front, 0.8)
+    return parts
+
+
+def burnt_shut(m):
+    """Tower B's hull burnt through: its shell crumpled, holes blown in its front, its top torn, its nose broken off;
+    the gills and the hatch gone, the box under it dented; all of it charred."""
+    cols = [13.0 + 0.9 * i for i in range(48)] + [56.5]
+    parts = hull_shut(m, cols, 60)
+    keep = []
+    for obj in parts:
+        base = obj.name.split(".")[0]
+        if base.startswith("gill") or base == "hatch":
+            remove([obj])
+            continue
+        mk.apply(obj)
+        keep.append(obj)
+    for obj in keep:
+        shell = obj.name.startswith("shell")
+        if not shell:
+            finer(obj, 1.6)
+        for v in obj.data.vertices:
+            p = v.co.copy()
+            col, row = p.x + 36.0, ROW(p.z)
+            out = SHELL.outward(p) if shell else Vector((0.0, -1.0, 0.0))
+            push = 1.1 * noise.noise(Vector((p.x * 0.3, p.y * 0.3, p.z * 0.3 + 6.0))) + \
+                0.7 * noise.noise(Vector((p.x * 0.85 + 2.0, p.y * 0.85, p.z * 0.85))) - 0.35
+            v.co += out * push * (1.0 if shell else 0.7)
+            if p.y < 0.5:
+                for hc, hr, rad, depth in HOLES_B:
+                    d = math.hypot(col - hc, row - hr) / rad
+                    d *= 1.0 + 0.45 * noise.noise(Vector((p.x * 0.8, p.z * 0.8, hc)))
+                    if d < 1.0:
+                        v.co.y += depth * (1.0 - d ** 5)
+            if shell:
+                torn = noise.noise(Vector((p.x * 0.3, p.y * 0.22, 0.0))) + \
+                    0.45 * noise.noise(Vector((p.x * 0.9, p.y * 0.6, 7.0)))
+                top = H(25.4 + (TORN_B - 25.4) * max(0.0, min(1.0, 0.45 + 1.2 * torn)))
+                if v.co.z > top:
+                    v.co.z = top + 0.5 * noise.noise(Vector((p.x * 0.9, p.y * 0.9, 3.0)))
+                if col < 25.0:                        # the nose's underside gone too
+                    v.co.z = max(v.co.z, H(38.6 + 1.2 * noise.noise(Vector((p.x * 0.6, p.y * 0.6, 5.0)))))
+                nose = X(NOSE_B) + 0.9 * noise.noise(Vector((p.y * 0.7, p.z * 0.7, 1.9)))
+                v.co.x = max(v.co.x, nose)
+        obj.data.update()
+        k.smooth(obj, 28)
+    for obj in keep:
+        soot_bands(m, obj, 32)
+    for obj in keep:                                          # the holes: black inside
+        def pick(c, n):
+            col, row = c.x + 36.0, ROW(c.z)
+            inside = c.y < 4.0 and any(math.hypot(col - a, row - b) < r * 0.72 for a, b, r, _ in HOLES_B)
+            return m["char"] if inside else None
+        mk.paint(obj, pick)
+    front = front_of(keep)
+    for i, (c, r, hw, hh) in enumerate(EMBERS_HULL_B):
+        keep += embers(m, "ember_hull%d" % i, c, r, hw, hh, front, 0.8)
+    return keep
+
+
 # --- The whole: leaned, cut under the floor and into its pieces ------------------------------------------------------
 
 def lean(objects):
@@ -1215,15 +1404,19 @@ PIECES = {
           ("deli_tower_53", 53, (24, 48, 28, 56), True), ("deli_tower_55", 55, (48, 72, 28, 56), True)],
     "a_dmg": [("deli_tower_7", 7, (0, 24, 0, 28), True), ("deli_tower_9", 9, (24, 48, 0, 28), True),
               ("deli_tower_11", 11, (48, 72, 0, 28), True), ("deli_tower_127", 127, (48, 72, 28, 56), True),
-              ("deli_tower_77", 77, (24, 48, 56, 84), True)],
+              ("deli_tower_77", 77, (24, 48, 56, 84), True),
+              ("deli_tower_115", 119, (0, 24, 28, 56), True), ("deli_tower_121", 125, (24, 48, 28, 56), True)],
+    # Tower B's hull while it burns (the rest of a burnt tower B are tower A's pieces).
+    "b_dmg": [("deli_tower_57", 95, (12, 24, 27, 41), False), ("deli_tower_83", 87, (24, 48, 28, 56), True)],
 }
 # How the levels lay each tower's sprites out (for the whole's check): (sprite, column, row, 2x2).
 LAYOUT = {"a": [(1, 0, 0, True), (3, 24, 0, True), (5, 48, 0, True), (39, 0, 28, True), (41, 24, 28, True),
                 (43, 48, 28, True), (79, 24, 56, True)],
           "b": [(15, 24, 0, True), (17, 48, 0, True), (53, 24, 28, True), (55, 48, 28, True), (79, 24, 56, True),
                 (19, 12, 13, False), (38, 12, 27, False)],
-          "a_dmg": [(7, 0, 0, True), (9, 24, 0, True), (11, 48, 0, True), (39, 0, 28, True), (41, 24, 28, True),
-                    (127, 48, 28, True), (77, 24, 56, True)]}
+          "a_dmg": [(7, 0, 0, True), (9, 24, 0, True), (11, 48, 0, True), (119, 0, 28, True), (125, 24, 28, True),
+                    (127, 48, 28, True), (77, 24, 56, True)],
+          "b_dmg": [(87, 24, 28, True), (95, 12, 27, False)]}
 
 
 def build_tower(m, which):
@@ -1233,9 +1426,9 @@ def build_tower(m, which):
     if which == "a":
         return housing(m) + mast(m) + hull_open(m) + capsule(m, 5) + spires(m, "a")
     if which == "a_dmg":
-        hull = hull_open(m)
-        burn(m, hull, lambda c: c.x > X(48.0) - 0.01 or ROW(c.z) < 28.0)
-        return housing(m, burnt=True) + mast(m, burnt=True) + hull + wreck(m) + stumps(m)
+        return housing(m, burnt=True) + mast(m, burnt=True) + burnt_open(m) + wreck(m) + stumps(m)
+    if which == "b_dmg":
+        return mast(m, burnt=True) + burnt_shut(m)
     raise ValueError(which)
 
 
@@ -1332,7 +1525,7 @@ def build():
     options = k.args()
     only = options["only"].split(",") if "only" in options else None
     sheet = os.path.join(options["check"], "enemy_U.png") if "check" in options else None
-    towers = options.get("towers", "a,b,a_dmg").split(",")
+    towers = options.get("towers", "a,b,a_dmg,b_dmg").split(",")
     for which in towers:
         k.reset()
         m = materials()
@@ -1358,7 +1551,7 @@ def build():
         for name, sprite, box, large in PIECES[which]:
             if only and name not in only:
                 continue
-            export_piece(whole, m, name, sprite, box, large, options, sheet, burnt=(which == "a_dmg"))
+            export_piece(whole, m, name, sprite, box, large, options, sheet, burnt=which.endswith("_dmg"))
 
 
 if __name__ == "__main__":

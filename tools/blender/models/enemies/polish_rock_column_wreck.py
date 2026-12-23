@@ -33,6 +33,9 @@ unit = 1 game pixel; the whole's origin is the corner where 201 and 203 meet; th
 (polish_rock_column.blocks_of(): the lower drum's and the plinth's, broken by the same cutters, weathered by weather());
 three big smooth stones were left before where a wall of blocks had stood.
 
+2026-12-23: the live column is three worn stones, not blocks (polish_rock_column.py's note of the day); the stump follows it
+(its lower drum and plinth worn, broken by the same cutters).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --preview <prefix>.
 """
 import math

@@ -56,6 +56,11 @@ ring could not be told from the floor). So the pale pearl is a light bead in a d
 ground a light bead with a fainter halo (the Protron's own shots are this model too). The blue pearls and the turning
 ones, which no finding names, are as they were.
 
+2026-12-23, the blue pearl (the view critic's finding, CORAL: "deep blue balls in 2D and pale sky-blue ones in 3D, close to
+the colour of the shelves behind them"): its glass deeper (0x99 0x97 0x94 round the highlight, 0x9b 0x99 before) and less
+lit from inside, the sprites' dark rim a ring round its foot as the pale pearl's is (RIM_BLUE), its lines' halo weaker and
+a deeper blue (0.25, 0x99).
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera; the origin at the
 sprite's centre (pixel 6, 7 of the cell: column c is x = c + 0.5 - 6, row r is y = 6.5 - r); the pearls stand on z = 0
 (the game centres shot models in height on the player's layer). The single pearls are authored 7 pixels across at the
@@ -159,6 +164,7 @@ LIGHT = Vector((-0.42, 0.42, 0.8)).normalized()
 # The pale pearl's rim: ramp 8's darkest (0x80, 36 85 109) taken darker still, since the pearl's own light and its
 # halo fall on it (as 0x80 it came out the ice's own shade).
 RIM_TEAL = (10, 36, 50)
+RIM_BLUE = (4, 8, 70)       # the blue pearl's (0x91-0x92 in the sprites)
 # (The shadow a deep teal, 0x85 as the sprites' darker lower right, so that the pale pearls stand out of pale ground:
 # ice, white clouds.)
 # (rim: the sprites' dark rim as a ring round the foot, its colour and its width in the pearl's radius; 2026-12-19.)
@@ -166,8 +172,8 @@ PALE = Look(axis=LIGHT, step=14.0, segments=16, height=0.92, roughness=0.22,
             bands=[(22.0, 0x8e, 0.56), (50.0, 0x8c, 0.5), (82.0, 0x8a, 0.44), (104.0, 0x85, 0.34),
                    (138.0, 0x8c, 0.5), (180.0, 0x85, 0.34)], rim=(RIM_TEAL, 0.27))
 BLUE = Look(axis=LIGHT, step=14.0, segments=16, height=0.92, roughness=0.22,
-            bands=[(22.0, 0x9f, 0.56), (50.0, 0x9d, 0.5), (82.0, 0x9b, 0.46), (104.0, 0x99, 0.42),
-                   (138.0, 0x9d, 0.5), (180.0, 0x99, 0.42)])
+            bands=[(20.0, 0x9e, 0.5), (40.0, 0x9b, 0.36), (68.0, 0x99, 0.32), (100.0, 0x96, 0.28),
+                   (138.0, 0x9a, 0.36), (180.0, 0x96, 0.28)], rim=(RIM_BLUE, 0.2))
 # The pearls of the turning pair and triangle: rings round the vertical (the same look turned any way): a small pale
 # top (the sky in the glass; ramp 8, as the sprites' highlight is), the blue body, a deeper blue round its foot (the
 # sprites' dark rims); the sun's own highlight falls on the glossy top at the upper left, where the sprites draw theirs.
@@ -193,18 +199,18 @@ MODELS = [
 # screen), glow (size, strength, palette index, dx, dy), comment). The pair's yaws are the angles the sprites draw it at
 # (its middle on the cell's); the triangle's turn 20 degrees a frame, its middle moved as each frame draws it.
 # (The pale pearls' halo is weak, 0.2: a stronger one lights their dark ring up; 2026-12-19.)
-PALE_GLOW, BLUE_GLOW, TURNING_GLOW = 0x8d, 0x9e, 0x9d
+PALE_GLOW, BLUE_GLOW, TURNING_GLOW = 0x8d, 0x99, 0x9d
 SHOTS = [
     ("shots", 225, "shot_protron", 0, 4 / 7, None, (9, 0.2, PALE_GLOW, 0, 0), "a small pale pearl (Protron front)"),
     ("shots", 226, "shot_protron", 0, 5 / 7, (-0.5, -0.5), (10, 0.2, PALE_GLOW, -0.5, -0.5), "a pale pearl"),
     ("shots", 227, "shot_protron", 0, 1.0, (-0.5, -0.5), (12, 0.2, PALE_GLOW, -0.5, -0.5),
      "a pale pearl (Protron rear, Protron Z)"),
     ("shots", 244, "shot_protron", 0, 11 / 7, (-0.5, -0.5), (16, 0.2, PALE_GLOW, -0.5, -0.5), "a large pale pearl"),
-    ("shots", 228, "shot_protron_blue", 0, 1.0, (-0.5, -0.5), (12, 0.45, BLUE_GLOW, -0.5, -0.5),
+    ("shots", 228, "shot_protron_blue", 0, 1.0, (-0.5, -0.5), (12, 0.25, BLUE_GLOW, -0.5, -0.5),
      "a blue pearl (Protron Wave)"),
-    ("shots", 247, "shot_protron_blue", 0, 5 / 7, (-0.5, -0.5), (10, 0.45, BLUE_GLOW, -0.5, -0.5),
+    ("shots", 247, "shot_protron_blue", 0, 5 / 7, (-0.5, -0.5), (10, 0.25, BLUE_GLOW, -0.5, -0.5),
      "a small blue pearl (Protron Cannon Indigo)"),
-    ("shots", 166, "shot_protron_blue", 0, 11 / 7, (0.5, -0.5), (16, 0.5, BLUE_GLOW, 0.5, -0.5),
+    ("shots", 166, "shot_protron_blue", 0, 11 / 7, (0.5, -0.5), (16, 0.25, BLUE_GLOW, 0.5, -0.5),
      "a large blue pearl (Protron Cannon Tangerine)"),
 ] + [
     ("shots2", 101 + i, "shot_protron_2", yaw, 1.0, None, (14, 0.45, TURNING_GLOW, 0, 0),

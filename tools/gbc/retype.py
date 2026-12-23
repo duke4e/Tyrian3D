@@ -5,7 +5,7 @@ and episode.py no longer makes their events exactly again (the matcher's candida
 enemy_overrides.json is carried into them enemy by enemy: the level's script is translated again (episode.enemies,
 with the level's sheets and the types' new PC enemies), and each GBC record of a changed type has its events (its
 fight, object, spawns and its link's speeds made with it) put in place of the committed level's for that record:
-those at the record's time on its link, the k-th there as the record is the k-th there (the links are the GBC
+those at the record's time (at the level's clock, stretched where its map is laid 1:1: on_its_map) on its link, the k-th there as the record is the k-th there (the links are the GBC
 groups', numbered alike). A type now left out (null) loses its records' events. The difficulty skips (event 66) that
 count over a replaced enemy count its new events. The level's sheets: its own, with those the new PC enemies need
 added (up to episode.BANKS; event 5 the first four, event 210 the others). The GBC boss's pieces (boss.py's own
@@ -33,6 +33,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 import episode as E  # noqa: E402
+import dictionary as DI  # noqa: E402
 import enemies as EN  # noqa: E402
 import script  # noqa: E402
 import waves  # noqa: E402
@@ -97,6 +98,28 @@ def translated(spec, banks, types_given):
 
 
 NOTES = []
+
+
+def on_its_map(run, level):
+    """A translation's events at the committed level's clock: a level laid 1:1 ('aligned') had its clock stretched to its
+    longer map (dictionary.py stretch: 7/6 as long up to a pivot, then shifted) and its ground enemies moved with the
+    columns. The pivot is the one that puts the most of the translation's spawns where the level has some."""
+    if not level.get('aligned'):
+        return run
+    there = {(e['t'], e['d4']) for e in level['events'] if e['type'] in waves.SPAWNS}
+    mine = {(e['t'], e['d4']) for e in run if e['type'] in waves.SPAWNS}
+
+    def f(t, extra):
+        return round(t * 7 / 6) if t <= 6 * extra else t + extra
+    last = max(e['t'] for e in run)
+    extra = max(range(0, last // 6 + 2), key=lambda x: (sum((f(t, x), l) in there for t, l in mine), x))
+    for e in run:
+        e['t'] = f(e['t'], extra)
+        if e['type'] in DI.JUMPS and e['d1'] != 65535:
+            e['d1'] = f(e['d1'], extra)
+        if e['type'] in DI.GROUND_SPAWNS or (e['type'] == 12 and e['d6'] == 0):
+            e['d2'] += DI.SHIFT
+    return run
 
 
 def records(run):
@@ -244,7 +267,7 @@ def retype(n, rev='HEAD', dry=False):
             if cands:
                 c = cands[0]
                 given[t] = (c['episode'], c['enemy'], EN.parts_key(c.get('parts', 1)))
-    recs, order = records(translated(spec, banks, given))
+    recs, order = records(on_its_map(translated(spec, banks, given), level))
 
     def put_of(rid, unit):
         return [] if new[recs[rid][0]['_type']] is None else \
@@ -304,7 +327,7 @@ def respawn(n, dry=False):
         return any(e['type'] in (script.BOTTOM_SKY, script.BOTTOM_GROUND) for e in evs)
     # the committed enemies' PC enemies, by type (the translation's may differ: the matcher's candidates changed since)
     found = defaultdict(lambda: defaultdict(int))
-    recs, order = records(translated(spec, level['banks'], {}))
+    recs, order = records(on_its_map(translated(spec, level['banks'], {}), level))
 
     def look(rid, unit):
         tp = committed_type(unit, cands(recs[rid][0]['_type']))
@@ -313,7 +336,7 @@ def respawn(n, dry=False):
     carry(level['events'], recs, order, lambda rid: low(recs[rid]), look)
     given = {t: max(c, key=c.get) for t, c in found.items()}
     del NOTES[:]
-    recs, order = records(translated(spec, level['banks'], given))
+    recs, order = records(on_its_map(translated(spec, level['banks'], given), level))
     kept = []
 
     def span(evs):

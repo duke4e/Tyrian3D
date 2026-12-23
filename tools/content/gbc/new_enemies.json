@@ -48,12 +48,12 @@
  },
  "look_v237": {
   "about": "TYRIAN's blue craft (types 29, 2a, 2b; round 3): MARKERS' blue ring-tailed torpedo nose left, V 237 (model blue_torpedo_l), back to back with ...",
-  "sheet": "V", "big": false, "base": [1, 18], "layer": "ground",
+  "sheet": "V", "big": true, "base": [1, 18], "layer": "ground",
   "parts": [{"sprite": 237}]
  },
  "look_v235": {
   "about": "... its mirror image nose right, V 235 (model blue_torpedo)",
-  "sheet": "V", "big": false, "base": [1, 18], "layer": "ground",
+  "sheet": "V", "big": true, "base": [1, 18], "layer": "ground",
   "parts": [{"sprite": 235}]
  },
  "look_j15": {
@@ -102,5 +102,25 @@
   "about": "FLEET's small red dots 07 and 18 (the user's playtest, 2026-11-12: \"nisam siguran da su ove crvene kuglice dobro odabran protivnik\", then the seeker mine): the seeker mine, P 171 (model seeker_mine), not homing",
   "sheet": "P", "big": false, "base": [3, 199], "layer": "sky", "armor": 6,
   "parts": [{"sprite": 171}]
+ },
+ "look_v44": {
+  "about": "SPACE ATK's grey ship seen from the side 0c (the recheck of 2026-12-23): MARKERS' claw ship's body, its hook at the right, V 44 (model claw_body_l)",
+  "sheet": "V", "big": true, "base": [4, 321], "layer": "sky",
+  "parts": [{"sprite": 44}]
+ },
+ "look_v46": {
+  "about": "... and its hook, V 46 (model claw_hook_l)",
+  "sheet": "V", "big": true, "base": [4, 321], "layer": "sky",
+  "parts": [{"sprite": 46}]
+ },
+ "look_v85": {
+  "about": "SPACE ATK's 1c, the same ship the other way round: its hook, V 85 (model claw_hook_r)",
+  "sheet": "V", "big": true, "base": [4, 321], "layer": "sky",
+  "parts": [{"sprite": 85}]
+ },
+ "look_v87": {
+  "about": "... and its body, V 87 (model claw_body_r)",
+  "sheet": "V", "big": true, "base": [4, 321], "layer": "sky",
+  "parts": [{"sprite": 87}]
  }
 }

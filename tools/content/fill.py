@@ -3,7 +3,8 @@
 original levels (the user, 2026-12-21, of episode 7: "na easy postoje dijelovi gdje uopce nema protivnika po 20-30
 sekundi, nije izazovna").
 
-usage: python tools/content/fill.py [6 | 7 | <episode:section> ...] [--clear | --vary] [--dry] [--difficulty 1]
+usage: python tools/content/fill.py [6 | 7 | <episode:section> ...] [--clear | --vary | --surge] [--dry] [--difficulty 1]
+       [--target 3.5] [--room 130: clock before the boss left as it is; 40 where the map crawls there and it lasts 10 s]
 
 Where a level is thin is measured, not guessed: tools/pacing.py's samples of the level flown on Easy (run it first; the
 clocks with fewer than the level's TARGET foes about, over WINDOW seconds). Each such place gets an original wave
@@ -14,11 +15,18 @@ clocks with fewer than the level's TARGET foes about, over WINDOW seconds). Each
 - fires, when the level hardly does; differs from the wave before it.
 
 Run again after another measuring, it adds to what is there; --clear takes the fills out first; --vary puts others in the
-place of waves that come too often (SAME_MOST). Then the episodes'
+place of waves that come too often (SAME_MOST) or bring a square of their own map along (map_borne).
+
+--surge gives a level its strong moments: the fills came one by one, evenly, so episode 7 had at most 16 foes about at
+once where episodes 1-5 have 26, and hardly any swing between calm and storm (tools/parameters.py, 2026-12-22). Two or
+three times a level (SURGE_APART), where it is busiest already, the fills nearby come together and more join them, up to
+SURGE foes, marked "surge": tools/gbc/messages.py has the announcer's "Danger!" before them. The places the fills left
+are the calm round it. Run again, it makes them anew. Then the episodes'
 builds (cmake, or tools/content/episode6/build.py and tools/content/gbc/build.py), pacing.py run and report.
 """
 import argparse
 import collections
+import functools
 import glob
 import json
 import os
@@ -28,12 +36,14 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-sys.path[:0] = [os.path.join(HERE, 'episode6'), HERE, os.path.dirname(HERE), os.path.join(os.path.dirname(HERE), 'lib')]
+sys.path[:0] = [os.path.join(HERE, 'episode6'), HERE, os.path.join(HERE, 'gbc'), os.path.dirname(HERE), os.path.join(os.path.dirname(HERE), 'lib')]
 import enemydata  # noqa: E402
 import jsonio  # noqa: E402
 import pacing  # noqa: E402
 import tyrdata  # noqa: E402
+import tyrevents  # noqa: E402
 import compose  # noqa: E402
+import sheet as SHEET  # noqa: E402  (episode 7's: it reads the game's)
 import waves as W  # noqa: E402
 
 FOLDER = {6: os.path.join(HERE, 'episode6', 'levels'), 7: os.path.join(ROOT, 'data', 'gbc', 'episode7', 'levels')}
@@ -49,7 +59,15 @@ SPARE = {'AST.BONUS': 1.6, 'FINALE': 2.5}  # (a bonus level: its pickups are wha
 ODD = {'EYESPY'}  # levels whose enemies fit nowhere else (its eyes and ears, over SAVARA II's sea)
 SAME_MOST = 4       # times one wave comes in a level's fills at most
 SAME_APART = 800    # clock between two of them
+SURGE = 21          # foes about at a level's strong moments (the originals' most at once: 26, their middle half 19-32)
+SURGE_APART = 900   # clock between two of them
+SURGE_NEAR = 330    # clock round one from which fills come to it
+SURGE_WAVES = 4     # waves in one at most
+SURGE_STEP = 12     # clock between its waves
 LEAVE = {'THE HOARD', 'HOARD II', 'HOARD III', 'STARFALL', 'INVADERS'}
+
+
+ITS_OWN = {'MIGRATION': {'GYGES'}}  # a level on that level's own ground: its map-borne enemies stand right there
 
 
 def files(episode):
@@ -57,6 +75,26 @@ def files(episode):
     for path in glob.glob(os.path.join(FOLDER[episode], '*.json')):
         out[json.load(open(path, encoding='utf-8'))['name']] = path
     return out
+
+
+@functools.lru_cache(None)
+def sheet_data(bank):
+    path = os.path.join(tyrdata.DATA, f'newsh{tyrevents.SHAPE_FILE[bank - 1].lower()}.shp')
+    return open(path, 'rb').read() if os.path.exists(path) else None
+
+
+def map_borne(e):
+    """Whether an enemy's sprite is a square of its level's ground with something on it (HOLES's bunker in its brown rock,
+    GYGES's growths on its grey wall): over any other map it flies about as a loose tile (SPACE ATK had the rock among
+    the stars, DESERT and JUNGLE II the wall; the 2D pictures beside the 3D ones, 2026-12-23)."""
+    first = e['egraphic'][0]
+    if e['esize'] != 1 or not first or e['shapebank'] in tyrevents.SPECIAL_BANKS or sheet_data(e['shapebank']) is None:
+        return False
+    return all(None not in line for k in (0, 1, 19, 20) for line in SHEET.decode(sheet_data(e['shapebank']), first + k))
+
+
+def of_its_map(source, w):
+    return any(map_borne(source.enemies[x]) for x in set(w['enemies']) if x in source.enemies)
 
 
 def pool():
@@ -77,6 +115,8 @@ def pool():
                 continue
             if any(e['type'] not in W.SKY_SPAWNS | W.TOP_SPAWNS for e in w['events'] if e['type'] in W.SPAWNS):
                 continue
+            if of_its_map(source, w):
+                continue
             same = all(source.episode == 5 or probe._same_enemy(source.episode, x) for x in set(ids))
             # (a wave the level's own moves carry in, ground parts of a ship: one that never moves stands still here)
             still = sum(1 for e in w['events'] if e['type'] in W.SPAWNS and e['type'] in W.TOP_SPAWNS and
@@ -92,7 +132,7 @@ def pool():
     return out
 
 
-def thin(data, target):
+def thin(data, target, room=BOSS_ROOM):
     """[(clock, foes missing)] every WINDOW seconds where the level has fewer than its target, before its boss."""
     s = data['samples']
     boss = next((x[1] for x in s if x[6] and x[0] > 0.6 * s[-1][0]), None)
@@ -106,7 +146,7 @@ def thin(data, target):
             elif first[0] - x[0] > 400:
                 break
         boss = first[1]
-    last = (boss - BOSS_ROOM) if boss is not None else s[-1][1] - 200
+    last = (boss - room) if boss is not None else s[-1][1] - 200
     step = max(1, int(WINDOW / data['tick_s'] / 5))
     out = []
     for k in range(0, len(s), step):
@@ -158,8 +198,13 @@ def vary(level, waves, rnd):
     count = {wave_of(w): w['count'] for w in waves}
     events, sources = base(level), {}
     keep, again = [], []
+    of = {(s.episode, s.name): s for s in W.originals()}
+
+    def out_of_place(p):
+        s = of[p['episode'], p['name']] if (p['episode'], p['name']) in of else None
+        return s is not None and p['name'].strip() not in ITS_OWN.get(level['name'], ()) and of_its_map(s, s.waves()[p['index']])
     for p in sorted((p for p in level['placements'] if p.get('fill')), key=lambda p: p['start']):
-        (keep if fresh(p, p['start'], keep) else again).append(p)
+        (keep if fresh(p, p['start'], keep) and not out_of_place(p) else again).append(p)
     last = max((p['start'] for p in keep + again), default=0)
     rest = [p for p in level['placements'] if not p.get('fill')]
     changed = 0
@@ -173,13 +218,13 @@ def vary(level, waves, rnd):
         trial = dict(level, placements=rest + keep)
         w = next((x for x in able if placeable(trial, events, [placement(x, p['start'])], sources)), None)
         if w is not None:
-            keep.append(placement(w, p['start']))
+            keep.append(dict(placement(w, p['start']), **({'surge': p['surge']} if p.get('surge') else {})))
             changed += 1
     level['placements'] = rest + sorted(keep, key=lambda p: p['start'])
     return changed, len(again) - changed
 
 
-def fill(level, data, waves, target, rnd):
+def fill(level, data, waves, target, rnd, room=BOSS_ROOM):
     banks = set(level['banks']) | {21, 26}
     fits = [w for w in waves if w['banks'] <= banks and w['same']]
     if len({w['key'] for w in fits}) < KINDS and 'gbc_boss' in level:  # (episode 6 has no room for more guns)
@@ -189,7 +234,7 @@ def fill(level, data, waves, target, rnd):
     old = [p for p in level['placements'] if p.get('fill')]
     used = collections.Counter(wave_of(p) for p in level['placements'] if p['kind'] == 'wave')
     keys, out = [], []
-    places, last = thin(data, target)
+    places, last = thin(data, target, room)
     for at, (clock, missing) in enumerate(places):
         if any(abs(p['start'] - clock) < 60 for p in old):
             clock += 60
@@ -216,6 +261,75 @@ def fill(level, data, waves, target, rnd):
     return out
 
 
+def surges(level, data, waves, rnd):
+    """The level's fills gathered into its strong moments (SURGE), and new ones with them. Returns the moments, each
+    (clock, foes there before, waves moved, waves added)."""
+    _, last = thin(data, 0)
+    s = data['samples']
+    # (made anew: what an earlier run added goes, what it moved stays where it is)
+    level['placements'] = [p for p in level['placements'] if p.get('surge') != 2]
+    for p in level['placements']:
+        p.pop('surge', None)
+    banks = set(level['banks']) | {21, 26}
+    fits = [w for w in waves if w['banks'] <= banks and w['same']]
+    if len({w['key'] for w in fits}) < KINDS and 'gbc_boss' in level:
+        fits = [w for w in waves if w['banks'] <= banks]
+    count = {wave_of(w): w['count'] for w in waves}
+    events, sources = base(level), {}
+
+    def about(clock):
+        part = [x[2] for x in s if clock + 20 <= x[1] <= clock + 140 and not x[6]]
+        return statistics.mean(part) if part else None
+
+    # (while the map stands the clock does, and a moment would last as long: only clocks that pass)
+    length = last - START
+    places = [(about(c), c) for c in range(int(START + 0.18 * length), int(last - 220), 40)]
+    places = [(f, c) for f, c in places if f is not None and not any(x[6] and c - 200 < x[1] < c + 300 for x in s)]
+    most = 3 if length > 3 * SURGE_APART else 2 if length > 1.4 * SURGE_APART else 1
+    chosen = []
+    for foes, clock in sorted(places, key=lambda x: (-round(x[0]), x[1])):
+        if len(chosen) < most and all(abs(clock - c) >= SURGE_APART for _, c in chosen):
+            chosen.append((foes, clock))
+    out = []
+    for foes, clock in sorted(chosen, key=lambda x: x[1]):
+        have, moved, added = foes, 0, 0
+        near = sorted((p for p in level['placements'] if p.get('fill') and p['kind'] == 'wave' and not p.get('surge') and
+                       40 < abs(p['start'] - clock) <= SURGE_NEAR), key=lambda p: abs(p['start'] - clock))
+        for p in near:
+            if have >= SURGE - 2 or moved >= 2:
+                break
+            old, p['start'] = p['start'], clock + SURGE_STEP * moved
+            if not placeable(level, events, [], sources):
+                p['start'] = old
+                continue
+            p['surge'] = 1
+            have += count.get(wave_of(p), 4)
+            moved += 1
+        tough = 14 + 26 * clock / max(last, 1)
+        fills = [p for p in level['placements'] if p.get('fill')]
+        here = set()
+        while have < SURGE - 2 and moved + added < SURGE_WAVES:
+            able = [w for w in fits if w['armor'] <= tough and fresh(w, clock, fills) and w['spread'] <= 90 and wave_of(w) not in here
+                    and (w['own'] or clock <= last - NEAR)]
+            able.sort(key=lambda w: abs(w['count'] - min(8, SURGE - have)) + w['spread'] / 60 + 0.8 * w['links'] - min(w['fire'], 2) / 2
+                      + rnd.random() * 2)
+            at = clock + SURGE_STEP * (moved + added)
+            w = next((x for x in able if placeable(level, events, [placement(x, at)], sources)), None)
+            if w is None:
+                break
+            new = dict(placement(w, at), surge=2)
+            level['placements'].append(new)
+            fills.append(new)
+            here.add(wave_of(w))
+            have += w['count']
+            added += 1
+        if moved + added:
+            out.append((clock, foes, moved, added, have))
+    level['placements'] = ([p for p in level['placements'] if not p.get('fill')] +
+                           sorted((p for p in level['placements'] if p.get('fill')), key=lambda p: p['start']))
+    return out
+
+
 def save(path, level, episode):
     if episode == 7:
         jsonio.save_level(path, level)
@@ -228,9 +342,11 @@ def main():
     ap.add_argument('names', nargs='*', default=['6', '7'])
     ap.add_argument('--clear', action='store_true')
     ap.add_argument('--vary', action='store_true', help='no more waves: others for those that come too often')
+    ap.add_argument('--surge', action='store_true', help='gather the fills into strong moments')
     ap.add_argument('--dry', action='store_true')
     ap.add_argument('--difficulty', type=int, default=1)
     ap.add_argument('--target', type=float, default=TARGET)
+    ap.add_argument('--room', type=int, default=BOSS_ROOM, help='clock before the boss left as it is')
     ap.add_argument('--samples', default=os.path.join(ROOT, 'export', 'critic', 'pacing'))
     a = ap.parse_args()
     waves = pool()
@@ -250,7 +366,14 @@ def main():
                 save(path, level, episode)
             continue
         data = json.load(open(pacing.path(a.samples, a.difficulty, start)))
-        new = fill(level, data, waves, SPARE.get(name, a.target), random.Random(f'{name}{len(level["placements"])}'))
+        if a.surge:
+            made = surges(level, data, waves, random.Random(name))
+            print(f'{start} {name}: ' + ('; '.join(f'{c}: {foes:.0f} foes -> {have:.0f} ({m} waves moved, {n} more)'
+                                                   for c, foes, m, n, have in made) or 'none'))
+            if made and not a.dry:
+                save(path, level, episode)
+            continue
+        new = fill(level, data, waves, SPARE.get(name, a.target), random.Random(f'{name}{len(level["placements"])}'), a.room)
         if new is None:
             print(f'{start} {name}: no wave shows on its sheets {level["banks"]}')
             continue

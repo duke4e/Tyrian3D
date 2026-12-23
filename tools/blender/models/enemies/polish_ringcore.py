@@ -26,6 +26,10 @@ the shape without the jitter.
 
 Origin at the sprite's centre (pixel 12, 14); +Y up the sprite, +Z towards the camera.
 
+2026-12-23, the critic of the views (BONUS: "the shield ships and ring cores are bright silver-white in 2D, dull
+brown-grey in 3D"): the chrome was half metal, which shows what is round it, and the levels are brown and dark. It is
+light silver paint now (metallic 0.2, the arcs 0x0d, 0x0a and 0x06 down their sides, the core 0x0e).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <dir with enemy_2.png,
 or the sheet itself> (the silhouette of each frame), --preview <prefix>.
 """
@@ -329,12 +333,12 @@ def core(mats):
 def materials():
     glow = k.level_palette()
     return {
-        "arc": k.material("ringcore_arc", palette=11, metallic=0.55, roughness=0.16),
-        "arc_flank": k.material("ringcore_arc_flank", palette=7, metallic=0.55, roughness=0.2),
-        "arc_side": k.material("ringcore_arc_side", palette=4, metallic=0.5, roughness=0.3),
-        "body": k.material("ringcore_core", palette=11, metallic=0.38, roughness=0.2),
+        "arc": k.material("ringcore_arc", palette=13, metallic=0.2, roughness=0.2),
+        "arc_flank": k.material("ringcore_arc_flank", palette=10, metallic=0.2, roughness=0.2),
+        "arc_side": k.material("ringcore_arc_side", palette=6, metallic=0.2, roughness=0.3),
+        "body": k.material("ringcore_core", palette=14, metallic=0.2, roughness=0.2),
         "crease": k.material("ringcore_crease", palette=3, metallic=0.3, roughness=0.45),
-        "rim": k.material("ringcore_rim", palette=5, metallic=0.5, roughness=0.25),
+        "rim": k.material("ringcore_rim", palette=9, metallic=0.2, roughness=0.25),
         "socket": k.material("ringcore_socket", palette=0x72, metallic=0.1, roughness=0.5),
         "eye_rim": k.material("ringcore_eye_rim", palette=0x75, roughness=0.3, emission=glow[0x75],
                               emission_strength=0.5),

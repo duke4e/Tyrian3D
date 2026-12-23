@@ -35,6 +35,11 @@ Replaces wave3_x.py's blue_eye_helm(): remove it with its @x.model("blue_eye_hel
 section header and the blue_eye_helm bullet of the docstring (and `sh` from its kit import, which only it used); and
 wave3_x_art.py's DOME (only blue_eye_helm() reads it) and DOME_HOT (read by nothing).
 
+2026-12-23, the critic of the views (DELIANI: "the armoured helm is bright slate blue with light edges in 2D; in 3D nearly
+black, it hardly stands out from the dark floor"): half metal, it mirrored the level's dark; the steel is mostly paint
+now (no metal, roughness 0.4 to 0.5) and two or three shades lighter than the sprite's own, which the game's light brings back to them; the eye
+is as it was.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouette against
 enemy_C.png's sprite 49), --preview <prefix>.
 """
@@ -109,16 +114,16 @@ def materials():
                           emission_strength=strength)
     m = {
         "socket": mat("helm_socket", 0x31, 0.3, 0.5),
-        "rim": mat("helm_rim", 0x33, 0.45, 0.35),
-        "face": mat("helm_face", 0x35, 0.45, 0.38),
-        "dark": mat("helm_dark", 0x34, 0.45, 0.4),
-        "side": mat("helm_side", 0x36, 0.5, 0.35),
-        "body": mat("helm_body", 0x37, 0.5, 0.32),
-        "hood": mat("helm_hood", 0x38, 0.55, 0.3),
-        "hood_mid": mat("helm_hood_mid", 0x39, 0.55, 0.28),
-        "lit": mat("helm_lit", 0x3a, 0.55, 0.28),
-        "crest": mat("helm_crest", 0x3b, 0.55, 0.26),
-        "glint": mat("helm_glint", 0x3c, 0.55, 0.24),
+        "rim": mat("helm_rim", 0x35, 0.0, 0.5),
+        "face": mat("helm_face", 0x38, 0.0, 0.5),
+        "dark": mat("helm_dark", 0x36, 0.0, 0.5),
+        "side": mat("helm_side", 0x39, 0.0, 0.48),
+        "body": mat("helm_body", 0x3a, 0.0, 0.46),
+        "hood": mat("helm_hood", 0x3a, 0.0, 0.46),
+        "hood_mid": mat("helm_hood_mid", 0x3b, 0.0, 0.44),
+        "lit": mat("helm_lit", 0x3c, 0.0, 0.42),
+        "crest": mat("helm_crest", 0x3d, 0.0, 0.42),
+        "glint": mat("helm_glint", 0x3e, 0.0, 0.4),
         "eye_rim": lit("helm_eye_rim", 0x74, 0.3),
         "eye_ring": lit("helm_eye_ring", 0x77, 0.42),
         "eye_core": lit("helm_eye_core", 0x7b, 0.55, 0.1),

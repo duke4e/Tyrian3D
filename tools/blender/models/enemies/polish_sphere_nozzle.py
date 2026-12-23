@@ -12,7 +12,29 @@ disc nearly round.
 
 Origin at the sprite's centre (pixel 12, 14); +Y up the sprite, +Z towards the camera.
 
+Options after "--": --outdir <dir> (default assets/models/enemies), --preview <prefix>, --only <name,...>.
+
 Polish (2026-10-18): replaces later_episodes.py's orbs() sphere_nozzle (a plain ellipsoid and a cone).
+
+Speckled white (2026-12-23, the critic of the views, 2D beside 3D in CAMANIS: "bright speckled white in 2D and cracked mid
+grey plates in 3D"): the shell was one shade of metal, which mirrors the game's dark sky, under a net of dark cracks. It is
+matt now, mottled in spots of a pixel or two in the sprite's four light shades (SPECKLES, 0x6c-0x6f, cut along smooth
+lines), a grey rim at the right and the lower edge (EDGE, as the sprite's columns 19-22 and rows 17-20), and the crumpled
+plates are shallower, their cracks a hair-thin 0x6a.
+
+Finer and bluer, the same day (the same finding on the mottled ball: "white with dark spots like a cow"): the shades two
+darker (0x6a-0x6d) with a little blue light of their own (0x3a, 0.12: DIG SITE's sun turned them beige), the spots smaller and lighter towards the sun (SUN), darker towards
+the lower right as painted, the pits and the cracks shallower and no darker than the darkest spot.
+
+Its eight headings (2026-12-23, the critic of the views in CAMANIS: "the nozzle points the wrong way"): the enemy (595 of
+CAMANIS, DIG SITE, THE CORE and THE HOARD) has sixteen frames, 81 87 79 85 77 83 43 49 39 45 5 11 3 9 1 7: the nozzle, which
+is its thruster, to the lower right, down, lower left, right, left, upper right, up and upper left, each with its fire lit and
+dim. The levels set a pair whenever they turn the ball (event 20), so the nozzle always blows against its way. There was one
+model, K 81's, for all of them. HEADINGS builds one for each heading (sphere_nozzle for K 81, sphere_nozzle_79 ... _1; the
+dim frames show their heading's model too: the pair flickers every tick). The nozzle leans less towards the camera (27
+degrees, was 40), so it stands out past the ball's edge as the sprites have it, where it lay on the ball's face; its fire
+bulges out of the mouth, to be seen from the side and over the ball's top. The sprite line's glow= went: it stayed at the
+lower right whatever the heading. The shell has half the triangles, as there are eight.
 """
 import math
 import os
@@ -21,7 +43,7 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 import tyrkit as k  # noqa: E402
@@ -32,18 +54,25 @@ CENTRE = Vector((1.5, 1.5, 4.5))
 RADII = Vector((9.35, 8.45, 8.9))
 MEAN_RADIUS = 8.9
 
-# The nozzle's axis: towards the mouth (the glowing disc, pixel ~21, 18.5) in plan, raised by
-# ELEVATION towards the camera. Distances along it are measured from the ball's centre.
-PLAN = Vector((7.5, -6.0)).normalized()
-ELEVATION = math.radians(40)
-AXIS = Vector((PLAN.x * math.cos(ELEVATION), PLAN.y * math.cos(ELEVATION), math.sin(ELEVATION)))
-MOUTH = 13.0            # the lip's front, along the axis
+# The nozzle by heading: model, sprite, its axis in plan, how far it is raised towards the camera (degrees), the lip's
+# front along it, measured from the ball's centre (so that the camera sees the fire where the sprite draws it: K 81's at
+# pixel 21, 18.5; what stands higher is seen farther up the screen).
+HEADINGS = [("sphere_nozzle", 81, (8.2, -9.0), 27.0, 12.3), ("sphere_nozzle_79", 79, (0.0, -1.0), 27.0, 11.6),
+            ("sphere_nozzle_77", 77, (-8.6, -9.0), 27.0, 12.3), ("sphere_nozzle_43", 43, (1.0, -0.06), 6.0, 11.4),
+            ("sphere_nozzle_39", 39, (-1.0, -0.06), 6.0, 12.2), ("sphere_nozzle_5", 5, (8.0, 6.6), 2.0, 10.4),
+            ("sphere_nozzle_3", 3, (0.0, 1.0), 2.0, 10.0), ("sphere_nozzle_1", 1, (-8.0, 6.6), 2.0, 10.4)]
+KEEP = 0.5              # the share of the shell's triangles left
 
 PLATES = 38             # crumpled plates on the shell
-CRACK_HALF_WIDTH = 0.45  # the groove along a plate's edge, either side (pixels)
-CRACK_DEPTH = 0.42
-CRACK_PAINT = 0.5       # the dark line: where the groove is this deep (0-1), up to about 0.6 px wide
-PIT_PAINT = 0.42        # a pit's dark floor
+TILT = (0.04, 0.12)     # how much the plates are tilted
+CRACK_HALF_WIDTH = 0.4  # the groove along a plate's edge, either side (pixels)
+CRACK_DEPTH = 0.1
+CRACK_PAINT = 0.72      # the grey line: where the groove is this deep (0-1), up to about 0.3 px wide
+SPECKLE_SIZE = 0.95     # the spots' size (pixels) and where the noise passes from one shade to the next (0x6a, 0x6b,
+SPECKLES = (-0.42, -0.12, 0.2)     # 0x6c, 0x6d)
+EDGE = (Vector((0.62, -0.5, -0.6)).normalized(), 0.34)      # the rim in shade: the way it faces, from how far on
+PIT_PAINT = 2.0         # (a pit's floor painted dark from this depth on, 0-1: never since 2026-12-23)
+SUN, SUN_SHARE = Vector((-0.45, 0.3, 0.84)).normalized(), 0.55      # the mottling lighter towards the sun, by how much
 SEED = 81
 DISSOLVE_ANGLE = 4.0  # degrees
 
@@ -90,8 +119,8 @@ class Shell:
         self.seeds = fibonacci_points(PLATES, rng, jitter=0.6)
         # Weights (radians) that grow some plates at their neighbours' cost and bend their edges.
         self.weights = [rng.uniform(0.0, 0.09) for _ in self.seeds]
-        self.offsets = [rng.uniform(-0.22, 0.24) for _ in self.seeds]
-        self.tilts = [tangent_vector(s, rng, rng.uniform(0.09, 0.25)) for s in self.seeds]
+        self.offsets = [rng.uniform(-0.1, 0.11) for _ in self.seeds]
+        self.tilts = [tangent_vector(s, rng, rng.uniform(*TILT)) for s in self.seeds]
         # How deep the crack between two plates is (and so how wide its dark line).
         self.edge_depth = {}
         for i in range(len(self.seeds)):
@@ -131,7 +160,7 @@ class Shell:
         for centre, radius in self.pits:
             t = arc(p, centre) * MEAN_RADIUS
             if t < radius * 2.0:
-                d += -0.62 * max(0.0, 1 - (t / radius) ** 2) ** 1.5 + 0.2 * math.exp(-((t - radius) / (0.45 * radius)) ** 2)
+                d += -0.3 * max(0.0, 1 - (t / radius) ** 2) ** 1.5 + 0.1 * math.exp(-((t - radius) / (0.45 * radius)) ** 2)
         for centre, radius, height in self.lumps:
             t = arc(p, centre) * MEAN_RADIUS
             d += height * math.exp(-(t / radius) ** 2)
@@ -157,7 +186,14 @@ def split_along(bm, values, threshold):
     return made
 
 
-def shell(plate_mat, crack_mat, pit_mat):
+def speckle(p):
+    """The mottling at p, about -0.5 to 0.5 (lighter towards the sun)."""
+    q = p * MEAN_RADIUS / SPECKLE_SIZE
+    return (noise.noise(q + Vector((3.1, 7.7, 1.3))) + 0.35 * noise.noise(q * 0.45 + Vector((9.2, 0.4, 5.5))) +
+            SUN_SHARE * (p.dot(SUN) - 0.72))
+
+
+def shell(plate_mats, crack_mat, pit_mat, edge_mat):
     relief = Shell()
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1.0)
@@ -171,12 +207,23 @@ def shell(plate_mat, crack_mat, pit_mat):
     split_along(bm, cracks, CRACK_PAINT)
     pits = {v: relief.pit(v.co.normalized()) for v in bm.verts}
     split_along(bm, pits, PIT_PAINT)
+    # The rim in shade and the spots.
+    edge_field = lambda v: v.co.normalized().dot(EDGE[0]) + 0.08 * speckle(v.co.normalized())  # noqa: E731
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    split_along(bm, {v: edge_field(v) for v in bm.verts}, EDGE[1])
+    for border in SPECKLES:
+        bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        split_along(bm, {v: speckle(v.co.normalized()) if v.co.z > -0.2 else -1.0 for v in bm.verts}, border)
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    pits = {v: relief.pit(v.co.normalized()) for v in bm.verts}
     kinds = []
     for f in bm.faces:
         pit = sum(pits[v] for v in f.verts) / len(f.verts)
         crack = sum(cracks[v] if v in cracks else relief.crack(v.co.normalized()) for v in f.verts) / len(f.verts)
-        kinds.append(2 if pit > PIT_PAINT else 1 if crack > CRACK_PAINT else 0)
+        edge = sum(edge_field(v) for v in f.verts) / 3
+        spot = sum(speckle(v.co.normalized()) for v in f.verts) / 3
+        kinds.append(1 if pit > PIT_PAINT else 2 if edge > EDGE[1] else 0 if crack > CRACK_PAINT else
+                     3 + sum(spot > border for border in SPECKLES))
     # Then the relief: the ellipsoid's surface along each direction, moved out by the relief.
     for v in bm.verts:
         p = v.co.normalized()
@@ -187,7 +234,7 @@ def shell(plate_mat, crack_mat, pit_mat):
     bm.free()
     obj = bpy.data.objects.new("shell", mesh)
     bpy.context.scene.collection.objects.link(obj)
-    for mat in (plate_mat, crack_mat, pit_mat):
+    for mat in (crack_mat, pit_mat, edge_mat, *plate_mats):
         obj.data.materials.append(mat)
     for poly, kind in zip(obj.data.polygons, kinds):
         poly.material_index = kind
@@ -198,22 +245,23 @@ def shell(plate_mat, crack_mat, pit_mat):
     mod.decimate_type = "DISSOLVE"
     mod.angle_limit = math.radians(DISSOLVE_ANGLE)
     mod.delimit = {"MATERIAL"}
+    fewer = obj.modifiers.new("fewer", "DECIMATE")
+    fewer.ratio = KEEP
     return k.smooth(obj, 42)
 
 
 # --- The nozzle -----------------------------------------------------------------------------------
 
-def along_axis(obj):
+def along_axis(obj, axis):
     """Turns a part built along +Y from the ball's centre onto the nozzle's axis."""
-    rotation = Vector((0, 1, 0)).rotation_difference(AXIS).to_matrix().to_4x4()
+    rotation = Vector((0, 1, 0)).rotation_difference(axis).to_matrix().to_4x4()
     obj.data.transform(Matrix.Translation(CENTRE) @ rotation)
     return obj
 
 
-def nozzle(steel, collar_mat, bore_mat, glows):
-    m = MOUTH
+def nozzle(steel, collar_mat, bore_mat, glows, axis, m):
     # The barrel: from inside the ball out to the lip, flaring a little, back into the mouth.
-    barrel = k.lathe("barrel", [(7.0, 0.0), (7.0, 2.85), (8.4, 2.95), (m - 2.5, 3.1), (m - 1.1, 3.32), (m - 0.45, 3.48),
+    barrel = k.lathe("barrel", [(5.0, 0.0), (5.0, 2.85), (m - 3.4, 2.95), (m - 2.5, 3.1), (m - 1.1, 3.32), (m - 0.45, 3.48),
                                 (m, 3.38), (m + 0.08, 3.1), (m, 2.78), (m - 0.35, 2.66), (m - 0.65, 2.62),
                                 (m - 0.75, 0.0)], steel, segments=20)
     barrel.data.materials.append(bore_mat)
@@ -221,22 +269,22 @@ def nozzle(steel, collar_mat, bore_mat, glows):
         c = poly.center
         if c.y > m - 0.8 and math.hypot(c.x, c.z) < 2.72 and poly.normal.y < 0.6:
             poly.material_index = 1
-    k.smooth(along_axis(barrel), 50)
+    k.smooth(along_axis(barrel, axis), 50)
     # The collar where it leaves the shell.
     collar = k.lathe("collar", [(7.6, 0.0), (7.6, 3.2), (8.0, 3.5), (8.6, 3.62), (9.1, 3.5), (9.35, 3.2),
                                 (9.4, 0.0)], collar_mat, segments=20)
-    k.smooth(along_axis(collar), 50)
-    # The glowing bulb in the mouth: domed out towards the lip, painted in rings from its dark red
+    k.smooth(along_axis(collar, axis), 50)
+    # The glowing bulb in the mouth: domed out past the lip, painted in rings from its dark red
     # rim to its white-hot middle.
-    profile = [(m - 0.7, 2.64), (m - 0.58, 2.5), (m - 0.4, 2.15), (m - 0.25, 1.7), (m - 0.14, 1.2), (m - 0.07, 0.7),
-               (m - 0.04, 0.3), (m - 0.03, 0.0)]
+    profile = [(m - 0.7, 2.64), (m - 0.35, 2.56), (m + 0.1, 2.25), (m + 0.5, 1.75), (m + 0.8, 1.2), (m + 0.95, 0.7),
+               (m + 1.0, 0.3), (m + 1.02, 0.0)]
     bulb = k.lathe("bulb", k.profile(profile, step=0.12), glows[0], segments=20)
     for mat in glows[1:]:
         bulb.data.materials.append(mat)
     for poly in bulb.data.polygons:
         r = math.hypot(poly.center.x, poly.center.z)
         poly.material_index = 0 if r > 2.1 else 1 if r > 1.3 else 2 if r > 0.6 else 3
-    k.smooth(along_axis(bulb), 60)
+    k.smooth(along_axis(bulb, axis), 60)
 
 
 def triangles():
@@ -251,14 +299,18 @@ def triangles():
     return total
 
 
-def build():
+def build_one(name, plan, elevation, mouth):
     k.reset()
-    plate = k.material("snozzle_plate", palette=110, metallic=0.35, roughness=0.32)
-    crack = k.material("snozzle_crack", palette=105, metallic=0.25, roughness=0.6)
-    pit = k.material("snozzle_pit", palette=106, metallic=0.3, roughness=0.5)
-    steel = k.material("snozzle_steel", palette=10, metallic=0.45, roughness=0.26)
-    collar = k.material("snozzle_collar", palette=8, metallic=0.45, roughness=0.3)
-    bore = k.material("snozzle_bore", palette=3, metallic=0.3, roughness=0.5)
+    pal = k.level_palette()       # (a little blue light of their own: the game's sun reads the blue-greys warm)
+    plates = [k.material(f"snozzle_plate_{index:x}", palette=index, metallic=0.0, roughness=0.6, emission=pal[0x3a],
+                         emission_strength=0.12)
+              for index in (0x6a, 0x6b, 0x6c, 0x6d)]
+    crack = k.material("snozzle_crack", palette=0x6b, metallic=0.0, roughness=0.7)
+    pit = k.material("snozzle_pit", palette=0x6a, metallic=0.0, roughness=0.6)
+    edge = k.material("snozzle_edge", palette=0x69, metallic=0.0, roughness=0.6)
+    steel = k.material("snozzle_steel", palette=11, metallic=0.2, roughness=0.32)
+    collar = k.material("snozzle_collar", palette=6, metallic=0.2, roughness=0.4)
+    bore = k.material("snozzle_bore", palette=3, metallic=0.2, roughness=0.5)
     glows = [k.material("snozzle_glow_red", palette=119, roughness=0.4, emission=(230, 30, 0), emission_strength=2.2),
              k.material("snozzle_glow_orange", palette=122, roughness=0.4, emission=(255, 130, 20),
                         emission_strength=2.6),
@@ -267,15 +319,26 @@ def build():
              k.material("snozzle_glow_white", palette=127, roughness=0.4, emission=(255, 250, 225),
                         emission_strength=3.4)]
 
-    shell(plate, crack, pit)
-    nozzle(steel, collar, bore, glows)
+    shell(plates, crack, pit, edge)
+    plan, up = Vector(plan).normalized(), math.radians(elevation)
+    axis = Vector((plan.x * math.cos(up), plan.y * math.cos(up), math.sin(up)))
+    nozzle(steel, collar, bore, glows, axis, mouth)
 
     bpy.context.scene.view_settings.view_transform = "Standard"  # previews in the game's colours
-    print("triangles:", triangles())
-    mouth = CENTRE + AXIS * MOUTH
-    print("mouth at (%.2f, %.2f, %.2f)" % tuple(mouth))
+    print("%s: %d triangles, mouth at (%.2f, %.2f, %.2f)" % (name, triangles(), *(CENTRE + axis * mouth)))
     here = os.path.dirname(os.path.abspath(__file__))
-    k.finish(os.path.join(here, "..", "..", "..", "..", "assets", "models", "enemies", "sphere_nozzle.glb"))
+    options = k.args()
+    out = options.get("outdir", os.path.join(here, "..", "..", "..", "..", "assets", "models", "enemies"))
+    k.export(os.path.join(out, name + ".glb"))
+    if "preview" in options:
+        k.preview(options["preview"] + name)
+
+
+def build():
+    only = k.args().get("only")
+    for name, _, plan, elevation, mouth in HEADINGS:
+        if only is None or name in only.split(","):
+            build_one(name, plan, elevation, mouth)
 
 
 if __name__ == "__main__":

@@ -12,6 +12,9 @@
     "  dlevel -1, which the game itself leaves standing) are taken without a line here; damaged looks only",
     "  where they are the painted picture. Pieces with neither get a placeholder: their own model, slumped",
     "  and darkened, until stage 4 gives them a wreck model of their own (a line here then).",
+    "beside: a look the maps set off its painting -> the look whose painting that is @ where it lies from the piece",
+    "  (game pixels, y down the screen): DELI CORE's launchers (S 267) stand 16 pixels under UNDERDELI's floor eyes'",
+    "  wrecks (x5e 45). The painted look stands in at its own place, whether the launcher stands there or not.",
     "keep_maps: as keep, for one map (hash): where a look's painting is landscape there only (BOTANY B's cliff",
     "  bunkers stand on rock in the water, MINERS' red spires and mounds are its rock, SAWBLADES' painted R bowls",
     "  are its floor: one red ball lies in one of them).",
@@ -55,11 +58,16 @@
     "u79": "u77",
     "c283": "c267",
     "c245": "c229",
-    "j1": "j3",
     "j77": "j41"
+  },
+  "beside": {
+    "s267": "x5e45@0:-16"
   },
   "keep_maps": {
     "81a5109eefde534b": [
+      "cliff_bunker"
+    ],
+    "230f88c59db284e0": [
       "cliff_bunker"
     ],
     "8362fe151f78556b": [

@@ -10,6 +10,10 @@ the sides. Below a seam (the sprite's dark band, row 19) the hull narrows to a k
 The sprite is drawn one pixel left of centre (its axis is pixel column 11): the model is built
 about its own axis and moved to x = -0.5. Origin at the sprite's centre (pixel 12, 14); +Y up the
 sprite, +Z towards the camera.
+
+2026-12-23, the critic of the views (BONUS: "the shield ships and ring cores are bright silver-white in 2D, dull
+brown-grey in 3D"): the hull's greys are one to three shades lighter, glossier and hardly metal now (metallic 0.15), so that they
+stay silver over the levels' brown ground.
 """
 import math
 import os
@@ -244,14 +248,14 @@ def body_height(x, y):
 
 def build():
     k.reset()
-    hull_m = k.material("shield_hull", palette=7, metallic=0.3, roughness=0.38)
-    keel_m = k.material("shield_keel", palette=6, metallic=0.3, roughness=0.42)
-    head_m = k.material("shield_head", palette=10, metallic=0.35, roughness=0.22)
-    bar_m = k.material("shield_bar", palette=6, metallic=0.3, roughness=0.36)
-    fin_grey = k.material("shield_fin", palette=7, metallic=0.3, roughness=0.34)
+    hull_m = k.material("shield_hull", palette=9, metallic=0.15, roughness=0.26)
+    keel_m = k.material("shield_keel", palette=7, metallic=0.15, roughness=0.28)
+    head_m = k.material("shield_head", palette=12, metallic=0.15, roughness=0.22)
+    bar_m = k.material("shield_bar", palette=9, metallic=0.15, roughness=0.36)
+    fin_grey = k.material("shield_fin", palette=10, metallic=0.15, roughness=0.34)
     bronze = k.material("shield_bronze", palette=24, metallic=0.45, roughness=0.26)
     gold = k.material("shield_gold", palette=28, metallic=0.45, roughness=0.18)
-    brown = k.material("shield_brown", palette=166, metallic=0.35, roughness=0.36)
+    brown = k.material("shield_brown", palette=167, metallic=0.15, roughness=0.36)
     seam_m = k.material("shield_seam", palette=3, metallic=0.2, roughness=0.6)
     frame_m = k.material("shield_frame", palette=2, metallic=0.2, roughness=0.4)
     slot_m = k.material("shield_slot", palette=3, metallic=0.25, roughness=0.5)

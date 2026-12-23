@@ -32,6 +32,10 @@ about it; P 15's column c, row r is (c - 11, 12.5 - r).
 Replaces wave2_h.py's asteroid turret: remove TURRET (the pixel art), asteroid_turret() and its MODELS entry
 ("asteroid_turret", ...), and its lines in the docstring, so that it doesn't overwrite this model.
 
+2026-12-23, the critic of the views (ASTEROID2: "a tan dome between light prongs in 2D, one dark lump in 3D"): the metals
+mirrored the dark sky. The dome is a lighter tan (0x19), hull, prongs and gun lighter greys, all hardly metallic with a
+little light of their own.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouette against P 15,
 moved so its dome is on the origin), --preview <prefix>.
 """
@@ -81,15 +85,20 @@ OWN = [(2, 5, [(10, 12)]), (6, 6, [(8, 14)]), (7, 10, [(7, 15)]), (11, 11, [(6, 
 def materials():
     glow = k.level_palette()
     return {
-        "hull": k.material("turret_hull", palette=0x05, metallic=0.55, roughness=0.32),
-        "hull_top": k.material("turret_hull_top", palette=0x06, metallic=0.55, roughness=0.3),
-        "hull_dark": k.material("turret_hull_dark", palette=0x04, metallic=0.45, roughness=0.45),
-        "pocket": k.material("turret_pocket", palette=0x02, metallic=0.4, roughness=0.5),
-        "collar": k.material("turret_collar", palette=0x02, metallic=0.5, roughness=0.4),
-        "dome": k.material("turret_dome", palette=0x17, metallic=0.45, roughness=0.3),
-        "steel": k.material("turret_steel", palette=0x08, metallic=0.7, roughness=0.25),
-        "ring": k.material("turret_ring", palette=0x02, metallic=0.6, roughness=0.35),
-        "brass": k.material("turret_brass", palette=0x18, metallic=0.8, roughness=0.22),
+        "hull": k.material("turret_hull", palette=0x06, metallic=0.12, roughness=0.42, emission=glow[0x06],
+                           emission_strength=0.12),
+        "hull_top": k.material("turret_hull_top", palette=0x08, metallic=0.12, roughness=0.4, emission=glow[0x08],
+                               emission_strength=0.12),
+        "hull_dark": k.material("turret_hull_dark", palette=0x04, metallic=0.1, roughness=0.5),
+        "pocket": k.material("turret_pocket", palette=0x02, metallic=0.1, roughness=0.55),
+        "collar": k.material("turret_collar", palette=0x02, metallic=0.1, roughness=0.5),
+        "dome": k.material("turret_dome", palette=0x19, metallic=0.1, roughness=0.38, emission=glow[0x19],
+                           emission_strength=0.18),
+        "steel": k.material("turret_steel", palette=0x0a, metallic=0.15, roughness=0.36, emission=glow[0x0a],
+                            emission_strength=0.12),
+        "ring": k.material("turret_ring", palette=0x03, metallic=0.1, roughness=0.45),
+        "brass": k.material("turret_brass", palette=0x1a, metallic=0.15, roughness=0.35, emission=glow[0x1a],
+                            emission_strength=0.18),
         "bore": k.material("turret_bore", palette=0x01, metallic=0.2, roughness=0.7),
         "lamp": k.material("turret_lamp", palette=0x74, metallic=0.0, roughness=0.2, emission=glow[0x74],
                            emission_strength=1.6),

@@ -55,6 +55,10 @@ has none now; the star is a small round core (GLINT_R) and four clean thin rays,
 core is brighter than white (spark_hot 2.0), so the game's bloom puts a soft light round it that fades to nothing; being
 white, it cannot burn out to another colour. k_lampgun and spark_dot are unchanged.
 
+2026-12-23, the critic of the views (CAMANIS: "bright steel round a red lamp in 2D, brown-grey round a yellow one in 3D"):
+the block's three greys are a shade lighter, hardly metallic and carry a little light of their own; the lamp's bands glow
+half as strongly, so they keep their reds and orange, and its models.cfg glow= is red.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes against
 enemy_K.png), --preview <prefix>, --only <model,...>.
 """
@@ -116,6 +120,11 @@ LAMPS = [(-7.5, -10.35), (7.5, -10.35)]   # the dark blue lamps by the roof (col
 
 def lampgun_materials():
     m = pb.materials()
+    glow = k.level_palette()
+
+    def pale(name, index, roughness=0.42):
+        return k.material(name, palette=index, metallic=0.12, roughness=roughness, emission=glow[index],
+                          emission_strength=0.12)
     m["hi"], m["slot"] = m["light"], m["dark"]           # (at most 15 materials: the crossbar's shades merged)
 
     def mat(name, index, metallic=0.5, roughness=0.34):
@@ -128,7 +137,15 @@ def lampgun_materials():
         # the block's white ribs and the blades' lit facets: barely a metal, so they show their palette colour (the
         # family's bright steel, metallic 0.55, shows a 0x0d as a mid grey from above)
         "rib": mat("kpin_rib", 0x0e, 0.15, 0.4),
+        # the machine's light steel (2026-12-23): the pincer boss's shades, but hardly metallic and with some of their own
+        # light, as metal mirrors the game's dark sky
+        "grey": pale("kpin_grey", 0x0a), "side": pale("kpin_side", 0x07, 0.5), "light": pale("kpin_light", 0x0d),
     })
+    m["hi"] = m["light"]
+    # The lamp redder: its yellow and white only at its very middle (they burn out to a yellow ball)
+    for index in range(0x70, 0x80):
+        m[("core", index)] = k.material(f"kpin_red_{index:x}", palette=index, metallic=0.0, roughness=0.3,
+                                        emission=glow[index], emission_strength=0.5 + 0.05 * (index - 0x70))
     return m
 
 

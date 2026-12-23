@@ -26,6 +26,12 @@ ground (z 0) in GRYPHON and MISTAKES without towering; its flutes are cut into t
 points follow the helix, so the grooves run clean along it). The armour plates are reliefs over the sprite's
 outlines with rounded edges, on a housing over the drill's back end.
 
+2026-12-23, the critic of the views (SPACE ATK, GRYPHON: "a smooth steel cone with a fine thread in 2D, a stack of warm
+bands in 3D"): the two broad flutes, a sixth of the radius deep, read as a stack of rings. The thread is four fine shallow
+grooves now (STARTS, GROOVE_DEPTH; half their spacing is 45 degrees, the second frame's turn), and the cone is painted as
+the sprite shades it: light down its middle, darker to both sides (SHADES, cut along straight lines), in neutral greys that
+are hardly metallic (metal took the light's brown).
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z towards the camera. The whole's
 x = 0 is the sprites' column 12's left edge, its y = 0 the edge between the two sprites (V 1's row r is y = 27.5 -
 r, V 39's row r is y = -0.5 - r); the drill's axis runs along x = AXIS_X (column 12's middle).
@@ -41,6 +47,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 from mathutils import Vector
 
@@ -48,6 +55,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 import tyrkit as k  # noqa: E402
+import polish_machine_kit as mk  # noqa: E402
 from polish_jets import Curve  # noqa: E402
 from polish_ring_machine import ccw, chaikin, relief, round_edge  # noqa: E402
 from polish_sphere_nozzle import smoothstep  # noqa: E402
@@ -58,7 +66,7 @@ AXIS_X = 0.5
 PIECES = [("drillrig_head", 1, (-12.0, 12.0, 0.0, 28.0), 14.0),
           ("drillrig_bit", 39, (-12.0, 12.0, -28.0, 0.0), -14.0)]
 # The frames: (the head's and the bit's sprites, the flutes' turn in degrees).
-FRAMES = [((1, 39), 0.0), ((3, 41), 90.0)]
+FRAMES = [((1, 39), 0.0), ((3, 41), 45.0)]
 
 
 def head_px(c, r):
@@ -81,10 +89,14 @@ DRILL_SQUASH = 0.68     # its section's height over its width
 AXIS_Z = 7.0            # the axis' height: the broadest part's underside just above the ground
 # The flutes: how many start round it, how far down the axis one turns once, the groove's share of a flute's
 # pitch round the drill and its depth (a fraction of the radius); they fade out up the shoulder (FLUTE_END).
-STARTS, LEAD = 2, 11.0
-GROOVE_SHARE, GROOVE_DEPTH = 0.42, 0.16
+STARTS, LEAD = 4, 15.0
+GROOVE_SHARE, GROOVE_DEPTH = 0.34, 0.05
 FLUTE_END = (5.0, 8.4)
-DRILL_SEGMENTS = 48     # points round a section (24 per flute)
+DRILL_SEGMENTS = 72     # points round a section (18 per flute)
+# The cone's shades across it: up to which share of its radius from its light line (LIGHT_AT, a share of the radius left
+# of its axis), the thread's and the groove's materials.
+LIGHT_AT = -0.12
+SHADES = [(0.2, "steel_hi", "steel"), (0.52, "steel", "steel_mid"), (0.8, "steel_mid", "steel_low"), (9.0, "steel_low", "steel_dark")]
 DRILL_STEP = 0.75
 
 # --- The head -------------------------------------------------------------------------------------
@@ -135,7 +147,7 @@ def drill(mats, turn):
         ys.append(y)
         y += DRILL_STEP if y < 4.0 else 0.45
     ys.append(DRILL_TOP)
-    rings, kinds = [], []
+    rings = []
     n = DRILL_SEGMENTS
     for y in ys:
         r = drill_radius(y)
@@ -150,23 +162,26 @@ def drill(mats, turn):
             ring.append(Vector((AXIS_X + rr * math.cos(a), y, AXIS_Z + DRILL_SQUASH * rr * math.sin(a))))
         rings.append(ring)
     obj = k.loft("drill", rings, None, start_point=(AXIS_X, DRILL_TIP, AXIS_Z), end_point=(AXIS_X, DRILL_TOP, AXIS_Z))
-    for key in ("steel", "groove", "edge", "steel_dark"):
+    names = ["steel_hi", "steel", "steel_mid", "steel_low", "steel_dark"]
+    for key in names:
         obj.data.materials.append(mats[key])
+    for poly in obj.data.polygons:     # (for now: 1 in a groove, 0 on the thread)
+        j = poly.index % n
+        grooved = poly.index < (len(rings) - 1) * n and poly.center.y < FLUTE_END[1] - 0.8
+        poly.material_index = int(grooved and ((j + 0.5) * STARTS / n) % 1.0 < GROOVE_SHARE)
+
+    def across(co):
+        return abs((co.x - AXIS_X) / max(drill_radius(co.y), 0.3) - LIGHT_AT)
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    for upto, _, _ in SHADES[:-1]:
+        mk.split_along(bm, {v: across(v.co) for v in bm.verts}, upto)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    bm.to_mesh(obj.data)
+    bm.free()
     for poly in obj.data.polygons:
-        if poly.index >= (len(rings) - 1) * n:
-            poly.material_index = 0
-            continue
-        i, j = divmod(poly.index, n)
-        u = ((j + 0.5) * STARTS / n) % 1.0
-        y = poly.center.y
-        if y > FLUTE_END[1] - 0.5:
-            poly.material_index = 3 if y > 9.6 else 0
-        elif u < GROOVE_SHARE * 0.92:
-            poly.material_index = 1
-        elif u < GROOVE_SHARE + 0.07:
-            poly.material_index = 2   # the flute's edge, catching the light
-        else:
-            poly.material_index = 0
+        shade = next(s for s in SHADES if across(poly.center) <= s[0])
+        poly.material_index = names.index("steel_dark" if poly.center.y > 9.6 else shade[1 + poly.material_index])
     return k.smooth(obj, 50)
 
 
@@ -292,6 +307,10 @@ def piston(mats):
 def materials():
     blue = dict(metallic=0.45, roughness=0.3)
     steel = dict(metallic=0.6, roughness=0.28)
+    glow = k.level_palette()
+
+    def cone(name, index):
+        return k.material(name, palette=index, metallic=0.08, roughness=0.42, emission=glow[index], emission_strength=0.1)
     return {
         "blue": k.material("drill_blue", palette=0x38, **blue),
         "blue_light": k.material("drill_blue_light", palette=0x39, **blue),
@@ -300,10 +319,11 @@ def materials():
         "grey": k.material("drill_grey", palette=0x08, **steel),
         "grey_light": k.material("drill_grey_light", palette=0x0b, **steel),
         "grey_dark": k.material("drill_grey_dark", palette=0x04, **steel),
-        "steel": k.material("drill_steel", palette=0x0a, metallic=0.5, roughness=0.25),
-        "groove": k.material("drill_groove", palette=0x06, metallic=0.5, roughness=0.35),
-        "edge": k.material("drill_edge", palette=0x0c, metallic=0.5, roughness=0.2),
-        "steel_dark": k.material("drill_steel_dark", palette=0x05, **steel),
+        "steel_hi": cone("drill_steel_hi", 0x0d),
+        "steel": cone("drill_steel", 0x0a),
+        "steel_mid": cone("drill_steel_mid", 0x08),
+        "steel_low": cone("drill_steel_low", 0x06),
+        "steel_dark": cone("drill_steel_dark", 0x04),
     }
 
 

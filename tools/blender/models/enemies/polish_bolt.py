@@ -15,7 +15,12 @@ sun comes from the top of the screen): the model's rings catch it the same way.
 One lathe about the bolt's axis (x 0.5: the sprite is symmetric about its column 12), its
 cross-section a little flattened towards the camera (SQUASH) so that it lies lower on the ground.
 The steel takes the sprite's greys by where it is (the flanges and beads light, the grooves and the
-neck dark); the red band glows a little in its own red.
+neck dark, and round the bolt as the light falls); the red band glows a little in its own red.
+
+2026-12-23 (the critic of the views, 2D beside 3D: "near-black polished steel with white glints in 2D; in 3D flat mid-grey
+like the deck under them"): each part was one light grey (0x0a-0x0c) all round. Every part is now painted in strips along
+the bolt, as the sprite's columns are (SHADES, STRIPS): a narrow light streak left of the middle, falling off to
+near-black flanks, a paler line at the right edge; the head's point and the grooves dark all round; the band's reds too.
 
 Origin at the sprite's centre (pixel 12, 14); +Y up the sprite, +Z towards the camera.
 
@@ -71,20 +76,36 @@ PROFILE = [
 ]
 
 
+# The steel as the sprite paints it: strips along the bolt by degrees round it from its top (left negative), the streak
+# of light a little left of the middle, near-black flanks, a paler line of light thrown back at the right edge.
+STREAK = -22.0
+STRIPS = [(11, 0), (22, 1), (36, 2), (54, 3), (181, 4)]     # degrees either side of the streak: the strip
+RIGHT_EDGE = 72.0                                            # from here on strip 5
+SHADES = {                                                   # grey ramp (the band: the red one)
+    "flange": (0x0e, 0x0b, 0x09, 0x05, 0x03, 0x05), "top": (0x07, 0x05, 0x04, 0x03, 0x02, 0x03),
+    "shaft": (0x0c, 0x0b, 0x07, 0x04, 0x02, 0x04), "collar": (0x0e, 0x0b, 0x07, 0x05, 0x03, 0x05),
+    "head": (0x0c, 0x0b, 0x07, 0x05, 0x03, 0x04), "cone": (0x07, 0x05, 0x04, 0x03, 0x02, 0x04),
+    "dark": (0x05, 0x04, 0x03, 0x02, 0x02, 0x02), "band": (0x76, 0x76, 0x75, 0x73, 0x71, 0x71),
+}
+
+
 def materials():
-    red = k.level_palette()[0x75]
-    # Steel half metallic: fully metallic it mirrors the game's dark surroundings and reads charcoal.
-    return {
-        "cone": k.material("bolt_cone", palette=0x08, metallic=0.45, roughness=0.24),
-        "head": k.material("bolt_head", palette=0x0a, metallic=0.45, roughness=0.22),
-        "collar": k.material("bolt_collar", palette=0x0b, metallic=0.45, roughness=0.2),
-        "shaft": k.material("bolt_shaft", palette=0x0b, metallic=0.45, roughness=0.2),
-        "flange": k.material("bolt_flange", palette=0x0c, metallic=0.45, roughness=0.18),
-        "top": k.material("bolt_top", palette=0x08, metallic=0.45, roughness=0.25),
-        "dark": k.material("bolt_groove", palette=0x05, metallic=0.45, roughness=0.3),
-        "band": k.material("bolt_band", palette=0x75, metallic=0.2, roughness=0.3, emission=red,
-                           emission_strength=0.45),
-    }
+    pal, made = k.level_palette(), {}
+    for shade in sorted({s for shades in SHADES.values() for s in shades}):
+        if shade < 0x10:
+            made[shade] = k.material("bolt_steel", palette=shade, metallic=0.25, roughness=0.3)
+        else:
+            made[shade] = k.material("bolt_band", palette=shade, metallic=0.1, roughness=0.3, emission=pal[shade],
+                                     emission_strength=0.45)
+    return made
+
+
+def strip(x, z):
+    """The strip a point round the axis lies on."""
+    degrees = math.degrees(math.atan2(x, z / SQUASH))
+    if RIGHT_EDGE < degrees < 150:
+        return 5
+    return next(i for reach, i in STRIPS if abs((degrees - STREAK + 180) % 360 - 180) < reach)
 
 
 def body(mats):
@@ -92,11 +113,9 @@ def body(mats):
     colours change along the ring edges), fans closing the point and the cap's top."""
     points = [(y, r) for y, r, _ in PROFILE]
     obj = k.lathe("bolt", points, None, segments=SEGMENTS, axis_x=AXIS_X, axis_z=0.0, squash=SQUASH)
-    names = []
-    for _, _, part in PROFILE:
-        if mats[part].name not in names:
-            names.append(mats[part].name)
-            obj.data.materials.append(mats[part])
+    shades = list(mats)
+    for mat in mats.values():
+        obj.data.materials.append(mat)
     # Faces between ring i and i + 1 take the part of the profile point above them (the rings are
     # the profile's points with r > 0; the first point is the point's fan).
     rings = [(y, r, part) for y, r, part in PROFILE if r > 0]
@@ -109,7 +128,7 @@ def body(mats):
                 break
         if y < rings[0][0]:
             part = "cone"
-        poly.material_index = names.index(mats[part].name)
+        poly.material_index = shades.index(SHADES[part][strip(poly.center.x - AXIS_X, poly.center.z)])
     return k.smooth(obj, 38)
 
 

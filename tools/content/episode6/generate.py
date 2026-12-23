@@ -525,7 +525,7 @@ LEVELS = [
          layer3=[(2, "GYGES")], bias2=zones([(0, 600, 0.25)], 52, scale=1.5), bias3=channel(53),
          waves=[(4, "LAVA RUN"), (4, "SURFACE")], boss=(1, "SAVARA"), ground=[(2, "GYGES")],
          boss_time=6300, look=(2, "GYGES"), speeds=(1, 2, 2), wealth=24000,
-         gimmicks=dict(ambush=[(2200, (4, "LAVA RUN"))], flip="boss", couriers=[(1400, "special:49"), (2800, "cube")])),
+         gimmicks=dict(ambush=[(2200, (4, "LAVA RUN"))], flip="boss", top=True, couriers=[(1400, "special:49"), (2800, "cube")])),
     # (Its walls on layer 2 of ICE EXIT's ice, along the sides as IXMUCANE's brown rock was: the user, 2026-11-02,
     # "zamjeniti top layer (s ixmucane) na nešto što bolje paše ledenoj pozadini"; its floes on layer 3 kept.)
     dict(name="DEEP ICE", terrain=dict(ICE_TERRAIN, solid_upper=[2]), keep_map=True, remake=[2], shapes="w", song=14, seed=61,

@@ -246,6 +246,33 @@ void dev_on_layers_captured(void)
 	}
 }
 
+// TYR3D_DUMP_2D=1, with TYR3D_SHOTS: beside each picture the same moment in 2D (tools/two_views.py). The models stand in
+// for the sprites as a tick is made, so a tick can't give both: the one after the picture's is made in 2D, a step
+// of the scrolling on, and written as frame_<the picture's>_2d.bmp, the whole wide playfield.
+bool dev_flat_tick(void)
+{
+	return frame > 0 && SDL_getenv("TYR3D_DUMP_2D") != NULL && SDL_getenv("TYR3D_DUMP_DIR") != NULL &&
+	       next_shot(frame) == frame;
+}
+
+void dev_on_flat_frame(const Uint8 *pixels, int pitch)
+{
+	if (!dev_flat_tick())
+		return;
+	static Uint32 rgba[L3D_WIDTH * L3D_PLAYFIELD_H];
+	for (int y = 0; y < L3D_PLAYFIELD_H; ++y)
+		for (int x = 0; x < L3D_WIDTH; ++x)
+			rgba[y * L3D_WIDTH + x] = rgb_palette[pixels[y * pitch + x]];
+	SDL_Surface *surface = SDL_CreateSurfaceFrom(L3D_WIDTH, L3D_PLAYFIELD_H, SDL_PIXELFORMAT_RGBA32, rgba, L3D_WIDTH * 4);
+	if (surface != NULL)
+	{
+		char path[1024];
+		snprintf(path, sizeof(path), "%s/frame_%06ld_2d.bmp", SDL_getenv("TYR3D_DUMP_DIR"), frame);
+		SDL_SaveBMP(surface, path);
+		SDL_DestroySurface(surface);
+	}
+}
+
 bool dev_start_game(void)
 {
 	static bool started = false;
@@ -1217,7 +1244,8 @@ void dev_on_frame_presented(const Uint8 *rgba, int width, int height, int pitch)
 	}
 
 	long exit_after = env_long("TYR3D_EXIT_AFTER", 0);
-	if (next_shot(1) != 0 && next_shot(frame + 1) == 0)  // (TYR3D_SHOTS: its last is taken)
+	// (TYR3D_SHOTS: its last is taken; with TYR3D_DUMP_2D its tick in 2D too)
+	if (next_shot(1) != 0 && next_shot(frame + (SDL_getenv("TYR3D_DUMP_2D") != NULL ? 0 : 1)) == 0)
 		exit_after = frame;
 	if (exit_after > 0 && frame >= exit_after)
 	{

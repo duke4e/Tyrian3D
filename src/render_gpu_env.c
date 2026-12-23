@@ -153,6 +153,105 @@ static float particle_cover(const P3DParticle *p, bool space)
 	return cover * (p->kind == P3D_FIRE ? FIRE_COVER : space ? 0.4f : 1.0f);
 }
 
+// The enemies, the items and the shots too, each: the smoke over one covers it ENEMY_SMOKE at most, the fire ENEMY_FIRE.
+// The smoke of the blasts
+// before (the game has none: its explosions are gone in a moment) hid beetles, crystals and rocks that the 2D view
+// shows plainly, in seven of episode 7's levels (the 2D and 3D views side by side, 2026-12-22).
+#define ENEMY_SMOKE 0.3f
+#define ENEMY_FIRE 0.6f
+#define ENEMY_CLEAR 10.0f
+
+typedef struct
+{
+	float x, y;
+	float keep[2];  // what is left of the smoke's and the fire's cover over it
+} CoveredEnemy;
+static CoveredEnemy covered_enemies[L3D_MAX_OBJECTS];
+static int covered_enemy_count = 0;
+
+// 1 where the enemy at x, y lies well under the puff of that size at px, py, falling to 0 ENEMY_CLEAR past its edge.
+static float over_enemy(float x, float y, float px, float py, float size)
+{
+	const float dx = px - x, dy = py - y, reach = size / 2 + ENEMY_CLEAR;
+	if (fabsf(dx) >= reach || fabsf(dy) >= reach)
+		return 0.0f;
+	const float u = SDL_clamp((reach - sqrtf(dx * dx + dy * dy)) / ENEMY_CLEAR, 0.0f, 1.0f);
+	return u * u * (3 - 2 * u);
+}
+
+// (What the player must see: enemies, items and shots; not the ship, over_ship's.)
+static bool live_enemy(const L3DObject *o)
+{
+	return o->standin == 0 && !player_ship(o);
+}
+
+// (Once a tick: the particles and the enemies move with the game.)
+static void find_covered_enemies(const L3DFrame *frame, bool space)
+{
+	static Uint32 found_at = 0;
+	if (found_at == l3d_frame_number + 1)
+		return;
+	found_at = l3d_frame_number + 1;
+	covered_enemy_count = 0;
+	static struct { float x, y, size, cover; int fire; } puffs[P3D_MAX_PARTICLES];
+	int puff_count = 0;
+	for (int i = 0; i < p3d_particle_count; ++i)
+	{
+		const P3DParticle *p = &p3d_particles[i];
+		if ((p->kind != P3D_FIRE && p->kind != P3D_SMOKE) || p->age < 0)
+			continue;
+		puffs[puff_count].x = p->x;
+		puffs[puff_count].y = p->y;
+		puffs[puff_count].size = p->size;
+		puffs[puff_count].fire = p->kind == P3D_FIRE;
+		puffs[puff_count++].cover = particle_cover(p, space);
+	}
+	for (int n = 0; n < frame->object_count && puff_count > 0; ++n)
+	{
+		const L3DObject *o = &frame->objects[n];
+		if (!live_enemy(o))
+			continue;
+		float sum[2] = { 0, 0 };
+		for (int i = 0; i < puff_count; ++i)
+			sum[puffs[i].fire] += over_enemy(o->x, o->y, puffs[i].x, puffs[i].y, puffs[i].size) * puffs[i].cover;
+		if (sum[0] <= ENEMY_SMOKE && sum[1] <= ENEMY_FIRE)
+			continue;
+		CoveredEnemy *c = &covered_enemies[covered_enemy_count++];
+		c->x = o->x;
+		c->y = o->y;
+		c->keep[0] = sum[0] > ENEMY_SMOKE ? ENEMY_SMOKE / sum[0] : 1.0f;
+		c->keep[1] = sum[1] > ENEMY_FIRE ? ENEMY_FIRE / sum[1] : 1.0f;
+	}
+}
+
+// What is left of a puff's cover for the enemies under it.
+static float enemies_keep(const P3DParticle *p)
+{
+	float keep = 1.0f;
+	for (int i = 0; i < covered_enemy_count; ++i)
+	{
+		const CoveredEnemy *c = &covered_enemies[i];
+		const float k = c->keep[p->kind == P3D_FIRE];
+		if (k < keep)
+			keep = SDL_min(keep, 1 - over_enemy(c->x, c->y, p->x, p->y, p->size) * (1 - k));
+	}
+	return keep;
+}
+
+// How much of a live enemy or of the player's ship lies under smoke of that radius round x, y (0 to 1: the plumes'
+// volumes, render_gpu_volumes.c).
+float craft_under(const L3DFrame *frame, float x, float y, float radius)
+{
+	float under = 0.0f;
+	for (int n = 0; n < frame->object_count && under < 1.0f; ++n)
+		if (live_enemy(&frame->objects[n]))
+			under = SDL_max(under, over_enemy(frame->objects[n].x, frame->objects[n].y, x, y, radius * 2));
+	for (int ship = 0; ship < (twoPlayerMode ? 2 : 1); ++ship)
+		if (player[ship].is_alive)
+			under = SDL_max(under, over_enemy(player[ship].x + 7.0f, player[ship].y + 7.0f, x, y, radius * 2));
+	return under;
+}
+
 static float over_ship(const P3DParticle *p, int ship)
 {
 	const float dx = p->x - (player[ship].x + 7.0f), dy = p->y - (player[ship].y + 7.0f);
@@ -160,8 +259,9 @@ static float over_ship(const P3DParticle *p, int ship)
 	return u * u * (3 - 2 * u);
 }
 
-static void add_particle_batches(bool space, int *instance_count, int *batch_count)
+static void add_particle_batches(const L3DFrame *frame, bool space, int *instance_count, int *batch_count)
 {
+	find_covered_enemies(frame, space);
 	// What of the fire's and the smoke's cover is left over each ship.
 	float ship_keep[2] = { 1, 1 };
 	for (int ship = 0; ship < (twoPlayerMode ? 2 : 1); ++ship)
@@ -257,9 +357,12 @@ static void add_particle_batches(bool space, int *instance_count, int *batch_cou
 				instance[19] *= 0.4f;
 			}
 			if (kind == P3D_FIRE || kind == P3D_SMOKE)
+			{
 				for (int ship = 0; ship < 2; ++ship)
 					if (ship_keep[ship] < 1)
 						instance[19] *= 1 - over_ship(p, ship) * (1 - ship_keep[ship]);
+				instance[19] *= enemies_keep(p);
+			}
 			if (foam)
 			{
 				// White foam, fading as it spreads; on the water.
@@ -1115,7 +1218,7 @@ static void scene_temporal(BTBHGPUScenePost *post, int instance_count)
 	post->temporal_reset = motion_reset_due();
 }
 
-static bool dark_lighting(void)
+bool dark_lighting(void)
 {
 	static int on = -1;
 	if (on < 0)
@@ -1148,6 +1251,11 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 		filter_colors(frame->filter_hue, -99, rgb_palette, without);
 		tile_filter_dim = (float)SDL_min(linear_ratio(colors, without), 1.0);
 	}
+	// (It moves every colour as many shades up its ramp: so much light, whatever the colour.)
+	tile_filter_light = frame->filter_brightness != -99 && frame->filter_brightness > 0
+	                        ? srgb_to_linear((Uint8)(SDL_min(frame->filter_brightness, 15) * 17))
+	                        : 0.0f;
+	void_index = 0;
 	// The HD tiles are coloured when the colours have held (hd_tile_page, terrain_ring_row).
 	static Uint32 last_tile_colors_hash = 0;
 	const Uint32 tile_colors_hash = hash_colors(tile_colors);
@@ -1189,7 +1297,10 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 		{
 			const int set = frame->backgrounds[i].set;
 			if (set >= 2 && set <= B3D_SETS)
+			{
 				ok[set] = ok[set] && !composed_now[i] && !b3d_filtered(&frame->backgrounds[i]);
+				terrain_ice[set] = frame->backgrounds[i].effect_count > 0;  // (b3d_filtered: no other effect leaves it a solid)
+			}
 		}
 		bool any = frame_terrains[1] != NULL;
 		for (int set = 2; set <= B3D_SETS; ++set)
@@ -1533,7 +1644,7 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	const int first_particle_batch = batch_count;
 	if (settings3d.effects)
 	{
-		add_particle_batches(frame->space && !stars_covered(), &instance_count, &batch_count);
+		add_particle_batches(frame, frame->space && !stars_covered(), &instance_count, &batch_count);
 		add_glow_batch(frame, colors, heights, &instance_count, &batch_count);
 	}
 	for (int i = first_particle_batch; i < batch_count; ++i)
@@ -1625,7 +1736,8 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	scene_temporal(&post, instance_count);
 
 	// The clouds' medium and the explosions' plumes (render_gpu_volumes.c), for this present alone.
-	const bool volumes = set_volumes(&camera, heights, frame->layer_count);
+	const bool volumes = set_volumes(frame, &camera, heights);
+	const Uint8 *void_rgb = (const Uint8 *)&colors[void_index];
 	BTBHGPUSceneReport scene_report;
 	const BTBHGPUResult presented = btbh_gpu_window_scene_present_instances_with_visibility(window,
 	        shader_paths[SH_MODEL_VERT], shader_paths[SH_ANIMATED_MODEL_VERT],
@@ -1636,7 +1748,8 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	        shader_format, render_w, render_h,
 	        camera.view_projection.m, camera.right, camera.up, camera.position,
 	        &lighting, &post, instances, instance_count, instance_count, batches, NULL, casts_shadow, batch_count,
-	        0, 0, 0, 255, &scene_report);
+	        (Uint8)lroundf(255.0f * srgb_to_linear(void_rgb[0])), (Uint8)lroundf(255.0f * srgb_to_linear(void_rgb[1])),
+	        (Uint8)lroundf(255.0f * srgb_to_linear(void_rgb[2])), 255, &scene_report);
 	if (volumes)
 		clear_volumes();
 	if (presented != BTBH_GPU_OK)

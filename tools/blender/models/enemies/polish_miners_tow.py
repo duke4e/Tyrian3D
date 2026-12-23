@@ -61,6 +61,12 @@ gaps between them are real and dark; every facet one shade by how it faces the l
 turned away 0x44, their feet 0x42), the sprite's darker lumps a shade down; small stones round the rim (GRIT). The
 quarters' cuts are closed in the rock's dark red (they were the tug's grey).
 
+2026-12-23, the critic of the views (MINERS: "heaps of round, glossy, pink-brown lumps in 2D; angular dark brown crystals
+with black gaps in 3D"): the nuggets are round lumps now (nugget(): an uneven ellipsoid, no planes), larger (NUGGET_GROW
+1.28, was 1.1) and deeper in each other, so that they touch with narrow creases, smooth and glossier (roughness 0.36 on
+the light, 0.5 below), shaded in bands by how they face the sprite's light (0x4a on the glint to 0x44 on the far side);
+the bed is the dark red of the creases. The four miners_ore pieces exported again, the tug, ring and hook as they were.
+
 Coordinates as in tyrkit: 1 unit = 1 game pixel, +X right, +Y up the screen, +Z up from the ground; a pixel edge
 (column c, row r) of the tug's 48 x 28 picture is (c - 24, 14 - r); of the ore's 48 x 56 picture (c - 24, -14 - r).
 
@@ -90,6 +96,7 @@ from polish_machine_kit import k  # noqa: E402
 from polish_arch import cut  # noqa: E402
 from polish_deli_boss import join  # noqa: E402
 from polish_k_pod import triangulate  # noqa: E402
+from polish_orb_red import band_split  # noqa: E402
 from polish_redjet import Curve, naca, smoothstep  # noqa: E402
 from polish_ring_machine import ccw, chaikin, relief, round_edge  # noqa: E402
 
@@ -131,11 +138,13 @@ def materials():
         "link": k.material("tow_link", palette=0x0c, metallic=0.25, roughness=0.5),        # the ring and the hook
         "link_dark": k.material("tow_link_dark", palette=0x0a, metallic=0.25, roughness=0.5),
         "blade": lit("tow_blade", 0x8c, 0.5, 0.35),
-        "ore_glint": lit("ore_red_glint", 0x4a, 0.5, 0.2),
-        "ore_light": lit("ore_red_light", 0x48, 0.6, 0.2),
-        "ore": lit("ore_red", 0x46, 0.7, 0.2),
-        "ore_mid": lit("ore_red_mid", 0x44, 0.8, 0.2),
-        "ore_dark": lit("ore_red_dark", 0x42, 0.95, 0.12),
+        "ore_glint": lit("ore_red_glint", 0x4a, 0.36, 0.25),
+        "ore_light": lit("ore_red_light", 0x48, 0.36, 0.25),
+        "ore": lit("ore_red", 0x47, 0.42, 0.25),
+        "ore_mid": lit("ore_red_mid", 0x45, 0.5, 0.25),
+        "ore_half": lit("ore_red_half", 0x46, 0.45, 0.25),
+        "ore_low": lit("ore_red_low", 0x44, 0.6, 0.25),
+        "ore_dark": lit("ore_red_dark", 0x42, 0.8, 0.2),
         "ore_rim": k.material("ore_rim", palette=0xa2, metallic=0.0, roughness=0.95),
         "seam": k.material("tow_seam", palette=0x03, metallic=0.3, roughness=0.6),
     }
@@ -419,9 +428,7 @@ GRIT = [(16.6, 12.2, 1.9, 1.5, 20, 2.0, 1), (25.9, 11.3, 1.8, 1.5, 0, 2.0, 1), (
         (23.0, 40.4, 1.7, 1.3, 10, 1.8, 2), (38.4, 27.0, 1.5, 1.2, 60, 1.8, 2)]
 # The bed they lie in: its middle (column, row), half-lengths, height, how rough.
 BED_C, BED_RX, BED_RY, BED_H, BED_ROUGH = (24.4, 25.4), 15.6, 15.6, 7.6, 0.9
-NUGGET_GROW = 1.1                               # (the planes cut their half-lengths by about this)
-NUGGET_BEVEL = 0.13                             # the edges' bevel, of the short half-length
-SHADES = ("ore_glint", "ore_light", "ore", "ore_mid", "ore_dark")       # from the lit facets to the feet
+NUGGET_GROW = 1.28                              # the lumps wider than their lit parts in the sprite: they touch
 ORE_LIGHT = Vector((-0.45, 0.5, 0.74)).normalized()     # the sprite's light: from the upper left
 
 
@@ -437,43 +444,22 @@ def bed_height(x, y):
 
 
 def nugget(name, spec, seed, m):
-    """A nugget of ore: the ellipsoid's box cut by planes touching it (their normals: a top turned to the light, a ring
-    of sloping facets, a ring of sides, each a little at random), its edges bevelled, a shade a facet."""
+    """A lump of ore: an uneven ellipsoid half in the bed, smooth, its shades in bands by how it faces the light."""
     c, r, a, b, ang, rise, dark = spec
     a, b = a * NUGGET_GROW, b * NUGGET_GROW
-    rng = random.Random(seed * 131 + 7)
     x, y = ore_px(c, r)
     ground = bed_height(x, y)
     top = ground + rise
-    foot = max(-0.6, ground - 2.6)
-    # (its lower half inside the bed: the ellipsoid's middle a little above it)
-    rz = max(rise * 0.85, (top - foot) * 0.55)
-    centre = Vector((x, y, top - rz))
+    rz = max(rise * 1.05, 0.62 * b)
     turn = Matrix.Rotation(-math.radians(ang), 3, "Z")
-
-    def support(n):
-        q = turn.transposed() @ n
-        return math.sqrt((q.x * a) ** 2 + (q.y * b) ** 2 + (q.z * rz) ** 2)
-    planes = [(Vector((-0.3 + rng.uniform(-0.1, 0.1), 0.3 + rng.uniform(-0.1, 0.1), 1.0)).normalized(), 0.9)]
-    start = rng.uniform(0.0, 2 * math.pi)
-    for ring_, (count, low, high, near, far) in enumerate(((5, 0.75, 1.05, 0.9, 0.97), (6, 0.05, 0.35, 0.86, 0.98))):
-        for i in range(count):
-            t = start + 2 * math.pi * (i + 0.5 * ring_ + rng.uniform(-0.18, 0.18)) / count
-            q = turn @ Vector((math.cos(t) * b, math.sin(t) * a, 0.0))         # even round the long shape's sides
-            n = Vector((q.x, q.y, 0.0)).normalized()
-            up = rng.uniform(low, high)
-            planes.append((Vector((n.x, n.y, up)).normalized(), rng.uniform(near, far)))
     bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=60.0)
-    bmesh.ops.translate(bm, verts=bm.verts, vec=centre)
-    for n, f in planes + [(Vector((0, 0, -1)), None)]:
-        at = Vector((x, y, foot)) if f is None else centre + n * support(n) * f
-        res = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=at, plane_no=n,
-                                     clear_outer=True)
-        edges = [e for e in res["geom_cut"] if isinstance(e, bmesh.types.BMEdge) and e.is_valid]
-        if edges:
-            bmesh.ops.holes_fill(bm, edges=edges, sides=0)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.12)
+    bmesh.ops.create_icosphere(bm, subdivisions=4 if a > 3.0 else 3, radius=1.0)
+    shift = Vector((seed * 1.9 + 2.0, seed * 0.7, 5.0))
+    for v in bm.verts:
+        d = v.co.normalized()
+        q = 1.0 + 0.16 * noise.noise(d * 1.5 + shift) + 0.03 * noise.noise(d * 5.0 + shift)
+        v.co = Vector((x, y, top - rz)) + turn @ Vector((d.x * a * q, d.y * b * q, 0.0)) + Vector((0, 0, d.z * rz * q))
+        v.co.z = max(v.co.z, 0.0)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
@@ -481,25 +467,11 @@ def nugget(name, spec, seed, m):
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(obj)
     obj.data.materials.append(m["ore"])
-    mk.bevel(obj, NUGGET_BEVEL * b, 2, 12.0)
-    mk.apply(obj)
-    # The foot dark: cut along a line just over the bed.
-    bm = bmesh.new()
-    bm.from_mesh(obj.data)
-    mk.split_along(bm, {v: v.co.z - (bed_height(v.co.x, v.co.y) + 0.35 + 0.1 * rise) for v in bm.verts}, 0.0)
-    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
-    bm.to_mesh(obj.data)
-    bm.free()
-
-    def pick(p, n):
-        if p.z < bed_height(p.x, p.y) + 0.35 + 0.1 * rise:
-            return m["ore_dark"]
-        d = n.dot(ORE_LIGHT)
-        level = 0 if d > 0.93 else 1 if d > 0.74 else 2 if d > 0.42 else 3
-        return m[SHADES[min(3, level + dark)]]
-    mk.paint(obj, pick)
-    mk.shade(obj, 28.0)
-    return obj
+    k.smooth(obj, 80)
+    values = [v.normal.dot(ORE_LIGHT) - 0.16 * dark for v in obj.data.vertices]
+    band_split(obj, values, [(-9.0, m["ore_dark"]), (-0.35, m["ore_low"]), (0.02, m["ore_mid"]), (0.3, m["ore_half"]),
+                             (0.55, m["ore"]), (0.78, m["ore_light"]), (0.95, m["ore_glint"])])
+    return k.smooth(obj, 80)
 
 
 def bed(m):

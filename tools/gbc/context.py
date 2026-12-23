@@ -113,7 +113,8 @@ def frames_strip(found, path):
     out.save(path)
 
 
-def level(n, want=None):
+def level(n, want=None, keep=None):
+    """The level's pictures; keep: a dict that gets each type's looks as they are, {type: [(RGBA picture, times seen)]}."""
     import glob
     for old in glob.glob(os.path.join(OUT, f'L{n:02d}_type*.png')):  # (the level's earlier looks: made anew)
         if want is None or int(os.path.basename(old)[8:10], 16) in want:
@@ -203,6 +204,8 @@ def level(n, want=None):
                 looks.setdefault(pd['type'], {})[0] = [img, 1]
                 done[pd['type']] = 1
         pending[:] = [pd for pd in pending if pd['left'] > 0]
+    if keep is not None:
+        keep.update({t: sorted(((im, k) for im, k in found.values()), key=lambda e: -e[1]) for t, found in looks.items()})
     for t, found in looks.items():
         frames_strip(found, os.path.join(OUT, f'L{n:02d}_type{t:02x}_frames.png'))
     return done

@@ -105,6 +105,18 @@ All ten hatch models were exported again (--only hatch: fleet_hatch_l / _r and t
   collars between them (LEG_BLOCKS, LEG_CYLINDER); the foot is an eight-sided frame with a socket, a ring and the eye in
   it, small feet at its sides (FOOT_SECTION, FOOT_TOES). 156, 164, 118 and 126 were exported again.
 
+2026-12-23, the view critic's finding (FLEET's boss, the game's 2D picture beside its 3D one: "the blue horseshoe arms are
+two short chunks, gaps beside and over the black dome show the planet, the lower block hangs alone"):
+- the horseshoe's arms (collars()) were relief over their pixel mask, ragged where the eye's dark outline meets them, and
+  stopped short of the bumper. They are beams over a traced outline now (COLLAR), running into the bumper's ends, with the
+  sprite's light line along their crest;
+- a dark plate (BACK_PLATE) lies under everything between the pods, from the deck to the box's top and the hips: whatever
+  shows between the parts is the machine's dark inside, as the sprite's near-black pixels there, not the level under it;
+- the cheeks have the sprite's shape (CHEEK: wide below, down to the band), not two small windows;
+- the thick strut from the bumper's end down to the pod's lower body (HIP_PISTONS) stands in place of a thin rod, and the
+  dark round housing beside the box (HIP_LUMP) in place of an upright rod: they tie the wings, the bumper and the box.
+All 31 pieces were exported again (--only walker).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes as the
 camera sees them against enemy_O.png), --preview <prefix>, --only <model,...> (or the groups hatch, walker),
 --whole <prefix> (the sheared wholes as GLBs, for looking at).
@@ -1064,9 +1076,10 @@ def mirror_poly(pts):
 # beside it (rows 21-29) and the band under it (rows 37-41); the nose, the cavities, the cheeks.
 HEAD = [(95.5, 9.6), (84.2, 9.6), (66.0, 18.8), (57.0, 20.6), (51.8, 20.8), (51.8, 29.2), (69.6, 29.2), (70.6, 31.5),
         (72.0, 36.8), (74.0, 37.0), (74.4, 41.2), (81.0, 41.6), (88.0, 40.4), (95.5, 40.4)]
-CAVITY = [(70.0, 21.2), (75.6, 19.6), (79.4, 20.4), (80.2, 25.0), (80.0, 36.4), (73.2, 36.4), (71.2, 31.0),
+CAVITY = [(70.0, 21.2), (75.6, 19.6), (81.8, 20.6), (81.8, 29.6), (77.8, 32.2), (77.6, 36.4), (73.2, 36.4), (71.2, 31.0),
           (70.0, 28.0)]
-CHEEK = [(81.6, 24.6), (84.4, 24.4), (87.4, 25.6), (87.6, 37.4), (79.8, 37.4), (80.6, 35.0), (80.8, 26.0)]
+CHEEK = [(83.4, 24.8), (85.0, 25.2), (87.3, 28.6), (87.3, 36.0), (84.6, 38.0), (81.2, 39.6), (78.4, 39.2), (78.2, 33.0),
+         (82.2, 30.6), (82.4, 26.4)]
 NOSE_U = 87.5                     # the nose's edge (its lit column 87)
 SHOULDER = ((84.2, 9.6), (57.0, 20.6))   # the shoulder's outer edge, falling from the head's top to the deck
 Z_DECK = 13.6
@@ -1198,18 +1211,36 @@ def box(mk_, m):
     return parts
 
 
+# The horseshoe's arm (the left one; (mirrored column, row)): its outer edge down to the bumper's end, its inner edge back.
+COLLAR = [(59.2, 29.8), (59.1, 37.6), (60.4, 40.2), (61.6, 45.4), (62.3, 50.6), (64.0, 54.6), (66.2, 58.2), (69.0, 61.4),
+          (74.6, 60.0), (78.6, 54.4), (77.6, 50.4), (76.0, 45.2), (74.4, 40.2), (72.8, 35.6), (71.4, 30.6), (70.4, 29.0),
+          (67.0, 28.8)]
+# The dark plate under everything between the pods ((mirrored column, row), the left half from the axis round to it).
+BACK_PLATE = [(95.5, 30.0), (56.6, 30.0), (56.6, 84.0), (67.0, 84.0), (69.4, 76.0), (95.5, 76.0)]
+BACK_PLATE_Z = 3.4
+
+
 def collars(mk_, m):
-    """The blue horseshoe's arms round the eye: rounded beams over their outlines (a low roof along their middles)."""
-    M = mk_
-    loops = loops_of(M.collar)
+    """The blue horseshoe's arms round the eye: rounded beams over a traced outline, their crest along their middles, from
+    the deck down into the bumper's ends; and the dark plate under the machine's middle."""
+    left = smooth_loop([p for p in mk.chaikin([wp(u, r) for u, r in COLLAR], 2, closed=True)], 1.0)
+    loops = [p if area(p) > 0 else list(reversed(p)) for p in (left, mirror_poly(left))]
     inside = InsideDistance(loops)
 
     def height(x, y, d):
-        return min(15.6, 10.6 + 1.8 * round_edge(d, 1.3) + 0.55 * max(0.0, inside(x, y) - 1.3))
+        return min(16.0, 10.4 + 2.2 * round_edge(d, 1.6) + 0.62 * max(0.0, inside(x, y) - 1.3))
     obj = relief("w_collar", loops, height, {"top": m["b8"], "side": m["d3"]}, side="side", bottom=0.0,
                  spacing=0.5, smooth_angle=60.0, band=3.0)
-    paint_faces(obj, lambda c, n: shade_by_sun(m, ["b6", "b8", "ba", "l3", "l5"], n, "d3"))
-    return [obj]
+    # (bands along smooth contours: painted face by face, the shades met in jagged patches on so round a surface)
+    values = [v.normal.dot(LIGHT) if v.co.z > 7.5 else -1.0 for v in obj.data.vertices]
+    band_split(obj, values, [(-9.0, m["d3"]), (0.3, m["b6"]), (0.52, m["b8"]), (0.78, m["ba"]), (0.9, m["l3"]), (0.965, m["l5"])])
+    k.smooth(obj, 60)
+    outline = full(BACK_PLATE)
+    if area(outline) < 0:
+        outline.reverse()
+    plate = relief("w_back_plate", [outline], lambda x, y, d: BACK_PLATE_Z, {"top": m["g1"], "side": m["g1"]}, side="side",
+                   bottom=0.0, spacing=2.0, smooth_angle=35.0)
+    return [obj, plate]
 
 
 # The bumper: its middle line from its left end round under the eye to the axis ((mirrored column, row) and its
@@ -1328,14 +1359,15 @@ def rails(mk_, m):
 # The hips (the left one; (mirrored column, row)): the dark bed of the mechanism, its ball joints (column, row, radius,
 # height), the pistons (paths of (column, row, height), radius).
 HIP_BED = [(57.4, 56.0), (66.0, 56.0), (68.4, 60.0), (68.4, 84.0), (60.0, 84.0), (55.6, 80.0), (55.6, 68.0)]
-HIP_BALLS = [(64.6, 62.6, 2.4, 9.2), (61.2, 66.8, 2.1, 9.0)]
-HIP_PISTONS = [([(61.0, 67.5, 8.8), (58.6, 71.4, 8.2), (56.6, 74.6, 7.6)], 1.35),
-               ([(64.6, 64.0, 8.6), (64.6, 75.0, 7.8), (64.6, 86.0, 7.0)], 1.5)]
+HIP_BALLS = [(64.4, 63.0, 2.9, 11.2), (52.4, 78.4, 2.5, 11.0)]
+HIP_PISTONS = [([(67.0, 60.4, 10.6), (58.6, 70.6, 11.2), (52.4, 78.4, 11.0)], 2.3),
+               ([(61.6, 66.8, 12.4), (55.4, 74.6, 12.4)], 1.5)]
+HIP_LUMP = ((63.0, 85.2, 4.4), (4.4, 6.4, 3.6))   # the dark housing beside the box ((column, row, height), its radii)
 
 
 def hips(mk_, m):
-    """The hips between the pods, the bumper and the box: a dark bed, two ball joints, a piston down to the leg and one
-    beside the box."""
+    """The hips between the pods, the bumper and the box: a dark bed, the thick strut from the bumper's end to the pod with
+    a ball joint at each end, the dark housing beside the box."""
     bed = relief("w_hip_bed", [[wp(u, r) for u, r in HIP_BED]], lambda x, y, d: Z_HIP - 1.2 * (1.0 - round_edge(d, 1.0)),
                  {"top": m["g2"], "side": m["g2"]}, side="side", bottom=0.0, spacing=0.6, smooth_angle=35.0)
     parts = [bed]
@@ -1353,6 +1385,13 @@ def hips(mk_, m):
         k.smooth(piston, 50)
         paint_faces(piston, lambda c, n: shade_by_sun(m, ["g3", "g4", "g6", "g8", "g9"], n))
         parts.append(piston)
+    (u, r, z), radii = HIP_LUMP
+    x, y = wp(u, r)
+    lump = k.ellipsoid("w_hip_lump", (x, y, z), radii, m["g3"], 28, 14)
+    band_split(lump, [Vector(((v.co.x - x) / radii[0], (v.co.y - y) / radii[1], (v.co.z - z) / radii[2])).normalized().dot(LIGHT)
+                      for v in lump.data.vertices], [(-9.0, m["g2"]), (0.45, m["g3"]), (0.9, m["g5"])])
+    k.smooth(lump, 70)
+    parts.append(lump)
     for obj in parts:
         mk.apply(obj)
     return parts + [mirror_x_obj(o, o.name + "_r") for o in parts]

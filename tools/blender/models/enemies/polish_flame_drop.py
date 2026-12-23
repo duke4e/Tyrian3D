@@ -18,6 +18,12 @@ that the game's sun puts glints on them as on molten glass. The underside is the
 outline. The fire's own pieces (fire_body() and the rest) also build polish_comet.py's comet;
 polish_fin_chevron.py uses monotone().
 
+2026-12-23, the critic of the views (TUNNEL, LAVA I: "red drops with a yellow heart in 2D, yellow all
+over in 3D"): the bands glowed at up to 2.3, and the game's bloom lifts red and orange that bright to
+yellow. The drop has bands of its own (DROP_BANDS): the reds and oranges reach a shade farther in, all glow
+under 1, only the white-yellow heart a little more; the glow= in models.cfg is a smaller red one.
+FIRE_BANDS stays for the fires that import it.
+
 Origin at the sprite's centre (pixel 12, 14); +Y up the screen, +Z towards the camera; the drop's
 axis lies in z = 0 (the game centres sky objects in height).
 
@@ -106,6 +112,10 @@ FLAME_269 = """
 FIRE_BANDS = [(-99.0, 0x70, 0.35), (1.2, 0x72, 0.45), (2.6, 0x74, 0.6), (4.0, 0x76, 0.75), (5.4, 0x77, 0.9),
               (6.8, 0x78, 1.05), (8.0, 0x79, 1.2), (9.1, 0x7a, 1.35), (10.2, 0x7b, 1.5), (11.2, 0x7c, 1.7),
               (12.2, 0x7d, 1.9), (13.1, 0x7e, 2.1), (14.0, 0x7f, 2.3)]
+
+# The drop's own bands (2026-12-23).
+DROP_BANDS = [(-99.0, 0x71, 0.3), (1.6, 0x73, 0.4), (3.4, 0x74, 0.5), (5.0, 0x75, 0.55), (6.4, 0x76, 0.6), (7.6, 0x77, 0.65),
+              (8.6, 0x78, 0.7), (9.5, 0x79, 0.75), (10.4, 0x7a, 0.8), (11.3, 0x7b, 0.9), (12.2, 0x7c, 1.0), (13.2, 0x7e, 1.2)]
 
 # The drop's body: the half-depths above and below its axis (times the half-width), how far the
 # hottest parts swell out (pixels) and the shade under which the surface sinks a little instead, the
@@ -302,7 +312,7 @@ def build():
         rows = grid(art)
         outline = Outline(rows, 14.0)
         heat = Heat(rows, 14.0)
-        fire_body(name, outline, heat, fire_materials("flame"))
+        fire_body(name, outline, heat, fire_materials("flame", DROP_BANDS))
         parts = mk.meshes()
         if "check" in options:
             k.check_silhouette(os.path.join(options["check"], "enemy_3.png"), sprite)

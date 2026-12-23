@@ -74,7 +74,7 @@ CREVICES = [(14.5, 24.0, 9.0, 31.0), (15.0, 21.5, 31.0, 47.0)]
 
 
 def materials():
-    m = live.materials(0x0a)
+    m = live.materials(0x0a, paving=True)
     m["break"] = k.material("house_break", palette=0x05, metallic=0.2, roughness=0.75)
     m["char"] = k.material("house_char", palette=0x02, metallic=0.1, roughness=0.85)
     m["under"] = k.material("house_under", palette=0x04, metallic=0.35, roughness=0.5)
@@ -226,12 +226,6 @@ def debris(kept, m):
     for i, (c, r, heading, length, width, tilt) in enumerate(SHARDS):
         placed.append(curled_plate(f"shard{i}", P(c, r), heading, tilt, length, width, 0.5, length * 0.6, 3.0, 25.0,
                                    (m["shade"], m["roof"], m["wall"])[i % 3], m["under"], rest_on_all, 0.25))
-    # A bent length of the conduit lying across the hole.
-    pts = [P(15.0, 30.0), P(16.6, 33.5), P(18.8, 36.2), P(22.0, 37.6), P(25.4, 37.0)]
-    path = []
-    for i, (x, y) in enumerate(pts):
-        path.append((x, y, rest_on(x, y) + 0.45 + 0.6 * math.sin(math.pi * i / (len(pts) - 1))))
-    k.smooth(mk.tube("conduit_bent", path, 0.85, m["conduit"], 12), 50)
     # Broken concrete.
     made = 0
     while made < CONCRETE:

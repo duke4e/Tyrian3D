@@ -24,6 +24,8 @@ the wreck's scorched tops, which are the live script's tan_dark, went from 0xa7 
 than the live turret's; the windows' floors, the pipes and the knobs take the live turret's blue steel. Its
 scorched sides (0xa5), the windows' walls (0xa3) and the soot are as they were.
 
+2026-12-23: exported again with the live turret's domed cage and longer gun (polish_cage_turret.py's note of that day).
+
 The same frame as cage_turret: origin at the sprite's centre (pixel 12, 14), +Y up the sprite, +Z up from the ground
 (z = 0); drawn as the live model (models.cfg: model cage_turret_wreck enemies/cage_turret_wreck.glb; wreck d 275
 cage_turret_wreck, so the game draws it with sprite d 275's options, yaw=0).
@@ -87,11 +89,12 @@ def build():
     # The tan scorched all over, a shade or three darker (the sides 0xa5, the tops the live turret's tan_dark, the
     # windows' walls 0xa3), soot round the blasts (each face by how near its middle is to one, the edge of the soot
     # wandering).
-    recolour = {m["tan"].name: scorched, m["tan_top"].name: m["tan_dark"], m["tan_dark"].name: deep}
+    recolour = {m["tan"].name: scorched, m["tan_top"].name: m["tan_dark"], m["tan_dark"].name: deep,
+                m["tan_lit"].name: m["tan_dark"]}
     for name in ("body", "back", "stub", "chin", "gun") + tuple(n for n in objects if n.startswith("knob")):
         obj = objects[name]
         if name == "body":   # (its top's faces divided round the blasts, so the soot's edge can wander)
-            wk.grid_cut(obj, 0.6, 0.98, (-8.6, 1.6, -1.6, 13.4), live.TOP - 0.2)
+            wk.grid_cut(obj, 0.6, 0.98, (-8.6, 1.6, -1.6, 13.4), live.TOP - 2.6)
         k.smooth(obj, 35 if name in ("body", "back", "chin") else 50)
         slots = {key: mk.slot_of(obj, mat_) for key, mat_ in recolour.items()}
         o_slot = mk.slot_of(obj, soot)

@@ -37,6 +37,11 @@ half 12 to the left. The parts are built for the left half and mirrored.
 Replaces wave1_b.py's tank_pod(), tank_pod_left() and tank_pod_right(): remove them and their MODELS
 entries so that they don't overwrite these models.
 
+2026-12-23, the critic of the views (DEEP ICE, STATION: "bright green tanks in 2D, dark olive in 3D"): the metal mirrored
+the dark sky. Hardly any of it now (0.05 on the green, 0.12-0.15 on the purple), and the green has a
+little light of its own (0.3), as the levels it flies in are dim; the damaged
+ship (polish_tank_pod_dmg.py, these materials) exported with it.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes
 of the whole ship and of each half against enemy_C.png), --preview <prefix> (the whole ship's and each
 half's top and 3/4 views).
@@ -322,17 +327,17 @@ def webs(mats):
 def materials(colours):
     pal = k.level_palette()
     m = {
-        "tank": k.material("tank_green", palette=0x29, metallic=0.35, roughness=0.32),
-        "band": k.material("tank_band", palette=0x2b, metallic=0.35, roughness=0.3),
-        "groove": k.material("tank_groove", palette=0x24, metallic=0.3, roughness=0.45),
-        "collar": k.material("tank_collar", palette=0x22, metallic=0.3, roughness=0.5),
-        "block": k.material("tank_block", palette=0x5b, metallic=0.4, roughness=0.3),
-        "rail": k.material("tank_rail", palette=0x5a, metallic=0.4, roughness=0.3),
-        "bumper": k.material("tank_bumper", palette=0x5b, metallic=0.4, roughness=0.28),
-        "coil": k.material("tank_coil", palette=0x56, metallic=0.45, roughness=0.32),
-        "coil_groove": k.material("tank_coil_groove", palette=0x52, metallic=0.35, roughness=0.5),
-        "coil_cap": k.material("tank_coil_cap", palette=0x58, metallic=0.45, roughness=0.3),
-        "neck": k.material("tank_neck", palette=0x5a, metallic=0.5, roughness=0.26),
+        "tank": k.material("tank_green", palette=0x29, metallic=0.05, roughness=0.42, emission=pal[0x29], emission_strength=0.3),
+        "band": k.material("tank_band", palette=0x2b, metallic=0.05, roughness=0.42, emission=pal[0x2b], emission_strength=0.3),
+        "groove": k.material("tank_groove", palette=0x24, metallic=0.05, roughness=0.5),
+        "collar": k.material("tank_collar", palette=0x22, metallic=0.1, roughness=0.5),
+        "block": k.material("tank_block", palette=0x5b, metallic=0.12, roughness=0.42),
+        "rail": k.material("tank_rail", palette=0x5a, metallic=0.12, roughness=0.42),
+        "bumper": k.material("tank_bumper", palette=0x5b, metallic=0.12, roughness=0.42),
+        "coil": k.material("tank_coil", palette=0x56, metallic=0.15, roughness=0.42),
+        "coil_groove": k.material("tank_coil_groove", palette=0x52, metallic=0.1, roughness=0.5),
+        "coil_cap": k.material("tank_coil_cap", palette=0x58, metallic=0.15, roughness=0.42),
+        "neck": k.material("tank_neck", palette=0x5a, metallic=0.15, roughness=0.42),
         "cut": k.material("tank_cut", palette=0x52, metallic=0.3, roughness=0.5),
     }
     for key, (index, strength) in colours.items():

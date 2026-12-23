@@ -69,6 +69,10 @@ them, each by itself, 1:3 at t2700.) So a pad is its octagon alone, its walls do
 rose to a crown that read as a cut gem, is a plain sunk deck now with a ring laid into it as a landing mark
 (PAD_MARK).
 
+2026-12-23, the critic of the views (2D beside 3D: "purple in 2D, near black brown in 3D"): the pads were a third metal,
+which mirrors the game's dark sky. They are painted now, no metal, matt, with a fifth of their own purple as light. The eye
+block and the wreck take the same materials.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the whole
 and of each piece against enemy_2.png's purple and blue), --preview <prefix> (the whole's and each piece's top and 3/4
 views), --only <model,...>, --whole <file.glb> (the uncut panel as well, for looking at).
@@ -136,7 +140,8 @@ CRESCENT_AT, CRESCENT_SPREAD, CRESCENT_Q = -48.0, 42.0, (0.68, 0.13)
 
 def materials():
     def purple(name, index, roughness=0.42):
-        return k.material(name, palette=index, metallic=0.3, roughness=roughness)
+        return k.material(name, palette=index, metallic=0.0, roughness=max(roughness, 0.55),
+                          emission=k.level_palette()[index], emission_strength=0.2)
 
     def glass(name, index, glow, roughness=0.06):
         return k.material(name, palette=index, metallic=0.2, roughness=roughness, emission=k.level_palette()[index],

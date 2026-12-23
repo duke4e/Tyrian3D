@@ -48,6 +48,11 @@ reach lower).
 Replaces wave3_j.py's cage_turret() and LAMP_Z (its @model("cage_turret", [(D, 275, True)]) registration;
 wave3_j_art.py's D275 and D279 are not used by it): remove them so that they don't overwrite these models.
 
+2026-12-23, the critic of the views (ASTCITY: "a round cage with separate bars and a light barrel in 2D; in 3D a dark
+square frame"): the body's corners are rounder (3.2, were 1.8) and its top is domed (dome(): 2.3 pixels lower at its
+sides and ends) and its sides bowed, narrower at both ends, so that its bars bend round the inside; the bars' edges towards the upper left are lit (0xab), as is the
+gun's upper left side; the gun is 1.2 pixels longer. The wreck was exported again with it.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each frame's silhouette
 against the turret's own pixels, the map's tiles round it left out), --preview <prefix>, --only <name,...>.
 """
@@ -55,6 +60,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
@@ -67,9 +73,14 @@ from polish_orb_red import band_split  # noqa: E402
 AXIS_X = -0.5
 # The body: x0, x1, y0, y1 (columns 3-19, rows 2-17), corner radius; its top, the top edge's rounding; the windows'
 # floors (the steel inside) and the rounding of the bars' edges.
-BODY = (-9.3, 8.3, -4.0, 12.0, 1.8)
+BODY = (-9.3, 8.3, -4.0, 12.0, 3.2)
 TOP, TOP_BEVEL = 7.6, 1.25
-WINDOW_FLOOR, BAR_BEVEL = 3.8, 0.45
+WINDOW_FLOOR, BAR_BEVEL = 3.8, 0.55
+# The cage is domed: how far its top falls from the middle to the sides and to the ends, from this height up; the lines
+# its faces are cut along so that they can bend (this far apart).
+DOME, DOME_FROM, DOME_STEP = 2.3, 3.0, 1.5
+# How much narrower it is at its two ends and shorter at its sides than in its middle: a round cage, its bars bowed.
+BOW_X, BOW_Y = 0.2, 0.12
 # The windows: x0, x1, y0, y1, corner radius (the bars are what is left between them).
 WINDOWS = [
     (-3.0, 2.0, 5.0, 8.4, 0.5),     # the upper middle one (columns 9-13, rows 6-8)
@@ -96,7 +107,7 @@ CHIN = (-7.0, 6.0, -6.8, -3.0, 5.2)
 COLLAR = (-5.3, 2.55, 0.6)
 GUN_START = Vector((AXIS_X, -5.0, 2.85))
 GUN_RISE = math.radians(15.0)
-GUN = [(0.0, 2.2), (0.5, 2.6), (1.5, 3.1), (2.8, 3.35), (4.2, 3.3), (5.4, 3.0), (6.4, 2.5), (7.0, 1.95)]
+GUN = [(0.0, 2.2), (0.5, 2.6), (1.5, 3.05), (3.0, 3.2), (5.0, 3.1), (6.6, 2.85), (7.6, 2.45), (8.2, 1.95)]
 GUN_FLAT = 0.92
 BORE_R = 1.3
 
@@ -129,6 +140,7 @@ def materials(frame):
         "tan": mat("cage_tan", 0xa7, 0.25, 0.4),
         "tan_top": mat("cage_tan_top", 0xa8, 0.25, 0.36),
         "tan_dark": mat("cage_tan_dark", 0xa5, 0.2, 0.45),
+        "tan_lit": mat("cage_tan_lit", 0xab, 0.2, 0.42),
         "inside": mat("cage_inside", 0x64, 0.2, 0.45, 0.3),
         "steel": mat("cage_steel", 0x67, 0.75, 0.25),
         "steel_light": mat("cage_steel_light", 0x6b, 0.3, 0.25, 0.3),
@@ -172,10 +184,13 @@ def body(m):
     def pick(c, n):
         if any(inside(w, c.x, c.y, 0.05) for w in WINDOWS) and c.z < TOP - BAR_BEVEL - 0.1:
             return m["inside"] if n.z > 0.8 else m["tan_dark"]
+        if 0.25 < n.z < 0.93 and c.z > TOP - 1.5 and (n.x < -0.25 or n.y > 0.25):
+            return m["tan_lit"]
         if n.z > 0.55 and c.z > TOP - 1.0:
             return m["tan_top"]
         return None
     mk.paint(obj, pick)
+    dome(obj)
     # Inside: a steel slat across the upper window.
     wx0, wx1, _, _, _ = WINDOWS[0]
     y, h, sr = SLAT
@@ -197,6 +212,38 @@ def body(m):
         knob = mk.lathe(f"knob{i}", [(1.5, btop - 0.3), (1.5, btop + 0.35), (1.2, btop + 0.9), (0.6, btop + 1.2),
                                      (0.01, btop + 1.28)], (x, y), m["steel_light"], 20)
         k.smooth(knob, 55)
+
+
+def dome(obj):
+    """Bends the cage's top down towards its sides and ends (DOME) and bows its sides (BOW_X, BOW_Y): its faces cut along
+    a grid of lines first."""
+    x0, x1, y0, y1, _ = BODY
+    cx, cy, hx, hy = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
+    mk.apply(obj)
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    for axis, mid, half in ((0, cx, hx), (1, cy, hy)):
+        n = int(half / DOME_STEP)
+        for i in range(-n, n + 1):
+            at = mid + i * DOME_STEP
+            geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+            bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=(at, 0, 0) if axis == 0 else (0, at, 0),
+                                   plane_no=(1, 0, 0) if axis == 0 else (0, 1, 0))
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    for v in bm.verts:
+        u, w = (v.co.x - cx) / hx, (v.co.y - cy) / hy
+        if v.co.z > DOME_FROM:
+            v.co.z -= DOME * min(1.0, abs(u) ** 2.2 + abs(w) ** 2.6) * (v.co.z - DOME_FROM) / (TOP - DOME_FROM)
+        v.co.x = cx + hx * u * (1.0 - BOW_X * abs(w) ** 2.4)
+        v.co.y = cy + hy * w * (1.0 - BOW_Y * abs(u) ** 2.4)
+    bm.to_mesh(obj.data)
+    bm.free()
+    flat = obj.data.attributes.get("custom_normal")     # (the flat top's stored normals)
+    if flat is not None:
+        obj.data.attributes.remove(flat)
+    obj.data.update()
+    k.smooth(obj, 40)
+    return obj
 
 
 def lens(m):
@@ -287,7 +334,9 @@ def front(m):
             return m["bore"]
         if t > end - 0.45:
             return m["lip"]
-        if n.z > 0.75:
+        if n.z > 0.55 and n.x < 0.25:
+            return m["tan_lit"]
+        if n.z > 0.45:
             return m["tan_top"]
         return None
     mk.paint(gun, pick)

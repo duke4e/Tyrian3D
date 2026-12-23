@@ -221,7 +221,8 @@ it the other way, what came was near and big, the ship far and small, and a plan
 What lies outside the playfield shows darkened, dimmed enemies coming or leaving included. The enemies still to come
 are shown coming before the game makes them (`tyrian2.c` `draw_coming_enemies`), not those an event 66 skips on the
 difficulty played (2026-10-29: shown, episode 7's Normal and Hard enemies came down on Easy and vanished where they'd
-have been made, ASTEROID's asteroids and SAVARA's planes; `TYR3D_LOG_SPAWNS` prints where each is first shown).
+have been made, ASTEROID's asteroids and SAVARA's planes; `TYR3D_LOG_SPAWNS` prints where each is first shown), nor those
+made in sight (2026-12-23: FLEET's and SPACE ATK's stood on the screen as ghosts before they were there).
 
 ## Debug flight
 
@@ -597,6 +598,13 @@ The levels of Tyrian 2000 for the Game Boy Color (World Tree Games, 2000; never 
   TYRIAN boss's claw pieces 21 and 23 the TYRIAN X boss's lower claws 1:56+57+61+62 and 1:59+60+64+65
   (`boss_looks.json`, and the committed level's LOOK events by hand). Picks for GBC boss pieces that the whole PC body
   already draws (DESERT 16, OASIS 2f, SAVARA II 1c and 21) were left as they are.
+  On 2026-12-23 every type was judged once more, on its own frames in the emulator (the user: "za gbc bi dobro bilo još
+  jednom prosuditi da li smo odabrali dobre protivnike"; `recheck.py`, its verdicts in `recheck_verdicts.jsonl`): 158 of
+  them have a better PC enemy. The 81 the tools had picked are changed (four looks of GBC sheets new in `new_enemies.json`,
+  SPACE ATK's grey ship halves); the 71 the user picked and the 6 tied to them wait for the user's word (`recheck.py misses
+  users`). The levels laid 1:1 on their maps have another clock than the script's (`dictionary.py` `stretch`: 7/6 as long up
+  to where the map was stretched, later by a fixed step after it; ground spawns `SHIFT` earlier): `retype.py` `on_its_map`
+  follows it, without which it found hardly any of their records.
   The user's hand check of round 3 (2026-11-07: a page of the GBC screens beside the game's for the open types, the
   departures from the picks, the own enemies and every level's boss) changed the bosses: seven GBC bosses drawn as
   their PC boss's parts looked wrong in pieces (SAVARA II, DESERT, JUNGLE, CAMANIS, FLEET, DELIANI, TUNNEL), so those
@@ -647,7 +655,9 @@ The levels of Tyrian 2000 for the Game Boy Color (World Tree Games, 2000; never 
   whichever layer has its 25 taken (`varz.h` `ENEMY_SLOTS`, `enemy_slots()`; `tyrian2.c` `free_enemy_slot`,
   `layer_of_slot`; the other episodes keep the PC's): its GBC enemies are several PC ones each, and those past the 25
   were never made (LAVA I's gunships and LAVA II's rocks full of holes); `TYR3D_LOG_SLOTS=1` names any still lost (none
-  in the 24 levels). A placed boss's pieces aren't anchored to the ground (`build.py` `anchor`: FLEET's hull rode off
+  in the 24 levels). What comes in one tick takes slots one after another (`event_enemy_slot`, 2026-12-23), as the events
+  have it: a later one is drawn over an earlier one, and with a hole in the row TUNNEL's boss machine showed through its
+  rock. A placed boss's pieces aren't anchored to the ground (`build.py` `anchor`: FLEET's hull rode off
   the bottom), a boss's piece past the screen's limits stays while another is within them (`gbc_body_keeps`: SAVARA's
   came back from its dive without its nose), and SPACE's mines drift (`FLOATING`: where the map stops they piled up at
   its top). SAVARA's boss lays the PC boss's homing mines (1:511; the aim speed in an enemy's launch type is no
@@ -829,6 +839,60 @@ The levels of Tyrian 2000 for the Game Boy Color (World Tree Games, 2000; never 
   shots, down to 30 ticks at least: event 213, `gbc_arm`) and all but DELICORE, TYRIAN and JUNGLE more waves (`fill.py --target 6.5`). A wave
   comes at most four times in a level's fills and not soon after itself (`fill.py --vary`: before, ASTEROID2 had one 18 times,
   the only one that needs no link, when the others found none free).
+* Episode 7 against the numbers of episodes 1-5 (2026-12-23, `tools/parameters.py`; the user: "analiza što većeg broja
+  parametara ep1-5, te na temelju toga provjeriti i pokrpati našu novu epizodu"). It had come out too even and too full of
+  shots: 6.2 enemy shots in the air against their 1.7, 16 foes at once at most against 26, no warning, bosses down in 4 to 13
+  seconds against 23. Now each level has one to three strong moments (`fill.py --surge`: the fills near its busiest places
+  come together, up to 21 foes; the places they left are the calm between), the warnings of the originals (`messages.py`,
+  three a level at most), a `"fire"` with a `pace` over 100 where too much flew (more time between shots for those that fire of
+  themselves too; the event's d3 and d5 together, a byte each) and a `least` where the GBC has an enemy fire every 11 ticks into
+  its ten shots at most (ICE EXIT's fighters sent 301 of the level's 554 shots; d6: no gun fires more often), and a
+  `"boss_tough"` where the boss had only the GBC's hit points (event 206 for its links as it comes: `build.py` `tougher_boss`;
+  it counts for a body with one pool of them too). Bosses that hardly hurt fight back: WARP's orbs and ASTEROID2's tank have
+  an aimed gun more (`"boss_gun"`: `armed_boss`; 7 and 29 damage a minute, now 117 and 274), and FLEET's has its original's
+  escort again, the torpedoes and the long ships after them (`BOSS_ESCORT`: 5, now 379). What waited 8 to 13 seconds for its boss where
+  the map crawls has a wave there (`fill.py --room 40`).
+  How it stands after that (Normal, `pacing.py report 7 --difficulty 2`, the originals' median and mildest tenth to worst
+  tenth beside it): damage a minute 140 (188; from 86), longest empty stretch 4.2 s (3.1; to 9.4), shots in the air 3.9
+  (1.7; to 5), a boss's fight 23 s (23). Under the mildest tenth only AST.BONUS, a bonus level, and FINALE, the farewell.
+* Episode 7 against the GBC game itself (2026-12-23, `tools/gbc/versus.py`, `export/gbc/versus.md`; the user: "side by side
+  usporedba gbc i naše konverzije. i po brojkama, i po igrivosti, levelima, odstupanjima"). The levels are as long as there
+  (a median of 144 seconds there, 148 here, in nearly the same order: Spearman 0.80), and no level has an empty stretch over
+  7 seconds (there 3). It is fuller than the GBC, on purpose: half as many enemies again at once and three times the shots
+  in the air, which the PC's faster ship and stronger guns need; a shot takes a smaller share of the ship, so it loses a
+  third of what the GBC's does a minute.
+* Cliffs that stood as walls (2026-12-23): where a map's surfaces are told apart by their colour, a cliff's painted wall or lit
+  rim had a height of its own, a crest round the island or a trench behind it (CAMANIS in episodes 3 and 7, SAVARA V, SAVARA II,
+  HARVEST; UNDERDELI's and DELI CORE's panels without their frames), and the dithered edge between two grounds a low wall (both
+  TYRIANs). The wall takes the height beside it now, and `"thin"` in `tools/terrain/levels.json` drops raised strips narrower
+  than so many pixels (`make_terrain.py`). A pit's dark wall was a trench of its own, deeper than its floor (WINDY: `"pits"`),
+  and ASTCITY's blocks, one grey with their streets, had only their lit rims raised, as fences: `"blocks"` raises what lies
+  between a lit rim and a dark one. DELIANI's walls between platforms were roads sunk into them. `"least"` drops raised
+  spots smaller than so many pixels (TYRIAN's dark spots stood in the sand as pillars), `"foot"` the ledge the shadow under
+  a cliff made (CAMANIS), and `"least_void"` makes black patches smaller than so many pixels dimples instead of holes into space
+  (GREY MOON's shadows between its rocks).
+* Ground that rose beside a cliff (2026-12-23). The level pad under a standing enemy reaches towards the camera, and off the
+  edge of what the enemy stands on it raised the floor below to the same height: a smear of sand in front of DESERTRUN's
+  building with its hatches, humps round DELIANI's towers. A pad ends at the cliff's edge now, and under what hangs over
+  its far side (`make_terrain.py` `CLIFF`, `OVERHANG`; 20 maps). DESERTRUN's arches had their painted feet raised under the
+  model, a dark blob on its right leg: flat (`"tiles"`).
+* Terrain of older side columns (2026-12-23). GRYPHON's, LAVA I's and TUNNEL's assets had been made for the generated columns
+  before the last, so past the level's edge cliffs stood where the picture had none. `make_terrain.py stale all` finds such.
+* Episode 6's bosses are whole (2026-12-23). A boss of an original was taken with the enemies of its own links only, but what an
+  event of the same tick brings beside it is part of what the player sees: the other half of IXMUCANE's rocks, SAVARA's and
+  TYRIAN's wings, FLEET's side guns. `waves.py` `companions` finds them, `compose.py` brings them along and sends them away when
+  the boss is dead. ROOST's boss, a ground enemy, was hidden under its map's arches: `"top": true` on a boss makes it a top enemy.
+* Episode 7's 2D view beside its 3D one (2026-12-23, `tools/two_views.py`; the user: "side by side usporedba svih levela u 2d
+  i 3d modu"). What a model shows whole the 2D view had in halves: a boss's look (event 202) and the pieces `models.cfg` names
+  on its `gbc` lines are drawn whole now (`tyrian2.c` `blit_gbc_object`), TYRIAN's blue craft is made of the whole sprites, and
+  the stone arches of OASIS and DESERT have their feet back on the map, for the 2D view only: the 3D view has a copy of map 1
+  of its own (`background3d.c` `ground_map`, `clear_arch_feet`; `b3d_map_entry` carries the game's places over to it).
+  A `gbc` line holds for every level: SPACE's for a half head it no longer has made SPACE ATK's left orb whole, where the user
+  wants the outer half (2026-12-23, gone). Mended with it: LAVA II's quarters of arches, DELICORE's crabs with a claw apart, AST.BONUS's rocks joined by corners,
+  JUNGLE's cut-off ponds, two of ASTEROID2's blocks on one place.
+* Fills that brought a square of their own map along (HOLES's bunker in its brown rock among SPACE ATK's stars, GYGES's
+  growths on its grey wall over DESERT's sand, JUNGLE II's leaves and ICE EXIT's ice) are others now: `fill.py` `map_borne`
+  leaves out an enemy whose sprite fills all its four tiles, and `--vary` replaces those there were.
 * Episode 6's REEF, ROOST and VAULT were as mild (2026-12-21): the waves they are made of hardly fire (REEF none). A `"fire"`
   in their level files arms their enemies with episode 5's plain aimed shot (event 213 with the gun in d4, `arm_quiet`;
   `episode6/build.py` `PLAIN_GUN`), and ROOST and VAULT have more waves.
@@ -1171,6 +1235,7 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_CUBES=1` | Every store holds all the data cubes its script lists, as if they were picked up (to test the reader and its voices) |
 | `TYR3D_SECRETS=0\|1` | Record the secrets found, or not, whatever the run (by default a dev run, a demo, a rogue run or a custom episode records none; see Secrets). Use with its own `XDG_CONFIG_HOME` |
 | `TYR3D_TEST_KEYS=<frame>:<key>[,<ms>:<key>...]` | Press a key (an SDL scancode name: `P`, `Escape`, `Return`, `Down`...; `MouseLeft`, `MouseRight`, `MouseMiddle`; `<key>*<ms>` holds it (a modifier, `Left Shift`, `Left Ctrl`..., in SDL's modifier state too, so `Left Shift*3000,400:G` is Shift+G); `MouseTo<x>x<y>` moves the game's pointer to that window point, where the mouse buttons then click, without moving the system's; `WheelUp`, `WheelDown` turn the mouse wheel a notch; `Joy<key>` presses the key as the joystick's, as its menu input does, so the key hints show the joystick's; `Type<text>` types the text, as a name or a code at the title) when that frame shows, then each next one so many milliseconds after the one before; any length |
+| `TYR3D_DUMP_2D=1` | With `TYR3D_SHOTS`: beside each dumped frame the game's own 2D picture of the same tick, `frame_<n>_2d.bmp` (`tools/two_views.py`) |
 | `TYR3D_DUMP_FROM=<frame>` | With `TYR3D_DUMP_DIR`: dump from that frame on |
 | `TYR3D_SHOTS=<frame>,<frame>...` | With `TYR3D_DUMP_DIR`: dump only those frames of the level (up to 64) and leave after the last; the level runs unseen but for the 90 ticks before each, so one run gives all of a level's pictures (`tools/shot.py`) |
 | `TYR3D_DEBUG=pick` | The debug flight's level list first, instead of the intro and title screen |
@@ -1244,7 +1309,7 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_LOG_SPAWNS=1` | Print each enemy an event makes, and whether the 3D view showed it coming; and where the 3D view first shows an event's enemy coming (`coming:` lines: one shown and never made vanishes where it would have been) |
 | `TYR3D_LOG_SPRITES=1` | Print what the 3D view draws from sprites (an HD volume from the 4x sheets, the sprite's own volume, a flat shot, or the flat sprite) rather than as a model, to find what still lacks a model (`devtools.c` `dev_log_sprites_frame`, every captured frame; the store's weapon simulator too): each look once, as it is first drawn so, `sprites: look <kind> sheet <sheet> sprite <frame> first <first sprite> <1x1\|2x2> <volume\|flat\|sprite> layer <layer> at <x>,<y> episode <n> level <name> clock <tick> -> <a model of the same thing, or "no model">` (kinds by the objects' keys: enemy, item (coins and power-ups sheets), coming (shown before it is made), shot, enemyshot, departed (flown off the screen's top), player, sidekick, store; sheets as `models.cfg` names them; `sprite`: an enemy in sight that left no 3D object three frames running; blank sprites left out; the model near: its own sprite or shot line, which the path that drew it went without, or a sprite or frame line of another frame of its animation), and for each level as it ends and for the run, how many objects were drawn either way (`sprites: level <episode>:<name>: ...`, `sprites: run total: ...`). Shots without a model are flat volumes, as the levels draw them; since 2026-10-30 every shot sprite the game draws has a model (`models.cfg`'s shot lines), so a shot in this log is a new or a missed one. It also reports the game's own drawing over the playfield, the overlay layer the 3D view shows flat at the screen's size (texts, bars, brightened bands): `sprites: overlay <pixels> px at <x0>,<y0>-<x1>,<y1> episode <n> level <name> clock <tick> frame <presented frame>` at most once a second while it shows, and `overlay in <n> frames` in the level's and the run's totals (a sweep of the 83 levels of episodes 1-6 on 2026-10-30: none) |
 | `TYR3D_LOG_MOVES=1` | Print every enemy each tick (clock, slot, enemy, place, speed and what carries it, steering, link): `tools/gbc/moves.py` sets episode 7's paths against the GBC's |
-| `TYR3D_LOG_BALANCE=1` | Print what a level costs and gives the player, a `balance: <what> <value> clock <tick>` line each (`devtools.c` `dev_balance`): an enemy that comes (`spawn`, its type), one killed or rammed (`kill`, `rammed`: its slot), an enemy shot fired (`shot`), the damage that hits the ship (`damage`, in god mode too; right after what dealt it: `hit`, an enemy shot, or `bump`, a collision, the enemy's type), an item an enemy leaves (`drop`, or `droplost` with no free slot for it: its value) and one picked up (`pickup`), what each of the player's shots takes off an enemy (`dealt`), to set a level against another (episode 7's against their originals); and every few ticks a `pace: tick <n> clock <n> foes <n> walls <n> items <n> shots <n> boss <0/1>` line, what stands on the screen (`tools/pacing.py`) |
+| `TYR3D_LOG_BALANCE=1` | Print what a level costs and gives the player, a `balance: <what> <value> clock <tick>` line each (`devtools.c` `dev_balance`): an enemy that comes (`spawn`, its type), one killed or rammed (`kill`, `rammed`: its slot), an enemy shot fired (`shot`), the damage that hits the ship (`damage`, in god mode too; right after what dealt it: `hit`, an enemy shot, or `bump`, a collision, the enemy's type), an item an enemy leaves (`drop`, or `droplost` with no free slot for it: its value) and one picked up (`pickup`), what each of the player's shots takes off an enemy (`dealt`), to set a level against another (episode 7's against their originals); and every few ticks a `pace: tick <n> clock <n> foes <n> walls <n> items <n> shots <n> boss <0/1> kinds <n> sky <n> ground <n> top <n> armor <n> moved <n> movers <n> behind <n> near <n> cells <n> shotspeed <n> shotsnear <n> scroll <n>` line, what stands on the screen, how it moves and how near it comes (`tools/pacing.py`, `tools/parameters.py`); `cash` as the player's money changes |
 | `TYR3D_LOG_SLOTS=1` | Print each enemy an event couldn't make because its layer's slots were all taken |
 | `TYR3D_AA=<0..3>` | Anti-aliasing over the Quality page's: 0 off, 1 SMAA low, 2 SMAA high, 3 FXAA |
 | `TYR3D_LOG_CLOUDS=1` | Print which tiles of backgrounds 2 and 3 are shown as cloud puffs, and each cloud canvas's height and the ground under it |
@@ -1392,7 +1457,17 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
   scroll at their own speed over the ground's terrain (TYRIAN's stone platforms three times as fast) and over enemies
   taller than they are. So everything belongs to a group (`draw_group`), each drawn wholly under the next, and by depth
   within itself: 1 the ground, its plants and what stands on it; 2 the solids, the tops of background 3's over those of
-  background 2's, their walls by depth; 3 what flies. Where the game draws a solid over the player (`over_solid`), what it draws before it passes under its top.
+  background 2's, their walls by depth; 3 what flies. Where the game draws a solid over what flies (`over_solid`: over the
+  player, and background 3 in its usual place, after the sky enemies), what it draws before it passes under its top, as in 2D:
+  until 2026-12-23 sky enemies flew in full view over TYRIAN's and SAVARA's platforms, looking like targets where the 2D view
+  covers them. What the map paints of a wreck or a gun an enemy stands on goes with its map (`draw_standins`: DELICORE's floors
+  cover the wrecks under them).
+- **Order among what flies.** Enemies of one layer that overlap are drawn in the 2D view's order, a later one over an earlier
+  one (`slot_lifts`: lifted over it, `SLOT_LIFT_MOST` pixels at most; LAVA II's comets fell behind the walls they fly in front
+  of), and what the game draws before the player stays under the ship (JUNGLE's boss swallowed the ship and its shots).
+  Over space the ground's enemies fly too (`over_nothing`: BONUS's needles went through the domes they fly over), and one that
+  moves over the ground is lifted over what stands in its way in the same order (`ground_mover`: SAWBLADES's saws cut into the
+  domes, a ball was hidden in the machine that threw it).
   The stencil keeps them apart: the solids' covers (their tops, and their walls down to the ground's plane) are drawn
   first, the topmost first, and mark their pixels, where nothing of the groups under them is drawn (`set_draw_group`,
   `add_solid_covers`, `add_over_solid_marks`). An enemy wholly under a solid isn't drawn at all (`hide_in_solids`), nor
@@ -1403,11 +1478,17 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
   The ice filter leaves a solid a solid (`b3d_filtered`: ICE EXIT's crystals); lava's and water's waver draw it flat.
   To put something in another group, change `draw_group`. The walls of the solids go on down into the
   ground as drawn (a wall, of a solid or a hole, is textured with its surface's pattern from a little way in, as deep as half
-  its height, not its edge stretched down: `TERRAIN_WALL_INSET`).
+  its height, not its edge stretched down: `TERRAIN_WALL_INSET`). A solid under the ice filter lets light through: its walls
+  are never darker than `ICE_DARKEST` (ICE EXIT's crystals had black rims), and what the filter lies over takes its hue: the
+  enemies drawn before it (`L3D_ICE_FILTER`), and under any filter the ground's plants (`make_plant_meshes`). Beside a hole
+  the row's texture goes on as the nearest ground's colour (`hole_fill`, `HOLE_FILL` pixels; the mesh ends where the hole
+  begins): the walls took clear pixels from there and were cut through, BONUS's flying rocks and BOTANY's sea walls.
 - **Layers over flat backgrounds and the camera.** The enemies of a layer the game draws after
   a background stand above that background's plane (`layer_base`; background 3 drawn under the sky enemies
   is the layer `bg3-low`, below them), and where that background is clouds above their puffs too (`render_gpu_clouds.c`
-  `over_clouds`). The camera is fitted so the playfield's bottom edge, at the player's height, fills the original
+  `over_clouds`). A background 2 drawn under the ground's enemies can be clouds as well (SAVARA's big ones were taken for
+  the sea's foam and not drawn, until 2026-12-23): they thin over the enemies the game draws on them. A solid a tile wide
+  parts the clouds round it (`CLOUD_SMALL_SOLID_BLUR`: HOLES's pillars were swallowed). The camera is fitted so the playfield's bottom edge, at the player's height, fills the original
   playfield width; the projection is shifted onto the playfield's rectangle in the window, and
   the scene continues into the rest of the window. The HUD panel stands at the window's right
   edge, as tall as the window, and the playfield is as large as fits beside it (on 16:9 it fills
@@ -1574,7 +1655,7 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
   `tools/terrain/levels.json` has `"roads": false` for it now, and its terrain was patched in the map's own
   columns with what a build without roads gives (a whole rebuild no longer matches the committed terrain
   beside the map: the exported side columns have changed since). The player's ship shows through fire and
-  smoke (`render_gpu_env.c` `SHIP_COVER`, `over_ship`): the puffs that lie over a ship cover it half at most
+  smoke (`render_gpu_env.c` `SHIP_COVER`, `over_ship`; `find_covered_enemies`, `ENEMY_SMOKE`, `ENEMY_FIRE` for the enemies and shots, which a blast hid too): the puffs that lie over a ship cover it half at most
   together, each thinned by how much of it lies over the ship; a boss's chain of blasts stood over the ship as a
   wall of orange. A cluster of shots lights a place together little more than one does (`GLOW_LIGHT_MAX`,
   as `BLAST_LIGHT_MAX` for blasts; `TYR3D_GLOW_LIGHT_MAX=<n>` to compare): four yellow shots side by side turned
@@ -1590,6 +1671,32 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
   of one orange, a big blast was a flat cloud with no middle. A jet's vapour trails are thin lines (`p3d_trail`
   `P3D_TRAIL_VAPOUR`: a puff every pixel of its way, 2.3-2.6 across): every pixel and a half, smaller, they were
   rows of dots (SAVARA V, SAVARA II).
+- **Both views side by side (2026-12-23).** Every level's two views were judged at the same ticks (`tools/two_views.py`,
+  `.claude/agents/view-critic.md`), and what 3D showed otherwise was mended. Blasts are near their size in 2D (`particles3d.c`:
+  fire, shock rings and plumes stood over twice the sprites' place, and hid enemies). Enemies the game freezes (the Ice Beam) are
+  white (`render_gpu_3d.c` `FROZEN_FILTER`), and the ship keeps its light in the dark levels (`SHIP_OWN_LIGHT_DARK`,
+  `SHIP_RIM_DARK`). Clouds stay under the enemies the game draws over them, and don't thin over one hidden below another
+  (`render_gpu_clouds.c` `puff_under_ships`, `enemy_above`), and lie over the palms (`CLOUD_OVER_PLANTS`). A turret whose eight
+  frames are headings turns as its frame says, not as it moves (`yaw=compass` in `models.cfg`). SAVARA's jungle, dark teal
+  between its leaves, no longer counts as sea (`background3d.c` `water_class`). Then, level by level:
+  - *What flies over the player.* On the levels whose events 29 and 73 say so, top and sky enemies fly over the ship in 2D;
+    in 3D they do too now (`render_gpu_terrain.c` `layer_base`, `layer3d.h` `L3D_OVER_PLAYER`), their blasts with them.
+  - *One enemy's pieces.* A later sprite of an enemy covers an earlier one in 2D: `slot_lifts` stacks their models so (NOSE
+    DRIP's tongue hung before the nose, TIME WAR's lightning lay over its stations), all of them on one floor (`rooms`).
+    What another enemy launches, not an event, flies up from it (UNDERDELI's darts lay inside the crabs).
+    What it launches flies over all of it, not between its pieces, and its pieces rise and come down together
+    (`launched_among`, `move_together`): SAVARA's airship in episode 7 stood in steps wherever one of its rings touched it.
+  - *What stands under it.* An enemy stands on the highest of what the game draws it over: the ground's relief, a solid, or a
+    flat background 2 or 3 (`ground_under`, `flats_under`: HARVEST's grass is background 3 and cut its globes to their caps).
+    Where there is no room for a stack of models between that and the ship, they are flattened, `SQUASH_MOST` at most, and lie
+    half over one another (`fit_stacks`). A ground enemy drawn mostly over another is mounted on it (`mounted_lift`: the red
+    dome of AST. CITY's tank was buried in its hull). What is partly under a solid casts no shadow on it (`object_covered`:
+    FRUIT's dark stains).
+  - *Filters.* The lava filter makes its ground a shade darker and what stands under it red (`L3D_LAVA_FILTER`), the
+    ice filter its own blue; a filter that brightens lights the tiles (BRAINIAC's white flash), and what is past the map's
+    edge has the filtered colour of black (`void_index`), not black.
+  - *Red gates and bosses in 2D only* are the flash of a hit, one tick long: not a fault. The 2D picture is the tick after
+    the 3D one, so a shot or a bolt just fired can be in it alone too.
 - **The critic's rounds on the models (2026-12-19).** `tools/critic.py` put every look's model beside its sprite and
   every level at three frames; six critics (`.claude/agents/visual-critic.md`) wrote 186 findings (18 of the worst
   kind), and fixers (`.claude/agents/model-fixer.md`), a batch of models each, mended them in the models' scripts,
@@ -1827,7 +1934,7 @@ before downloading).
 | `tools/upscale_sfx.py` | Upscales the sound effects and voices with AudioSR into the data's `sfx` directory (run with AudioSR's Python) |
 | `tools/hd_sheets.py` | Puts the upscaled atlases back together as 4x sprite sheets (`data/hd/sheets/<sheet>.hd`) for the HD volumes, and copies the upscaled HUD panels to `data/hd` |
 | `tools/sprite_reference.py` | An enemy type's reference picture for modelling: every animation frame from the 4x upscales, beside the original |
-| `tools/terrain/make_terrain.py` | Terrain for the background maps: `classify` sorts an exported ground map's pixels into surfaces (a review image in `export/terrain`), `build` writes `assets/terrain/<map>.ter` from the settings in `tools/terrain/levels.json` (class heights, chasms where space is black, backgrounds 2 and 3 as solids, or with `"ground": true` a background 2 that covers the whole ground under its enemies as the ground itself; level pads under what stands and gentle roads along what moves, as far as the terrain drawn under them reaches, so their models stand flat) and a relief image to review (with the enemies' tracks), `sheets` puts the reliefs on contact sheets, `freeze` keeps the maps' classes as they are found now in `tools/terrain/centroids.json` (k-means on the map with its generated columns: new columns would number them otherwise), which `classify` and `build` then use (needs numpy, scipy, PIL) |
+| `tools/terrain/make_terrain.py` | Terrain for the background maps: `classify` sorts an exported ground map's pixels into surfaces (a review image in `export/terrain`), `build` writes `assets/terrain/<map>.ter` from the settings in `tools/terrain/levels.json` (class heights, chasms where space is black, backgrounds 2 and 3 as solids, or with `"ground": true` a background 2 that covers the whole ground under its enemies as the ground itself; level pads under what stands and gentle roads along what moves, as far as the terrain drawn under them reaches, so their models stand flat) and a relief image to review (with the enemies' tracks), `sheets` puts the reliefs on contact sheets, `freeze` keeps the maps' classes as they are found now in `tools/terrain/centroids.json` (k-means on the map with its generated columns: new columns would number them otherwise), which `classify` and `build` then use, `stale` names the assets that `build` would write otherwise now, after new side columns or settings, and writes nothing (needs numpy, scipy, PIL) |
 | `tools/fix_macho_tls.py` | Makes pip's scipy load on macOS 27 (its modules' zero-fill thread-local sections carry a file offset the new dyld refuses): clears the offsets and signs the modules again. The terrain tools' Python is a venv in `~/Library/Caches/Tyrian3D/tools-venv` (numpy, scipy, Pillow from pip, then this over its `site-packages`) |
 | `tools/terrain/make_cleanground.py` | Clean ground (replaces `make_erasures.py`): for the ground maps, the art painted under and round the ground enemies (wrecks, housings, stumps, the objects themselves, their copies where none stands) and the painted palms, erased and filled with the map's own ground round them, where a model takes its place, into `assets/terrain/<map>.era`; the stand-ins shown there while no enemy covers the place into `assets/terrain/<map>.std`; review pictures `export/terrain/<map>_clean.png` and `export/terrain/standins.txt` (what stands in for each look). Overrides (paintings that stay, stand-in looks, maps left alone) in `tools/terrain/cleanground.json`. Run it before `make_terrain.py build` and `make_vegetation.py`, which take the clean ground. Episode 6's and the custom episodes' maps are cleaned with what the game's own maps teach about their tilesets, not teaching them |
 | `tools/terrain/footprints.py` | What the ground enemies' models cover of the ground seen from above (their triangles as the renderer turns and scales them), for the clean ground and the vegetation's keep-out; `check` compares them with the renderer's `groundmodel:` boxes |
@@ -1849,9 +1956,14 @@ before downloading).
 | `tools/lib/events.py`, `tools/lib/jsonio.py` | What the tools that edit a level's events share: `remap` (events added, dropped or replaced, the difficulty skips 66 and objects 201 counting what their events are now; until 2026-12-03 seven tools had their own copies), and JSON written UTF-8, LF, atomically and laid out a line a map row and event so diffs read; `python -m unittest discover -s tools/lib` tests them |
 | `tools/check.py` | The project's checks, here and before every push (no outside service): the tools' Python, `tools/lib`'s tests, the models (none over the 15 materials the game's loader keeps, every file `models.cfg` names there), the build of `build/dev`, short runs of the game (2D and 3D, episodes 1 and 7) with a picture of each against the last good one (`build/check/good`; `--accept` takes new ones); `--full` more runs and episode 7's bases (`rebuild.py check`); `--install-hook` runs it before each `git push`; `--tree build/old` builds and runs another tree (pictures of an older build to compare with). Runs pass `-x`: in December the game asks about Christmas first. `--menus` also the screens between the levels, one at a time, driven by keys (Settings' Extras with and without `TYR3D_DEV`, the UI gallery, the rogue screen): their keys keep to the clock, so run them on a quiet computer |
 | `tools/shot.py` | A level's pictures at given frames in one run of the game (`TYR3D_SHOTS`; the autopilot plays, the ship can't die): `python tools/shot.py <out dir> <episode:section> <frame>[,<frame>...] [--2d] [--fps 60] [--objects] [VAR=value ...]`. `--fps 60` takes frame numbers of a 60 fps video (episode 7's QA videos), `--objects` writes beside each picture the models in it and where (`TYR3D_LOG_OBJECTS`) |
+| `tools/two_views.py`, `.claude/agents/view-critic.md` | The 2D and the 3D view side by side, the same ticks of every level: `run [<episode:section> ...] [--count 12] [--frames a,b,c] [--again]` takes the pictures in one run a level (`TYR3D_DUMP_2D`), measures where they differ and makes boards (`export/views/boards`); `worst` lists the frames that differ most; `report` gathers what the critic (the agent's brief) wrote down |
+| `tools/parameters.py` | Some 75 numbers of every level of episodes 1-5 (its course, who comes, how they fight and fly, what they pay, its map, how it plays when flown: `pacing.py`'s samples) and where the new levels lie among them: `[<episode or episode:section> ...] [--difficulty 2] [--all]` writes `export/critic/parameters_d<n>.md` |
+| `tools/gbc/versus.py` | The GBC game against episode 7 in numbers, both flown alike (never firing, out of the way; and weaving by Fitts's law, firing): `gbc` flies the ROM in the emulator, `pc` the game, `report` writes `export/gbc/versus.md`, `views` sets the same places of each level side by side: the GBC's screen, the 2D and the 3D view (`export/gbc/versus/sheets`) |
+| `tools/gbc/recheck.py` | Whether each GBC type has the right PC enemy, judged on its own frames in the emulator: `looks`, `boards` for whoever judges, `misses` and `apply` for what `recheck_verdicts.jsonl` says (the user's own picks apart: they change on the user's word only); then `retype.py` |
+| `tools/gbc/messages.py` | Episode 7's messages with their voices ("Large mass detected ahead!") where the original episodes give them: before a boss, a surge and what comes from behind; run again after a level's enemies change |
 | `tools/pacing.py` | How a level plays, measured: `run [<episode> \| <episode:section> ...] [--difficulty 1,2,3] [--jobs] [--tree] [--out]` lets the autopilot fly each level fast and samples what stands on the screen (`TYR3D_LOG_BALANCE`'s `pace:` lines); `report` sets the levels beside the median and the worst tenth of episodes 1-5's (longest stretch with nothing to shoot, voids, idle time, foes at once, kills, shots in the air, damage taken, the boss's time; crashes and levels that never end) and lists what falls out, the worst first; `gaps` says where a level's empty stretches are, in ticks and clock. `export/critic/pacing/d<difficulty>`. All of episodes 6 and 7 take about a minute with 7 jobs |
 | `tools/critic_code.py` | The new content's data beside the originals': `levels [6 7 camanis2]` finds faults in the events (a sheet not loaded, an enemy without a record, links that nothing has, jumps past the end, spawns far off the sides, shots that kill at a hit) and compares the levels' make-up; `items` the new guns' and sidekicks' damage a second, energy and price at every power; `bench [--new]` what each gun really deals in a level, at powers 1, 6 and 11. `export/critic/code/*.md` |
-| `tools/content/fill.py` | Fills the empty stretches `pacing.py` found in episodes 6 and 7 with waves of the original levels (placements `kind: wave, fill: true` in the levels' files), so that about 3.5-5 enemies are up: `[6 \| 7 \| <episode:section> ...] [--target] [--samples] [--clear] [--dry]`; build the episodes after it |
+| `tools/content/fill.py` | Fills the empty stretches `pacing.py` found in episodes 6 and 7 with waves of the original levels (placements `kind: wave, fill: true` in the levels' files), so that about 3.5-5 enemies are up: `[6 \| 7 \| <episode:section> ...] [--target] [--samples] [--clear] [--dry]`; `--surge` gathers them into one to three strong moments a level, as the originals have (15 to 25 foes at once), instead of an even drizzle; build the episodes after it |
 | `tools/critic.py`, `.claude/agents/visual-critic.md`, `.claude/agents/model-fixer.md` | The look's review: `critic.py models` makes boards of every enemy look, its model beside its sprite in the game's view and light, 16 a page with the sprite rule's number under each (`export/critic/models`, with the ships and sidekicks; `critic.py ships` those two pages alone); `critic.py levels` a few moments of every level (`export/critic/levels`). The visual-critic agent judges a batch of boards against a rubric (models: silhouette, colour, finish, material, reading; levels: of a piece, reading, terrain, effects, repetition) and writes findings as JSON lines to `export/critic/findings`; `critic.py report` puts them together, the worst first. The model-fixer agent takes findings, changes the models' Blender scripts, exports them and checks a board of the rules it changed (`critic.py models --first <rule> --last <rule> --out export/critic/fixes/<batch>`). First run, 2026-12-19: 1147 looks and 333 level pictures |
 | `tools/model_critic.py`, `.claude/agents/model-critic.md` | Every model rated: `measure` (how flat each `.glb` is as the camera sees it, how often the levels show it), `boards` (32 a board: from above, tilted 55 degrees, its sprite; what the viewer doesn't show whole by Blender; about 15 minutes), then `model-critic` agents mark the boards (`export/ratings/marks/*.jsonl`; form, detail, finish, likeness, overall, and what to do), `report` puts the families in the order they are worth the work (`export/ratings/report.md`, `report.html`) |
 | `tools/terrain_critic.py`, `.claude/agents/terrain-critic.md` | The 3D terrain checked: `layers` (every map's rows against its `.ter`: what has no terrain, which layers are flat; no game runs), `run` (one run a level: the game's own 2D layers beside the 3D view of the same moments, and what the 3D lacks; about a minute a level), `place` (a piece of a map beside its heights), then a `terrain-critic` agent writes the faults with cause and fix (`export/terrain/findings.jsonl`) and `report` ranks them (`export/terrain/report.md`). First pass 2026-12-22: 47 faults of 10 causes |

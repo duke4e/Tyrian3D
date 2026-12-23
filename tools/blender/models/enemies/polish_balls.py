@@ -48,6 +48,15 @@ edge right of its middle and a small real glint at its upper left; the oval read
 - polish_fire_orb.py and polish_gyges_orbs.py, built on ball_paint() and ball(), keep their painted glare and
   white glow (the defaults of both): their models are as they were.
 
+2026-12-23, the critic of the views (ASTEROID?: "the balls are round with a white glint in 2D; in 3D flattened, about
+0.83 as high as wide, and without the glint"): the model was a full ball, but its dark rim was measured from straight
+above, so for the game's camera, which looks from 20 degrees lower, it was a third of the ball's height along the lower
+side, five shades dark, and ran into the shadow on the ground. The rim and the crescent are measured from the camera
+now (VIEW), an even thin line all round, and three shades dark (RIM_SEEN); the ball a little rounder (ROUND). The sun's
+own glint is a dot on so smooth a ball; round it, where the sun and the camera see each other (GLINT), a soft white
+glare in three bands, so it can't fall apart into two as the oval painted elsewhere did. The five balls of this script
+only; 7 materials.
+
 - orb_whorl: the purple orbs of the same levels, sheet M sprite 117 (frames 117 119 121 119, four game
   frames each; on the ground in ASTEROID?, MINEMAZE, GAUNTLET and ** ALE **, about 130 of them), which
   models.cfg shows as the ball today. The upscale draws no ball but a coiled shell, like an ammonite: a
@@ -193,14 +202,24 @@ RIM_LIGHT = (0.40, 0.07)
 # palette_emission_of), which turns a white glow on a blue shade orange in the bronze ramp (A 281's ball: an orange
 # arc where the sprite's is cream). A glow in the shade's own colour comes out as the new ramp's shade.
 RAMP_GLOW = True
+# Since 2026-12-23: the direction towards the game's camera, the ball seen round from there, the rim's shades below the
+# body's; the glare round the sun's own glint (the middle of the sun's direction and the camera's), its bands' angles
+# (radians) for the scale 1.
+VIEW = Vector((0.0, -math.sin(math.radians(20.0)), math.cos(math.radians(20.0))))
+ROUND = Ellipsoid((0.0, 0.5, 8.9), (9.0, 8.75, 8.9))
+RIM_SEEN = (0.3, 3)
+SUN = Vector((-0.458, 0.458, 0.763))
+GLINT = (SUN.normalized() + VIEW).normalized()
+GLINT_BANDS = (0.40, 0.31, 0.21)
 # The light the sprites are drawn in: from the upper left and above.
 SPRITE_LIGHT = Vector((-0.55, 0.62, 0.56)).normalized()
 
 
-def ball_paint(glare_scale, crescent_scale, crescent_at=None):
+def ball_paint(glare_scale, crescent_scale, crescent_at=None, seen=None):
     """The ball's painted fields. glare_scale None: no glare (the asteroid levels' balls since 2026-12-19; the
     fire orb and GYGES' orbs, built on this, still give a scale and keep theirs). crescent_at: the crescent's
-    (normal's z, width) instead of CRESCENT_Z and CRESCENT_WIDTH (RIM_LIGHT)."""
+    (normal's z, width) instead of CRESCENT_Z and CRESCENT_WIDTH (RIM_LIGHT). seen: the glare's scale for the balls
+    painted as the game's camera sees them (VIEW, GLINT)."""
     crescent_z, crescent_width = crescent_at or (CRESCENT_Z, CRESCENT_WIDTH)
 
     def rim(p, n):
@@ -220,6 +239,25 @@ def ball_paint(glare_scale, crescent_scale, crescent_at=None):
         return gauss(angle_off(a, CRESCENT_AT) / (CRESCENT_SPREAD * crescent_scale),
                      (n.z - crescent_z) / (crescent_width * crescent_scale))
 
+    if seen:      # (measured from the game's camera, the glare round the sun's glint)
+        def across(n):
+            """The normal's direction across the camera's picture (right, up)."""
+            return Vector((n.x, n.y * VIEW.z - n.z * VIEW.y))
+
+        def crescent_seen(p, n):
+            if n.dot(VIEW) <= 0:
+                return 0.0
+            q = across(n)
+            return gauss(angle_off(math.degrees(math.atan2(q.y, q.x)), CRESCENT_AT) / (CRESCENT_SPREAD * crescent_scale),
+                         (n.dot(VIEW) - crescent_z) / (crescent_width * crescent_scale))
+        size = 0.55 + 0.45 * seen
+        return [
+            (lambda p, n: n.dot(VIEW), (RIM_SEEN[0],), ("rim", "body")),
+            (crescent_seen, (0.25, 0.62), (None, "crescent", "crescent_core")),
+            (lambda p, n: -n.angle(GLINT), tuple(-a * size for a in GLINT_BANDS),
+             (None, "glare", "glare_mid", "glare_core")),
+        ]
+
     paint = [
         (rim, (RIM,), ("rim", "body")),
         (crescent, (0.25, 0.62), (None, "crescent", "crescent_core")),
@@ -234,11 +272,11 @@ def luminance(colour):
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
-def ball_materials(prefix, body, glare, crescent, ramp, ramp_glow=False):
+def ball_materials(prefix, body, glare, crescent, ramp, ramp_glow=False, rim_dark=RIM_DARK):
     """glare None: no glare's materials (see ball_paint). ramp_glow: the crescent glows in its own palette colour,
     as bright as the white glow was (RAMP_GLOW)."""
     keys = {
-        "body": min(15, body + SHADE_LIFT), "rim": max(0, body - RIM_DARK),
+        "body": min(15, body + SHADE_LIFT), "rim": max(0, body - rim_dark),
         "crescent": crescent[0], "crescent_core": crescent[1],
     }
     if glare is not None:
@@ -258,9 +296,11 @@ def ball_materials(prefix, body, glare, crescent, ramp, ramp_glow=False):
 def ball(name, body, glare, glare_scale, crescent, crescent_scale, ramp, painted_glare=True):
     """painted_glare False: the ball without its painted glare, the game's sun making the glint (PAINTED_GLARE)."""
     if not painted_glare:
-        glare = glare_scale = None
-    painted_ball(name, BALL, ball_paint(glare_scale, crescent_scale, None if painted_glare else RIM_LIGHT),
-                 ball_materials(name, body, glare, crescent, ramp, ramp_glow=RAMP_GLOW and not painted_glare))
+        painted_ball(name, ROUND, ball_paint(None, crescent_scale, RIM_LIGHT, seen=glare_scale),
+                     ball_materials(name, body, glare, crescent, ramp, ramp_glow=RAMP_GLOW, rim_dark=RIM_SEEN[1]))
+        return
+    painted_ball(name, BALL, ball_paint(glare_scale, crescent_scale),
+                 ball_materials(name, body, glare, crescent, ramp))
 
 
 # --- The whorled orb (M 117) ------------------------------------------------------------------------------

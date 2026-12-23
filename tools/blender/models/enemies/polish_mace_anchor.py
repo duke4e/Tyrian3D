@@ -35,6 +35,10 @@ Replaces wave3_q_mace.py's anchor: remove ANCHOR_ORIGIN, CRATE_H, CRATE_FRONT, J
 mace_anchor lines of its docstring; wave3_q_art.py's ANCHOR (nothing else reads it). steel(), wood(), shade_paint()
 and place_pieces() stay (the mace and the skull chest use them).
 
+2026-12-23, the critic of the views (MACES and GAUNTLET: "golden brown wood round a black ball in 2D, pale planks round a
+grey one in 3D"): the wood is two shades down the tan ramp, the ball is the sprite's near black (0x05, hardly metallic) with
+its white glare kept.
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (the silhouettes of the whole
 and of each piece against enemy_A.png), --preview <prefix> (the whole's and each piece's top and 3/4 views),
 --only <model,...>.
@@ -104,21 +108,21 @@ def materials():
 
     def steel(name, index, metallic=0.6, roughness=0.3):
         return k.material(name, palette=index, metallic=metallic, roughness=roughness)
-    front = wood("anchor_front", 0x17)
+    front = wood("anchor_front", 0x16)
     return {
         "seam": wood("anchor_seam", 0x12, 0.85),
         "front": front,
-        "front2": wood("anchor_front2", 0x16),
-        "front3": wood("anchor_front3", 0x18),
+        "front2": wood("anchor_front2", 0x15),
+        "front3": wood("anchor_front3", 0x17),
         "side": front,                      # (the same shade: one material)
-        "plank": wood("anchor_plank", 0x1b),
-        "plank2": wood("anchor_plank2", 0x1a),
-        "plank3": wood("anchor_plank3", 0x1c),
-        "lit": wood("anchor_lit", 0x1d, 0.7),
+        "plank": wood("anchor_plank", 0x19),
+        "plank2": wood("anchor_plank2", 0x18),
+        "plank3": wood("anchor_plank3", 0x1a),
+        "lit": wood("anchor_lit", 0x1c, 0.7),
         "collar": steel("anchor_collar", 0x0a, 0.65, 0.28),
         "ball_rim": steel("anchor_ball_rim", 0x03, 0.5, 0.45),
-        "ball": k.material("anchor_ball", palette=0x08, metallic=0.5, roughness=0.22, emission=k.level_palette()[0x08],
-                           emission_strength=0.12),     # (balls the slanted camera sees read near black)
+        "ball": k.material("anchor_ball", palette=0x05, metallic=0.2, roughness=0.2, emission=k.level_palette()[0x05],
+                           emission_strength=0.1),      # (balls the slanted camera sees read near black)
         "glare": steel("anchor_glare", 0x0b, 0.3, 0.15),
         "glare_mid": steel("anchor_glare_mid", 0x0d, 0.2, 0.12),
         "glare_core": steel("anchor_glare_core", 0x0f, 0.1, 0.1),

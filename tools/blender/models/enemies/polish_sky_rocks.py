@@ -39,6 +39,12 @@ Replaces wave3_j_rocks.py's rock_a(), rock_b() and rock_c() (their three @model 
 bullet "rock_a, rock_b, rock_c (D 43, 85, 123)"; sky_rock() stays: rock_beacon() and rock_blue_eye() use it) and
 wave3_j_art.py's D43, D85 and D123 (read only by those three).
 
+2026-12-23, the critic of the views (ASTEROID?: "a bright, lumpy cluster of rough stone in 2D; in 3D a block split by
+cracks"): rock_a is a cluster of rough lumps now (CLUSTERS, built by polish_asteroid_lumpy.cluster(), as D 5's own model
+since that day); ROCK_A stays as the notes' reading of its sprite. rock_b and rock_c followed the same day, so that the
+family is one again (CLUSTERS; ROCK_B and ROCK_C stay as the notes' reading of their sprites; polish_beacon_rocks.py's
+blue eye sits in rock_c's cluster).
+
 Options after "--": --outdir <dir> (default assets/models/enemies), --check <sheets dir> (each rock's silhouette against
 enemy_D.png), --preview <prefix> (top and 3/4 views), --only <name,...>.
 """
@@ -55,6 +61,7 @@ import polish_machine_kit as mk  # noqa: E402
 import polish_asteroids as pa  # noqa: E402
 import polish_asteroid_lumpy as lumpy  # noqa: E402
 from polish_asteroid_lumpy import P, crack  # noqa: E402
+from polish_k_pod import triangulate  # noqa: E402
 
 
 class RockBlock(pa.Block):
@@ -230,6 +237,41 @@ ROCK_C = {
 }
 
 ROCKS = [ROCK_A, ROCK_B, ROCK_C]
+# The three as clusters of rough lumps (polish_asteroid_lumpy.cluster(); since 2026-12-23): the sprite's outline (pixel
+# corners), its middle, its lumps (column, row, height over its middle, radius, how light its top is).
+CLUSTERS = {"rock_a": {
+    "outline": [(0.0, 15.4), (0.0, 9.4), (1.2, 8.2), (3.4, 7.0), (6.0, 5.8), (7.6, 4.8), (9.2, 3.0), (11.0, 1.0),
+                (16.0, 1.0), (18.4, 2.6), (20.0, 4.6), (20.0, 8.2), (18.6, 9.8), (18.2, 11.6), (20.0, 13.2),
+                (21.0, 14.6), (21.0, 17.4), (19.6, 19.4), (18.6, 21.4), (17.0, 23.4), (15.4, 24.0), (11.2, 24.0),
+                (8.4, 22.6), (5.4, 19.6), (2.4, 17.4)],
+    "centre": (11.0, 12.8), "seed": 21.0,
+    "lumps": [(11.0, 12.8, 0.0, 6.0, 0.25), (13.6, 5.8, 2.2, 4.5, 0.8), (11.8, 8.8, 2.7, 3.2, 1.0),
+              (15.6, 3.4, 0.4, 3.2, 0.4), (17.0, 7.6, 0.4, 3.0, 0.3), (4.4, 11.0, 1.6, 4.0, 0.7),
+              (2.8, 13.6, 0.3, 3.0, 0.45), (7.6, 10.8, 2.3, 2.9, 0.85), (10.8, 14.2, 3.3, 3.5, 1.0),
+              (16.6, 14.4, 0.8, 3.8, 0.35), (15.4, 18.4, 1.7, 3.4, 0.65), (9.0, 18.2, 1.3, 3.5, 0.5),
+              (12.8, 21.0, 0.0, 3.2, 0.35), (18.6, 16.8, -0.2, 2.8, 0.3)]},
+    "rock_b": {
+    "outline": [(0.0, 15.4), (0.0, 9.4), (1.2, 8.2), (3.4, 6.8), (5.4, 5.0), (7.4, 3.0), (9.0, 1.0), (16.0, 1.0),
+                (18.0, 2.8), (19.4, 5.0), (20.0, 7.2), (20.2, 9.8), (22.4, 11.2), (24.0, 12.6), (24.0, 26.0),
+                (18.4, 26.0), (16.6, 25.2), (12.6, 25.2), (8.0, 25.2), (5.8, 24.4), (3.2, 22.6), (2.8, 18.6),
+                (1.4, 17.0)],
+    "centre": (12.0, 14.2), "seed": 43.0,
+    "lumps": [(12.0, 14.2, 0.0, 6.6, 0.2), (12.0, 6.8, 2.0, 4.7, 0.85), (9.0, 9.4, 2.5, 3.2, 1.0),
+              (5.0, 8.8, 0.5, 3.3, 0.45), (17.0, 7.4, 0.6, 3.5, 0.45), (12.2, 10.6, 3.0, 3.1, 1.0),
+              (3.6, 13.0, 1.3, 3.7, 0.8), (8.2, 16.8, 2.8, 3.9, 1.0), (13.0, 15.6, 2.0, 2.8, 0.6),
+              (19.2, 15.4, 2.5, 4.2, 1.0), (17.6, 19.4, 1.7, 3.1, 0.7), (6.6, 20.6, 0.7, 3.4, 0.5),
+              (20.6, 22.0, 0.5, 3.6, 0.4), (12.4, 21.6, 0.2, 3.3, 0.25)]},
+    "rock_c": {
+    "outline": [(1.0, 21.4), (1.0, 18.0), (2.2, 16.6), (2.2, 14.2), (2.0, 8.4), (3.2, 7.0), (5.0, 5.0), (11.0, 5.0),
+                (12.8, 4.0), (14.0, 2.0), (19.0, 2.0), (21.0, 3.4), (23.2, 5.0), (24.0, 6.4), (24.0, 13.0),
+                (24.0, 18.0), (22.4, 20.0), (20.4, 22.0), (18.4, 23.4), (16.0, 24.6), (14.0, 25.0), (6.0, 25.0),
+                (3.4, 23.6)],
+    "centre": (12.4, 13.6), "seed": 67.0,
+    "lumps": [(12.4, 13.6, 0.0, 6.6, 0.2), (7.4, 9.6, 2.3, 4.6, 1.0), (9.6, 11.4, 2.6, 3.8, 1.0),
+              (4.8, 11.6, 0.6, 3.2, 0.55), (16.6, 6.4, 1.8, 4.0, 0.8), (20.8, 8.6, 0.7, 3.4, 0.5),
+              (15.0, 11.8, 3.2, 3.2, 1.0), (6.8, 18.0, 2.2, 4.4, 1.0), (3.8, 20.0, 0.2, 2.9, 0.55),
+              (18.0, 16.4, 2.0, 3.9, 0.85), (21.4, 15.2, 0.2, 3.0, 0.45), (11.8, 18.0, 1.9, 3.4, 0.7),
+              (13.4, 21.6, 0.2, 3.3, 0.35), (7.6, 22.4, 0.1, 3.0, 0.3)]}}
 
 
 def build():
@@ -240,7 +282,12 @@ def build():
         if only and name not in only:
             continue
         k.reset()
-        rock, _ = lumpy.build_rock(spec)
+        if name in CLUSTERS:
+            rock = lumpy.cluster(CLUSTERS[name], name, keep=0.17)
+            triangulate([rock])
+            bpy.context.view_layer.update()
+        else:
+            rock, _ = lumpy.build_rock(spec)
         parts = [rock]
         if "check" in options:
             sheet = os.path.join(options["check"], "enemy_D.png")

@@ -1027,6 +1027,19 @@ def standin_spec(letter, sprite, painted_as_is, overrides):
     return letter, sprite, "placeholder", covers
 
 
+def beside(p, spec, overrides):
+    """Where a piece's stand-in stands and what it is, (x, y, spec): at the piece's place as it is, or, for a look the
+    maps set off its painting (cleanground.json's "beside"), the painted look at the painting's own place, which no
+    enemy but one of that look covers."""
+    named = overrides.get("beside", {}).get(f"{fpr_name(p.letter)}{p.sprite}")
+    if named is None or spec[2] == "own":
+        return p.x, p.y, spec
+    look, at = named.split("@")
+    letter, sprite = parse_look(look)
+    dx, dy = (float(v) for v in at.split(":"))
+    return p.x + dx, p.y + dy, standin_spec(letter, sprite, False, overrides)
+
+
 def on_painted_floor(p, overrides, name):
     """Whether the map's painting under a piece is the floor it stands on ("floor_maps")."""
     model, _ = fpr.model_of(p.letter, p.sprite)
@@ -1243,8 +1256,9 @@ def build(name, overrides, object_tiles, report):
         stats_out["decor" if touch is not None else "objects"] += 1
         stats_out["px"] += n
         group = len(standins) + 1
-        for p, (sl, ss, mode, covers) in specs:
-            standins.append((p.x, p.y, sl, ss, p.large, mode, group, sorted(covers)))
+        for p, spec in specs:
+            x, y, (sl, ss, mode, covers) = beside(p, spec, overrides)
+            standins.append((x, y, sl, ss, p.large, mode, group, sorted(covers)))
             stats_out[mode] += 1
             report.setdefault((fpr.model_of(p.letter, p.sprite)[0] or "?", f"{fpr_name(p.letter)}{p.sprite}"),
                               Counter())[(f"{fpr_name(sl)}{ss}", mode, fpr.model_of(sl, ss)[0])] += 1
