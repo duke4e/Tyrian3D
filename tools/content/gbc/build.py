@@ -378,6 +378,15 @@ def gbc_shop(offer, block):
     return [lines[line.split()[0]] for line in block]
 
 
+NEW_GENERATOR = 7  # the Keeper Core (assets/content/items.cfg), sold from a third of the way on (the user, 2026-12-23)
+
+
+def with_new_generator(shop):
+    """The shop's list of generators with the new one at its end (in place of the last when the list is full)."""
+    return [" ".join([line] if len(line.split()) - 1 < SHOP_MAX else line.split(" ")[:-1]) + f" {NEW_GENERATOR}"
+            if line.split()[0] == "Power" else line for line in shop]
+
+
 def script(stages, levels, planet_of, cube_numbers, ending_text):
     """levels7.dat: each stage a shop section (the planet map's one destination, the items: the GBC shop's
     offer before the level, in an original's shop block: the originals' shops, from episode 1's first to episode
@@ -397,6 +406,8 @@ def script(stages, levels, planet_of, cube_numbers, ending_text):
         offer = offers.get(stage.get("gbc"), offer)
         if offer:
             shop = gbc_shop(offer, shop)
+        if 3 * i >= n:
+            shop = with_new_generator(shop)
         cubes = cube_numbers[i]
         lines += [f"*{shop_section} SECTION - Tyrian GBC Stage {i + 1} - {level['name']}"]
         if cubes:
@@ -823,7 +834,7 @@ def main():
         anchored += k
         if "fire" in level:  # (the level's enemies fire more than the rest's: tyrian2.c gbc_arm)
             f = level["fire"]
-            level["events"].insert(0, dict(t=0, type=FIRE, d1=f["nth"], d2=f["apart"], d3=min(f.get("pace", 0), 100), d5=max(f.get("pace", 0) - 100, 0), d6=f.get("least", 0), d4=0))
+            level["events"].insert(0, dict(t=0, type=FIRE, d1=f["nth"], d2=f["apart"], d3=min(f.get("pace", 0), 100), d5=max(f.get("pace", 0) - 100, 0), d6=f.get("least", 0), d4=f.get("sting", 0)))
     # (as episode 6: episode 5's enemies used as they are keep their weapons)
     probe = Importer()
     kept = set()

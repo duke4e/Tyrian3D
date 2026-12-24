@@ -2667,6 +2667,8 @@ static const int illustration_rear_xy_list[60] =
 static const int illustration_rear_x[7] = { 41, 27,  49,  43, 51, 39, 41 };
 static const int illustration_rear_y[7] = { 92, 92, 113, 102, 97, 96, 76 };
 
+#define NEW_GENERATOR_MOUNT 60  // (models.cfg mount 60 on: the new generators' models, past the gun pictures)
+
 bool ship_illustration_piece(IllustrationPart part, const PlayerItems *items, unsigned int *table, int *sprite_id,
                              int *x, int *y)
 {
@@ -2690,11 +2692,12 @@ bool ship_illustration_piece(IllustrationPart part, const PlayerItems *items, un
 	}
 	case ILLUSTRATION_GENERATOR:
 	{
-		if (items->generator <= 0 || items->generator >= 7)
+		if (items->generator <= 0 || items->generator > POWER_NUM)
 			return false;
-		*sprite_id = (items->generator == 1)  // generator 1 and generator 2 have the same sprite
-		             ? items->generator + 15
-		             : items->generator + 14;
+		const int generator = SDL_min(items->generator, POWER_FILE_NUM);  // (Tyrian3D: a new one as the best of the original's)
+		*sprite_id = (generator == 1)  // generator 1 and generator 2 have the same sprite
+		             ? generator + 15
+		             : generator + 14;
 
 		static const int generator_x[5] = { 62, 64, 67, 66, 63 },
 		                 generator_y[5] = { 84, 85, 86, 84, 97 };
@@ -2753,8 +2756,10 @@ int shop_item_model(int part, int item)
 			model = m3d_shield_model((unsigned int)item);
 		break;
 	case 6:
-		if (item < 7)
+		if (item <= POWER_FILE_NUM)
 			model = m3d_mount_model(item == 1 ? item + 15 : item + 14);  // (as ship_illustration_piece)
+		else if (item <= POWER_NUM)
+			model = m3d_mount_model(NEW_GENERATOR_MOUNT + item - POWER_FILE_NUM - 1);
 		break;
 	case 7:
 	case 8:
@@ -2852,7 +2857,7 @@ void draw_ship_illustration(void)
 		blit_sprite(VGAScreenSeg, x, y, table, sprite_id);
 
 	// generator
-	assert(player[0].items.generator > 0 && player[0].items.generator < 7);
+	assert(player[0].items.generator > 0 && player[0].items.generator <= POWER_NUM);
 	if (ship_illustration_piece(ILLUSTRATION_GENERATOR, &player[0].items, &table, &sprite_id, &x, &y))
 		blit_sprite(VGAScreenSeg, x, y, table, sprite_id);
 

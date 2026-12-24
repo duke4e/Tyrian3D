@@ -722,6 +722,12 @@ void p3d_update(int drift)
 	p3d_shake *= 0.84f;
 	if (p3d_shake < 0.01f)
 		p3d_shake = 0;
+	// (TYR3D_SHAKE=2: as hard as it goes all the time, to see whether anything moves otherwise than the picture)
+	static int always = -1;
+	if (always < 0)
+		always = SDL_getenv("TYR3D_SHAKE") != NULL && SDL_atoi(SDL_getenv("TYR3D_SHAKE")) == 2;
+	if (always)
+		p3d_shake = 1;
 
 	for (int i = 0; i < p3d_plume_count; )
 	{

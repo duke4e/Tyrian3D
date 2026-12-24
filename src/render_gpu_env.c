@@ -746,7 +746,8 @@ bool shadows_enabled(void)
  */
 #define SHADOW_MAP_TEXELS (3072.0f * 1536.0f)
 #define SHADOW_MAP_STEP 256
-#define SHADOW_REACH_UP 160.0f    // game pixels above the playfield's top edge
+#define SHADOW_REACH_UP 240.0f    // game pixels above the playfield's top edge (Steep sees the ground to about 196;
+                                  // at 160 what came over that line got its shadow all at once)
 #define SHADOW_REACH_SIDE 120.0f  // and beside it
 #define SHADOW_BOTTOM (-12.0f)    // world units: the lowest that takes shadows (the terrain's hollows)
 #define SHADOW_TOP 110.0f         // game pixels: the highest (the top layers and what stands on them)
@@ -1605,13 +1606,17 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	// (Deep space lies far under all that casts shadows: none falls on it.)
 	const int first_space_batch = batch_count;
 	add_planet_batch(frame, &camera, heights, &instance_count, &batch_count);
-	add_nebula_batch(frame, &camera, heights, &instance_count, &batch_count);
-	add_meteor_batch(frame, &camera, heights, &instance_count, &batch_count);
-	add_deep_star_batch(frame, &camera, heights, colors, &instance_count, &batch_count);
+	// (What is strewn over the part of its plane the window shows, and comes round again across it, by the steady view:
+	// by the shaken one the span changed with every jolt, and the gulls, snow and stars leapt over half the screen, many
+	// times as far as the picture shook: the user, 2026-12-23.)
+	const Camera3D *steady = &shown_view.camera;
+	add_nebula_batch(frame, steady, heights, &instance_count, &batch_count);
+	add_meteor_batch(frame, steady, heights, &instance_count, &batch_count);
+	add_deep_star_batch(frame, steady, heights, colors, &instance_count, &batch_count);
 	const int end_space_batch = batch_count;
 	add_cloud_batches(heights, &camera, new_frame, &instance_count, &batch_count);
-	add_weather_batch(frame, &camera, heights, &instance_count, &batch_count);
-	add_bird_batch(frame, &camera, heights, &instance_count, &batch_count);
+	add_weather_batch(frame, steady, heights, &instance_count, &batch_count);
+	add_bird_batch(frame, steady, heights, &instance_count, &batch_count);
 	const int first_object_batch = batch_count;
 	// (What stands on the ground first, while the solids' covers are marked as such: Draw groups, render_gpu_terrain.c.)
 	add_object_batches(frame, colors, true, &instance_count, &batch_count);

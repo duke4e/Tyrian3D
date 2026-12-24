@@ -4,7 +4,7 @@ original levels (the user, 2026-12-21, of episode 7: "na easy postoje dijelovi g
 sekundi, nije izazovna").
 
 usage: python tools/content/fill.py [6 | 7 | <episode:section> ...] [--clear | --vary | --surge] [--dry] [--difficulty 1]
-       [--target 3.5] [--room 130: clock before the boss left as it is; 40 where the map crawls there and it lasts 10 s]
+       [--target 3.5 | --climb 7 10.5] [--most 21] [--room 130: clock before the boss left as it is; 40 where the map crawls there and it lasts 10 s]
 
 Where a level is thin is measured, not guessed: tools/pacing.py's samples of the level flown on Easy (run it first; the
 clocks with fewer than the level's TARGET foes about, over WINDOW seconds). Each such place gets an original wave
@@ -21,7 +21,11 @@ place of waves that come too often (SAME_MOST) or bring a square of their own ma
 once where episodes 1-5 have 26, and hardly any swing between calm and storm (tools/parameters.py, 2026-12-22). Two or
 three times a level (SURGE_APART), where it is busiest already, the fills nearby come together and more join them, up to
 SURGE foes, marked "surge": tools/gbc/messages.py has the announcer's "Danger!" before them. The places the fills left
-are the calm round it. Run again, it makes them anew. Then the episodes'
+are the calm round it. Run again, it makes them anew.
+
+--climb a b: the target rises over the episode, from a foes in its first level to b in its last, and --most the foes of
+the strong moments likewise (--most 26 34). Episode 7 is the game's climax (the user, 2026-12-23: "nasa nova epizoda bi
+trebala jos vise protivnika i izazova, to je sam vrhunac igre, gdje treba biti najteze"). Then the episodes'
 builds (cmake, or tools/content/episode6/build.py and tools/content/gbc/build.py), pacing.py run and report.
 """
 import argparse
@@ -261,7 +265,7 @@ def fill(level, data, waves, target, rnd, room=BOSS_ROOM):
     return out
 
 
-def surges(level, data, waves, rnd):
+def surges(level, data, waves, rnd, surge=SURGE):
     """The level's fills gathered into its strong moments (SURGE), and new ones with them. Returns the moments, each
     (clock, foes there before, waves moved, waves added)."""
     _, last = thin(data, 0)
@@ -285,7 +289,7 @@ def surges(level, data, waves, rnd):
     length = last - START
     places = [(about(c), c) for c in range(int(START + 0.18 * length), int(last - 220), 40)]
     places = [(f, c) for f, c in places if f is not None and not any(x[6] and c - 200 < x[1] < c + 300 for x in s)]
-    most = 3 if length > 3 * SURGE_APART else 2 if length > 1.4 * SURGE_APART else 1
+    most = min(4, max(1, int(length / SURGE_APART + 0.3)))
     chosen = []
     for foes, clock in sorted(places, key=lambda x: (-round(x[0]), x[1])):
         if len(chosen) < most and all(abs(clock - c) >= SURGE_APART for _, c in chosen):
@@ -296,7 +300,7 @@ def surges(level, data, waves, rnd):
         near = sorted((p for p in level['placements'] if p.get('fill') and p['kind'] == 'wave' and not p.get('surge') and
                        40 < abs(p['start'] - clock) <= SURGE_NEAR), key=lambda p: abs(p['start'] - clock))
         for p in near:
-            if have >= SURGE - 2 or moved >= 2:
+            if have >= surge - 2 or moved >= 2:
                 break
             old, p['start'] = p['start'], clock + SURGE_STEP * moved
             if not placeable(level, events, [], sources):
@@ -308,10 +312,10 @@ def surges(level, data, waves, rnd):
         tough = 14 + 26 * clock / max(last, 1)
         fills = [p for p in level['placements'] if p.get('fill')]
         here = set()
-        while have < SURGE - 2 and moved + added < SURGE_WAVES:
+        while have < surge - 2 and moved + added < SURGE_WAVES + (surge - SURGE) // 6:
             able = [w for w in fits if w['armor'] <= tough and fresh(w, clock, fills) and w['spread'] <= 90 and wave_of(w) not in here
                     and (w['own'] or clock <= last - NEAR)]
-            able.sort(key=lambda w: abs(w['count'] - min(8, SURGE - have)) + w['spread'] / 60 + 0.8 * w['links'] - min(w['fire'], 2) / 2
+            able.sort(key=lambda w: abs(w['count'] - min(8, surge - have)) + w['spread'] / 60 + 0.8 * w['links'] - min(w['fire'], 2) / 2
                       + rnd.random() * 2)
             at = clock + SURGE_STEP * (moved + added)
             w = next((x for x in able if placeable(level, events, [placement(x, at)], sources)), None)
@@ -348,8 +352,18 @@ def main():
     ap.add_argument('--target', type=float, default=TARGET)
     ap.add_argument('--room', type=int, default=BOSS_ROOM, help='clock before the boss left as it is')
     ap.add_argument('--samples', default=os.path.join(ROOT, 'export', 'critic', 'pacing'))
+    ap.add_argument('--climb', type=float, nargs=2, help='the target from the episode\'s first level to its last')
+    ap.add_argument('--most', type=int, nargs='+', default=[SURGE], help='foes at a strong moment (from the first level to the last)')
     a = ap.parse_args()
     waves = pool()
+    course = {}
+
+    def along(start, ends):
+        episode = start.split(':')[0]
+        if episode not in course:
+            course[episode] = [x for x, n in pacing.levels() if x.split(':')[0] == episode]
+        at = course[episode].index(start) / max(1, len(course[episode]) - 1)
+        return ends[0] + (ends[-1] - ends[0]) * at
     for start, name in pacing.wanted(a.names, [x for x in pacing.levels() if x[0][0] in '67' and x[0][1] == ':']):
         episode = int(start.split(':')[0])
         path = files(episode).get(name)
@@ -367,13 +381,13 @@ def main():
             continue
         data = json.load(open(pacing.path(a.samples, a.difficulty, start)))
         if a.surge:
-            made = surges(level, data, waves, random.Random(name))
+            made = surges(level, data, waves, random.Random(name), round(along(start, a.most)))
             print(f'{start} {name}: ' + ('; '.join(f'{c}: {foes:.0f} foes -> {have:.0f} ({m} waves moved, {n} more)'
                                                    for c, foes, m, n, have in made) or 'none'))
             if made and not a.dry:
                 save(path, level, episode)
             continue
-        new = fill(level, data, waves, SPARE.get(name, a.target), random.Random(f'{name}{len(level["placements"])}'), a.room)
+        new = fill(level, data, waves, SPARE.get(name, along(start, a.climb) if a.climb else a.target), random.Random(f'{name}{len(level["placements"])}'), a.room)
         if new is None:
             print(f'{start} {name}: no wave shows on its sheets {level["banks"]}')
             continue

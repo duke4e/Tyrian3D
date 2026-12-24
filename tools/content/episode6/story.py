@@ -40,23 +40,23 @@ STAGES = [
         " Ship   6 7 2", " WeapF  5 18 19 48 49 50", " WeapR  0 28 29 21 52", " Power  5 6", " Engine 1",
         " Opt1   0 12 17 21 33 35", " Opt2   0 12 22 23 34 36", " Armor  1 2 3", " Shield 9 10"]),
     dict(level="deep_ice", planet=14, cubes=[5], secret=[17], warning=None, shop=[
-        " Ship   7 6 2", " WeapF  5 20 27 50 51", " WeapR  0 29 21 22 52", " Power  6", " Engine 1",
+        " Ship   7 6 2", " WeapF  5 20 27 50 51", " WeapR  0 29 21 22 52", " Power  6 7", " Engine 1",
         " Opt1   0 12 17 25 37", " Opt2   0 12 26 27 37", " Armor  1 2 3", " Shield 10 11"]),
     dict(level="glacier", planet=14, cubes=[6], secret=[18], warning=None, shop=[
-        " Ship   7 12 2", " WeapF  5 18 19 20 27", " WeapR  0 21 28 29 53", " Power  6", " Engine 1",
+        " Ship   7 12 2", " WeapF  5 18 19 20 27", " WeapR  0 21 28 29 53", " Power  6 7", " Engine 1",
         " Opt1   0 12 25 28 33 35", " Opt2   0 12 26 28 34 36", " Armor  1 2 3", " Shield 10 11"]),
     dict(level="collector", planet=16, cubes=[11], secret=[19], warning=None, shop=[
-        " Ship   7 12 13", " WeapF  5 18 19 20 27 50", " WeapR  0 21 28 29 52", " Power  6", " Engine 1",
+        " Ship   7 12 13", " WeapF  5 18 19 20 27 50", " WeapR  0 21 28 29 52", " Power  6 7", " Engine 1",
         " Opt1   0 12 22 25 28 35", " Opt2   0 12 22 26 28 36", " Armor  1 2 3", " Shield 10 11"]),
     dict(level="crustgate", planet=6, cubes=[7, 8], secret=[20], warning=None, shop=[
-        " Ship   7 12 13", " WeapF  5 18 20 27 42 48", " WeapR  0 21 28 29 52", " Power  6", " Engine 1",
+        " Ship   7 12 13", " WeapF  5 18 20 27 42 48", " WeapR  0 21 28 29 52", " Power  6 7", " Engine 1",
         " Opt1   0 12 22 25 28 37", " Opt2   0 12 22 26 28 37", " Armor  1 2 3", " Shield 11"]),
     dict(level="gravitron", planet=6, cubes=[24], secret=[26], warning=None, shop=[
-        " Ship   7 12 13", " WeapF  5 18 20 27 42 48", " WeapR  0 21 28 29 52 53", " Power  6", " Engine 1",
+        " Ship   7 12 13", " WeapF  5 18 20 27 42 48", " WeapR  0 21 28 29 52 53", " Power  6 7", " Engine 1",
         " Opt1   0 12 22 25 28 37", " Opt2   0 12 22 26 28 37", " Armor  1 2 3", " Shield 11"]),
     dict(level="the_core", planet=6, cubes=[12], warning=["Warning:", "Gravitron core ahead.",
                                                           "The Collector is already there."], shop=[
-        " Ship   7 12 13", " WeapF  5 18 20 27 42 48 51", " WeapR  0 21 28 29 52 53", " Power  6", " Engine 1",
+        " Ship   7 12 13", " WeapF  5 18 20 27 42 48 51", " WeapR  0 21 28 29 52 53", " Power  6 7", " Engine 1",
         " Opt1   0 12 22 25 28 33 37", " Opt2   0 12 22 26 28 34 37", " Armor  1 2 3", " Shield 11"]),
 ]
 
@@ -65,7 +65,7 @@ STAGES = [
 STAGES.append(dict(level="invaders", kind="bonus", cubes=[], warning=None, kit=True))  # (">>> Bonus Level <<<" in it)
 # The last ones (generate.py): STARFALL, the Collector's fleet chased low over the farmland, flown on the rail as Star
 # Fox flies (rail: ]r[, src/rail.c; its level's events unused); THE HOARD in three, its bosses one after another. Their shops sell the best the episode has.
-LAST_SHOP = [" Ship   7 12 13", " WeapF  5 18 20 27 42 48 50 51", " WeapR  0 21 28 29 52 53", " Power  6", " Engine 1",
+LAST_SHOP = [" Ship   7 12 13", " WeapF  5 18 20 27 42 48 50 51", " WeapR  0 21 28 29 52 53", " Power  6 7", " Engine 1",
              " Opt1   0 12 22 25 28 33 35 37", " Opt2   0 12 22 26 28 34 36 37", " Armor  1 2 3", " Shield 11"]
 STAGES.append(dict(level="starfall", planet=6, cubes=[], warning=None, shop=LAST_SHOP, rail=True))  # (src/rail.c)
 STAGES.append(dict(level="the_hoard", planet=6, cubes=[], warning=None, shop=LAST_SHOP))

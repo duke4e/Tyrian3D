@@ -28,6 +28,7 @@ typedef struct {
 	JE_word shotGr, shotAni, shotAniMax;
 	Uint8 shotDmg;
 	JE_byte shotBlastFilter, chainReaction, playerNumber, aimAtEnemy, aimDelay, aimDelayMax;
+	bool across;  // Tyrian3D: made to fly up the whole of the original's screen, its time up at its top
 } PlayerShotDataType;
 
 #define MAX_PWEAPON     81 /* 81*/

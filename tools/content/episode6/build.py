@@ -223,9 +223,10 @@ def main():
     levels = [json.load(open(os.path.join(LEVELS_DIR, f"{st['level']}.json"))) for st in stages()]
     for level in levels:
         level["events"] = compose.expand(level)
-        if "fire" in level:  # (its enemies that never fire do: tyrian2.c arm_quiet)
+        if "fire" in level:  # (its enemies that never fire do: tyrian2.c arm_quiet; sting: percent more its shots do)
             f = level["fire"]
-            level["events"].insert(0, dict(t=0, type=213, d1=f["nth"], d2=f["apart"], d3=f.get("pace", 0), d5=0, d6=0, d4=PLAIN_GUN))
+            level["events"].insert(0, dict(t=0, type=213, d1=f.get("nth", 1), d2=f.get("apart", 0), d3=f.get("pace", 0), d5=0,
+                                           d6=f.get("sting", 0), d4=PLAIN_GUN if "nth" in f else 0))
     sections = layout()[0]
     # Episode 5's enemies the levels use as they are keep their weapons; the others' weapons may go
     # to enemies brought in from other episodes.

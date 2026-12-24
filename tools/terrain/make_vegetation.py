@@ -15,6 +15,9 @@ footprints.py: grass off the models' low parts, palms and trees off all of them)
 "vegetation": false in a map's levels.json entry turns it off; "vegetation": true in a background 2 or 3 map's entry
 gives that background plants instead, where it is the level's grass (HARVEST's background 3: meadows and woods over
 the machinery of background 1), only where it has something (not over its clear pixels); the game draws them on its plane.
+"woods" (make_terrain.py): trees on every bright top of its painted clumps, big enough that a clump is a wood from
+STARFALL's low camera too, none elsewhere (2026-12-24: the clumps are smaller than the texture test's window, so they
+had a few small trees and showed as painted bumps).
 
 usage: <python with numpy, scipy and PIL> tools/terrain/make_vegetation.py <map hash>... | all
 
@@ -140,7 +143,19 @@ def detect(name, rgb, s, painted=None, clear=None):
         colours[1] = np.array([0.42, 0.30, 0.18]) * (0.6 + 0.8 * lum[~green].mean())
 
     forest = big & (texture > FOREST_TEXTURE)
-    meadow = big & ~forest
+    clumps = np.zeros_like(forest)
+    if "woods" in s:  # (clumps of trees on a meadow, too small for the texture over 25 pixels to tell)
+        clumps = mt.woods(rgb, s)
+        inside = clumps & ~keep_clear
+        for x, y in peaks(ndimage.gaussian_filter(lum, 2.0), inside, 7):
+            plants.append((x, y, TREE, 8.0 + rng.random() * 4.0, rng.random(), 0.8 + rng.random() * 0.4))
+        if inside.any():
+            colours[2] = np.percentile(rgb[clumps], 60, axis=0)  # (their dark gaps left out)
+            colours[3] = np.percentile(rgb[clumps], 95, axis=0)
+        # (no other trees among them, nor grass under their edge)
+        clumps = ndimage.binary_dilation(clumps, np.ones((9, 9), bool))
+        forest &= False
+    meadow = big & ~forest & ~clumps
     if forest.any():
         tops = ndimage.gaussian_filter(lum, 2.0)
         inside = ndimage.binary_erosion(forest, np.ones((5, 5), bool)) & ~keep_clear

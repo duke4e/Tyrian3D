@@ -46,6 +46,8 @@ FULL = {
     'twin_3d': dict(TYR3D_START='1:3', TYR3D_MODE='twin'),
     'jukebox': dict(TYR3D_JUKEBOX='1'),
 }
+# The levels --full flies with tools/reach.py: straight on, from the side, with a boss the maps could cover.
+REACH = ('1:3', '6:13', '6:21')
 # Runs whose pictures change from run to run by themselves (the jukebox's orrery turns with the clock: about 11% of
 # its pixels between two runs of one build): this share of their pixels may change, so only a broken screen fails.
 LOOSE = {'jukebox': 0.3}
@@ -215,6 +217,19 @@ def episode7():
     step('episode 7 bases as the sources make them', r.returncode == 0, '; '.join(lines[:6]))
 
 
+def reach():
+    # (every enemy hit from the moment it shows, no boss hidden by a map or without a checkpoint; and the weapons'
+    # shots to the window's end: tools/reach.py, a few levels of its hundred)
+    out = os.path.join(CHECK, 'reach')
+    for name, args in (('enemies hit as they show', ['enemies', *REACH]), ('weapons reach the window\'s end', ['weapons'])):
+        shutil.rmtree(out, ignore_errors=True)
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'reach.py'), *args, '--tree', os.path.relpath(TREE, ROOT), '--out', out],
+                           cwd=ROOT, capture_output=True, text=True)
+        said = [ln.strip() for ln in (r.stdout + r.stderr).splitlines()]
+        step(name, r.returncode == 0, said[-1] if r.returncode == 0 and said else '\n  '.join(said[-8:]))
+    shutil.rmtree(out, ignore_errors=True)
+
+
 def install_hook():
     hook = os.path.join(ROOT, '.git', 'hooks', 'pre-push')
     with open(hook, 'w', newline='\n') as f:
@@ -245,6 +260,8 @@ def main():
         runs(dict(QUICK, **(FULL if a.full else {})), a.accept, a.jobs)
         if a.menus:
             runs(MENUS, a.accept, 1)  # (one at a time: their keys keep to the clock)
+        if a.full:
+            reach()
     if a.full:
         episode7()
     print(f"\n{'all checks passed' if not failed else f'{len(failed)} failed: ' + ', '.join(failed)} "

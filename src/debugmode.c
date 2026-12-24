@@ -246,6 +246,7 @@ void debug_flight_from_environment(void)
 typedef struct
 {
 	Sint16 x, y, vx, vy, ax, ay;
+	Sint16 ahead;  // (l3d_shot_ahead)
 	Uint8 buttons;
 } DebugInput;
 
@@ -278,8 +279,8 @@ static Uint64 last_snapshot_time = 0;
 // on the debug flight's recording: a one-player full game records its input from the level's start as the debug
 // flight does; past a checkpoint (the middle of a level whose events go on past CHECKPOINT_LONG clock, the thirds of
 // one past twice that; or where the level's own events 208 put them: episode 6's HOARD, one at every fight but its
-// first) a death plays the level again from its start, its recorded input played back unseen and
-// unwaited to the checkpoint's tick, so the ship is there as it was (its savings, what it had shot down), and the game
+// first; and just before every boss of every level: level_boss_clocks; the user, 2026-12-23) a death plays the level
+// again from its start, its recorded input played back unseen and unwaited to the checkpoint's tick, so the ship is there as it was (its savings, what it had shot down), and the game
 // goes on from there, the ship a moment unhurt. Not in network games, demos, timed battles, rogue runs, arcade or two-
 // player play, nor the debug flight (which rewinds its own way).
 #define CHECKPOINT_LONG 4500
@@ -287,6 +288,10 @@ static bool checkpoints = false;   // recording for them (the level began in a g
 static bool relaunching = false;   // the level starting again for one (checkpoint_relaunch)
 static int checkpoint_tick = 0;    // the last one passed (0: none yet)
 static int checkpoint_marks[32], checkpoint_mark_count = -1;  // their clocks (-1: not yet found)
+#define CHECKPOINT_APART 350       // ticks (10 s): a boss that comes sooner after the last one, or the start, has none
+#define CHECKPOINT_BOSSES 64
+#define BOSS_ARRIVES 130           // ticks a boss made ahead of its time takes to the screen, at most
+static int boss_marks[CHECKPOINT_BOSSES], boss_bars[CHECKPOINT_BOSSES], boss_mark_count = 0;  // (0: passed)
 
 static bool checkpoints_allowed(void)
 {
@@ -303,6 +308,7 @@ static bool recording(void)
 static void checkpoint_marks_find(void)
 {
 	const int last = level_last_event_clock();
+	boss_mark_count = level_boss_clocks(boss_marks, boss_bars, (int)COUNTOF(boss_marks));
 	checkpoint_mark_count = level_checkpoint_clocks(checkpoint_marks, (int)COUNTOF(checkpoint_marks));
 	if (checkpoint_mark_count > 0)
 		return;
@@ -315,6 +321,14 @@ static void checkpoint_marks_find(void)
 		checkpoint_marks[checkpoint_mark_count++] = last / 2;
 }
 
+static void checkpoint_pass(const char *where)
+{
+	checkpoint_tick = tick;
+	JE_drawTextWindow("Checkpoint");
+	printf("checkpoint%s: %s tick %d clock %d, the ship at %d %d, armor %u\n", where, levelName, tick, curLoc, player[0].x, player[0].y,
+	       player[0].armor);
+}
+
 // quiet: playing back towards the last one (those passed on the way are passed again, unsaid)
 static void checkpoint_tick_check(bool quiet)
 {
@@ -324,12 +338,21 @@ static void checkpoint_tick_check(bool quiet)
 		if (curLoc >= checkpoint_marks[k] && checkpoint_marks[k] > 0 && (quiet || (checkpoint_tick < tick && player[0].is_alive)))
 		{
 			checkpoint_marks[k] = 0;  // (passed)
-			if (quiet)
-				continue;
-			checkpoint_tick = tick;
-			JE_drawTextWindow("Checkpoint");
-			printf("checkpoint: %s tick %d clock %d, the ship at %d %d, armor %u\n", levelName, tick, curLoc, player[0].x, player[0].y,
-			       player[0].armor);
+			// (The middle of a level may lie in a boss's fight, just past the checkpoint before it: GREY MOON.)
+			if (!quiet && !boss_bar_up() && (checkpoint_tick == 0 || tick - checkpoint_tick >= CHECKPOINT_APART))
+				checkpoint_pass("");
+		}
+	// Before a boss: with the clock from its mark to its bar (a jump can go over a boss, or back to one); not in the
+	// middle of another's fight (its next form). A boss is made ahead of its time, high above the screen, and its bar with
+	// it: just up, it isn't a fight yet (where the clock goes two a tick, SAVARA and ASTEROID2, that was before the mark).
+	static int bar_ticks = 0;
+	bar_ticks = boss_bar_up() ? bar_ticks + 1 : 0;
+	for (int k = 0; k < boss_mark_count; ++k)
+		if (boss_marks[k] > 0 && curLoc >= boss_marks[k] && curLoc <= boss_bars[k] && bar_ticks < BOSS_ARRIVES && (quiet || player[0].is_alive))
+		{
+			boss_marks[k] = 0;
+			if (!quiet && tick - checkpoint_tick >= CHECKPOINT_APART)
+				checkpoint_pass(" before a boss");
 		}
 }
 
@@ -514,6 +537,13 @@ bool debug_flight_field_wide(bool wide)
 		return start.field_wide;
 	start.field_wide = wide;
 	return wide;
+}
+
+int debug_flight_shot_ahead(int rows)
+{
+	if (debug_flight_replaying() && tick >= 0 && tick < recorded && tick < MAX_TICKS && inputs[0] != NULL)
+		return inputs[0][tick].ahead;
+	return rows;
 }
 
 bool debug_flight_restarting(void)
@@ -720,7 +750,7 @@ void debug_flight_input(int player_number, Player *p, JE_integer *accel_x, JE_in
 		return;
 	}
 	*in = (DebugInput){ (Sint16)p->x, (Sint16)p->y, (Sint16)p->x_velocity, (Sint16)p->y_velocity, (Sint16)*accel_x,
-	                    (Sint16)*accel_y, 0 };
+	                    (Sint16)*accel_y, (Sint16)l3d_shot_ahead, 0 };
 	for (int i = 0; i < 4; ++i)
 		in->buttons |= button[i] ? 1 << i : 0;
 	if (player_number == 1 && debug_invincible())

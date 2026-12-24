@@ -29,7 +29,8 @@
 
 #define PORT_NUM    60
 #define ARMOR_NUM   4
-#define POWER_NUM   6
+#define POWER_FILE_NUM 6  // (in the original's item data)
+#define POWER_NUM   7  // (Tyrian3D: 7 is a new one, assets/content/items.cfg)
 #define ENGINE_NUM  6
 #define OPTION_NUM  37
 #define SHIP_NUM    18

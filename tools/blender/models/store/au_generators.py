@@ -10,6 +10,8 @@ running back down the ship's middle towards the rear gun; their energy glows (em
 - store_generator_19 (22 x 35): Advanced MicroFusion. A steel head and a round body with three
   blue lenses.
 - store_generator_20 (29 x 35): Gravitron Pulse-Wave. A sphere of fire in a steel gimbal.
+- store_generator_new_1 (no picture of the original's: on picture 20's frame): the Keeper Core (assets/content/items.cfg
+  generator 7). A sphere of blue energy between two crossed gold rings, four claws holding it.
 
 usage: Blender -b --factory-startup -P au_generators.py -- [--only store_generator_16,...]
            [--preview <directory>] [--check] [--refs <store sheets directory>] [--out <directory>]
@@ -209,6 +211,7 @@ PLACEMENTS = {
     "store_generator_18": (67, 86, 21, 34),
     "store_generator_19": (66, 84, 22, 35),
     "store_generator_20": (63, 97, 29, 35),
+    "store_generator_new_1": (63, 97, 29, 35),
 }
 
 M = {}
@@ -428,7 +431,41 @@ def generator_20():
     stalk(v, 10, 16, 25, 34, gold=(9.0,))
 
 
+def generator_new_1():
+    """The Keeper Core: a sphere of blue energy held by four steel claws between two crossed gold rings, on a dark
+    round base with a ring of lamps, the pipe below."""
+    p = a.Picture(PICTURES["store_generator_new_1"])
+    v = p.view()
+    cx, cy = v.xe(14.5), v.ye(12.5)
+    a.dome("base", cx, cy, -1.5, 14.2, 14.2, 2.6, M["steel_dark"], 40, 6)
+    for i in range(12):
+        t = 2 * math.pi * (i + 0.5) / 12
+        a.ellipsoid("lamp", (cx + 12.4 * math.cos(t), cy + 12.4 * math.sin(t), 0.6), (0.9, 0.9, 0.7), M["energy_hot"], 10, 6)
+    centre, radii = (cx, cy, 1.0), (8.6, 8.6, 7.4)
+    a.dome("core", centre[0], centre[1], centre[2], *radii, M["energy"], 56, 16, skirt=1.2)
+    a.glow_spot("core_spot", centre, radii, (cx - 2.6, cy + 3.0),
+                [(5.4, 0.14, M["energy_hot"]), (2.6, 0.30, M["glass"])])
+    # Two rings crossed over the core, a third lying round it.
+    for turn in (math.pi / 4, -math.pi / 4):
+        arc = [(cx + 10.8 * math.cos(s) * math.cos(turn), cy + 10.8 * math.cos(s) * math.sin(turn), 1.0 + 9.4 * math.sin(s))
+               for s in [math.pi * i / 32 for i in range(33)]]
+        a.tube("ring", arc, 1.0, M["gold"], 10, squash=0.9)
+    a.tube("ring_low", [(cx + 11.0 * math.cos(2 * math.pi * i / 48), cy + 11.0 * math.sin(2 * math.pi * i / 48), 2.0)
+                        for i in range(48)], 1.2, M["steel_light"], 10, closed=True, squash=0.85)
+    # The claws, from the base's rim up over the core's shoulders.
+    for i in range(4):
+        t = math.pi / 2 * i
+        c, s = math.cos(t), math.sin(t)
+        claw = [(cx + r * c, cy + r * s, z) for r, z in ((13.6, 0.4), (13.0, 3.6), (10.6, 6.6), (7.4, 8.6))]
+        a.tube("claw", claw, 1.6, M["steel"], 10, radii=[2.2, 2.0, 1.6, 0.7], squash=0.9)
+    stalk(v, 10, 16, 25, 34, gold=(9.0,))
+
+
+# (The new one has the frame of the Gravitron's picture: nothing of the original's to check it against.)
+PICTURES["store_generator_new_1"] = PICTURES["store_generator_20"]
+
 MODELS = {
+    "store_generator_new_1": generator_new_1,
     "store_generator_16": generator_16,
     "store_generator_17": generator_17,
     "store_generator_18": generator_18,

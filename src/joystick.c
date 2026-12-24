@@ -196,7 +196,7 @@ int check_assigned(SDL_Joystick *joystick_handle, const Joystick_assignment assi
  * pages (Page Up, Page Down: Settings' tabs), Start confirms, X and Y are the store's / and F1
  * (push_joysticks_as_keyboard). Other joysticks keep the original's assignments.
  */
-enum { PAD_MENU_A = 1, PAD_MENU_B = 2, PAD_MENU_LB = 4, PAD_MENU_RB = 8, PAD_MENU_START = 16, PAD_MENU_X = 32, PAD_MENU_Y = 64 };
+enum { PAD_MENU_A = 1, PAD_MENU_B = 2, PAD_MENU_LB = 4, PAD_MENU_RB = 8, PAD_MENU_START = 16, PAD_MENU_X = 32, PAD_MENU_Y = 64, PAD_MENU_BACK = 128 };
 static const struct { unsigned bit; SDL_GamepadButton button; SDL_Scancode key; } menu_keys[] = {
 	{ PAD_MENU_A, SDL_GAMEPAD_BUTTON_SOUTH, SDL_SCANCODE_RETURN },
 	{ PAD_MENU_B, SDL_GAMEPAD_BUTTON_EAST, SDL_SCANCODE_ESCAPE },
@@ -205,6 +205,7 @@ static const struct { unsigned bit; SDL_GamepadButton button; SDL_Scancode key; 
 	{ PAD_MENU_START, SDL_GAMEPAD_BUTTON_START, SDL_SCANCODE_RETURN },
 	{ PAD_MENU_X, SDL_GAMEPAD_BUTTON_WEST, SDL_SCANCODE_SLASH },
 	{ PAD_MENU_Y, SDL_GAMEPAD_BUTTON_NORTH, SDL_SCANCODE_F1 },
+	{ PAD_MENU_BACK, SDL_GAMEPAD_BUTTON_BACK, SDL_SCANCODE_ESCAPE },
 };
 
 static bool pad_down(SDL_Gamepad *pad, int button)
@@ -294,6 +295,8 @@ static void poll_gamepad(int j)
 
 	if (js->input_pressed)
 		js->joystick_delay = SDL_GetTicks() + joystick_repeat_delay;
+	if (js->input_pressed || js->menu_pressed != 0)
+		joystick_last_input = true;  // (the options opened over a level by Start show the pad's buttons at once)
 }
 
 // updates joystick state
@@ -437,6 +440,9 @@ void push_key(SDL_Scancode key)
 	SDL_PushEvent(&e);
 }
 
+// Tyrian3D: in the options over a level Start and Back, which open them, close them too (the pause key).
+bool joystick_level_menu = false;
+
 // helps us be lazy by pretending joysticks are a keyboard (useful for menus)
 void push_joysticks_as_keyboard(void)
 {
@@ -452,7 +458,7 @@ void push_joysticks_as_keyboard(void)
 			// (a gamepad: its menu buttons as keys when pressed, the d-pad's and stick's directions repeating)
 			for (size_t k = 0; k < COUNTOF(menu_keys); ++k)
 				if (joystick[j].menu_pressed & menu_keys[k].bit)
-					push_key(menu_keys[k].key);
+					push_key(joystick_level_menu && (menu_keys[k].bit & (PAD_MENU_START | PAD_MENU_BACK)) ? SDL_SCANCODE_P : menu_keys[k].key);
 			joystick[j].menu_pressed = 0;
 			for (uint d = 0; d < COUNTOF(joystick[j].direction_pressed); d++)
 				if (joystick[j].direction_pressed[d])

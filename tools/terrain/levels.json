@@ -36,19 +36,36 @@
   "classes": 6,
   "heights": {},
   "level": "ASTEROID2",
-  "void": "hole"
+  "void": "hole",
+  "relief": {
+   "step": 12
+  }
  },
  "186e3d1a24ce5e38": {
   "classes": 6,
   "heights": {},
   "level": "GRYPHON",
-  "void": "hole"
+  "void": "hole",
+  "mounds": [
+   {
+    "width": 8,
+    "height": 7,
+    "base": -7
+   }
+  ]
  },
  "194753bd5ac5f6cc": {
   "classes": 6,
   "heights": {},
   "level": "FRUIT",
-  "void": "hole"
+  "void": "hole",
+  "mounds": [
+   {
+    "width": 8,
+    "height": 7,
+    "base": -7
+   }
+  ]
  },
  "19f19bfa5e806145": {
   "classes": 6,
@@ -71,13 +88,38 @@
   "classes": 6,
   "heights": {},
   "level": "BOTANY A",
-  "void": "hole"
+  "void": "hole",
+  "mounds": [
+   {
+    "classes": [
+     4
+    ],
+    "height": -8,
+    "width": 5,
+    "flat": true
+   },
+   {
+    "tiles": "walk",
+    "colours": [
+     "#393939",
+     "#4a4a4a",
+     "#5c5c5c",
+     "#707070"
+    ],
+    "within": 0.01,
+    "height": 7,
+    "width": 4,
+    "flat": true
+   }
+  ],
+  "roads": false
  },
  "235ff4603647808c": {
   "classes": 6,
   "heights": {},
   "level": "EYESPY",
-  "void": "hole"
+  "void": "hole",
+  "domes": 0.8
  },
  "2465d16675144c9c": {
   "classes": 6,
@@ -115,13 +157,27 @@
   "classes": 6,
   "heights": {},
   "level": "MINES",
-  "void": "hole"
+  "void": "hole",
+  "mounds": [
+   {
+    "width": 14,
+    "height": 10,
+    "base": -10
+   }
+  ]
  },
  "3907318befff6360": {
   "classes": 6,
   "heights": {},
   "level": "FLEET",
-  "void": "hole"
+  "void": "hole",
+  "mounds": [
+   {
+    "width": 10,
+    "height": 9,
+    "base": -9
+   }
+  ]
  },
  "392630ba20726168": {
   "classes": 6,
@@ -133,7 +189,8 @@
   },
   "level": "SAVARA IV",
   "pits": 8,
-  "forest": "palm"
+  "forest": "palm",
+  "slope": true
  },
  "3b9fdfa4d722a381": {
   "classes": 6,
@@ -145,13 +202,35 @@
    "3": "~"
   },
   "level": "SAVARA",
-  "forest": "palm"
+  "forest": "palm",
+  "mounds": [
+   {
+    "tiles": "fort",
+    "not": [
+     "#183c53",
+     "#2f6484",
+     "#0a1c28",
+     "#5e95b5"
+    ],
+    "within": 0.007,
+    "least": 300,
+    "base": 0,
+    "height": 18,
+    "width": 4,
+    "front": 44,
+    "flat": true
+   }
+  ],
+  "roads": false
  },
  "3ea5fc307b8e3f67": {
   "classes": 6,
   "heights": {},
   "level": "ASTEROID?",
-  "void": "hole"
+  "void": "hole",
+  "relief": {
+   "step": 12
+  }
  },
  "4b3cbd637b64d12c": {
   "classes": 6,
@@ -162,35 +241,49 @@
    "0": "~"
   },
   "level": "SAVARA V",
-  "forest": "palm"
+  "forest": "palm",
+  "mounds": [
+   {
+    "tiles": "fort",
+    "not": [
+     "#183c53",
+     "#2f6484",
+     "#0a1c28",
+     "#5e95b5"
+    ],
+    "within": 0.007,
+    "least": 300,
+    "base": 0,
+    "height": 18,
+    "width": 4,
+    "front": 44,
+    "flat": true
+   }
+  ],
+  "roads": false
  },
  "6343b401b9fa03b3": {
   "classes": 6,
   "heights": {},
   "level": "ASSASSIN",
-  "void": "hole"
+  "void": "hole",
+  "mounds": [
+   {
+    "width": 14,
+    "height": 10,
+    "base": -10
+   }
+  ]
  },
  "6498eda0c182465c": {
   "classes": 6,
   "heights": {
-   "2": 0,
-   "4": 0,
-   "1": -4,
-   "3": "~"
+   "1": -4
   },
   "detail": 1.5,
   "level": "ASTCITY",
-  "blocks": {
-   "lit": [
-    2
-   ],
-   "dark": [
-    4
-   ],
-   "between": [
-    1
-   ],
-   "height": 10
+  "relief": {
+   "step": 10
   }
  },
  "67c010441cb0af2d": {
@@ -203,17 +296,22 @@
   "classes": 6,
   "heights": {},
   "level": "ASTEROID1",
-  "void": "hole"
+  "void": "hole",
+  "relief": {
+   "step": 12
+  }
  },
  "6ecacae4c50b7490": {
   "classes": 7,
   "heights": {
-   "5": -4,
-   "6": 8
+   "5": -4
   },
   "level": "AST. CITY",
   "void": "hole",
-  "detail": 1.5
+  "detail": 1.5,
+  "relief": {
+   "step": 10
+  }
  },
  "72cffcdaf07380dd": {
   "classes": 6,
@@ -225,13 +323,24 @@
    "5": "~"
   },
   "level": "TORM",
-  "roads": false
+  "roads": false,
+  "relief": {
+   "step": 22,
+   "relax": 0.02
+  }
  },
  "74d887cbde94739b": {
   "classes": 6,
   "heights": {},
   "level": "MINEMAZE",
-  "void": "hole"
+  "void": "hole",
+  "mounds": [
+   {
+    "width": 14,
+    "height": 10,
+    "base": -10
+   }
+  ]
  },
  "7bdcbb24296242d4": {
   "classes": 6,
@@ -243,7 +352,31 @@
   "classes": 6,
   "heights": {},
   "level": "BOTANY B",
-  "void": "hole"
+  "void": "hole",
+  "mounds": [
+   {
+    "classes": [
+     1
+    ],
+    "height": -10,
+    "width": 5,
+    "flat": true
+   },
+   {
+    "tiles": "walk",
+    "colours": [
+     "#393939",
+     "#4a4a4a",
+     "#5c5c5c",
+     "#707070"
+    ],
+    "within": 0.01,
+    "height": 7,
+    "width": 4,
+    "flat": true
+   }
+  ],
+  "roads": false
  },
  "8362fe151f78556b": {
   "classes": 6,
@@ -280,14 +413,19 @@
  "89e6d1810ded7622": {
   "classes": 6,
   "heights": {
-   "3": 18,
+   "3": 20,
    "1": "~",
    "4": "~",
    "5": "~",
    "2": "~"
   },
   "level": "CAMANIS",
-  "foot": 8
+  "slope": true,
+  "surfaces": {
+   "high": 20,
+   "low": 0
+  },
+  "least": 150
  },
  "8e44b37fb2bd8e70": {
   "classes": 6,
@@ -335,12 +473,31 @@
    "4": 6
   },
   "level": "SAVARA",
-  "forest": "palm"
+  "forest": "palm",
+  "mounds": [
+   {
+    "tiles": "fort",
+    "not": [
+     "#183c53",
+     "#2f6484",
+     "#0a1c28",
+     "#5e95b5"
+    ],
+    "within": 0.007,
+    "least": 300,
+    "base": 0,
+    "height": 18,
+    "width": 4,
+    "front": 44,
+    "flat": true
+   }
+  ],
+  "roads": false
  },
  "9d895f5c53c668ad": {
   "classes": 7,
   "heights": {
-   "0": 8,
+   "0": 0,
    "1": 28,
    "2": 0,
    "3": 0,
@@ -350,7 +507,19 @@
   },
   "level": "TYRIAN",
   "thin": 12,
-  "least": 1100
+  "least": 1100,
+  "mounds": [
+   {
+    "classes": [
+     5
+    ],
+    "close": 11,
+    "least": 1100,
+    "height": 12,
+    "width": 6,
+    "flat": true
+   }
+  ]
  },
  "9d99104f710e2a29": {
   "classes": 6,
@@ -367,31 +536,54 @@
   "classes": 6,
   "heights": {},
   "level": "BONUS",
-  "void": "hole"
+  "void": "hole",
+  "mounds": [
+   {
+    "width": 8,
+    "height": 7,
+    "base": -7
+   }
+  ]
  },
  "a2a714bae1d9c4e4": {
   "classes": 6,
   "heights": {},
   "level": "STARGATE",
-  "void": "hole"
+  "void": "hole",
+  "domes": 0.8
  },
  "aa99245f9e41149e": {
   "classes": 6,
   "heights": {},
   "level": "BUBBLES",
-  "void": "hole"
+  "void": "hole",
+  "domes": 0.8
  },
  "ae14b214255dc6b8": {
   "classes": 6,
   "heights": {},
   "level": "GAUNTLET",
-  "void": "hole"
+  "void": "hole",
+  "mounds": [
+   {
+    "width": 14,
+    "height": 10,
+    "base": -10
+   }
+  ]
  },
  "b576db56e7b20ef0": {
   "classes": 6,
   "heights": {},
   "level": "MACES",
-  "void": "hole"
+  "void": "hole",
+  "mounds": [
+   {
+    "width": 14,
+    "height": 10,
+    "base": -10
+   }
+  ]
  },
  "bd41ce762486dd96": {
   "classes": 6,
@@ -407,7 +599,14 @@
   "classes": 6,
   "heights": {},
   "level": "AST ROCK",
-  "void": "hole"
+  "void": "hole",
+  "mounds": [
+   {
+    "width": 14,
+    "height": 10,
+    "base": -10
+   }
+  ]
  },
  "c99d83d90898734e": {
   "classes": 6,
@@ -425,7 +624,14 @@
   "classes": 6,
   "heights": {},
   "level": "STATION",
-  "void": "hole"
+  "void": "hole",
+  "mounds": [
+   {
+    "width": 8,
+    "height": 7,
+    "base": -7
+   }
+  ]
  },
  "df4df9d19f0d453f": {
   "classes": 6,
@@ -469,12 +675,13 @@
  "f5437dd6ec3d4a83": {
   "classes": 6,
   "heights": {
-   "1": -12,
-   "2": 14,
-   "4": "~",
-   "5": "~"
+   "1": -12
   },
-  "level": "BONUS"
+  "level": "BONUS",
+  "relief": {
+   "step": 20,
+   "relax": 0.02
+  }
  },
  "f56edd861f383994": {
   "classes": 6,
@@ -505,13 +712,32 @@
   "classes": 6,
   "heights": {},
   "level": "BONUS",
-  "void": "hole"
+  "void": "hole",
+  "mounds": [
+   {
+    "width": 14,
+    "height": 10,
+    "base": -10
+   }
+  ]
  },
  "fd012f6c792344d7": {
   "classes": 6,
   "heights": {},
   "level": "CORE",
-  "rolling": 10
+  "rolling": 10,
+  "mounds": [
+   {
+    "classes": [
+     1,
+     3,
+     5
+    ],
+    "least": 150,
+    "height": -10,
+    "width": 7
+   }
+  ]
  },
  "fe832346c752a19a": {
   "classes": 6,
@@ -621,27 +847,67 @@
  },
  "702bc783600308be": {
   "classes": 6,
-  "heights": {},
-  "rolling": 10,
-  "level": "GLACIER"
+  "heights": {
+   "2": 24,
+   "0": "~",
+   "3": "~",
+   "4": "~",
+   "5": "~"
+  },
+  "level": "GLACIER",
+  "slope": true,
+  "surfaces": {
+   "high": 24,
+   "low": 0
+  },
+  "least": 150
  },
  "254fe82d404bc06a": {
   "classes": 6,
   "heights": {},
   "void": "hole",
-  "level": "COLLECTOR"
+  "level": "COLLECTOR",
+  "mounds": [
+   {
+    "width": 10,
+    "height": 9,
+    "base": -9
+   }
+  ]
  },
  "f7fa8afdb1980dde": {
   "classes": 6,
   "heights": {},
   "rolling": 10,
-  "level": "THE CORE"
+  "level": "THE CORE",
+  "mounds": [
+   {
+    "classes": [
+     1,
+     3
+    ],
+    "least": 150,
+    "height": -10,
+    "width": 7
+   }
+  ]
  },
  "a15166868146cdd3": {
   "classes": 6,
-  "heights": {},
-  "rolling": 6,
-  "level": "DEEP ICE"
+  "heights": {
+   "2": 24,
+   "3": 24,
+   "1": "~",
+   "4": "~",
+   "5": "~"
+  },
+  "level": "DEEP ICE",
+  "slope": true,
+  "surfaces": {
+   "high": 24,
+   "low": 0
+  },
+  "least": 150
  },
  "fd51fe9687ddb5f7": {
   "classes": 6,
@@ -673,13 +939,19 @@
  "3bf11c7517b5e2ad": {
   "classes": 6,
   "heights": {
-   "3": 18,
+   "3": 20,
    "1": "~",
-   "2": "~",
    "4": "~",
-   "5": "~"
+   "5": "~",
+   "2": "~"
   },
-  "level": "Camanis 2"
+  "level": "Camanis 2",
+  "surfaces": {
+   "high": 20,
+   "low": 0
+  },
+  "slope": true,
+  "least": 150
  },
  "736ab2acea6f0b99": {
   "classes": 5,
@@ -703,7 +975,8 @@
    "#2a0401": 0
   },
   "level": "LAVA I (gbc)",
-  "episode": 7
+  "episode": 7,
+  "roads": false
  },
  "f4890c387fcbb93f": {
   "background": 3,
@@ -714,7 +987,12 @@
  "31b8d8bc635b79c9": {
   "level": "HARVEST",
   "background": 3,
-  "vegetation": true
+  "vegetation": true,
+  "solid": true,
+  "woods": {
+   "light": 0.18,
+   "height": 12
+  }
  },
  "8d458db516428900": {
   "classes": 6,
@@ -729,15 +1007,14 @@
  },
  "f54092587db9d62a": {
   "classes": 6,
-  "heights": {},
+  "heights": {
+   "3": 10,
+   "2": "~"
+  },
   "void": "hole",
   "detail": 6,
   "softness": 4,
   "roads": false,
-  "materials": {
-   "#3c6c82": 10,
-   "#8e3b2f": "~"
-  },
   "level": "REEF"
  },
  "65c1525e145ff7dc": {
@@ -745,7 +1022,14 @@
   "heights": {},
   "void": "hole",
   "least_void": 700,
-  "level": "GREY MOON"
+  "level": "GREY MOON",
+  "mounds": [
+   {
+    "width": 14,
+    "height": 10,
+    "base": -10
+   }
+  ]
  },
  "ca85ba2e1518665f": {
   "classes": 6,
@@ -802,14 +1086,22 @@
    "#5f4521": "~"
   },
   "level": "TUNNEL (gbc)",
-  "episode": 7
+  "episode": 7,
+  "roads": false
  },
  "47f1fb2acc8e690c": {
   "classes": 6,
   "void": "hole",
   "heights": {},
   "level": "AST.BONUS (gbc)",
-  "episode": 7
+  "episode": 7,
+  "mounds": [
+   {
+    "width": 14,
+    "height": 10,
+    "base": -10
+   }
+  ]
  },
  "e1deb05501323dc5": {
   "classes": 6,
@@ -823,7 +1115,8 @@
    "#520300": -16
   },
   "level": "LAVA II (gbc)",
-  "episode": 7
+  "episode": 7,
+  "roads": false
  },
  "3ba0f8a649e71716": {
   "classes": 6,
@@ -839,7 +1132,26 @@
    "#6d5229": 16
   },
   "level": "SAVARA (gbc)",
-  "episode": 7
+  "episode": 7,
+  "roads": false,
+  "mounds": [
+   {
+    "tiles": "fort",
+    "not": [
+     "#183c53",
+     "#2f6484",
+     "#0a1c28",
+     "#5e95b5"
+    ],
+    "within": 0.007,
+    "least": 300,
+    "base": 0,
+    "height": 18,
+    "width": 4,
+    "front": 44,
+    "flat": true
+   }
+  ]
  },
  "3705021d873766f2": {
   "classes": 6,
@@ -848,26 +1160,36 @@
    "#69a2b0": 0,
    "#5e8299": "~",
    "#223f52": "~",
-   "#48708a": 18,
+   "#48708a": 20,
    "#1f425a": "~",
    "#678c9a": "~"
   },
   "level": "CAMANIS (gbc)",
-  "episode": 7
+  "episode": 7,
+  "surfaces": {
+   "high": 20,
+   "low": 0
+  },
+  "slope": true,
+  "least": 150
  },
  "7df295abe9b3f541": {
   "classes": 6,
-  "rolling": 10,
   "heights": {},
   "level": "ICE EXIT (gbc)",
   "episode": 7,
   "materials": {
-   "#6aa2af": -12,
+   "#6aa2af": -18,
    "#6298a6": "~",
    "#426985": 0,
    "#4e7691": 0,
    "#597e96": 0,
    "#0f2839": "~"
+  },
+  "slope": true,
+  "surfaces": {
+   "high": 0,
+   "low": -18
   }
  },
  "32c7bffa0663c5b4": {
@@ -875,7 +1197,14 @@
   "void": "hole",
   "heights": {},
   "level": "FLEET (gbc)",
-  "episode": 7
+  "episode": 7,
+  "mounds": [
+   {
+    "width": 10,
+    "height": 9,
+    "base": -9
+   }
+  ]
  },
  "2d790f54269cc858": {
   "classes": 6,
@@ -897,14 +1226,28 @@
   "void": "hole",
   "heights": {},
   "level": "ASTEROID2 (gbc)",
-  "episode": 7
+  "episode": 7,
+  "mounds": [
+   {
+    "width": 14,
+    "height": 10,
+    "base": -10
+   }
+  ]
  },
  "923cb4330882660f": {
   "classes": 6,
   "void": "hole",
   "heights": {},
   "level": "ASTEROID (gbc)",
-  "episode": 7
+  "episode": 7,
+  "mounds": [
+   {
+    "width": 14,
+    "height": 10,
+    "base": -10
+   }
+  ]
  },
  "aeb88c87f0d6ceb3": {
   "classes": 6,
@@ -918,7 +1261,8 @@
    "#1d2a36": 16
   },
   "level": "DELIANI (gbc)",
-  "episode": 7
+  "episode": 7,
+  "roads": false
  },
  "602ea4966733fdfb": {
   "classes": 6,
@@ -932,7 +1276,8 @@
    "#1b1b1b": "~"
   },
   "level": "DELI CORE (gbc)",
-  "episode": 7
+  "episode": 7,
+  "roads": false
  },
  "2064f2ae3d204a65": {
   "classes": 7,
@@ -963,7 +1308,22 @@
    "#1b201c": "~"
   },
   "level": "JUNGLE (gbc)",
-  "episode": 7
+  "episode": 7,
+  "mounds": [
+   {
+    "tiles": "walk",
+    "colours": [
+     "#393939",
+     "#4a4a4a",
+     "#5c5c5c",
+     "#707070"
+    ],
+    "within": 0.01,
+    "height": 7,
+    "width": 4,
+    "flat": true
+   }
+  ]
  },
  "e41f096ab95853d5": {
   "classes": 6,
@@ -977,7 +1337,22 @@
    "#1b201c": "~"
   },
   "level": "JUNGLE II (gbc)",
-  "episode": 7
+  "episode": 7,
+  "mounds": [
+   {
+    "tiles": "walk",
+    "colours": [
+     "#393939",
+     "#4a4a4a",
+     "#5c5c5c",
+     "#707070"
+    ],
+    "within": 0.01,
+    "height": 7,
+    "width": 4,
+    "flat": true
+   }
+  ]
  },
  "9b25280fe3fd213e": {
   "background": 2,
@@ -1009,21 +1384,24 @@
    "#1b1b1b": "~"
   },
   "level": "DELICORE (gbc)",
-  "episode": 7
+  "episode": 7,
+  "roads": false
  },
  "b17f0d45fa9d9d78": {
   "classes": 6,
   "void": "hole",
   "heights": {},
   "level": "WARP (gbc)",
-  "episode": 7
+  "episode": 7,
+  "domes": 0.8
  },
  "20e8fd1ae5eb3d55": {
   "classes": 6,
   "void": "hole",
   "heights": {},
   "level": "BUBBLES (gbc)",
-  "episode": 7
+  "episode": 7,
+  "domes": 0.8
  },
  "0546ed8ce7423c9a": {
   "background": 3,
@@ -1148,5 +1526,18 @@
   "level": "COLLECTOR",
   "background": 3,
   "solid": true
+ },
+ "a6ca654524ee4446": {
+  "classes": 6,
+  "heights": {},
+  "level": "INVADERS",
+  "void": "hole",
+  "mounds": [
+   {
+    "width": 10,
+    "height": 9,
+    "base": -9
+   }
+  ]
  }
 }

@@ -203,6 +203,16 @@ inline static void blit_enemy(SDL_Surface *surface, unsigned int i, signed int x
 	const int x = enemy[i].ex + x_offset + tempMapXOfs,
 	          y = enemy[i].ey + y_offset;
 	const unsigned int index = enemy[i].egr[enemy[i].enemycycle - 1] + sprite_offset;
+	// (Tyrian3D: a sheet says how many sprites it has by where its first one starts: one past them is drawn from
+	// whatever lies there, which took the game down in DELI RUIN, 2026-12-24)
+	if (index < 1 || index > SDL_Swap16LE(((const Uint16 *)enemy[i].sprite2s->data)[0]) / 2u)
+	{
+		static int said = 0;
+		if (said++ < 20)
+			fprintf(stderr, "warning: enemy %d of type %d: no sprite %u (cycle %d of %d) in its sheet\n", i, enemy[i].enemytype, index,
+			        enemy[i].enemycycle, enemy[i].ani);
+		return;
+	}
 
 	if (enemy[i].filter != 0)
 		blit_sprite2_filter(surface, x, y, *enemy[i].sprite2s, index, enemy[i].filter);
@@ -234,6 +244,7 @@ static char enemy_sheet_letter(const Sprite2_array *sprite2s)
 // Tyrian3D: the spare slots' layers (varz.h ENEMY_SLOTS), each where its layer's own 25 start: 0 sky, 25 and 75 ground,
 // 50 top. Set as a layer takes one (free_enemy_slot).
 static Uint8 spare_layer[ENEMY_SLOTS - PC_ENEMY_SLOTS];
+bool enemy_spares = false;
 
 static int layer_of_slot(int i)
 {
@@ -957,7 +968,9 @@ static void gbc_fire(struct JE_SingleEnemyType *en, int pace, bool plain)
 #define GBC_ARMED 3
 #define GBC_ARMED_EVERY 40  // clock between two of them at least (LAVA II's swarms)
 #define GBC_PACE_LEAST 30   // ticks between shots a level's pace goes down to (a turret fired an unbroken string)
-static struct { int nth, apart, pace, gun, least; } gbc_arm = { GBC_ARMED, GBC_ARMED_EVERY, 0, 0, 0 };  // (gun: another episode's, arm_quiet)
+// And its shots may hurt more, sting percent of what they do (d4, 0 as it is): the last levels (the user, 2026-12-23,
+// "tu treba biti najteze"; more shots hardly hurt more, they fly past, and the GBC's take twice the share of the ship).
+static struct { int nth, apart, pace, gun, least, sting; } gbc_arm = { GBC_ARMED, GBC_ARMED_EVERY, 0, 0, 0, 0 };  // (gun: another episode's, arm_quiet)
 static int gbc_unarmed = 0;
 static unsigned int gbc_armed_next = 0;
 
@@ -1421,7 +1434,9 @@ static bool draw_enemy_model(unsigned int i)
  * the events and touches nothing (no random numbers either: enemies placed at random are left out).
  */
 #define COMING_KEY 0x50000u
-#define COMING_FAR (-260)    // game pixels: the furthest row worth showing above the screen
+// Game pixels: the furthest row worth showing above the screen. From the side the window reaches 351 of them (SIDE_AHEAD):
+// with 260 there too, the enemies faded in at five sixths of its width, in the middle of the picture (2026-12-24).
+#define COMING_FAR (l3d_sideways ? -400 : -260)
 #define COMING_BELOW 330     // and below it
 
 typedef struct
@@ -1585,6 +1600,7 @@ static bool prespawned[EVENT_MAXIMUM];
 // Seen from the side (event 200), the playfield reaches at least this far ahead: a 16:9 window, seen from straight above
 // with the playfield's width as tall as the window, shows 535 game pixels across from 6 % in, to 351 above the screen.
 #define SIDE_AHEAD 340
+#define SHOT_PAST 96  // (the shots reach at most this much further than the field: l3d_shot_ahead)
 #define SIDE_BOSS_SHIFT 140.0f  // (l3d_side_shift while a boss is fought: at most)
 #define SIDE_VIEW_HALF 267.0f   // (the window's middle from its near edge, about: SIDE_AHEAD's 535 across)
 static int prespawn_rise = 0;   // made by prespawn_events: this far above where the event puts it,
@@ -1688,6 +1704,7 @@ static void prespawn_events(void)
 	float ground_rate;
 	if (l3d_field_ahead <= 0 || endLevel || !clock_rates(&slow, &event_step, &ground_rate))
 		return;
+	const int ahead_rows = SDL_max(l3d_field_ahead, l3d_shot_ahead);  // (as far as the shots reach)
 	// Not while what comes next may never come: a jump when the screen is clear (a return, the
 	// level's end) or when a boss dies.
 	if (returnActive || readyToEndLevel || boss_jump_armed() || clear_jump != 0)
@@ -1723,7 +1740,7 @@ static void prespawn_events(void)
 		}
 		// The clock at the start of that tick (events come before the clock moves on).
 		const int clock = (rebased ? base_loc : (int)curLoc) + (ticks - base_ticks) * event_step;
-		if (ticks > l3d_field_ahead + 1 + OWN_START_TOP + 28)
+		if (ticks > ahead_rows + 1 + OWN_START_TOP + 28)
 			break;  // (at least a pixel a tick: none of the later ones is due)
 		// Nor past the level's timer running out (it jumps).
 		if (levelTimer && levelTimerCountdown > 0 && levelTimerCountdown <= ticks + 1)
@@ -1832,7 +1849,7 @@ static void prespawn_events(void)
 		const int own_dy = custom ? dat->ymove : dat->ymove + ev->eventdat3 + ev->eventdat6 * (ev->eventtype != 12);
 		const int rise = (int)lroundf(own_dy * ticks + carried);
 		// (coming down all the way: not standing in sight while its layer stands)
-		if (own_dy + slowest <= 0 || rise <= 0 || rise > l3d_field_ahead + extra)
+		if (own_dy + slowest <= 0 || rise <= 0 || rise > ahead_rows + extra)
 			continue;
 		// Only enemies on a steady course, the same for all its parts: back up it (and back along
 		// it sideways) is where they come from. Those steering for the player or swinging up and
@@ -1879,7 +1896,7 @@ static void prespawn_events(void)
 		// With room for all its parts (an enemy that finds none is lost).
 		int free_slots = 0;
 		for (int i = 0; i < enemy_slots(); ++i)
-			free_slots += enemyAvail[i] == 1 && (i >= PC_ENEMY_SLOTS || layer_of_slot(i) == offset);
+			free_slots += enemyAvail[i] == 1 && (i >= PC_ENEMY_SLOTS || (!enemy_spares && layer_of_slot(i) == offset));
 		if (free_slots < parts)
 			return;
 
@@ -1896,10 +1913,218 @@ static void prespawn_events(void)
 	}
 }
 
+/*
+ * Tyrian3D: an enemy shown coming can be hit. prespawn_events makes most enemies before they show; those it leaves for
+ * their time (a jump or a change of their link still ahead, a steering or swinging course) are only shown coming, and
+ * the shots went through them: for a second at the top of the classic levels, and for half of the window in the
+ * side-scrolling ones (the user, 2026-12-23). So the first shot to meet one makes it, where it shows, with all that is
+ * shown coming of its object or link. Until its event's time it only flies on along the course it shows (arriving: it
+ * doesn't steer, fire or launch, nothing the level's events do to its link or wait for sees it), and from then on it is
+ * as the event would have made it, but for the damage. A level's boss whose death jumps (link 254) can't die before
+ * that: the event that says where to may not have come yet.
+ */
+typedef struct
+{
+	JE_word event;
+	Sint16 x, y;  // where it is after this tick (the enemy's ex + mapoffset, ey)
+	Sint16 dx;    // its own way sideways a tick
+	Uint8 part;
+	bool adjust;  // (smallEnemyAdjust as it will be then)
+} ComingEnemy;
+
+#define COMING_MOST 160  // (a layer's)
+static ComingEnemy coming[4][COMING_MOST];
+static int coming_count[4];
+
+static struct
+{
+	bool on;
+	JE_word event;
+	struct JE_SingleEnemyType made;  // as its event makes it
+} arriving[ENEMY_SLOTS];
+
+static void probe_forget(int i);
+static bool probing_old(void);
+
+static void arriving_forget(const struct JE_SingleEnemyType *e)
+{
+	if (e >= enemy && e < enemy + COUNTOF(enemy))
+	{
+		arriving[e - enemy].on = false;
+		probe_forget((int)(e - enemy));
+	}
+}
+
+// Its event's time has come: on with its own ways.
+static void arriving_due(int event)
+{
+	for (int i = 0; i < enemy_slots(); ++i)
+	{
+		if (!arriving[i].on || arriving[i].event != event)
+			continue;
+		arriving[i].on = false;
+		if (enemyAvail[i] == 1)
+			continue;
+		const struct JE_SingleEnemyType *made = &arriving[i].made;
+		struct JE_SingleEnemyType *e = &enemy[i];
+		e->exc = made->exc, e->eyc = made->eyc;
+		e->exca = made->exca, e->eyca = made->eyca;
+		e->excc = made->excc, e->eycc = made->eycc;
+		e->exccw = made->exccw, e->eyccw = made->eyccw;
+		e->exccadd = made->exccadd, e->eyccadd = made->eyccadd;
+		e->exrev = made->exrev, e->eyrev = made->eyrev;
+		e->xaccel = made->xaccel, e->yaccel = made->yaccel;
+		e->fixedmovey = made->fixedmovey;
+		e->linknum = made->linknum;
+		e->launchfreq = made->launchfreq, e->launchwait = made->launchwait;
+		memcpy(e->freq, made->freq, sizeof(e->freq));
+		memcpy(e->eshotwait, made->eshotwait, sizeof(e->eshotwait));
+	}
+}
+
+// The clock jumps: what was still to come isn't coming (or again, at its time).
+static void arriving_lost(void)
+{
+	for (int i = 0; i < enemy_slots(); ++i)
+		if (arriving[i].on)
+		{
+			arriving[i].on = false;
+			prespawned[arriving[i].event] = false;
+			enemyAvail[i] = 1;
+		}
+}
+
+// Why an enemy shown coming can't be made yet (NULL: it can). Its sheet must be there and stay until its time; one due
+// now comes on its own.
+static const char *coming_refused(int e, int *ticks, int *rise)
+{
+	const struct JE_EventRecType *ev = &eventRec[e];
+	int parts, bottom_y, event_step;
+	bool custom, slow;
+	float ground_rate;
+	const int offset = spawn_slots(ev, &parts, &bottom_y, &custom);
+	if (offset < 0 || bottom_y != 0 || prespawned[e])
+		return "made";
+	if (!clock_rates(&slow, &event_step, &ground_rate))
+		return "clock";
+	*ticks = ticks_until(ev->eventtime, slow, event_step);
+	const struct JE_SingleEnemyDat *dat = &enemyDat[custom ? 0 : ev->eventdat];
+	const int own_dy = custom ? dat->ymove : dat->ymove + ev->eventdat3 + ev->eventdat6 * (ev->eventtype != 12);
+	*rise = (int)lroundf((own_dy + (offset == 0 ? 0 : offset == 50 ? backMove3 : ground_rate)) * *ticks);
+	if (*ticks <= 0 || *rise <= 0)
+		return "due";
+	for (int part = 0; part < parts; ++part)
+		if (shape_bank_slot(custom && ev->eventdat3 > 0 ? ev->eventdat3 : enemyDat[custom ? 0 : ev->eventdat + part].shapebank) < 0)
+			return "sheet";
+	for (int k = eventLoc - 1; k < e; ++k)
+	{
+		const struct JE_EventRecType *change = &eventRec[k];
+		if (change->eventtype != 5 && change->eventtype != SHEETS_EVENT)
+			continue;
+		// (as in prespawn_events: the sheets it keeps in their slots stay)
+		const int first = change->eventtype == 5 ? 0 : 4;
+		const int tables[4] = { change->eventdat, change->eventdat2, change->eventdat3, change->eventdat4 };
+		for (int part = 0; part < parts; ++part)
+		{
+			const int slot = shape_bank_slot(custom && ev->eventdat3 > 0 ? ev->eventdat3 : enemyDat[custom ? 0 : ev->eventdat + part].shapebank);
+			if (slot >= first && slot < first + 4 && slot < (int)COUNTOF(enemySpriteSheetIds) &&
+			    SDL_max(tables[slot - first], 0) != enemySpriteSheetIds[slot])
+				return "sheets change";
+		}
+	}
+	int free_slots = 0;
+	for (int i = 0; i < enemy_slots(); ++i)
+		free_slots += enemyAvail[i] == 1 && (i >= PC_ENEMY_SLOTS || (!enemy_spares && layer_of_slot(i) == offset));
+	return free_slots < parts ? "slots" : NULL;
+}
+
+static bool out_of_reach(int i);
+
+static void make_coming(int e, bool adjust)
+{
+	int ticks, rise;
+	if (coming_refused(e, &ticks, &rise) != NULL)
+		return;
+	bool was_free[ENEMY_SLOTS];
+	for (int i = 0; i < enemy_slots(); ++i)
+		was_free[i] = enemyAvail[i] == 1;
+	const JE_word saved = eventLoc;
+	const JE_boolean adjusted = smallEnemyAdjust;
+	eventLoc = (JE_word)(e + 1);
+	smallEnemyAdjust = adjust;
+	prespawn_rise = rise;
+	prespawn_ticks = ticks;
+	JE_eventSystem();
+	prespawn_rise = 0;
+	prespawn_ticks = 0;
+	smallEnemyAdjust = adjusted;
+	eventLoc = saved;
+	prespawned[e] = true;
+	const int offset = spawn_slots(&eventRec[e], &(int){ 0 }, &(int){ 0 }, &(bool){ false });
+	const int map_x_ofs = offset == 0 ? mapX2Ofs : offset == 50 ? (background3x1 == 0 ? oldMapX3Ofs : mapXOfs) : mapXOfs;
+	for (int i = 0; i < enemy_slots(); ++i)
+	{
+		if (!was_free[i] || enemyAvail[i] == 1)
+			continue;
+		if (enemy[i].excc != 0)  // (back along the course it shows: JE_createNewEventEnemy does so only for a steady one)
+			enemy[i].ex -= enemy[i].exc * ticks;
+		enemy[i].mapoffset = map_x_ofs;
+		arriving[i].on = true;
+		arriving[i].event = (JE_word)e;
+		arriving[i].made = enemy[i];
+		enemy[i].excc = enemy[i].eycc = 0;
+		enemy[i].xaccel = enemy[i].yaccel = 0;
+		enemy[i].launchfreq = 0;
+		memset(enemy[i].freq, 0, sizeof(enemy[i].freq));
+	}
+}
+
+// A shot at x, y (as the hits take it, rw and rh its reach more) meets what is shown coming: made, for the hit.
+static void coming_meet_shot(int x, int y, int rw, int rh)
+{
+	if (probing_old())
+		return;
+	for (int l = 0; l < 4; ++l)
+		for (int c = 0; c < coming_count[l]; ++c)
+		{
+			const ComingEnemy *met = &coming[l][c];
+			if (prespawned[met->event] || abs(met->x - x - rw) >= 13 + rw || abs(met->y - y - 6 - rh) >= 15 + rh)
+				continue;
+			// (these are globals the shot's hit goes on with)
+			const int kept_b = b, kept[4] = { temp, temp2, temp3, tempW };
+			const int e = met->event;
+			const JE_byte link = eventRec[e].eventdat4;
+			int first = e, last = e;
+			for (int k = e - 1; episodeNum == EPISODE_GBC && k >= 0 && k >= e - 32 && eventRec[k].eventtime == eventRec[e].eventtime; --k)
+				if (eventRec[k].eventtype == GBC_OBJECT)
+				{
+					if (k + eventRec[k].eventdat >= e)
+						first = k + 1, last = SDL_min(k + eventRec[k].eventdat, maxEvent - 1);
+					break;
+				}
+			for (int m = 0; m < 4; ++m)
+				for (int d = 0; d < coming_count[m]; ++d)
+				{
+					const int other = coming[m][d].event;
+					if (other == e || (other >= first && other <= last) || (link != 0 && eventRec[other].eventdat4 == link))
+						make_coming(other, coming[m][d].adjust);
+				}
+			b = (JE_integer)kept_b;
+			temp = (JE_byte)kept[0];
+			temp2 = (JE_byte)kept[1];
+			temp3 = (JE_byte)kept[2];
+			tempW = (JE_word)kept[3];
+			return;
+		}
+}
+
 // enemy_offset: the slots of the layer being drawn (0 sky, 25 and 75 ground, 50 top).
 static void draw_coming_enemies(int enemy_offset)
 {
-	if (!l3d_capturing || !m3d_enabled || endLevel)
+	const int list = enemy_offset / 25;
+	coming_count[list] = 0;
+	// (On the wide playfield, what is coming is reckoned while a flight is played back too, unseen: it can be hit.)
+	if ((!l3d_capturing && l3d_field_ahead <= 0) || !m3d_enabled || endLevel)
 		return;
 	// How far the events move on a tick (on slowly scrolling maps the map moves a pixel every few
 	// ticks: the next time in map1YDelay ticks), and how far the layer carries its enemies.
@@ -1984,6 +2209,14 @@ static void draw_coming_enemies(int enemy_offset)
 			// Events 49-52 give the enemy no speed of their own (eventdat3 and 6 mean other things).
 			const int own_dy = custom ? dat->ymove : dat->ymove + ev->eventdat3 + ev->eventdat6 * (ev->eventtype != 12);
 			const float dy = own_dy + carried;
+			// (what a shot can meet: coming_meet_shot)
+			const int y_next = (int)lroundf(ey + dy - dy * ticks + dy);
+			if (l3d_field_ahead > 0 && bottom_y == 0 && dy > 0 && y_next > -15 - l3d_shot_ahead - 28 && coming_count[list] < COMING_MOST)
+				coming[list][coming_count[list]++] = (ComingEnemy){ .event = (JE_word)e, .part = (Uint8)part,
+					.x = (Sint16)(ex + dat->xmove - dat->xmove * ticks + dat->xmove + map_x_ofs), .y = (Sint16)y_next,
+					.dx = dat->xmove, .adjust = adjust };
+			if (!l3d_capturing)
+				continue;
 			const Uint32 key = COMING_KEY + (Uint32)(e * 4 + part) * 4 + (eDatI & 3);
 			// (Tyrian3D: an episode-7 boss's piece with a look, the events 202 right before it: its parts instead)
 			int look_from = e;
@@ -2166,6 +2399,264 @@ static bool out_of_reach(int i)
 	const int carried = slot < 25 ? 0 : slot < 50 || slot >= 75 ? backMove : backMove3;
 	return enemy[i].ey + (enemy[i].size == 1 ? 28 : 14) <= -15 - l3d_field_ahead &&  // (shots: shots.c)
 	       enemy[i].eyc + enemy[i].fixedmovey + carried <= 0;
+}
+
+// Whether a shot at x, y meets enemy i (as the original: rw and rh half the size of a shot of the option shapes, 0 for
+// the others). (Tyrian3D: one kept out of sight above the wide playfield, not coming down, is not to be hit there.)
+static bool shot_meets(int i, int x, int y, int rw, int rh)
+{
+	const int dx = abs(enemy[i].ex + enemy[i].mapoffset - x - rw);
+	const bool met = enemy[i].enemycycle == 0 ? dx < 25 + rw && abs(enemy[i].ey - y - 12 - rh) < 29 + rh
+	                                          : dx < 13 + rw && abs(enemy[i].ey - y - 6 - rh) < 15 + rh;
+	return met && !(l3d_field_ahead > 0 && out_of_reach(i));
+}
+
+/*
+ * Tyrian3D dev: TYR3D_PROBE_HITS=1 (tools/reach.py) tries every enemy, made or shown coming, from the tick its middle
+ * shows in the window, every tick with a shot that does nothing right under it, until one is a hit, and says how long
+ * that took. (As the shots' own hits: only where a shot lives, through coming_meet_shot and shot_meets.)
+ */
+typedef struct
+{
+	Uint8 state;  // 0 not seen, 1 seen, 2 hit
+	Uint16 id;
+	Uint8 link;
+	Sint16 row, column;  // where it was first seen
+	Uint32 waited, clock;  // the ticks it showed so far without a hit
+	const char *why;     // no hit so far
+} Probe;
+
+static Probe probe_enemy[ENEMY_SLOTS], probe_event[EVENT_MAXIMUM][4];
+static Uint32 probe_tick;
+
+static bool probing(void)
+{
+	static int on = -1;
+	if (on < 0)
+		on = SDL_getenv("TYR3D_PROBE_HITS") != NULL;
+	return on;
+}
+
+// TYR3D_PROBE_HITS=old: the shots as they were, ending with the field and going through what is only shown coming (to see
+// that the test finds it).
+static bool probing_old(void)
+{
+	return probing() && strcmp(SDL_getenv("TYR3D_PROBE_HITS"), "old") == 0;
+}
+
+static void probe_say(const Probe *p, const char *what, int row)
+{
+	printf("reach: %s %s clock %u enemy %u link %u seen at %d,%d hit at row %d after %u ticks: %s\n", levelName, what, (unsigned)p->clock,
+	       p->id, p->link, p->column, p->row, row, (unsigned)p->waited, p->why != NULL ? p->why : "-");
+}
+
+// An enemy taken from its slot, or a slot taken anew.
+static void probe_forget(int i)
+{
+	if (probing() && probe_enemy[i].state == 1)
+		probe_say(&probe_enemy[i], "MISS", 999);
+	probe_enemy[i].state = 0;
+}
+
+static void probe_seen(Probe *p, int id, int link, int x, int y)
+{
+	if (p->state != 0 || !rgpu_playfield_shows(x + 6.0f, y + 7.0f))
+		return;
+	*p = (Probe){ .state = 1, .id = (Uint16)id, .link = (Uint8)link, .row = (Sint16)y, .column = (Sint16)x, .clock = curLoc };
+}
+
+// Not hit this tick: one more it showed (out of sight again, or not coming any more until the level's loop comes round,
+// it doesn't).
+static void probe_wait(Probe *p, int x, int y)
+{
+	if (p->state == 1 && rgpu_playfield_shows(x + 6.0f, y + 7.0f))
+		++p->waited;
+}
+
+// How much of each boss (its bar's link's enemies on the screen) the maps drawn over it hide, every second of its fight
+// ("cover:"): CRUSTGATE's middle boss lay under its rocks (the user, 2026-12-23).
+static void boss_cover_probe(void)
+{
+	if (probe_tick % 35 != 0)
+		return;
+	const bool over_all_2 = background2over == 2, solid_2 = !wild || background2notTransparent;
+	for (unsigned int b = 0; b < COUNTOF(boss_bar); ++b)
+	{
+		if (boss_bar[b].link_num == 0)
+			continue;
+		int points = 0, covered = 0, pieces = 0, layers = 0;
+		for (int i = 0; i < enemy_slots(); ++i)
+		{
+			if (enemyAvail[i] != 0 || enemy[i].linknum != boss_bar[b].link_num || out_of_reach(i))
+				continue;
+			const int layer = layer_of_slot(i), x0 = enemy[i].ex + enemy[i].mapoffset - (enemy[i].size == 1 ? 6 : 0),
+			          y0 = enemy[i].ey - (enemy[i].size == 1 ? 7 : 0), size = enemy[i].size == 1 ? 24 : 12;
+			const bool ground = layer == 25 || layer == 75;
+			const bool under_2 = solid_2 && (over_all_2 || (ground && background2over == 1));
+			const bool under_3 = ground || (background3over == 1 && !(layer == 50 ? topEnemyOver : skyEnemyOverAll)) ||
+			                     (layer == 0 && background3over == 0 && !skyEnemyOverAll);
+			++pieces;
+			layers |= 1 << (layer / 25);
+			for (int k = 0; k < 16; ++k)
+			{
+				const int x = x0 + size * (2 * (k % 4) + 1) / 8, y = y0 + size * (2 * (k / 4) + 1) / 8;
+				if (x < 0 || x >= 260 || y < 0 || y >= 184)
+					continue;
+				++points;
+				covered += (under_2 && background_covers(2, x, y)) || (under_3 && background_covers(3, x, y));
+			}
+		}
+		if (points > 0)
+			printf("cover: %s clock %u link %u pieces %d layers %d hidden %d of %d\n", levelName, (unsigned)curLoc,
+			       boss_bar[b].link_num, pieces, layers, covered, points);
+	}
+}
+
+/*
+ * Tyrian3D dev: TYR3D_PROBE_SHOTS=<k>/<n> (tools/reach.py weapons) fires every weapon there is, each once, in a level with
+ * no enemies, and says where the topmost of its shots was last seen and why it ended there ("shots:"): each port's, both
+ * modes, at powers 1, 6 and 11, each sidekick's, each special's. (k/n: the k-th of n parts of them.)
+ */
+typedef struct { const char *kind; int id, power; JE_word weapon; } ProbeWeapon;
+
+static void shots_probe(void)
+{
+	static int part = -1, parts = 1, count, at = -1, waited;
+	static ProbeWeapon all[1024];
+	static struct { bool alive; int x, y, left; } was[MAX_PWEAPON];
+	static struct { int x, y, left; bool shown; } top;
+	if (part < 0)
+	{
+		const char *said = SDL_getenv("TYR3D_PROBE_SHOTS");
+		part = said == NULL ? 0 : SDL_max(SDL_atoi(said), 1);
+		if (said != NULL && strchr(said, '/') != NULL)
+			parts = SDL_max(SDL_atoi(strchr(said, '/') + 1), 1);
+	}
+	if (part == 0)
+		return;
+	maxEvent = 0;
+	enemiesActive = false;
+	memset(enemyAvail, 1, sizeof(enemyAvail));
+	player[0].x = 130, player[0].y = 160;
+	power = 900;
+	if (at < 0)
+	{
+		static bool taken[WEAP_NUM + 1];
+		for (int p = 1; p <= PORT_NUM; ++p)
+			for (int m = 0; m < SDL_clamp(weaponPort[p].opnum, 1, 2); ++m)
+				for (int k = 0; k < 11; k += 5)
+					if (weaponPort[p].op[m][k] <= WEAP_NUM && !taken[weaponPort[p].op[m][k]])
+						taken[weaponPort[p].op[m][k]] = true,
+						all[count++] = (ProbeWeapon){ "port", p, k + 1, weaponPort[p].op[m][k] };
+		for (int o = 1; o <= OPTION_NUM; ++o)
+			if (options[o].wpnum <= WEAP_NUM && !taken[options[o].wpnum])
+				taken[options[o].wpnum] = true, all[count++] = (ProbeWeapon){ "sidekick", o, 0, options[o].wpnum };
+		for (int s = 1; s <= SPECIAL_NUM; ++s)
+			if (special[s].wpn <= WEAP_NUM && !taken[special[s].wpn])
+				taken[special[s].wpn] = true, all[count++] = (ProbeWeapon){ "special", s, 0, special[s].wpn };
+		at = part - 1;
+		waited = -1;
+	}
+	int alive = 0;
+	for (int i = 0; i < MAX_PWEAPON - 1; ++i)
+	{
+		if (waited >= 0 && (was[i].alive || shotAvail[i] != 0) && playerShotData[i].shotY <= top.y)
+			top.x = playerShotData[i].shotX, top.y = playerShotData[i].shotY, top.left = shotAvail[i] != 0 ? shotAvail[i] : was[i].left - 1,
+			top.shown = rgpu_playfield_shows(top.x + 6.0f, (float)top.y);
+		was[i].alive = shotAvail[i] != 0;
+		was[i].left = shotAvail[i];
+		alive += was[i].alive;
+	}
+	if (waited >= 0 && alive > 0 && ++waited < 150)
+		return;
+	if (waited >= 0)
+	{
+		const ProbeWeapon *w = &all[at];
+		const char *name = w->kind[0] == 'p' ? weaponPort[w->id].name : w->kind[1] == 'i' ? options[w->id].name : special[w->id].name;
+		if (top.y < 1000)
+			printf("shots: %s %d power %d weapon %d top %d at %d left %d %s %s: %s\n", w->kind, w->id, w->power, w->weapon, top.y, top.x,
+			       top.left, top.shown ? "SHOWN" : "past", alive > 0 ? "stays" : "ended", name);
+		at += parts;
+	}
+	memset(shotAvail, 0, sizeof(shotAvail));
+	memset(was, 0, sizeof(was));
+	if (at >= count)
+	{
+		printf("shots: over, %d of %d weapons, the window's top at row %d, shots to row %d\n", (count + parts - part) / parts, count,
+		       -rgpu_rows_ahead(1000), -15 - l3d_shot_ahead);
+		fflush(stdout);
+		exit(0);
+	}
+	top.y = 1000;
+	waited = 0;
+	const JE_WeaponType *weapon = &weapons[all[at].weapon];
+	shotMultiPos[0] = 0;
+	for (int k = 0; k < SDL_max(weapon->max, 1); k += SDL_max(weapon->multi, 1))
+		player_shot_create(0, 0, player[0].x, player[0].y, player[0].x, player[0].y, all[at].weapon, 1);
+}
+
+static void reach_probe(void)
+{
+	shots_probe();
+	if (!probing())
+		return;
+	++probe_tick;
+	boss_cover_probe();
+	for (int l = 0; l < 4; ++l)
+		for (int c = 0; c < coming_count[l]; ++c)
+		{
+			const ComingEnemy *in = &coming[l][c];
+			const int e = in->event;
+			if (prespawned[e])
+				continue;
+			Probe *p = &probe_event[e][in->part];
+			probe_seen(p, eventRec[e].eventdat + in->part, eventRec[e].eventdat4, in->x, in->y);
+			if (p->state != 1)
+				continue;
+			int ticks, rise;
+			const char *refused = coming_refused(e, &ticks, &rise);
+			if (refused != NULL || in->y + 4 < -15 - l3d_shot_ahead)
+				p->why = refused != NULL ? refused : "too far";
+			const int y = SDL_max(in->y + 4, -15 - l3d_shot_ahead);
+			if (probing_old())
+			{
+				p->why = "only shown";
+				probe_wait(p, in->x, in->y);
+				continue;
+			}
+			coming_meet_shot(in->x, y, 0, 0);
+			if (prespawned[e] || (refused == NULL && abs(in->y - y - 6) < 15))
+			{
+				probe_say(p, prespawned[e] ? "hit" : "NOT MADE", in->y);
+				p->state = 2;
+			}
+			probe_wait(p, in->x, in->y);
+		}
+	for (int i = 0; i < enemy_slots(); ++i)
+	{
+		Probe *p = &probe_enemy[i];
+		if (enemyAvail[i] == 1)
+		{
+			probe_forget(i);
+			continue;
+		}
+		if (enemyAvail[i] != 0 || enemy[i].scoreitem || enemy[i].egr[SDL_max(enemy[i].enemycycle, 1) - 1] == 999 ||
+		    enemy[i].egr[SDL_max(enemy[i].enemycycle, 1) - 1] == 0)
+			continue;
+		const int x = enemy[i].ex + enemy[i].mapoffset;
+		probe_seen(p, enemy[i].enemytype, enemy[i].linknum, x, enemy[i].ey);
+		if (p->state != 1)
+			continue;
+		const int y = SDL_max(enemy[i].ey + 4, -15 - l3d_shot_ahead);
+		if (y <= 190 + l3d_field_behind() && shot_meets(i, x, y, 0, 0))
+		{
+			probe_say(p, "hit", enemy[i].ey);
+			p->state = 2;
+		}
+		else
+			p->why = y != enemy[i].ey + 4 ? "too far" : out_of_reach(i) ? "kept away" : "no hit";
+		probe_wait(p, x, enemy[i].ey);
+	}
 }
 
 // Tyrian3D: whether a link's enemies are there, as event 70 looks: in episode 6 not a link's pieces that are all out of
@@ -2416,7 +2907,7 @@ enemy_still_exists:
 			if (enemy[i].edamaged == 1)
 				goto draw_enemy_end;
 
-			if (!stranded_enemy(i))
+			if (!stranded_enemy(i) && !arriving[i].on)
 				enemyOnScreen++;
 
 			if (enemy[i].iced)
@@ -2544,8 +3035,11 @@ enemy_still_exists:
 								enemyShot[b].sdmg = weapons[temp3].attack[tempPos];
 								// Tyrian3D: episode 7's shots hurt as the GBC's do on its difficulty, one more on Hard (a gun's
 								// damage + the difficulty - 1, $054d); on Easy not the point less, which halved most of them
-								if (episodeNum == EPISODE_GBC && enemyShot[b].sdmg > 0 && enemyShot[b].sdmg < 100)
-									enemyShot[b].sdmg = enemyShot[b].sdmg + SDL_max(0, difficultyLevel - DIFFICULTY_NORMAL);
+								if ((episodeNum == EPISODE_GBC || gbc_arm.sting > 0) && enemyShot[b].sdmg > 0 && enemyShot[b].sdmg < 100)
+								{
+									const int hurts = enemyShot[b].sdmg + (episodeNum == EPISODE_GBC ? SDL_max(0, difficultyLevel - DIFFICULTY_NORMAL) : 0);
+									enemyShot[b].sdmg = SDL_min(99, gbc_arm.sting > 0 ? (hurts * gbc_arm.sting + 50) / 100 : hurts);
+								}
 								enemyShot[b].tx = weapons[temp3].tx;
 								enemyShot[b].ty = weapons[temp3].ty;
 								enemyShot[b].duration = weapons[temp3].del[tempPos];
@@ -3209,6 +3703,12 @@ start_level_first:
 	                                         !play_demo && !record_demo);
 	l3d_field_ahead = l3d_field_wide ? WIDE_AHEAD : 0;
 	memset(prespawned, 0, sizeof(prespawned));
+	enemy_spares = l3d_field_wide;
+	memset(arriving, 0, sizeof(arriving));
+	memset(coming_count, 0, sizeof(coming_count));
+	memset(probe_enemy, 0, sizeof(probe_enemy));
+	memset(probe_event, 0, sizeof(probe_event));
+	l3d_shot_ahead = l3d_field_ahead;
 
 	levelTimer = false;
 	randomExplosions = false;
@@ -3229,7 +3729,7 @@ start_level_first:
 	gbc_armed_next = 0;
 	gbc_arm.nth = GBC_ARMED;
 	gbc_arm.apart = GBC_ARMED_EVERY;
-	gbc_arm.pace = gbc_arm.gun = gbc_arm.least = 0;
+	gbc_arm.pace = gbc_arm.gun = gbc_arm.least = gbc_arm.sting = 0;
 
 	JE_drawOptionLevel();
 
@@ -3428,6 +3928,10 @@ level_loop:
 	VGAScreen = game_screen;
 
 	/*---------------------------EVENTS-------------------------*/
+	// (Tyrian3D: how far the shots reach: the window's end, and an enemy's half beyond it)
+	l3d_shot_ahead = l3d_field_ahead <= 0 ? 0 : probing_old() ? l3d_field_ahead
+	                 : debug_flight_shot_ahead(SDL_clamp(rgpu_rows_ahead(l3d_field_ahead + SHOT_PAST) + 14, l3d_field_ahead,
+	                                                     l3d_field_ahead + SHOT_PAST));
 	prespawn_events();
 	voiceover_update();  // (Tyrian3D: a data cube picked up, read aloud: voiceover_cube_found)
 	while (eventRec[eventLoc-1].eventtime <= curLoc && eventLoc <= maxEvent)
@@ -3435,6 +3939,7 @@ level_loop:
 		if (prespawned[eventLoc-1])
 		{
 			prespawned[eventLoc-1] = false;  // (done ahead of time; again if a jump brings it round)
+			arriving_due(eventLoc - 1);
 			eventLoc++;
 			continue;
 		}
@@ -3654,6 +4159,7 @@ level_loop:
 
 	l3d_phase(L3D_PLAYER);
 	l3d_draw_departed_shots();  // Tyrian3D
+	reach_probe();
 
 	/* Player Shot Images */
 	for (int z = 0; z < MAX_PWEAPON; z++)
@@ -3672,6 +4178,10 @@ level_loop:
 				goto draw_player_shot_loop_end;
 			}
 
+			// (Tyrian3D: one shown coming, and not made yet, made for the hit)
+			if (z != MAX_PWEAPON - 1 && l3d_field_ahead > 0)
+				coming_meet_shot(tempShotX, tempShotY, is_special ? tempX2 : 0, is_special ? tempY2 : 0);
+
 			for (b = 0; b < enemy_slots(); b++)
 			{
 				if (enemyAvail[b] == 0)
@@ -3686,22 +4196,8 @@ level_loop:
 						chain = 0;
 						damage = 10;
 					}
-					else if (is_special)
-					{
-						collided = ((enemy[b].enemycycle == 0) &&
-						            (abs(enemy[b].ex + enemy[b].mapoffset - tempShotX - tempX2) < (25 + tempX2)) &&
-						            (abs(enemy[b].ey - tempShotY - 12 - tempY2)                 < (29 + tempY2))) ||
-						           ((enemy[b].enemycycle > 0) &&
-						            (abs(enemy[b].ex + enemy[b].mapoffset - tempShotX - tempX2) < (13 + tempX2)) &&
-						            (abs(enemy[b].ey - tempShotY - 6 - tempY2)                  < (15 + tempY2)));
-					}
 					else
-					{
-						collided = ((enemy[b].enemycycle == 0) &&
-						            (abs(enemy[b].ex + enemy[b].mapoffset - tempShotX) < 25) && (abs(enemy[b].ey - tempShotY - 12) < 29)) ||
-						           ((enemy[b].enemycycle > 0) &&
-						            (abs(enemy[b].ex + enemy[b].mapoffset - tempShotX) < 13) && (abs(enemy[b].ey - tempShotY - 6) < 15));
-					}
+						collided = shot_meets(b, tempShotX, tempShotY, is_special ? tempX2 : 0, is_special ? tempY2 : 0);
 
 					if (collided)
 					{
@@ -3737,6 +4233,8 @@ level_loop:
 						if (pooled)
 							armorleft = gbc_pool_left();
 						damage = tough_damage(b, damage);  // (Tyrian3D: a tougher enemy)
+						if (arriving[b].on && enemy[b].linknum == 254 && armorleft < 255 && armorleft <= damage)
+							damage = armorleft - 1;  // (Tyrian3D: a boss whose death jumps: not before its time)
 
 						temp = enemy[b].linknum;
 						if (temp == 0)
@@ -4883,6 +5381,50 @@ int level_checkpoint_clocks(int *clocks, int most)
 		if (eventRec[e].eventtype == CHECKPOINT_EVENT)
 			clocks[count++] = eventRec[e].eventtime;
 	return count;
+}
+
+// Tyrian3D: the level's bosses (event 79 puts a bar up for one), at most `most` of them, each from `from`, a little before
+// the first of its pieces is made (its links' within BOSS_COMES clock before the bar), to the clock of its bar: how many.
+// And those without a bar's event: where episode 7's boss song starts (the GBC's bosses show theirs by themselves,
+// gbc_pool_join), and where the level jumps on once enemy 254 is gone (event 57: TIME WAR's, ALE's).
+#define BOSS_COMES 400
+#define BOSS_LEAD 60
+
+int level_boss_clocks(int *from, int *to, int most)
+{
+	int count = 0;
+	for (int e = 0; e < maxEvent && e < EVENT_MAXIMUM && count < most; ++e)
+	{
+		const struct JE_EventRecType *bar = &eventRec[e];
+		if (bar->eventtype == GBC_SONG || bar->eventtype == 57)
+		{
+			bool barred = bar->eventdat <= 0;
+			for (int k = 0; k < maxEvent && k < EVENT_MAXIMUM && !barred; ++k)
+				barred = eventRec[k].eventtype == 79 && eventRec[k].eventdat > 0 && abs(eventRec[k].eventtime - bar->eventtime) <= BOSS_COMES;
+			if (barred)
+				continue;
+		}
+		else if (bar->eventtype != 79 || bar->eventdat <= 0)
+			continue;
+		int first = bar->eventtime;
+		for (int k = e - 1; k >= 0 && eventRec[k].eventtime + BOSS_COMES >= bar->eventtime; --k)
+		{
+			int parts, bottom_y;
+			bool custom;
+			const int link = eventRec[k].eventdat4;
+			if (bar->eventtype == 79 && (eventRec[k].eventtype == GBC_SONG ||
+			    (link != 0 && (link == bar->eventdat || link == bar->eventdat2) && spawn_slots(&eventRec[k], &parts, &bottom_y, &custom) >= 0)))
+				first = eventRec[k].eventtime;
+		}
+		from[count] = SDL_max(first - BOSS_LEAD, 1);
+		to[count++] = bar->eventtime;
+	}
+	return count;
+}
+
+bool boss_bar_up(void)
+{
+	return boss_bar[0].link_num != 0 || boss_bar[1].link_num != 0;
 }
 
 // (The mini-game's weapons, kit_restore.)
@@ -6602,9 +7144,12 @@ void JE_displayText(void)
 // taken.
 static int free_enemy_slot_after(int offset, int last)
 {
-	for (int i = offset; i < offset + LAYER_ENEMIES; ++i)
+	const bool early = prespawn_rise > 0 && episodeNum != EPISODE_GBC && enemy_spares;
+	for (int i = offset; i < offset + LAYER_ENEMIES && !early; ++i)
 		if (enemyAvail[i] == 1 && i > last)
 			return i;
+	if (episodeNum != EPISODE_GBC && !early)
+		return -1;
 	for (int i = PC_ENEMY_SLOTS; i < enemy_slots(); ++i)
 		if (enemyAvail[i] == 1 && i > last)
 		{
@@ -6811,6 +7356,7 @@ uint JE_makeEnemy(struct JE_SingleEnemyType *enemy, Uint16 eDatI, Sint16 uniqueS
 	enemy->size = enemyDat[eDatI].esize;
 	enemy->linknum = 0;
 	gbc_pool_forget(enemy);  // (Tyrian3D)
+	arriving_forget(enemy);
 	toughness_forget(enemy);
 	enemy->edamaged = enemyDat[eDatI].dani < 0;
 	enemy->enemydie = enemyDat[eDatI].eenemydie;
@@ -7155,6 +7701,7 @@ void JE_eventJump(JE_word jump)
 	if (SDL_getenv("TYR3D_LOG_JUMPS") != NULL)
 		printf("jump: clock %u -> %u\n", (unsigned)curLoc, jump == 65535 ? (unsigned)returnLoc : (unsigned)jump);
 
+	arriving_lost();  // (Tyrian3D)
 	if (jump == 65535)
 	{
 		curLoc = returnLoc;
@@ -7178,7 +7725,7 @@ bool JE_searchFor/*enemy*/(JE_byte PLType, JE_byte* out_index)
 
 	for (int i = 0; i < enemy_slots(); i++)
 	{
-		if (enemyAvail[i] == 0 && enemy[i].linknum == PLType)
+		if (enemyAvail[i] == 0 && enemy[i].linknum == PLType && !arriving[i].on)
 		{
 			found_id = i;
 			if (galagaMode)
@@ -7521,6 +8068,12 @@ void JE_eventSystem(void)
 						enemy[temp].eyccadd = -1;
 				}
 
+				// (Tyrian3D: an enemy left over from a wave whose link another has taken since hasn't its pictures: it keeps
+				// its own, where it was drawn from past them; DELI RUIN crashed on it, 2026-12-24)
+				const int shown_to = SDL_max(eventRec[eventLoc-1].eventdat5, eventRec[eventLoc-1].eventdat6);
+				if (shown_to > 0 && (shown_to > (int)COUNTOF(enemy[temp].egr) || enemy[temp].egr[shown_to - 1] == 0))
+					continue;
+
 				if (eventRec[eventLoc-1].eventdat5 > 0)
 				{
 					enemy[temp].enemycycle = eventRec[eventLoc-1].eventdat5;
@@ -7558,6 +8111,11 @@ void JE_eventSystem(void)
 		{
 			if (enemy[temp].linknum == eventRec[eventLoc-1].eventdat4)
 			{
+				// (Tyrian3D: one that hasn't the pictures keeps its own, as in event 20.)
+				const int shown_to = SDL_max(eventRec[eventLoc-1].eventdat, eventRec[eventLoc-1].eventdat2);
+				if (shown_to > (int)COUNTOF(enemy[temp].egr) || (shown_to > 0 && enemy[temp].egr[shown_to - 1] == 0))
+					continue;
+
 				enemy[temp].aniactive = 1;
 				enemy[temp].aniwhenfire = 0;
 				if (eventRec[eventLoc-1].eventdat2 > 0)
@@ -8190,6 +8748,9 @@ void JE_eventSystem(void)
 		gbc_arm.pace = eventRec[eventLoc-1].eventdat3 + eventRec[eventLoc-1].eventdat5;  // (a byte each, 127 at most)
 		gbc_arm.least = eventRec[eventLoc-1].eventdat6;
 		gbc_arm.gun = episodeNum == EPISODE_GBC ? 0 : eventRec[eventLoc-1].eventdat4;
+		// (Another episode's: d6 percent more than they do, its d4 being the gun.)
+		gbc_arm.sting = episodeNum == EPISODE_GBC ? eventRec[eventLoc-1].eventdat4 :
+		                eventRec[eventLoc-1].eventdat6 > 0 ? 100 + eventRec[eventLoc-1].eventdat6 : 0;
 		break;
 
 	case SIDE_VIEW_EVENT:  // Tyrian3D: the level seen from the side (d1 1) or from above again (0)

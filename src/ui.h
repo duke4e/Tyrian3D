@@ -66,7 +66,7 @@ typedef enum
 	UI_SCREEN_ENDING,      // the game's ending animation as a 3D scene (jukebox3d.h), nothing over it
 	UI_SCREEN_SHOP,        // the store between levels (game_menu.c), its pages (UIShop.page)
 	// Over a level's 3D view (rgpu_present_3d_menu), the game halted under them:
-	UI_SCREEN_LEVEL_MENU,  // the in-game options and their 3D page: rows as setup's
+	UI_SCREEN_LEVEL_MENU,  // the options: the settings' tabs over the level
 	UI_SCREEN_LEVEL_HELP,  // the in-game help (F1): what the HUD shows
 	UI_SCREEN_LEVEL_PAUSE, // paused
 	UI_SCREEN_LEVEL_END,   // the level's end: its results
@@ -75,7 +75,7 @@ typedef enum
 typedef enum
 {
 	UI_ITEM_ACTION,  // chosen with Enter or a click
-	UI_ITEM_CHOICE,  // a value, chosen from a picker (or turned with Left / Right: UIMenu.values_turn)
+	UI_ITEM_CHOICE,  // a value, chosen from a picker
 	UI_ITEM_BAR,     // a level (the volumes)
 } UIItemKind;
 
@@ -454,7 +454,6 @@ typedef struct
 	float message_alpha;
 	char level[16];
 	float title_alpha;           // the level's name, at the start
-	bool paused, leave_asked;    // paused; and asked whether to leave (Esc again)
 } UIRail;
 
 // The secrets (the title's Secrets: secrets.c): their kinds as tabs, how many of each are found of how many,
@@ -490,9 +489,8 @@ typedef struct
 	const SDL_Color *palette;
 	// A point of the screen the original takes for nothing (where the mouse is off the widgets).
 	SDL_Point nowhere;
-	bool values_turn;  // the values turn with Left / Right (the in-game options), no pickers
-	bool enter_turns;  // and with Enter too (their 3D page)
-	bool preview;      // the menu at the playfield's side, the 3D view behind it bright (the in-game graphics)
+	bool over_rail;    // the options over a level flown on the rail: its scene behind them (render_gpu_scenes.c)
+	bool preview;      // the menu at the playfield's side, the 3D view behind it bright (the 3D and Quality pages)
 	char hint[112];    // a line at the foot (the store's help line), or ""
 	bool hold;         // shown whatever the screen shows until released (ui_menu_release): it animates
 	int wheel;         // what the mouse wheel does on it (UI_WHEEL_*)

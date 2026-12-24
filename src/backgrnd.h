@@ -46,6 +46,7 @@ void draw_background_1(SDL_Surface *surface);
 void draw_background_2(SDL_Surface *surface);
 void draw_background_2_blend(SDL_Surface *surface);
 void draw_background_3(SDL_Surface *surface);
+bool background_covers(int layer, int x, int y);  // Tyrian3D: background 2 or 3 has a pixel at this place of the screen
 
 void JE_filterScreen(JE_shortint col, JE_shortint generic_int);
 

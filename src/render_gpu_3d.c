@@ -1746,6 +1746,33 @@ bool rgpu_playfield_to_window(float x, float y, float *wx, float *wy)
 	return true;
 }
 
+bool rgpu_playfield_shows(float x, float y)
+{
+	float wx, wy;
+	return rgpu_playfield_to_window(x, y, &wx, &wy) && wx >= 0 && wy >= 0 && wx <= shown_view.window_w && wy <= shown_view.window_h;
+}
+
+int rgpu_rows_ahead(int most)
+{
+	if (!shown_view.valid)
+		return 0;
+	// Where the window's edge (clip coordinate = edge * w) crosses the plane, along z.
+	const float *m = shown_view.camera.view_projection.m;
+	const bool side = shown_view.camera.sideways;
+	const int r = side ? 0 : 1;
+	const float edge = !side && shown_view.camera.right[0] < 0 ? -1.0f : 1.0f;  // (upside down: the window's bottom)
+	const float x = l3d_field_x() + l3d_field_w() / 2.0f, y = shown_view.reference;
+	const float at = m[r] * x + m[4 + r] * y + m[12 + r] - edge * (m[3] * x + m[7] * y + m[15]);
+	const float per = m[8 + r] - edge * m[11];
+	if (fabsf(per) < 1e-6f)
+		return most;
+	const float z = -at / per;
+	const float w = m[3] * x + m[7] * y + m[11] * z + m[15];
+	if (w <= 1e-3f || z < -(float)most)  // (past the horizon)
+		return most;
+	return (int)ceilf(SDL_max(-z, 0.0f));
+}
+
 void rgpu_present_3d_menu(const SDL_Surface *screen, const Uint8 *backdrop, const int (*shades)[4], int shade_count,
                           const float fade[4], const L3DFrame *frame, const SDL_Rect *dst, SDL_Rect *screen_rect, bool modern)
 {

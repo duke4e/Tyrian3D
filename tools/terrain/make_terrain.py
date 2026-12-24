@@ -37,6 +37,9 @@ freeze keeps each map's classes (their centres) in tools/terrain/centroids.json,
 build then use, so the heights stay with their surfaces. Freeze with the map exported with the side
 columns its heights were chosen on, before exporting it with new ones.
 
+TYR3D_TERRAIN_DIR=<folder>: build writes there instead (the game reads its terrain there with the same switch), to try
+settings beside the assets; copy the maps' .era, .std and .veg into it first.
+
 levels.json, by map: "classes" (how many), "heights" ({class: height or "~"}), and optionally
 "softness" (how far cliffs spread, pixels), "detail" (relief of the surface's detail), "rolling"
 (the height of gentle hills and hollows over the whole map, for a map of one surface), "void"
@@ -53,11 +56,26 @@ towers under its girders), "roads": false (no roads along what moves, for maps w
 swim or hover over the terrain rather than walk on it), "thin" (pixels: raised ground narrower than that is a cliff's
 lit rim or dark wall read as a surface of its own, a wall standing round the island: it takes the height beside it;
 SAVARA V, HARVEST, both TYRIANs, 2026-12-23), "least" (pixels: a raised patch smaller than that is a spot of another
-ground, not a pillar: TYRIAN's dark spots in its sand), "foot" (pixels: the shadow painted under
-every cliff, read as part of it, was a ledge at its foot: CAMANIS), "blocks" ({"lit": [classes], "dark": [classes], "between": [classes],
-"height"}: buildings painted with a lit rim above and a dark one below, raised whole, roof and rims: ASTCITY's, of which
-only the lit rim stood up, a dam along each block), "pits" (pixels: the other way round, a hollow narrower than that in raised
-ground is a shadow painted on it: WINDY's boulders had a hole each).
+ground, not a pillar: TYRIAN's dark spots in its sand), "pits" (pixels: the other way round, a hollow narrower
+than that in raised ground is a shadow painted on it: WINDY's boulders had a hole each).
+
+What the classes alone leave flat or as a bare step (2026-12-24; the user, on GLACIER with the Steep camera: the lower
+layer flat under painted cliffs), all optional:
+"slope": true: the "~" pixels between two surfaces are the slope from one to the other, over the painted cliff's face,
+instead of half one, half the other with a step in the middle; a "~" patch by itself on the lowest ground is a rock as
+high as the highest. "thin" (12 unless given) and "least" (300) then say which raised bits are too small to be a surface
+and count as "~". "surfaces" ({"high": height, "low": height}): the tiles that are plainly a plateau's top or the floor
+(relief.json, by tileset) take that height, whatever their classes say (GLACIER, DEEP ICE, CAMANIS, ICE EXIT).
+"relief" ({"step": height, "relax": pull back to 0}): heights from the tiles' painted bevels (relief.json: a tile's
+corners, up or down), for maps of one colour whose plinths, terraces and cliffs only the bevels tell (ASTCITY, TORM).
+"mounds" (a list of {"classes", "tiles" (numbers, or a set's name in relief.json), "colours" or "not" with "within";
+"least", "most"; "height", "width", "flat", "front", "base"}): pieces that stand on the ground, or are sunk in it with a
+height below 0: lava pools, walkways over water, forts seen from the front; see mounds(). With no classes and no tiles it
+is all that is there: ships' hulls, pipes and asteroids over space, rounded, their tops left at 0 by a "base" as far below
+(a background 2 drawn under the ground's enemies lies 2 over the ground: GRYPHON's pipes went under raised platforms).
+"domes" (their height for their radius): the balls painted within tiles (relief.json) as half balls: BUBBLES, EYESPY.
+"woods" ({"light", "height"}, a solid's): the clumps of trees painted on it stand up as high as their trees, which
+make_vegetation.py plants on them (HARVEST's background 3, STARFALL's woods).
 
 Backgrounds 2 and 3 (their maps' entries with "solid": true) become solids: their plane on top,
 rounded off over "bevel" pixels at the edges, walls down to the ground where they are clear (the game only makes them
@@ -67,6 +85,8 @@ cut away round every ground enemy under them and along its whole track, which to
 episode 7's TYRIAN plateau; "clear": true still does that for a map that needs it. A background 2 that the game draws under
 the ground's enemies and that covers the whole map (ICESECRET's ice, over a ground that never shows)
 is the ground instead: its entry has "ground": true, and its terrain is made as the ground's is.
+Pipes and rails over space stay flat pictures (STATION, GRYPHON, BRAINIAC, VAULT): as solids their walls hang into the
+deep like curtains (tried 2026-12-24).
 """
 import json
 import os
@@ -76,15 +96,18 @@ import zlib
 
 import numpy as np
 from PIL import Image, ImageDraw
-from scipy import ndimage
+from scipy import ndimage, sparse
+import scipy.sparse.linalg  # noqa: F401
 from scipy.cluster.vq import kmeans2
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 MAPS = os.path.join(ROOT, "export", "maps")
-OUT = os.path.join(ROOT, "assets", "terrain")
+# (TYR3D_TERRAIN_DIR: the game's switch for a terrain folder of one's own, to try things in; it needs the .era files too)
+OUT = os.environ.get("TYR3D_TERRAIN_DIR") or os.path.join(ROOT, "assets", "terrain")
 REVIEW = os.path.join(ROOT, "export", "terrain")
 GROUND = os.path.join(REVIEW, "ground.txt")
 LEVELS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "levels.json")
+RELIEF = os.path.join(os.path.dirname(os.path.abspath(__file__)), "relief.json")
 CENTROIDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "centroids.json")
 
 SAMPLE = 2           # game pixels per height sample
@@ -758,6 +781,15 @@ def cmd_classify(name):
     print(f"{name} ({info.get('level', '?').strip()}): {path}; standing enemies by class {list(on)}")
 
 
+def woods(rgb, s):
+    """The clumps of trees of a map whose settings have "woods" ({"light": how bright their tops are, "height"}): their
+    canopies, bright tops close together on a darker meadow (HARVEST's background 3)."""
+    tops = ndimage.gaussian_filter(rgb @ np.array([0.299, 0.587, 0.114], np.float32), 1.5) > s["woods"]["light"]
+    tops &= (rgb[..., 1] > rgb[..., 0] * 1.12) & (rgb[..., 1] > rgb[..., 2] * 1.05)
+    near = ndimage.distance_transform_edt(~np.pad(tops, 12)) <= 8
+    return ndimage.binary_opening((ndimage.distance_transform_edt(near) > 7)[12:-12, 12:-12], np.ones((7, 7)))
+
+
 def solid_heights(rgb, opaque, s):
     """Background 2 or 3 as a solid: its plane on top, rounded off at the edges, where it is clear
     a hole (the walls go down to the ground)."""
@@ -768,6 +800,9 @@ def solid_heights(rgb, opaque, s):
     h = -s.get("bevel_depth", 4.0) * np.clip(1 - inside / bevel, 0, 1) ** 2
     detail = ndimage.gaussian_filter(lum, 1.0) - ndimage.gaussian_filter(lum, 4.0)
     h += s.get("detail", 4.0) * detail
+    if "woods" in s:  # the woods as high as their trees, down to the meadow over the dark they stand in
+        away = ndimage.distance_transform_edt(~woods(rgb, s))
+        h += s["woods"]["height"] * np.clip(1 - away / 7, 0, 1)
     return h, ~opaque
 
 
@@ -808,29 +843,159 @@ def material_heights(rgb, labels, s):
     return out
 
 
-def painted_blocks(labels, lit, dark, between):
-    """Buildings painted with the light from the top left: a lit rim above, a dark one below, the ground's own tiles
-    between them on the roof (ASTCITY's rounded blocks and pipes). What lies from a lit rim to the dark one after it, down
-    each column or along each row; `between`: classes that end a block (its canals)."""
-    def large(mask, least=60):
-        parts, n = ndimage.label(mask, np.ones((3, 3)))
-        return mask & (np.bincount(parts.ravel(), minlength=n + 1) >= least)[parts]
-    lit, dark, stop = (large(np.isin(labels, c)) for c in (lit, dark, between))
-    marks = np.select([lit, dark, stop], [1, 2, 3], 0)
+def slopes(target, inherit, hole, reach):
+    """The "~" pixels as slopes between the surfaces beside them: each piece of them lies between the two nearest
+    surfaces of other heights that it touches, by its distance from each (a cliff's painted face, a tile tall, was half
+    plateau and half ground with a step in its middle), those more than `reach` pixels away counted as at `reach`. A
+    piece that touches the lowest surface alone is a rock by itself, all face and no top to tell: it goes up to the
+    highest, over a tile's height from below and quickly from its other sides."""
+    parts, n = ndimage.label(inherit, np.ones((3, 3)))
+    near = [np.full(target.shape, np.inf, np.float32) for _ in range(2)]
+    high = [np.zeros(target.shape, np.float32) for _ in range(2)]
+    fixed = ~inherit & ~hole
+    surfaces = np.unique(target[fixed])
+    others = np.zeros(n + 1, bool)  # (the pieces beside something else than the lowest)
+    for height in surfaces:
+        surface = fixed & (target == height)
+        touched = np.zeros(n + 1, bool)
+        touched[parts[ndimage.binary_dilation(surface, np.ones((3, 3))) & inherit]] = True
+        others |= touched & (height > surfaces[0])
+        d = ndimage.distance_transform_edt(~surface).astype(np.float32)
+        d[~touched[parts]] = np.inf
+        first, second = d < near[0], (d >= near[0]) & (d < near[1])
+        near[1] = np.where(first, near[0], np.where(second, d, near[1]))
+        high[1] = np.where(first, high[0], np.where(second, height, high[1]))
+        near[0] = np.where(first, d, near[0])
+        high[0] = np.where(first, height, high[0])
+    near = [np.minimum(d, reach) for d in near]
+    out = np.where(inherit & np.isfinite(near[0]), high[0] + (high[1] - high[0]) * near[0] / (near[0] + near[1] + 1e-3), target)
+    count = np.bincount(parts.ravel(), minlength=n + 1)
+    rock = ~others & (count >= 300)
+    rock[0] = False
+    rock = rock[parts]
+    rows = np.arange(target.shape[0])[:, None]
+    below = np.minimum.accumulate(np.where(rock, target.shape[0], rows)[::-1], axis=0)[::-1] - rows
+    rise = np.minimum(np.clip(below / 28, 0, 1), np.clip(ndimage.distance_transform_edt(rock) / 6, 0, 1))
+    return np.where(rock, surfaces[0] + (surfaces[-1] - surfaces[0]) * rise, out).astype(np.float32)
 
-    def from_lit_to_dark(marks):
-        rows = np.arange(marks.shape[0])[:, None]
-        last = np.maximum.accumulate(np.where(marks > 0, rows, -1), axis=0)
-        after = np.minimum.accumulate(np.where(marks > 0, rows, len(rows))[::-1], axis=0)[::-1]
-        before_it = np.where(last >= 0, np.take_along_axis(marks, np.maximum(last, 0), 0), 0)
-        after_it = np.where(after < len(rows), np.take_along_axis(marks, np.minimum(after, len(rows) - 1), 0), 0)
-        return (marks == 0) & (before_it == 1) & (after_it == 2)
-    roof = from_lit_to_dark(marks) | from_lit_to_dark(marks.T).T
-    # A dark rim is a block's where a roof or a lit rim ends on it, not the shade in a recess.
-    parts, n = ndimage.label(dark, np.ones((3, 3)))
-    touched = np.unique(parts[ndimage.binary_dilation(roof | lit, np.ones((5, 5))) & dark])
-    block = roof | lit | np.isin(parts, touched[touched > 0])
-    return large(ndimage.binary_opening(ndimage.binary_closing(block, np.ones((9, 9))), np.ones((7, 7))), 200)
+
+def tile_grid(exported, info):
+    """The tiles' numbers over the whole exported map, its generated side columns too (found by their pixels); 0 for a
+    black tile, -1 for one that isn't among the level's own columns."""
+    tw, th = info["tile"]
+    shapes = np.array(info["shapes"])
+    rows, cols, side = shapes.shape[0], exported.shape[1] // tw, info.get("side_columns", 0)
+    cells = (exported[:rows * th, :cols * tw] * 255).round().astype(np.uint8)
+    cells = cells.reshape(rows, th, cols, tw, 3).transpose(0, 2, 1, 3, 4).reshape(rows, cols, -1)
+    grid = np.full((rows, cols), -1)
+    grid[:, side:side + shapes.shape[1]] = shapes
+    known = {cells[r, side + c].tobytes(): int(s) for (r, c), s in np.ndenumerate(shapes)}
+    for r in range(rows):
+        for c in [*range(side), *range(side + shapes.shape[1], cols)]:
+            grid[r, c] = known.get(cells[r, c].tobytes(), -1)
+    grid[cells.max(-1) < 12] = 0
+    return grid
+
+
+def tile_relief(grid, corners, relax, tile, shape):
+    """The relief the tiles' corners tell (relief.json: how high each corner of a bevelled tile stands over its lowest):
+    the heights of the tiles' corners that fit all of them best, every other tile level, black space free. Blocks on
+    blocks add up, into pyramids. `relax` pulls the heights back to the ground: what the tiles say goes on for some
+    1 / sqrt(relax) tiles, so a cliff with no other side (TORM's) stands over the ground below it and the land behind it
+    falls away gently. Then less the ground's own height round about (a third of the corners there are lower)."""
+    rows, cols = grid.shape
+    at = np.arange((rows + 1) * (cols + 1)).reshape(rows + 1, cols + 1)
+    size = at.size
+    table = np.zeros((max(int(grid.max()), *corners) + 2, 4), np.float32)
+    for shape_number, c in corners.items():
+        table[shape_number] = c
+    value = table[grid]
+    there = grid != 0
+    ends = [at[:-1, :-1], at[:-1, 1:], at[1:, :-1], at[1:, 1:]]
+    pairs = [(0, 1), (2, 3), (0, 2), (1, 3)]
+    a = np.concatenate([ends[i][there] for i, j in pairs])
+    b = np.concatenate([ends[j][there] for i, j in pairs])
+    rise = np.concatenate([(value[..., j] - value[..., i])[there] for i, j in pairs])
+    n = a.size
+    d = sparse.csr_matrix((np.concatenate([-np.ones(n), np.ones(n)]), (np.tile(np.arange(n), 2), np.concatenate([a, b]))),
+                          shape=(n, size))
+    h = sparse.linalg.spsolve((d.T @ d + relax * sparse.identity(size)).tocsc(), d.T @ rise).reshape(rows + 1, cols + 1)
+    used = np.zeros(size, bool)
+    used[a] = True
+    used = used.reshape(rows + 1, cols + 1)
+    ground = np.zeros(h.shape)
+    for r in range(rows + 1):  # (per row: the ground's height over the rows about it that are seen with it)
+        near = h[max(r - 8, 0):r + 9][used[max(r - 8, 0):r + 9]]
+        ground[r] = np.percentile(near, 30) if near.size else 0
+    ground = ndimage.gaussian_filter1d(ground, 4, axis=0, mode="nearest")
+    h = np.where(used, h - ground, 0)
+    h = np.sign(h) * np.minimum(np.abs(h), np.abs(h) ** 0.6)  # (a pyramid's upper steps lower: ASTCITY's has nine)
+    # Within a tile: from corner to corner, a bevel's slope a little steeper in its middle.
+    tw, th = tile
+    y, x = np.mgrid[0:th, 0:tw]
+    out = np.zeros(shape, np.float32)
+    bevelled = value.any(-1)
+    for steep, where in ((1.0, ~bevelled), (1.5, bevelled)):
+        u, v = (np.clip((np.asarray(t, np.float32) - 0.5) * steep + 0.5, 0, 1) for t in ((x + 0.5) / tw, (y + 0.5) / th))
+        for r, c in zip(*np.nonzero(where & there)):
+            out[r * th:(r + 1) * th, c * tw:(c + 1) * tw] = (
+                (h[r, c] * (1 - u) + h[r, c + 1] * u) * (1 - v) + (h[r + 1, c] * (1 - u) + h[r + 1, c + 1] * u) * v)
+    return out
+
+
+def mounds(target, rgb, grid, labels, tile, tileset, hole, spec):
+    """What stands on the ground, or is dug into it, by itself ("mounds"): boulders, pipes, walls, domes, pools. Each
+    piece rises from its edge, over `width` pixels, to `height`, rounded (or "flat": an even slope up to a level top).
+    `front`: how many pixels of it, up from its lower edge, are the painted face of what stands there (SAVARA's forts and
+    towers, seen from the front): the slope up to its top. `close`: how wide the gaps in it are that count as it (a
+    canopy's dark dots). `base`: the height it starts from, where the classes under it
+    have others of their own."""
+    mask = np.full(target.shape, "classes" not in spec and "tiles" not in spec)
+    if "classes" in spec:
+        mask |= np.isin(labels, spec["classes"])
+    if "tiles" in spec:  # (tiles' numbers, or the name of a set of them in relief.json)
+        tw, th = tile
+        numbers = json.load(open(RELIEF))["surfaces"][tileset][spec["tiles"]] if isinstance(spec["tiles"], str) else spec["tiles"]
+        mask |= np.pad(np.repeat(np.repeat(np.isin(grid, numbers), th, 0), tw, 1),
+                       ((0, target.shape[0] - grid.shape[0] * th), (0, target.shape[1] - grid.shape[1] * tw)))
+    for key, near in (("colours", True), ("not", False)):  # (only pixels near these colours, or near none of them)
+        if key in spec:
+            soft = ndimage.gaussian_filter(rgb, (1, 1, 0))
+            far = np.full(target.shape, np.inf, np.float32)
+            for c in spec[key]:
+                ref = np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], np.float32) / 255
+                far = np.minimum(far, ((soft - ref) ** 2).sum(-1))
+            mask &= (far < spec.get("within", 0.02)) == near
+    mask &= ~hole
+    mask = ndimage.binary_opening(ndimage.binary_closing(mask, np.ones((spec.get("close", 5),) * 2)), np.ones((3, 3))) & ~hole
+    parts, n = ndimage.label(mask, np.ones((3, 3)))
+    count = np.bincount(parts.ravel(), minlength=n + 1)
+    good = count >= spec.get("least", 60)
+    if "most" in spec:
+        good &= count <= spec["most"]
+    good[0] = False
+    mask = good[parts]
+    t = np.clip(ndimage.distance_transform_edt(mask) / spec.get("width", 8.0), 0, 1)
+    rise = t if spec.get("flat") else np.sqrt(np.maximum(1 - (1 - t) ** 2, 0))
+    if "front" in spec:
+        rows = np.arange(mask.shape[0])[:, None]
+        below = np.minimum.accumulate(np.where(mask, mask.shape[0], rows)[::-1], axis=0)[::-1] - rows
+        rise = np.minimum(rise, np.clip(below / spec["front"], 0, 1))
+    return np.where(mask, spec.get("base", target) + spec["height"] * rise, target)
+
+
+def domes(target, grid, info, hole, scale):
+    """The balls painted within a tileset's tiles ("domes" in relief.json: by tile, their middle from the tile's corner
+    and radius, pixels) as half balls, `scale` their height for their radius: EYESPY's eyes."""
+    tw, th = info["tile"]
+    y, x = np.mgrid[0:target.shape[0], 0:target.shape[1]]
+    for number, (cx, cy, radius) in json.load(open(RELIEF))["domes"][info["tileset"]].items():
+        for r, c in zip(*np.nonzero(grid == int(number))):
+            mx, my = c * tw + cx, r * th + cy
+            box = (slice(max(int(my - radius), 0), int(my + radius) + 2), slice(max(int(mx - radius), 0), int(mx + radius) + 2))
+            up = np.sqrt(np.maximum(radius ** 2 - (x[box] - mx) ** 2 - (y[box] - my) ** 2, 0)) * scale
+            target[box] = np.where(hole[box], target[box], np.maximum(target[box], up))
+    return target
 
 
 def heights(name, rgb, opaque, info, s, fit=None):
@@ -857,17 +1022,16 @@ def heights(name, rgb, opaque, info, s, fit=None):
         canopy = textured(lum, s["textured"]["min"])
         target[canopy] = float(s["textured"]["height"])
         inherit &= ~canopy
-    for height, where in tile_masks(rgb, info, s.get("tiles", {})).items():
+    tiles = dict(s.get("tiles", {}))
+    for surface, height in s.get("surfaces", {}).items():  # (a tileset's own tiles of high and low ground: relief.json)
+        tiles.update({str(k): height for k in json.load(open(RELIEF))["surfaces"][info["tileset"]][surface]})
+    for height, where in tile_masks(rgb, info, tiles).items():
         where &= (target != 0) | inherit  # the tile's own surfaces, not the plain ground round them
         if height == "~":
             inherit |= where
         else:
             target[where] = float(height)
             inherit &= ~where
-    if "blocks" in s:
-        block = painted_blocks(labels, s["blocks"]["lit"], s["blocks"]["dark"], s["blocks"].get("between", []))
-        target[block] = float(s["blocks"]["height"])
-        inherit &= ~block
     hole = np.zeros(labels.shape, bool)
     if "void" in s:
         space = void_mask(rgb)
@@ -881,22 +1045,40 @@ def heights(name, rgb, opaque, info, s, fit=None):
         else:
             target[space] = float(s["void"])
         inherit &= ~space
-    if inherit.any():
+    if s.get("slope") and inherit.any():
+        # What is too thin or small to be ground of its own (the line of light at a cliff's foot, a boulder) isn't one of
+        # the surfaces the slopes lie between.
+        up = (target > 3) & ~inherit & ~hole
+        whole = ndimage.binary_closing(up, np.ones((9, 9)))
+        whole = ndimage.binary_opening(whole, np.ones((s.get("thin", 12),) * 2))
+        parts, n = ndimage.label(whole)
+        small = np.bincount(parts.ravel(), minlength=n + 1) < s.get("least", 300)
+        inherit |= up & (small[parts] | ~whole)
+        target = slopes(target, inherit, hole, s["slope"] if s["slope"] is not True else 48)
+    elif inherit.any():
         _, (iy, ix) = ndimage.distance_transform_edt(inherit, return_indices=True)
         target = target[iy, ix]
-    if s.get("thin"):  # crests thinner than this: the painted rim or wall of a cliff read as ground of its own
+    if s.get("thin") and not s.get("slope"):  # crests thinner than this: a cliff's painted rim or wall read as ground
         opened = ndimage.grey_opening(target, size=(s["thin"], s["thin"]))
         target = np.where((target > 0) & (target - opened > 3), opened, target)
-    if s.get("least"):  # raised patches smaller than this many pixels: spots of another ground, no pillars
+    if s.get("least") and not s.get("slope"):  # raised patches smaller than this (pixels): spots of another ground
         parts, n = ndimage.label(target > 3)
         small = np.bincount(parts.ravel(), minlength=n + 1) < s["least"]
         small[0] = False
         target = np.where(small[parts], 0, target)
-    if s.get("foot"):  # what is raised ends this much higher up the map: the shadow painted under a cliff is flat ground
-        target = ndimage.grey_erosion(target, footprint=np.ones((s["foot"] + 1, 1)), origin=(-((s["foot"] + 1) // 2), 0))
     if s.get("pits"):
         closed = ndimage.grey_closing(target, size=(s["pits"], s["pits"]))
         target = np.where((closed > 0) & (closed - target > 3), closed, target)
+    if "relief" in s or "mounds" in s or "domes" in s:
+        grid = tile_grid(rgb if fit is None else fit, info)
+        if "relief" in s:
+            corners = {int(k): c for k, c in json.load(open(RELIEF))[info["tileset"]].items()}
+            target = target + s["relief"]["step"] * tile_relief(grid, corners, s["relief"].get("relax", 0.004), info["tile"],
+                                                                target.shape)
+        for spec in s.get("mounds", []):
+            target = mounds(target, rgb, grid, labels, info["tile"], info["tileset"], hole, spec)
+        if "domes" in s:
+            target = domes(target, grid, info, hole, s["domes"])
     # Slopes and cliffs: the classes' heights softened a little; the surface's own detail on top,
     # more of it on raised ground.
     h = ndimage.gaussian_filter(target, s.get("softness", 2.5))

@@ -161,6 +161,8 @@ def expand(level):
             boss_block = (source, template, p["start"])
         elif p["kind"] == "midboss":
             template = midboss_template(source, p)
+            if p.get("top"):
+                template = on_top(template)
             if level.get("banks"):
                 loaded = set(level["banks"]) | {21, 26}
                 template["events"] = [e for e in template["events"] if e["type"] not in W.SPAWNS or
@@ -295,7 +297,8 @@ TOP_X = 54  # what a top enemy's x is more than a ground one's for the same plac
 def on_top(boss):
     """A ground boss (6, 10) over the new level's upper maps: made among the top enemies (7), where layer 3 carries it as
     layer 1 did (boss_speeds), and the map stopped until those are gone (4: 2 for 1). ROOST's SAVARA lay under its
-    floor, seen by nobody, until 2026-12-23."""
+    floor, seen by nobody, until 2026-12-23; CRUSTGATE's MINERS, in the middle of it, under its rocks (the user, the same
+    day; tools/reach.py says how much of every boss the maps hide)."""
     events = [dict(e, type=7, d2=e["d2"] + (0 if e["d2"] in (-99, -200) else TOP_X)) if e["type"] in (6, 10) else
               dict(e, d1=2) if e["type"] in (4, 83) and e["d1"] in (0, 1) else e for e in boss["events"]]
     return dict(boss, events=events, top=True)
@@ -1194,6 +1197,8 @@ def compose(grid, wave_sources, boss_source, ground_sources, boss_time, seed, de
             placements[-1]["flip"] = True
         if gimmicks.get("dark") == "midboss":
             placements[-1]["dark"] = True
+        if gimmicks.get("midboss_top"):
+            placements[-1]["top"] = True  # (over the upper maps: on_top)
         assert all(b in banks for b in mid_banks), f"{name}'s sheets {mid_banks} do not fit with {banks}"
         # (Waves' events never in its loop: they would come round again with it.)
         windows.append((at - 200, at + loop_to + 2 + 150, at + loop_from))

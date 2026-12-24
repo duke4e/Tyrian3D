@@ -89,6 +89,9 @@ void dev_on_layers_captured(void);
 // TYR3D_DUMP_2D: the tick after a dumped one is drawn as the original game draws it, with sprites and nothing captured
 // for the 3D view (dev_flat_tick, asked as the tick's frame begins), and its picture is written (dev_on_flat_frame).
 bool dev_flat_tick(void);
+
+// TYR3D_PROBE_HITS with TYR3D_TURBO: the view is only looked up, so most ticks are made without the 3D view (once a tick).
+bool dev_unseen_tick(void);
 void dev_on_flat_frame(const Uint8 *pixels, int pitch);  // (the game screen's palette indices)
 
 #endif /* DEVTOOLS_H */

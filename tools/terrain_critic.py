@@ -93,6 +93,19 @@ def tile_shapes(letter):
     return _shapes[letter]
 
 
+def clear_arch_feet(tiles):
+    """Episode 7's maps of the tileset ')' as the 3D view has them (background3d.c clear_arch_feet): sand where the feet
+    of its stone arches are painted, whose models are whole. Without it OASIS and DESERT were looked for by names no
+    asset has, and called flat (2026-12-24)."""
+    feet = (27, 28, 29, 30, 9, 10, 37, 38, 39, 40, 19, 20)
+    if 1 in tiles:
+        for r in range(tiles.shape[0] - 1):
+            for c in range(tiles.shape[1]):
+                if tiles[r, c] == 27 and tiles[r + 1, c] == 37:
+                    box = tiles[r:r + 2, c:c + 7]
+                    box[np.isin(box, feet)] = 1
+
+
 def map_mask(picture, background):
     """Where a map's picture shows something (Layer.shown)."""
     if background > 1:
@@ -114,6 +127,8 @@ class Layer:
             blank = not 1 <= s < len(shapes) or (background > 1 and shapes[s] is None)
             table[i] = 0 if i >= SHAPES[background] or blank else s
         self.tiles = table[np.frombuffer(bytes(level.maps[background - 1]), np.uint8)].reshape(rows, width)
+        if background == 1 and level.shape_file == ')' and getattr(level, 'episode', 0) == 7:
+            clear_arch_feet(self.tiles)
         h = 14695981039346656037
         h = ((h ^ ord(level.shape_file)) * 1099511628211) & (2 ** 64 - 1)
         for s in self.tiles.ravel().tolist():
@@ -227,6 +242,7 @@ def level_list(which):
         for section, name, level in critic_code.episode_levels(ep):
             start = f'{ep}:{section}'
             if not which or start in which or str(ep) in which:
+                level.episode = ep
                 out.append((start, name, level))
     return out
 

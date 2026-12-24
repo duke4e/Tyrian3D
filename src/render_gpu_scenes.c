@@ -2014,8 +2014,8 @@ static void present_ui(const RGPUShowcase *scene)
 	// Destruct in 3D (destruct3d.h): its field, its units and shots, its screens over them.
 	if (ui_published_is(UI_SCREEN_DESTRUCT) && destruct3d_active() && present_destruct())
 		return;
-	// A level flown on the rail (rail.h): its scene, its HUD over it.
-	if (ui_published_is(UI_SCREEN_RAIL) && rail_active() && present_rail())
+	// A level flown on the rail (rail.h): its scene, its HUD or the options over it.
+	if (rail_active() && (ui_published_is(UI_SCREEN_RAIL) || (ui_published() != NULL && ui_published()->over_rail)) && present_rail())
 		return;
 	BTBHGPUWindowReport frame;
 	if (!begin_frame(&frame))

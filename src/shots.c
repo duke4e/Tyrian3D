@@ -29,6 +29,9 @@
 PlayerShotDataType playerShotData[MAX_PWEAPON + 1]; /* [1..MaxPWeapon+1] */
 JE_byte shotAvail[MAX_PWEAPON]; /* [1..MaxPWeapon] */   /*0:Avail 1-255:Duration left*/
 
+#define ACROSS 140           // rows a shot's time lets it fly that is made to cross the original's screen
+#define SLOWEST_PAST_TOP 8   // rows a tick a slowing shot keeps past the original's screen
+
 void simulate_player_shots(void)
 {
 	/* Player Shot Images */
@@ -175,6 +178,9 @@ bool player_shot_move_and_draw(
 	PlayerShotDataType* shot = &playerShotData[shot_id];
 
 	shotAvail[shot_id]--;
+	// (Tyrian3D: one whose time is up at the original's top flies on to the window's: the Ice Beam ended short of it)
+	if (shotAvail[shot_id] == 0 && shot->across && l3d_shot_ahead > 0)
+		shotAvail[shot_id] = 1;
 	if (shot_id != MAX_PWEAPON - 1)
 	{
 		const JE_integer start_x = shot->shotX, start_y = shot->shotY;  // (Tyrian3D: its step this tick)
@@ -197,6 +203,13 @@ bool player_shot_move_and_draw(
 			}
 		}
 
+		// Tyrian3D: a shot that slows down on its way up (the Vulcan Cannon's, gone at the screen's top in the original
+		// just before it stands still) doesn't past that top, where the 3D view goes on: it fell back down the screen.
+		if (l3d_shot_ahead > 0 && shot->shotYC > 0 && shot->shotY < -15 && shot->shotYM < 0 && shot->aimAtEnemy == 0)
+		{
+			shot->shotYC = 0;
+			shot->shotYM = SDL_min(shot->shotYM, -SLOWEST_PAST_TOP);
+		}
 		shot->shotYM += shot->shotYC;
 		shot->shotY += shot->shotYM;
 
@@ -227,11 +240,11 @@ bool player_shot_move_and_draw(
 		*out_shoty = shot->shotY;
 
 		if (shot->shotX < -34 - l3d_field_left() || shot->shotX > 290 + l3d_field_right() ||
-			shot->shotY < -15 - l3d_field_ahead || shot->shotY > 190 + l3d_field_behind())
+			shot->shotY < -15 - l3d_shot_ahead || shot->shotY > 190 + l3d_field_behind())
 		{
-			// Tyrian3D: one that flies off the top flies on in the 3D view.
+			// Tyrian3D: one that flies off the top or a side flies on in the 3D view, which sees further.
 			const JE_word frame = shot->shotGr + shot->shotAni;
-			if (shot->shotY < -15 && shot->shotXM <= 100 && shot->shotYM <= 100 && frame < 60000 && m3d_enabled)
+			if (shot->shotY < 190 && shot->shotXM <= 100 && shot->shotYM <= 100 && frame < 60000 && m3d_enabled)
 			{
 				const JE_word sprite = frame % 1000;
 				l3d_shot_departed(sprite > 500 ? (const void *)&spriteSheet12 : (const void *)&spriteSheet8,
@@ -534,6 +547,7 @@ JE_integer player_shot_create(JE_word portNum, uint bay_i, JE_word PX, JE_word P
 		{
 			shot->aimAtEnemy = 0;
 		}
+		shot->across = del < 255 && shot->aimAtEnemy == 0 && shot->shotYM <= -5 && shot->shotYC <= 0 && -shot->shotYM * del >= ACROSS;
 
 		shotRepeat[bay_i] = weapon->shotrepeat * (10 - player_shot_overclock) / 10;  // (Tyrian3D: overclocked, quicker)
 	}

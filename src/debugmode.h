@@ -45,6 +45,10 @@ bool checkpoint_relaunch(void);
 // for a rewind (the input played back was played on it; a change of the setting or the view in
 // between waits for the next level).
 bool debug_flight_field_wide(bool wide);
+
+// How far above the screen the shots reach this tick (l3d_shot_ahead): recorded with the input, and as recorded when it
+// is played back (the camera may have been changed since).
+int debug_flight_shot_ahead(int rows);
 // Every tick of the level's loop: keys, the pause, the speed, the replay.
 void debug_flight_tick(void);
 // In JE_playerMovement once the player's input is read: records it, or replays it.

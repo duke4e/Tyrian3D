@@ -26,6 +26,7 @@
 #include "video.h"
 
 #include <assert.h>
+#include <math.h>
 #include <string.h>
 
 /*Special Background 2 and Background 3*/
@@ -345,6 +346,16 @@ void draw_background_3(SDL_Surface *surface)
 		
 		map += 15;
 	}
+}
+
+bool background_covers(int layer, int x, int y)
+{
+	const int left = layer == 2 ? (smoothies[1] ? mapXPos : mapX2Pos) : mapX3Pos, top = (layer == 2 ? backPos2 : backPos3) - 28;
+	const int columns = layer == 2 ? 14 : 15;
+	const int column = (int)floorf((x - left) / 24.0f), row = (int)floorf((y - top) / 28.0f);
+	Uint8 **map = layer == 2 ? (Uint8 **)mapY2Pos + (smoothies[1] ? mapXbpPos : mapX2bpPos) - 12 : (Uint8 **)mapY3Pos + mapX3bpPos - 12;
+	map += row * columns + column;
+	return map_entry(map) && *map != NULL && (*map)[(y - top - row * 28) * 24 + (x - left - column * 24)] != 0;
 }
 
 void JE_filterScreen(JE_shortint col, JE_shortint int_)

@@ -1168,7 +1168,8 @@ static void build_setup(const UIMenu *m)
 		rh = SDL_max((room - head_h - foot_h - U(12)) / SDL_max(rows, 1), cap * 1.6f);
 		h = head_h + rows * rh + U(12) + foot_h;
 	}
-	const Box p = { L.safe.x + (L.safe.w - w) / 2, SDL_max((L.window.h - h - keys_h) / 2, U(24)), w, h };
+	// (Over a level, a page whose changes it shows: at the side of it.)
+	const Box p = { m->preview ? L.safe.x + U(48) : L.safe.x + (L.safe.w - w) / 2, SDL_max((L.window.h - h - keys_h) / 2, U(24)), w, h };
 	panel(p, U(22), PANEL_GLASS);
 	float top = p.y + header(p, m->crumb, m->title);
 	if (tabbed)
@@ -2675,109 +2676,13 @@ static void level_dim(float top, float bottom)
 	rect(L.window, (Colour){ 0, 0, 0, top }, (Colour){ 0, 0, 0, bottom });
 }
 
-// The in-game options (and their graphics page): rows as setup's, centred over the playfield; the graphics
-// at its left side, the 3D view behind them bright so that what each change does shows (preview).
+// The options over a level: the settings' tabs, as the main menu's (opentyr.c settings_menu), centred over the
+// playfield; the pages whose changes the level shows at its left side, the 3D view behind them bright (preview).
 static void build_level_menu(const UIMenu *m)
 {
-	if (m->preview)
-	{
-		// (A little darker under the panel only.)
-		const Box dark = { L.window.x, L.window.y, L.safe.x + L.safe.w * 0.55f, L.window.h };
-		rect(dark, (Colour){ 0, 0, 0, 0.12f }, (Colour){ 0, 0, 0, 0.2f });
-	}
-	else
+	if (!m->preview)
 		level_dim(0.32f, 0.42f);
-	const float cap = CAP_ITEM();
-	const float row_h = SDL_max(U(52), cap * 2.1f);
-	const float w = m->preview ? SDL_min(SDL_max(U(700), cap * 23), L.safe.w * 0.46f)
-	                           : SDL_min(SDL_max(U(860), cap * 28), L.safe.w - U(96));
-	const float head_h = U(30) + (m->crumb[0] != '\0' ? CAP_SMALL() + U(14) : 0) + CAP_TITLE() + U(24) + U(18);
-	const float foot_h = CAP_SMALL() * 1.75f * 2 + U(44);
-	const float keys_h = key_hints_height() + U(28);
-	// (The graphics page keeps clear of the HUD's score at the playfield's foot.)
-	const float room = L.window.h - U(48) - keys_h - (m->preview ? U(130) : 0);
-	float rh = row_h, h = head_h + m->item_count * rh + U(12) + foot_h;
-	if (h > room)
-	{
-		rh = SDL_max((room - head_h - foot_h - U(12)) / SDL_max(m->item_count, 1), cap * 1.55f);
-		h = head_h + m->item_count * rh + U(12) + foot_h;
-	}
-	// (No easing in: the menus over a level are shown again only on input.)
-	const float px = m->preview ? L.safe.x + U(48) : L.safe.x + (L.safe.w - w) / 2;
-	const Box p = { px, m->preview ? U(24) : SDL_max((L.window.h - h - keys_h) / 2, U(24)), w, SDL_min(h, room) };
-	panel(p, U(22), PANEL_GLASS);
-	const float top = p.y + header(p, m->crumb, m->title);
-	const int fits = SDL_max((int)((p.y + p.h - foot_h - U(12) - top) / rh + 0.01f), 1);
-	const int first = list_first(LIST_ROWS, m->item_count, m->selected, fits);
-	for (int i = first; i < m->item_count && i < first + fits; ++i)
-	{
-		const UIItem *item = &m->items[i];
-		const Box r = { p.x + U(16), top + (i - first) * rh, p.w - U(32), rh };
-		const bool selected = i == m->selected;
-		if (selected)
-			panel(inset(r, U(2)), U(10), PANEL_CARD);
-		const Colour c = item->disabled ? C_FAINT : selected ? C_CREAM : C_TAN;
-		text_mid(FONT_SEMIBOLD, item->label, r, U(28), cap, c, ALIGN_LEFT);
-		const float value_w = SDL_min(U(380), r.w * 0.5f);
-		const Box value = { r.x + r.w - value_w - U(14), r.y, value_w, r.h };
-		if (item->kind == UI_ITEM_CHOICE)
-		{
-			// ◀ value ▶ (turned with Left / Right)
-			const float a = cap * 0.36f;
-			const float vx = value.x + value.w - U(10);
-			const Colour vc = item->disabled ? C_FAINT : selected ? C_CREAM : C_SUB;
-			if (selected)
-			{
-				triangle(vx - a * 0.2f, r.y + r.h / 2 - a, vx + a, r.y + r.h / 2, vx - a * 0.2f, r.y + r.h / 2 + a, C_SEL_RIM);
-				const float tw = text_w(FONT_SEMIBOLD, item->value, cap);
-				const float lx = vx - a * 1.6f - tw - a * 1.4f;
-				triangle(lx + a * 0.2f, r.y + r.h / 2 - a, lx + a * 0.2f, r.y + r.h / 2 + a, lx - a, r.y + r.h / 2, C_SEL_RIM);
-			}
-			text(FONT_SEMIBOLD, item->value, vx - a * 1.6f, r.y + (r.h - cap) / 2, cap, vc, ALIGN_RIGHT);
-		}
-		else if (item->kind == UI_ITEM_BAR)
-		{
-			const float bh = SDL_max(U(22), cap * 0.95f);
-			const Box track = { value.x + U(20), r.y + (r.h - bh) / 2, value.w - U(20) - U(80), bh };
-			bar(track, item->bar, item->muted ? (Colour){ 0.45f, 0.42f, 0.38f, 1 } : (Colour){ 0.95f, 0.76f, 0.42f, 1 }, true);
-			char percent[16];
-			snprintf(percent, sizeof(percent), "%d%%", (int)lroundf(item->bar * 100));
-			text(FONT_SEMIBOLD, item->muted ? "Off" : percent, value.x + value.w, r.y + (r.h - cap) / 2, cap, item->muted ? C_DIM : c,
-			     ALIGN_RIGHT);
-			// (The level set where the bar is clicked, as on the original's.)
-			add_hit((Box){ r.x, r.y, track.x - r.x, r.h }, item->hit);
-			add_hit((Box){ track.x, r.y, track.w, r.h }, item->hit_value);
-			continue;
-		}
-		if (item->hit_value.w > 0)
-		{
-			add_hit((Box){ r.x, r.y, value.x - r.x, r.h }, item->hit);
-			add_hit((Box){ value.x, r.y, r.x + r.w - value.x, r.h }, item->hit_value);
-		}
-		else
-			add_hit(r, item->hit);
-	}
-	if (m->item_count > fits)
-		scroll_bar((Box){ p.x + p.w - U(14), top, U(8), fits * rh }, first, fits, m->item_count);
-	const UIItem *sel = m->selected >= 0 && m->selected < m->item_count ? &m->items[m->selected] : NULL;
-	const float foot_y = p.y + p.h - foot_h + U(10);
-	rule(p.x + U(24), foot_y, p.w - U(48), with_alpha(C_RIM_BOTTOM, 0.6f));
-	if (sel != NULL)
-		text_wrapped(FONT_MEDIUM, sel->hint, p.x + U(40), foot_y + U(22), p.w - U(80), CAP_SMALL(), C_DIM, ALIGN_LEFT, 2);
-	const bool bar_item = sel != NULL && sel->kind == UI_ITEM_BAR, choice = sel != NULL && sel->kind == UI_ITEM_CHOICE;
-	KeyHint keys[4];
-	int n = 0;
-	keys[n++] = (KeyHint){ KEY_UP_DOWN, "", "Select" };
-	if (bar_item || choice)
-		keys[n++] = (KeyHint){ KEY_LEFT_RIGHT, "", bar_item ? "Volume" : "Change" };
-	if (bar_item)
-		keys[n++] = (KeyHint){ KEY_TEXT, "Enter", "Mute" };
-	else if (!choice)
-		keys[n++] = (KeyHint){ KEY_TEXT, "Enter", "Confirm" };
-	else if (m->enter_turns)
-		keys[n++] = (KeyHint){ KEY_TEXT, "Enter", "Change" };
-	keys[n++] = (KeyHint){ KEY_TEXT, "Esc", "Back" };
-	key_hints(keys, n, p.x + p.w / 2, p.y + p.h + U(22), ALIGN_CENTRE);
+	build_setup(m);
 }
 
 // A small picture of the modern HUD's part a help text is about.
@@ -4286,21 +4191,6 @@ static void build_rail_hud(const UIMenu *m)
 	if (r->title_alpha > 0)
 		text_graded(FONT_BOLD, r->level, L.safe.x + L.safe.w / 2, snap(L.window.h * 0.4f), CAP_TITLE() * 1.6f,
 		            with_alpha(C_GOLD_TOP, r->title_alpha), with_alpha(C_GOLD_BOTTOM, r->title_alpha), ALIGN_CENTRE, true);
-	// Paused.
-	if (r->paused)
-	{
-		const char *title = r->leave_asked ? "Leave the level?" : "Paused";
-		const char *line = r->leave_asked ? "Esc again leaves it; any other key goes on" : "Any key goes on; Esc leaves the level";
-		const float bw = SDL_max(text_w(FONT_BOLD, title, CAP_TITLE()), text_w(FONT_MEDIUM, line, small)) + U(140);
-		const float bh = CAP_TITLE() + small + U(90);
-		const Box b = { snap(L.safe.x + (L.safe.w - bw) / 2), snap(L.window.h * 0.36f), snap(bw), snap(bh) };
-		panel(b, U(18), PANEL_GLASS);
-		text_graded(FONT_BOLD, title, b.x + b.w / 2, b.y + U(30), CAP_TITLE(), C_GOLD_TOP, C_GOLD_BOTTOM, ALIGN_CENTRE, true);
-		text(FONT_MEDIUM, line, b.x + b.w / 2, b.y + U(30) + CAP_TITLE() + U(24), small, C_TAN, ALIGN_CENTRE);
-		const KeyHint keys[] = { { KEY_TEXT, "Fire", "Lasers" }, { KEY_TEXT, "Mode", "Bomb" }, { KEY_TEXT, "Sidekicks", "Brake, boost" },
-		                         { KEY_TEXT, "Left Left", "Roll" } };
-		key_hints(keys, (int)COUNTOF(keys), L.safe.x + L.safe.w / 2, L.window.h - U(18) - key_hints_height(), ALIGN_CENTRE);
-	}
 }
 
 // The secrets: a panel with how many are found, their kinds as tabs (each with its share), the kind's rows

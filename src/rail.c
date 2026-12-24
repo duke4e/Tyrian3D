@@ -23,6 +23,7 @@
 #include "models3d.h"
 #include "mouse.h"
 #include "nortsong.h"
+#include "opentyr.h"
 #include "palette.h"
 #include "pcxmast.h"
 #include "player.h"
@@ -632,6 +633,7 @@ static const Wave WAVES[] = {
 };
 #define BOSS_TICK T(114.0)
 #define CHECKPOINT_TICK T(56.0)  // a ship lost after it flies on from there (as the long levels' checkpoints)
+#define BOSS_CHECKPOINT_TICK T(112.0)  // and before the boss (as every level's; the user, 2026-12-23)
 
 // Steel arches across the rail to fly through: sets of them one after another (from the haze ahead at their tick, gap
 // apart), each a little to one side (swing); through every one of a set, a bonus. An arch's opening is ARCH_INNER
@@ -758,12 +760,13 @@ static char message[64];
 static int message_ticks = 0;
 static int ended = 0;          // 1 through, -1 lost
 static int end_ticks = 0;
-static bool paused = false, leave_asked = false;
+static bool options_asked = false;  // the options wanted (a gamepad's menu or pause button)
 static int fade_from = 0;      // the tick the view faded in from (the start, a checkpoint)
 static bool danger_said = false;
 static struct
 {
 	bool reached;
+	int tick;
 	float z;
 	ulong cash;
 	int power, bombs, hits, kills, total, next_wave;
@@ -1466,8 +1469,8 @@ static Input read_input(void)
 		in.bomb |= joystick[j].action_pressed[1];
 		in.brake |= joystick[j].action[2];
 		in.boost |= joystick[j].action[3];
-		if (joystick[j].action_pressed[5])
-			paused = true;
+		if (joystick[j].action_pressed[4] || joystick[j].action_pressed[5])
+			options_asked = true;
 	}
 	// The mouse: moving it moves where the ship goes (mouse_aim; the user, 2026-11-04: "upravljanje mišem nije
 	// dobro", as it pushed the ship a little for each move, which then drifted on); its buttons fire, boost and bomb.
@@ -2073,6 +2076,9 @@ static void plants_in(float z_far, float z_near)
 		return;
 	const float length = l->length;
 	// Each stretch of the map end to end (mirrored every other) the view's z range crosses, the nearest first.
+	// (The palms and trees first, the grass with the room they leave: near, it alone would fill it, and STARFALL's woods
+	// had no trees.)
+	for (int pass = 0; pass < 2; ++pass)
 	for (int n = (int)floorf(z_near / length); n >= (int)floorf(z_far / length); --n)
 	{
 		const bool flipped = (n & 1) != 0;
@@ -2094,6 +2100,8 @@ static void plants_in(float z_far, float z_near)
 			// (Near first: down the map's rows where it runs as made, up them where mirrored.)
 			const B3DPlant *p = &veg->plants[flipped ? first + k : last - k];
 			const float z = base + (flipped ? length - p->y : p->y);
+			if ((p->kind == B3D_GRASS) != (pass == 1))
+				continue;
 			if (z > z_near || z < z_far || (p->kind == B3D_GRASS && z_near - z > 760))
 				continue;
 			// Where it stands in the map's own columns, and so in each of its mirror images beside it.
@@ -2458,8 +2466,6 @@ static void publish_hud(void)
 	if (message_ticks > 0)
 		SDL_strlcpy(r->message, message, sizeof(r->message));
 	r->message_alpha = clampf(message_ticks / 30.0f, 0, 1);
-	r->paused = paused;
-	r->leave_asked = leave_asked;
 	SDL_strlcpy(r->level, levelName, sizeof(r->level));
 	r->title_alpha = clampf(1.0f - (tick - HZ * 3) / (float)HZ, 0, 1);
 	ui_menu_publish(ui, VGAScreen, VGAScreen);
@@ -2491,7 +2497,7 @@ static void begin_level(void)
 	memset(&checkpoint, 0, sizeof(checkpoint));
 	ended = end_ticks = 0;
 	message_ticks = 0;
-	paused = leave_asked = false;
+	options_asked = false;
 	for (int k = 0; k < K_COUNT; ++k)
 		kind_models[k] = kinds[k].model != NULL ? m3d_find_model(kinds[k].model) : -1;
 	for (size_t p = 0; p < COUNTOF(BOSS_PIECES); ++p)
@@ -2558,7 +2564,7 @@ static void back_to_checkpoint(void)
 	kills = checkpoint.kills;
 	total = checkpoint.total;
 	next_wave = checkpoint.next_wave;
-	tick = fade_from = CHECKPOINT_TICK;
+	tick = fade_from = checkpoint.tick;
 	next_arch_set = 0;
 	while (next_arch_set < (int)COUNTOF(ARCH_SETS) && ARCH_SETS[next_arch_set].tick <= tick)
 		++next_arch_set;
@@ -2580,11 +2586,20 @@ static void level_tick(const Input *in)
 		arch_set_begin(next_arch_set++);
 	if (tick == BOSS_TICK)
 		boss_begin();
-	if (tick == CHECKPOINT_TICK && ship.dead_ticks == 0)
+	if ((tick == CHECKPOINT_TICK || tick == BOSS_CHECKPOINT_TICK) && ship.dead_ticks == 0)
 	{
-		checkpoint = (typeof(checkpoint)){ true, ship.z, player[0].cash, ship.power, ship.bombs, ship.hits, kills, total, next_wave };
+		checkpoint = (typeof(checkpoint)){ true, tick, ship.z, player[0].cash, ship.power, ship.bombs, ship.hits, kills, total, next_wave };
 		say("Checkpoint", HZ * 2);
 		sound(7, S_ITEM);
+	}
+	// (TYR3D_LEVEL_DIE=<tick>, dev: the ship lost at that tick of the flight, once.)
+	static int die = -1;
+	if (die < 0)
+		die = SDL_getenv("TYR3D_LEVEL_DIE") != NULL ? SDL_atoi(SDL_getenv("TYR3D_LEVEL_DIE")) : 0;
+	if (die > 0 && tick == die)
+	{
+		die = 0;
+		rail_hurt(1000);
 	}
 	ship_tick(in);
 	if (ship.safe_ticks > 0)
@@ -2682,27 +2697,26 @@ bool rail_play(void)
 	for (;;)
 	{
 		const Input in = read_input();
-		// P pauses and goes on; Esc pauses, and Esc again while paused leaves the level; any other key goes on.
-		const bool escape = keysactive[SDL_SCANCODE_ESCAPE], pause_key = keysactive[SDL_SCANCODE_P];
-		keysactive[SDL_SCANCODE_ESCAPE] = keysactive[SDL_SCANCODE_P] = false;
-		if (paused)
+		// Esc, P and the gamepad's menu and pause buttons open the options (opentyr.c), as over any level; the flight
+		// waits as it was. (Until 2026-12-23 a pause of its own, which only a key ended: with a gamepad it stood for good.)
+		if (options_asked || keysactive[SDL_SCANCODE_ESCAPE] || keysactive[SDL_SCANCODE_P])
 		{
-			if (escape && leave_asked)
+			options_asked = false;
+			mouseSetRelative(false);
+			const bool leave = levelOptionsMenu();
+			mouseSetRelative(true);
+			mouse_aim.on = false;
+			JE_clearKeyboard();
+			keysactive[SDL_SCANCODE_ESCAPE] = keysactive[SDL_SCANCODE_P] = false;
+			for (int j = 0; j < joysticks; ++j)
+				poll_joystick(j);  // (the press that closed them isn't one of the flight's)
+			if (leave)
 			{
 				ended = -1;
 				break;
 			}
-			if (escape)
-				leave_asked = true;
-			else if (pause_key || newkey)
-				paused = leave_asked = false;
-			newkey = false;
-		}
-		else if (escape || pause_key)
-		{
-			paused = true;
-			leave_asked = escape;
-			newkey = false;
+			last = SDL_GetPerformanceCounter();
+			continue;
 		}
 		const char *said = debug_keys_tick();
 		if (said != NULL)
@@ -2713,9 +2727,7 @@ bool rail_play(void)
 		const double pace = debug_keys_on() ? debug_speed() : 1.0;
 		behind = SDL_min(behind + (now - last) / (double)SDL_GetPerformanceFrequency() * pace, 4 * tick_seconds * SDL_max(pace, 1.0));
 		last = now;
-		if (paused)
-			behind = 0;
-		else if (behind < tick_seconds)
+		if (behind < tick_seconds)
 		{
 			SDL_Delay(1);
 			continue;
@@ -2729,8 +2741,6 @@ bool rail_play(void)
 		publish_hud();
 		JE_showVGA();
 		play_sounds();
-		if (paused)
-			SDL_Delay(10);
 		if (ended != 0 && end_ticks > HZ * 5)
 			break;
 	}

@@ -473,7 +473,7 @@ def the_core(p):
 # ambush [(clock, (episode, name))], bursts [(from, to, factor)] or "map" (bursts_map of them, along the
 # map's most open stretches), dark [(from, to)] or "map" (over its darkest stretch), "midboss" or "hold"
 # (while the mid-level boss or the siege is fought), flip [(from, to)] or "boss"/"midboss" (upside down
-# while that boss is fought),
+# while that boss is fought), top and midboss_top (a ground boss, or middle boss, made over the level's upper maps),
 # couriers [(clock, "cube" or "warp:<level>")] (a secret data cube, or the warp orb to a secret level),
 # hold (clock, seconds): a siege, the map stopped, waves round and round until the level timer ends.
 # THE HOARD's fights (the user, 2026-11-04: "zadnji level, nek je sa baš svim bossevima iz igre (uključujući i njihove
@@ -548,7 +548,7 @@ LEVELS = [
          bias2=zones([(0, 600, 0.4)], 82, scale=1.5), look_without_effects=(1,),
          waves=[(2, "MARKERS"), (2, "MISTAKES")], boss=(4, "ICE EXIT"), ground=[(4, "SIDE EXIT")], boss_time=6000,
          look=(4, "SIDE EXIT"), wealth=38000,
-         gimmicks=dict(midboss=((5, "MINERS"), 1800), flip="midboss", bursts="map",
+         gimmicks=dict(midboss=((5, "MINERS"), 1800), midboss_top=True, flip="midboss", bursts="map",
                        couriers=[(2800, "cube")])),
     dict(name="THE CORE", terrain=CORE_TERRAIN, shapes=")", song=23, seed=111, map=[(4, "CORE")], layer2=[(4, "CORE")], plan=the_core,
          **CORE_MATS, waves=[(3, "FLEET"), (3, "GAUNTLET")], boss=(5, "FRUIT"), ground=[(4, "CORE")], boss_time=5600,

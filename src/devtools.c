@@ -249,6 +249,15 @@ void dev_on_layers_captured(void)
 // TYR3D_DUMP_2D=1, with TYR3D_SHOTS: beside each picture the same moment in 2D (tools/two_views.py). The models stand in
 // for the sprites as a tick is made, so a tick can't give both: the one after the picture's is made in 2D, a step
 // of the scrolling on, and written as frame_<the picture's>_2d.bmp, the whole wide playfield.
+bool dev_unseen_tick(void)
+{
+	static int probing = -1;
+	static unsigned int ticks = 0;
+	if (probing < 0)
+		probing = SDL_getenv("TYR3D_PROBE_HITS") != NULL && SDL_getenv("TYR3D_TURBO") != NULL;
+	return probing && ++ticks > 300 && ticks % 300 > 60;
+}
+
 bool dev_flat_tick(void)
 {
 	return frame > 0 && SDL_getenv("TYR3D_DUMP_2D") != NULL && SDL_getenv("TYR3D_DUMP_DIR") != NULL &&
@@ -457,6 +466,7 @@ void dev_level_tick(void)
 		printf("devtools: destroying the ship after %d ticks (clock %d, armor %u, shield %u)\n", ticks, (int)curLoc, player[0].armor, player[0].shield);
 		JE_playerDamage(255, &player[0]);
 		JE_playerDamage(255, &player[0]);
+		constantPlay = false;  // (the autopilot's: a level went on without its ship, never coming to its checkpoint)
 	}
 	if (limit != NULL && ticks >= SDL_atoi(limit) && !reallyEndLevel)
 	{

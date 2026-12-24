@@ -58,6 +58,8 @@ enum
 	GBC_FIRE = 213,          // how much the level's enemies fire (gbc_arm; episodes 6 and 7)
 };
 int level_checkpoint_clocks(int *clocks, int most);  // Tyrian3D: the level's own checkpoints' clocks (event 208)
+int level_boss_clocks(int *from, int *to, int most);  // Tyrian3D: from just before each boss comes to the clock its bar goes up
+bool boss_bar_up(void);  // Tyrian3D: a boss is being fought (its bar is up)
 int level_last_event_clock(void);  // Tyrian3D: the clock of the level's last event  // (the 10th list, Tyrian3D: the specials, ITEM_LIST_SPECIAL)
 
 void JE_createNewEventEnemy(JE_byte enemytypeofs, JE_word enemyoffset, Sint16 uniqueShapeTableI);

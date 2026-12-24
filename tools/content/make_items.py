@@ -5,7 +5,7 @@ assets/content/items.cfg.
 
 usage: tools/content/make_items.py
 
-Weapons go in the free weapon slots from 819, ports in 48-60, sidekicks in 33-37. The rules start
+Weapons go in the free weapon slots from 819, ports in 48-60, sidekicks in 33-37, a generator in 7. The rules start
 from the episode 1-3 data (tyrian.hdt); a port's 11 power levels grow its weapon step by step (more
 shots, faster fire, more damage), as the original ports do.
 """
@@ -224,10 +224,17 @@ def main():
     out.lines.append("# Nova: a shock racing out from the ship, wiping out enemy shots and hitting every enemy it reaches")
     out.lines.append(f'special 49 name="Nova" graphic=275 pwr=0 stype=19 wpn={blast}')
 
+    # --- A generator --------------------------------------------------------------------------
+    # The best of the original's gives 50 a tick; the guns the new episodes sell draw up to 70 (Lightning Cannon), and a
+    # front and a rear one together more: a second step up, its price the most an item can have (16 bits; the user,
+    # 2026-12-23: "imam toliko jaka oruzja da najjaci generator u igri to ne moze pratiti").
+    out.lines += ["", "# Keeper Core: twice the Gravitron Pulse-Wave's power, for the strongest guns at once",
+                  'generator 7 copy=6 name="Keeper Core" power=100 cost=65000']
+
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", newline="\n") as f:
         f.write("\n".join(out.lines) + "\n")
-    print(f"{OUT}: {out.next_weapon - 819} weapons, 6 ports, 5 sidekicks, 1 special")
+    print(f"{OUT}: {out.next_weapon - 819} weapons, 6 ports, 5 sidekicks, 1 special, 1 generator")
     return 0
 
 

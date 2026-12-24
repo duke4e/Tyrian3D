@@ -45,4 +45,8 @@ int text_records_on(const SDL_Surface *screen, const TextRecord **out, int max, 
 // coordinates: x from the playfield's left edge plus L3D_PLAYFIELD_X).
 int text_records_frame(const TextRecord **out, int max);
 
+// The screen shows another picture (a menu opened over a level, which has moved on): the texts drawn until now are gone.
+// Kept, a text drawn again in the same place took back the odd pixel of the old picture under it, as dots over the menu.
+void text_records_forget(void);
+
 #endif /* TEXT_RECORD_H */

@@ -534,10 +534,9 @@ static int player_ship_model(void)
 	return m3d_ship_appearance(dragonwing ? M3D_SHIP_DRAGONWING : items->ship).model;
 }
 
-#define SHOWCASE_DECK 12.0f  // where the illustration's guns and generator sit on its big ship (models.cfg)
-
-// The illustration: the ship hovering over its box, turning a little and banking as if flying,
-// its sidekicks in their places (screen pixels, as the store's screen has them); returns how many.
+// The illustration: the ship as the level shows it (its own model: the original has five big pictures for its eighteen
+// ships, and most show another one) hovering over its box, turning a little and banking as if flying, its sidekicks in
+// their places (screen pixels, as the store's screen has them); returns how many.
 static int showcase_objects(RGPUShowcaseObject *objects)
 {
 	const float t = SDL_GetTicks() / 1000.0f;
@@ -554,31 +553,8 @@ static int showcase_objects(RGPUShowcaseObject *objects)
 		return count;
 	}
 
-	// The big ship of the illustration with its generator and guns on its deck, if it has a
-	// model; else the ship's own model.
-	unsigned int table;
-	int sprite_id, x, y;
 	const PlayerItems *items = &player[0].items;
-	const int big = ship_illustration_piece(ILLUSTRATION_SHIP, items, &table, &sprite_id, &x, &y)
-	                ? m3d_illustration_model(sprite_id) : -1;
-	if (big >= 0)
-	{
-		const float cx = x + get_sprite_width(table, sprite_id) / 2.0f, cy = y + get_sprite_height(table, sprite_id) / 2.0f;
-		objects[count++] = (RGPUShowcaseObject){ big, cx, cy, 10.0f + 1.7f * bob, 0, yaw, 0, roll, -1 };
-		static const IllustrationPart parts[] = { ILLUSTRATION_GENERATOR, ILLUSTRATION_FRONT, ILLUSTRATION_REAR };
-		for (size_t i = 0; i < COUNTOF(parts); ++i)
-		{
-			if (!ship_illustration_piece(parts[i], items, &table, &sprite_id, &x, &y))
-				continue;
-			const int model = m3d_mount_model(sprite_id);
-			if (model >= 0)
-				objects[count++] = (RGPUShowcaseObject){ model, x + get_sprite_width(table, sprite_id) / 2.0f - cx,
-				                                         y + get_sprite_height(table, sprite_id) / 2.0f - cy, SHOWCASE_DECK,
-				                                         0, 0, 0, 0, 0 };
-		}
-	}
-	else
-		objects[count++] = (RGPUShowcaseObject){ player_ship_model(), 80, 86, 24.0f + 1.7f * bob, 70.0f, yaw, 0, roll, -1 };
+	objects[count++] = (RGPUShowcaseObject){ player_ship_model(), 80, 86, 24.0f + 1.7f * bob, 70.0f, yaw, 0, roll, -1 };
 	for (int i = 0; i < 2; ++i)
 	{
 		const JE_byte sidekick = items->sidekick[i];
@@ -592,10 +568,9 @@ static int showcase_objects(RGPUShowcaseObject *objects)
 static void sim_engine(float x, float y, float height, float scale, float yaw, RGPUShowcaseGlow *glows, int *count, int max);
 
 // What glows round the illustration's models (showcase_objects, as it places them), as a level shows the same (with the
-// Effects setting): the ship's engines and their flame behind its own model (not the illustration's big ship), the
-// sidekicks' glows, and (shield: the modern store) on the shields' page the shield round the ship, as a level shows it
-// when it takes a hit, as strong as the shield is (the original's arc over the illustration, which the modern store's
-// pad hasn't; the classic store keeps the arc).
+// Effects setting): the ship's engines and their flame, the sidekicks' glows, and (shield: the modern store) on the
+// shields' page the shield round the ship, as a level shows it when it takes a hit, as strong as the shield is (the
+// original's arc over the illustration, which the modern store's pad hasn't; the classic store keeps the arc).
 static int showcase_glows(RGPUShowcaseGlow *glows, int max, bool shield)
 {
 	if (!settings3d.effects || (twoPlayerMode && ui_modern()))
@@ -603,21 +578,9 @@ static int showcase_glows(RGPUShowcaseGlow *glows, int max, bool shield)
 	const float t = SDL_GetTicks() / 1000.0f;
 	const float yaw = 16.0f * sinf(t * 0.55f), bob = sinf(t * 1.3f);
 	int count = 0;
-	unsigned int table;
-	int sprite_id, x, y;
 	const PlayerItems *items = &player[0].items;
-	float cx = 80, cy = 86, height = 24.0f + 1.7f * bob, reach = 70.0f;  // (the ship's model, 70 screen pixels)
-	const bool big = ship_illustration_piece(ILLUSTRATION_SHIP, items, &table, &sprite_id, &x, &y) &&
-	                 m3d_illustration_model(sprite_id) >= 0;
-	if (big)
-	{
-		cx = x + get_sprite_width(table, sprite_id) / 2.0f;
-		cy = y + get_sprite_height(table, sprite_id) / 2.0f;
-		height = 10.0f + 1.7f * bob;
-		reach = SDL_max(get_sprite_width(table, sprite_id), get_sprite_height(table, sprite_id));
-	}
-	else
-		sim_engine(cx, cy, height, 70.0f / 24.0f, yaw, glows, &count, max);
+	const float cx = 80, cy = 86, height = 24.0f + 1.7f * bob, reach = 70.0f;  // (the ship's model, 70 screen pixels)
+	sim_engine(cx, cy, height, reach / 24.0f, yaw, glows, &count, max);
 	if (shield && shop_shield_page() && count + 2 <= max)
 	{
 		// (A level's: 34 and 20 pixels round a 24 pixel ship; slowly breathing.)

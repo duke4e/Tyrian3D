@@ -2502,20 +2502,32 @@
   {"t": 5008, "type": 11, "d1": 0, "d2": 0, "d3": 0, "d5": 0, "d6": 0, "d4": 0}
  ],
  "placements": [
+  {"kind": "wave", "episode": 4, "name": "ICESECRET", "index": 9, "start": 270, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "CORE", "index": 38, "start": 540, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "SURFACE", "index": 21, "start": 810, "fill": true},
   {"kind": "wave", "episode": 4, "name": "ICESECRET", "index": 36, "start": 1080, "fill": true},
-  {"kind": "wave", "episode": 4, "name": "ICESECRET", "index": 37, "start": 1588, "fill": true, "surge": 1},
-  {"kind": "wave", "episode": 3, "name": "CAMANIS", "index": 3, "start": 1600, "fill": true, "surge": 1},
-  {"kind": "wave", "episode": 4, "name": "CORE", "index": 32, "start": 1612, "fill": true, "surge": 2},
+  {"kind": "wave", "episode": 4, "name": "ICESECRET", "index": 4, "start": 1140, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "ICESECRET", "index": 37, "start": 1588, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "CORE", "index": 30, "start": 1588, "fill": true, "surge": 1},
+  {"kind": "wave", "episode": 3, "name": "CAMANIS", "index": 3, "start": 1600, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "ICE EXIT", "index": 38, "start": 1600, "fill": true, "surge": 1},
+  {"kind": "wave", "episode": 4, "name": "ICESECRET", "index": 5, "start": 1612, "fill": true, "surge": 2},
   {"kind": "wave", "episode": 4, "name": "CORE", "index": 4, "start": 1620, "fill": true},
   {"kind": "wave", "episode": 4, "name": "CORE", "index": 1, "start": 2160, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "ICESECRET", "index": 38, "start": 2220, "fill": true},
   {"kind": "wave", "episode": 4, "name": "ICESECRET", "index": 5, "start": 2430, "fill": true},
   {"kind": "wave", "episode": 4, "name": "CORE", "index": 32, "start": 2490, "fill": true},
-  {"kind": "wave", "episode": 4, "name": "ICESECRET", "index": 6, "start": 3028, "fill": true, "surge": 1},
-  {"kind": "wave", "episode": 4, "name": "ICESECRET", "index": 33, "start": 3040, "fill": true, "surge": 2},
-  {"kind": "wave", "episode": 3, "name": "CAMANIS", "index": 3, "start": 3052, "fill": true, "surge": 2},
+  {"kind": "wave", "episode": 4, "name": "CORE", "index": 37, "start": 2490, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "ICESECRET", "index": 6, "start": 3028, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "ICESECRET", "index": 7, "start": 3028, "fill": true, "surge": 1},
+  {"kind": "wave", "episode": 4, "name": "ICE EXIT", "index": 39, "start": 3040, "fill": true, "surge": 1},
+  {"kind": "wave", "episode": 4, "name": "CORE", "index": 34, "start": 3510, "fill": true},
   {"kind": "wave", "episode": 4, "name": "ICE EXIT", "index": 37, "start": 3780, "fill": true},
-  {"kind": "wave", "episode": 4, "name": "CORE", "index": 29, "start": 4268, "fill": true, "surge": 1},
-  {"kind": "wave", "episode": 4, "name": "ICESECRET", "index": 33, "start": 4280, "fill": true, "surge": 2}
+  {"kind": "wave", "episode": 4, "name": "SURFACE", "index": 18, "start": 3840, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "CORE", "index": 29, "start": 4268, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "CORE", "index": 28, "start": 4268, "fill": true, "surge": 1},
+  {"kind": "wave", "episode": 4, "name": "CORE", "index": 23, "start": 4280, "fill": true, "surge": 1},
+  {"kind": "wave", "episode": 4, "name": "ICESECRET", "index": 33, "start": 4292, "fill": true, "surge": 2}
  ],
  "banks": [23, 31, 3, 34, 37],
  "terrain": null,
@@ -2527,5 +2539,6 @@
  "gbc_boss": {"start": 4764, "records": [{"base": [1, 548], "layer": 6, "armor": 120, "tur": ["L14:11", null, null], "freq": [0, 0, 0], "move": [0, 0], "accel": [0, 0], "launch": null, "launchfreq": 0, "gbc_type": 37, "group": 50}, {"base": [1, 549], "layer": 6, "armor": 120, "tur": ["L14:11", null, null], "freq": [0, 0, 0], "move": [0, 0], "accel": [0, 0], "launch": null, "launchfreq": 0, "gbc_type": 38, "group": 50}, {"base": [1, 546], "layer": 6, "armor": 120, "tur": [null, "L14:4", null], "freq": [0, 0, 0], "move": [0, 0], "accel": [0, 0], "launch": null, "launchfreq": 0, "gbc_type": 39, "group": 50}, {"base": [1, 547], "layer": 6, "armor": 120, "tur": [null, "L14:4", null], "freq": [0, 0, 0], "move": [0, 0], "accel": [0, 0], "launch": null, "launchfreq": 0, "gbc_type": 40, "group": 50}, {"base": [1, 550], "layer": 6, "armor": 10, "tur": [null, null, "L14:9"], "freq": [0, 0, 0], "move": [0, 0], "accel": [0, 0], "launch": null, "launchfreq": 0, "gbc_type": 47, "group": 50}], "guns": {"L14:11": {"multi": 3, "max": 3, "aim": 0, "shots": [{"sx": -8, "sy": 8, "bx": 6, "by": 8, "attack": 3}, {"sx": 0, "sy": 12, "bx": 6, "by": 8, "attack": 3}, {"sx": 8, "sy": 8, "bx": 6, "by": 8, "attack": 3}]}, "L14:4": {"multi": 1, "max": 1, "aim": 0, "shots": [{"sx": 0, "sy": 16, "bx": 6, "by": 8, "attack": 1}]}, "L14:9": {"multi": 5, "max": 5, "aim": 0, "shots": [{"sx": -4, "sy": 8, "bx": 6, "by": 8, "attack": 3}, {"sx": 4, "sy": 8, "bx": 6, "by": 8, "attack": 3}, {"sx": -8, "sy": 8, "bx": 6, "by": 8, "attack": 3}, {"sx": 0, "sy": 12, "bx": 6, "by": 8, "attack": 3}, {"sx": 8, "sy": 8, "bx": 6, "by": 8, "attack": 3}]}}, "notes": [], "looks": [[37, 50, [548, 6]], [38, 50, [549, 6]], [39, 50, [546, 6]], [40, 50, [547, 6]], [47, 50, [550, 6]]]},
  "upper": {"source": [4, "SURFACE"], "pace": [1, 1]},
  "aligned": true,
- "fire": {"nth": 5, "apart": 60, "pace": 140}
+ "fire": {"nth": 4, "apart": 53, "pace": 126},
+ "boss_tough": 2
 }

@@ -26,6 +26,7 @@ bool l3d_chase = false;
 int l3d_side_decor = 0;
 Uint32 l3d_level_frame = 0;
 int l3d_field_ahead = 0;
+int l3d_shot_ahead = 0;
 float l3d_side_shift = 0;
 bool l3d_field_wide = false;
 int l3d_view_x = L3D_PLAYFIELD_X;
@@ -251,7 +252,7 @@ void l3d_frame_begin(L3DLayerType first_type)
 {
 	frame_ready = false;
 	++l3d_frames_begun;
-	if (!l3d_enabled || debug_flight_replaying() || dev_flat_tick())
+	if (!l3d_enabled || debug_flight_replaying() || dev_flat_tick() || dev_unseen_tick())
 		return;
 
 	++l3d_frame_number;
@@ -320,11 +321,13 @@ void l3d_frame_end_early(void)
 
 /*
  * Seen from the side, rocks line the window's top and bottom edges (the level's left and right
- * edges), half outside, turned on their side with everything else (render_gpu.c), moving by at
- * the map's speed: the level's floor and ceiling. Placed by hashes of their slot along the level,
- * so the same rocks come by whatever the frame rate.
+ * edges), half outside, turned on their side with everything else (render_gpu.c), moving by the
+ * way the map does, a little slower than it (the user, 2026-12-23: they went the other way, to the
+ * right): the level's floor and ceiling. Placed by hashes of their slot along the level, so the
+ * same rocks come by whatever the frame rate.
  */
 #define DECOR_SPACING 34.0f  // game pixels between rocks along an edge
+#define DECOR_PACE 0.7f      // of the map's speed
 
 static const char *const decor_sets[][6] = {
 	{ NULL },
@@ -351,7 +354,7 @@ static void add_side_decor(void)
 	if (scrolled != l3d_frame_number)
 	{
 		scrolled = l3d_frame_number;
-		scroll += 3 * backMove;  // (near the view: faster than the stars behind, which go at 2)
+		scroll += DECOR_PACE * backMove;
 	}
 	if (!l3d_sideways || l3d_side_decor <= 0 || l3d_side_decor >= (int)(sizeof(decor_sets) / sizeof(decor_sets[0])))
 		return;
@@ -360,7 +363,7 @@ static void add_side_decor(void)
 		models[i] = m3d_find_model(decor_sets[l3d_side_decor][i]);
 
 	// From a little behind the playfield's bottom to far ahead of its top.
-	const int first = (int)floorf((-scroll - 120.0f) / DECOR_SPACING), last = (int)ceilf((-scroll + 1000.0f) / DECOR_SPACING);
+	const int first = (int)floorf((scroll - 120.0f) / DECOR_SPACING), last = (int)ceilf((scroll + 1000.0f) / DECOR_SPACING);
 	for (int edge = 0; edge < 2; ++edge)
 		for (int slot = first; slot <= last; ++slot)
 		{
@@ -368,7 +371,7 @@ static void add_side_decor(void)
 			const int model = models[h % 6];
 			if (model < 0 || (h >> 8) % 5 == 0)
 				continue;  // (gaps now and then)
-			const float y = -(slot * DECOR_SPACING + (float)((h >> 12) % 17)) - scroll + L3D_PLAYFIELD_H;
+			const float y = -(slot * DECOR_SPACING + (float)((h >> 12) % 17)) + scroll + L3D_PLAYFIELD_H;
 			// Mostly outside: the ship keeps 16 pixels from the playfield's edges.
 			const float scale = 1.3f + (float)((h >> 16) % 100) / 100.0f;
 			const float poke = (float)((h >> 20) % 8);  // how far towards the playfield
@@ -384,7 +387,7 @@ static void add_side_decor(void)
 			object->yaw = (float)((h >> 4) % 360);
 			object->roll = edge == 0 ? 180.0f : 0.0f;  // (standing on the edge, into the window)
 			object->scale = scale;
-			object->vy = backMove;
+			object->vy = DECOR_PACE * backMove;
 		}
 }
 
@@ -777,6 +780,7 @@ bool l3d_add_shot(const void *sheet, unsigned int sprite, int x, int y, float st
 }
 
 #define DEPARTED_FAR (-280)  // game pixels: where they are gone for good
+#define DEPARTED_ASIDE 240   // (and beside the screen; below it, 200)
 
 static struct
 {
@@ -788,7 +792,7 @@ static struct
 
 void l3d_shot_departed(const void *sheet, unsigned int sprite, int x, int y, int vx, int vy)
 {
-	if (!l3d_enabled || vy >= 0)
+	if (!l3d_enabled || (vy >= 0 && vx == 0))
 		return;
 	for (int i = 0; i < MAX_DEPARTED; ++i)
 		if (!departed[i].live)
@@ -812,7 +816,8 @@ void l3d_draw_departed_shots(void)
 			continue;
 		departed[i].x += departed[i].vx;
 		departed[i].y += departed[i].vy;
-		if (departed[i].y < DEPARTED_FAR || !l3d_capturing)
+		if (departed[i].y < DEPARTED_FAR || departed[i].y > 200 || departed[i].x < -DEPARTED_ASIDE ||
+		    departed[i].x > L3D_WIDTH + DEPARTED_ASIDE || !l3d_capturing)
 		{
 			departed[i].live = false;
 			continue;

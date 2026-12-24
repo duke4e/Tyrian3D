@@ -91,6 +91,7 @@ void poll_joystick(int j);
 void poll_joysticks(void);
 
 void push_key(SDL_Scancode key);
+extern bool joystick_level_menu;  // Tyrian3D: the options over a level are open (their Start and Back close them)
 void push_joysticks_as_keyboard(void);
 
 // Tyrian3D: the key taken last came from a joystick (push_key), not the keyboard: the modern UI's key

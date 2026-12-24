@@ -2012,6 +2012,7 @@
   {"t": 2048, "type": 203, "d1": 7, "d2": 0, "d3": 0, "d5": 0, "d6": 0, "d4": 0},
   {"t": 2048, "type": 15, "d1": 384, "d2": 171, "d3": 2, "d5": 0, "d6": 0, "d4": 17, "ep": 4},
   {"t": 2048, "type": 55, "d1": 0, "d2": 0, "d3": 0, "d5": 0, "d6": 0, "d4": 17},
+  {"t": 2076, "type": 16, "d1": 8, "d2": 0, "d3": 0, "d5": 0, "d6": 0, "d4": 0},
   {"t": 2082, "type": 19, "d1": -99, "d2": -99, "d3": 0, "d5": 0, "d6": 0, "d4": 17},
   {"t": 2082, "type": 55, "d1": 97, "d2": 97, "d3": 0, "d5": 0, "d6": 0, "d4": 17},
   {"t": 2100, "type": 203, "d1": 127, "d2": 0, "d3": 0, "d5": 0, "d6": 0, "d4": 0},
@@ -3077,10 +3078,27 @@
  ],
  "placements": [
   {"kind": "wave", "episode": 3, "name": "IXMUCANE", "index": 0, "start": 135, "fill": true},
+  {"kind": "wave", "episode": 3, "name": "IXMUCANE", "index": 9, "start": 195, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "HARVEST", "index": 65, "start": 270, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "HARVEST", "index": 70, "start": 405, "fill": true},
   {"kind": "wave", "episode": 3, "name": "IXMUCANE", "index": 3, "start": 540, "fill": true},
   {"kind": "wave", "episode": 4, "name": "CORE", "index": 1, "start": 600, "fill": true},
+  {"kind": "wave", "episode": 3, "name": "IXMUCANE", "index": 2, "start": 600, "fill": true},
   {"kind": "wave", "episode": 4, "name": "HARVEST", "index": 20, "start": 675, "fill": true},
-  {"kind": "wave", "episode": 4, "name": "HARVEST", "index": 22, "start": 735, "fill": true}
+  {"kind": "wave", "episode": 4, "name": "HARVEST", "index": 22, "start": 735, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "CORE", "index": 28, "start": 735, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "HARVEST", "index": 14, "start": 810, "fill": true},
+  {"kind": "wave", "episode": 3, "name": "IXMUCANE", "index": 1, "start": 1176, "fill": true, "surge": 1},
+  {"kind": "wave", "episode": 4, "name": "CORE", "index": 4, "start": 1188, "fill": true, "surge": 1},
+  {"kind": "wave", "episode": 4, "name": "ICE EXIT", "index": 38, "start": 1198, "fill": true},
+  {"kind": "wave", "episode": 4, "name": "CORE", "index": 36, "start": 1200, "fill": true, "surge": 2},
+  {"kind": "wave", "episode": 3, "name": "IXMUCANE", "index": 4, "start": 1212, "fill": true, "surge": 2},
+  {"kind": "wave", "episode": 3, "name": "IXMUCANE", "index": 9, "start": 1224, "fill": true, "surge": 2},
+  {"kind": "wave", "episode": 4, "name": "SURFACE", "index": 21, "start": 1738, "fill": true},
+  {"kind": "wave", "episode": 3, "name": "IXMUCANE", "index": 7, "start": 2136, "fill": true, "surge": 1},
+  {"kind": "wave", "episode": 3, "name": "IXMUCANE", "index": 4, "start": 2148, "fill": true, "surge": 2},
+  {"kind": "wave", "episode": 4, "name": "CORE", "index": 37, "start": 2160, "fill": true, "surge": 2},
+  {"kind": "wave", "episode": 4, "name": "HARVEST", "index": 9, "start": 2548, "fill": true}
  ],
  "banks": [31, 33, 32, 34, 12, 4],
  "terrain": null,
@@ -3092,6 +3110,6 @@
  "gbc_boss": {"start": 3145, "records": [{"base": [4, 366], "layer": 7, "armor": 40, "tur": [null, null, null], "freq": [0, 0, 0], "move": [0, 2], "accel": [0, 0], "launch": null, "launchfreq": 0, "gbc_type": 2, "group": 30}, {"base": [4, 370], "layer": 7, "armor": 40, "tur": [null, null, null], "freq": [0, 0, 0], "move": [0, 2], "accel": [0, 0], "launch": null, "launchfreq": 0, "gbc_type": 3, "group": 30}, {"base": [4, 377], "layer": 7, "armor": 40, "tur": [null, null, null], "freq": [0, 0, 0], "move": [0, 2], "accel": [0, 0], "launch": null, "launchfreq": 0, "gbc_type": 4, "group": 30}, {"base": [4, 368], "layer": 7, "armor": 40, "tur": ["L07:1", null, null], "freq": [0, 0, 0], "move": [0, 2], "accel": [0, 0], "launch": null, "launchfreq": 0, "gbc_type": 5, "group": 30}, {"base": [4, 374], "layer": 7, "armor": 40, "tur": [null, "L07:3", null], "freq": [0, 0, 0], "move": [0, 2], "accel": [0, 0], "launch": null, "launchfreq": 0, "gbc_type": 6, "group": 30}, {"base": [4, 379], "layer": 7, "armor": 40, "tur": ["L07:1", null, null], "freq": [0, 0, 0], "move": [0, 2], "accel": [0, 0], "launch": null, "launchfreq": 0, "gbc_type": 7, "group": 30}], "guns": {"L07:1": {"multi": 1, "max": 1, "aim": 9, "shots": [{"sx": 0, "sy": 0, "bx": 6, "by": 8, "attack": 5}]}, "L07:3": {"multi": 1, "max": 1, "aim": 0, "shots": [{"sx": 0, "sy": 18, "bx": 3, "by": 8, "attack": 1}]}}, "notes": ["its loop starts before the map stops: run again over the stopped map"], "looks": [[2, 30, [366, 7]], [3, 30, [370, 7]], [4, 30, [377, 7]], [5, 30, [368, 7]], [6, 30, [374, 7]], [7, 30, [379, 7]]]},
  "upper": {"source": [4, "LAVA RUN"], "pace": [2.0, 1]},
  "aligned": true,
- "fire": {"nth": 3, "apart": 40, "pace": 140},
- "boss_tough": 2
+ "fire": {"nth": 2, "apart": 32, "pace": 118, "sting": 145},
+ "boss_tough": 3
 }

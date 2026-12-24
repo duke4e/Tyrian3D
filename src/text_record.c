@@ -191,6 +191,12 @@ static int kept_percent(const TextRecord *r, const Uint8 *pixels, int pitch)
 	return changed > 0 ? kept * 100 / changed : 0;
 }
 
+void text_records_forget(void)
+{
+	if (open == NULL)
+		record_count = 0;
+}
+
 int text_records_on(const SDL_Surface *screen, const TextRecord **out, int max, Uint8 *untexted)
 {
 	for (int y = 0; y < 200; ++y)

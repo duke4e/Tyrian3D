@@ -57,5 +57,6 @@ extern const char *opentyrian_str;
 extern const char *opentyrian_version;
 
 void setupMenu(void);
+bool levelOptionsMenu(void);  // Tyrian3D: the same over a level (its Esc and pause); true: out of the level
 
 #endif /* OPENTYR_H */

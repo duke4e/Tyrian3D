@@ -227,6 +227,39 @@ static void special_line(char **tokens, int count)
 	}
 }
 
+static void generator_line(char **tokens, int count)
+{
+	const long id = atol(tokens[1]);
+	if (id < CONTENT_GENERATOR_FIRST || id > POWER_NUM)
+	{
+		WARN("generator %ld: new generators go in %d-%d", id, CONTENT_GENERATOR_FIRST, POWER_NUM);
+		return;
+	}
+	for (int i = 2; i < count; ++i)
+	{
+		char *eq = strchr(tokens[i], '=');
+		if (eq == NULL)
+			continue;
+		*eq = '\0';
+		const char *key = tokens[i], *value = eq + 1;
+		long v;
+		if (strcmp(key, "copy") == 0 && number(value, &v) && v >= 0 && v <= POWER_NUM)
+			powerSys[id] = powerSys[v];
+		else if (strcmp(key, "name") == 0)
+			set_name(powerSys[id].name, value);
+		else if (strcmp(key, "graphic") == 0 && number(value, &v))
+			powerSys[id].itemgraphic = (JE_word)v;
+		else if (strcmp(key, "power") == 0 && number(value, &v))
+			powerSys[id].power = (JE_byte)SDL_clamp(v, 0, 255);
+		else if (strcmp(key, "speed") == 0 && number(value, &v))
+			powerSys[id].speed = (JE_shortint)v;
+		else if (strcmp(key, "cost") == 0 && number(value, &v))
+			powerSys[id].cost = (JE_word)SDL_clamp(v, 0, 65535);
+		else
+			WARN("generator: unknown or bad '%s=%s'", key, value);
+	}
+}
+
 void content_apply(void)
 {
 	char dir[1024], path[1200];
@@ -236,7 +269,7 @@ void content_apply(void)
 	if (f == NULL)
 		return;
 	char line[2048];
-	int weapon_count = 0, port_count = 0, sidekick_count = 0, special_count = 0;
+	int weapon_count = 0, port_count = 0, sidekick_count = 0, special_count = 0, generator_count = 0;
 	line_number = 0;
 	while (fgets(line, sizeof(line), f) != NULL)
 	{
@@ -253,13 +286,15 @@ void content_apply(void)
 			sidekick_line(tokens, count), ++sidekick_count;
 		else if (strcmp(tokens[0], "special") == 0)
 			special_line(tokens, count), ++special_count;
+		else if (strcmp(tokens[0], "generator") == 0)
+			generator_line(tokens, count), ++generator_count;
 		else
 			WARN("unknown line '%s'", tokens[0]);
 	}
 	fclose(f);
 	static bool told = false;
 	if (!told)
-		printf("content: %d weapons, %d ports, %d sidekicks, %d specials from %s\n", weapon_count, port_count,
-		       sidekick_count, special_count, path);
+		printf("content: %d weapons, %d ports, %d sidekicks, %d specials, %d generators from %s\n", weapon_count, port_count,
+		       sidekick_count, special_count, generator_count, path);
 	told = true;
 }

@@ -93,6 +93,7 @@ static bool voicePaused = false;  // the current voice held where it is (the sto
 static Uint8 voiceVolume = 255;
 static int voiceFadeSamples = 1323;
 #define VOICE_DUCK_ONE (1 << 16)  // Q16 gain on the music
+#define VOICE_GAIN 1.5f           // (+3.5 dB, never over the render's own level)
 static Sint32 voiceDuck = VOICE_DUCK_ONE, voiceDuckLow = 32845, voiceDuckStep = 4;  // (-6 dB)
 
 // Tyrian3D: a recorded song (play_recorded_song: episode 7's GBC songs, tools/gbc/music.py) in place of the Loudness
@@ -293,8 +294,16 @@ static void audioCallback(void *userdata, Uint8 *stream, int size)
 			samples[i] = 0;
 	}
 
+	// Tyrian3D: the voices follow the Sound volume (their own is a part of it), VOICE_GAIN over it: as loud as the music
+	// at the volumes the game comes with. The renders are -18 dB RMS, the music there about -22, a level's sound with its
+	// music about -17.5; played at full whatever the Sound volume, the cubes stood 10 dB over the store's ducked music
+	// (the user, 2026-12-23).
+	const Sint32 voiceFactor = samples_disabled ? 0
+	                         : (Sint32)SDL_min((Sint64)TO_FIXED(1), (Sint64)volumeFactorTable[voiceVolume] * volumeFactorTable[sampleVolume] /
+	                                                                TO_FIXED(1) * TO_FIXED(VOICE_GAIN) / TO_FIXED(1));
+
 	// Tyrian3D: the music ducked while a voice speaks.
-	const Sint32 duckTarget = voiceCurrent.pos < voiceCurrent.count && !voicePaused ? voiceDuckLow : VOICE_DUCK_ONE;
+	const Sint32 duckTarget = voiceCurrent.pos < voiceCurrent.count && !voicePaused && voiceFactor > 0 ? voiceDuckLow : VOICE_DUCK_ONE;
 	if (voiceDuck != VOICE_DUCK_ONE || duckTarget != VOICE_DUCK_ONE)
 	{
 		for (int i = 0; i < samplesCount; ++i)
@@ -362,10 +371,9 @@ static void audioCallback(void *userdata, Uint8 *stream, int size)
 		}
 	}
 
-	// Tyrian3D: the voice over it all (even with the music and the samples off).
+	// Tyrian3D: the voice over it all.
 	if ((voiceCurrent.pos < voiceCurrent.count && !voicePaused) || voiceFading.fade_left > 0)
 	{
-		const Sint32 voiceFactor = volumeFactorTable[voiceVolume];
 		for (int i = 0; i < samplesCount; ++i)
 		{
 			Sint32 voice = 0;

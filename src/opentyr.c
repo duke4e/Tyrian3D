@@ -48,8 +48,10 @@
 #include "palette.h"
 #include "params.h"
 #include "picload.h"
+#include "rail.h"
 #include "rogue.h"
 #include "sprite.h"
+#include "text_record.h"
 #include "tyrian2.h"
 #include "varz.h"
 #include "vga256d.h"
@@ -365,7 +367,66 @@ static const char *getRumblePickerItem(size_t i, char *buffer, size_t bufferSize
 	return settings3d_rumble_name((int)i);
 }
 
+// Tyrian3D: the level's own settings (the Game tab over a level): the original's speeds and detail levels, without their
+// highlight marks. (The detail's secret wild level, W on its row, is shown but not in the list, as ever.)
+static const char *plain_text(const char *text, char *buffer, size_t bufferSize)
+{
+	size_t n = 0;
+	for (; *text != '\0' && n + 1 < bufferSize; ++text)
+		if (*text != '~')
+			buffer[n++] = *text;
+	while (n > 0 && buffer[n - 1] == ' ')
+		--n;
+	buffer[n] = '\0';
+	return buffer;
+}
+
+static size_t getGameSpeedPickerItemsCount(void)
+{
+	return 5;
+}
+
+static const char *getGameSpeedPickerItem(size_t i, char *buffer, size_t bufferSize)
+{
+	return plain_text(gameSpeedText[MIN(i, 4)], buffer, bufferSize);
+}
+
+static size_t getDetailPickerItemsCount(void)
+{
+	return 4;
+}
+
+static const char *getDetailPickerItem(size_t i, char *buffer, size_t bufferSize)
+{
+	return plain_text(detailLevel[MIN(i, 5)], buffer, bufferSize);
+}
+
+static bool settings_menu(bool in_level);
+
 void setupMenu(void)
+{
+	settings_menu(false);
+}
+
+bool levelOptionsMenu(void)
+{
+	SDL_Surface *const temp_surface = VGAScreen;
+	VGAScreen = VGAScreenSeg;  // (side-effect of game_screen)
+	joystick_level_menu = true;
+	const bool quit = settings_menu(true);
+	joystick_level_menu = false;
+	VGAScreen = temp_surface;
+	return quit;
+}
+
+/*
+ * The settings: the main menu's, and over a level (in_level) the one menu its Esc, pause key and pad buttons open. Over
+ * a level a page of its own comes first ("Game": back to it, its speed and detail, out of it) and what leaves the level
+ * for another screen (Extras) is left out; the level stands still behind, bright on the pages whose changes it shows.
+ * Until 2026-12-23 a level had a pause plate and a half set of options of its own (the user: one, with the main menu's
+ * tabs). True: out of the level.
+ */
+static bool settings_menu(bool in_level)
 {
 	typedef enum
 	{
@@ -435,6 +496,10 @@ void setupMenu(void)
 		MENU_ITEM_KEY_RIGHT_SIDEKICK,
 		MENU_ITEM_KEYS_RESET,
 		MENU_ITEM_KEYBOARD,       // Tyrian3D: the Keyboard page (the original menus' entry to it)
+		MENU_ITEM_RETURN,         // Tyrian3D: over a level: back to it, its speed and detail, out of it
+		MENU_ITEM_GAME_SPEED,
+		MENU_ITEM_DETAIL,
+		MENU_ITEM_QUIT_LEVEL,
 	} MenuItemId;
 
 	typedef enum
@@ -448,6 +513,8 @@ void setupMenu(void)
 		MENU_QUALITY,  // Tyrian3D: the 3D view's resolution, upscaling and costly effects
 		MENU_CONTROLLER,  // Tyrian3D: a gamepad's buttons, stick and vibration
 		MENU_KEYBOARD,    // Tyrian3D: the keys
+		MENU_GAME,        // Tyrian3D: over a level: the modern UI's first tab
+		MENU_LEVEL,       // Tyrian3D: over a level: the original menus' main page
 	} MenuId;
 
 	typedef struct
@@ -581,11 +648,42 @@ void setupMenu(void)
 			.items = {
 				{ MENU_ITEM_MUSIC_VOLUME, "Music Volume", "Change volume with the left/right arrow keys." },
 				{ MENU_ITEM_SOUND_VOLUME, "Sound Volume", "Change volume with the left/right arrow keys." },
-				{ MENU_ITEM_VOICES, "Voices", "Cubes and story texts read aloud: left/right the volume, Enter on or off." },
+				{ MENU_ITEM_VOICES, "Voices", "Cubes and story texts read aloud, their part of the Sound Volume: left/right, Enter on or off." },
 				{ MENU_ITEM_CUBE_AUTOPLAY, "Cube Autoplay:", "Data cubes are read aloud as they're picked up, and in the store.", getTwoItemsCount, getOnOffPickerItem },
 				{ MENU_ITEM_MUSIC_SYNTH, "Music:", "The music as MIDI through a SoundFont, or on the AdLib chip.", getTwoItemsCount, getMusicPickerItem },
 				{ MENU_ITEM_SOUNDFONT, "SoundFont:", "The instruments the music plays on: the SoundFonts in data/soundfonts.", getSoundFontPickerItemsCount, getSoundFontPickerItem },
 				{ MENU_ITEM_DONE, "Done", "Return to the previous menu." },
+				{ -1 }
+			},
+		},
+#define LEVEL_ITEM_RETURN { MENU_ITEM_RETURN, "Return to Game", "Back to the level, which waits as it was." }
+#define LEVEL_ITEM_SPEED { MENU_ITEM_GAME_SPEED, "Game Speed:", "How fast the game goes.", getGameSpeedPickerItemsCount, getGameSpeedPickerItem }
+#define LEVEL_ITEM_DETAIL { MENU_ITEM_DETAIL, "Detail Level:", "The original's detail: its water, blur and light effects.", \
+	                            getDetailPickerItemsCount, getDetailPickerItem }
+#define LEVEL_ITEM_QUIT { MENU_ITEM_QUIT_LEVEL, "Quit Level", "Leave the level." }
+		[MENU_GAME] = {
+			.header = "Game",
+			.items = {
+				LEVEL_ITEM_RETURN,
+				LEVEL_ITEM_SPEED,
+				LEVEL_ITEM_DETAIL,
+				LEVEL_ITEM_QUIT,
+				{ -1 }
+			},
+		},
+		[MENU_LEVEL] = {
+			.header = "Options",
+			.items = {
+				LEVEL_ITEM_RETURN,
+				{ MENU_ITEM_GRAPHICS, "Graphics...", "Change the graphics settings." },
+				{ MENU_ITEM_3D, "3D...", "Change the 3D settings." },
+				{ MENU_ITEM_QUALITY, "Quality...", "The 3D view's resolution and its costly effects." },
+				{ MENU_ITEM_CONTROLLER, "Controller...", "A gamepad's buttons, stick and vibration." },
+				{ MENU_ITEM_KEYBOARD, "Keyboard...", "The keys that fly and fire." },
+				{ MENU_ITEM_SOUND, "Sound...", "Change the sound settings." },
+				LEVEL_ITEM_SPEED,
+				LEVEL_ITEM_DETAIL,
+				LEVEL_ITEM_QUIT,
 				{ -1 }
 			},
 		},
@@ -603,20 +701,28 @@ void setupMenu(void)
 	// Tyrian3D: with the modern UI the pages are tabs across the top (Tab, Shift+Tab, Page Up/Down or a click
 	// switch them; Esc and Done leave the settings); the original's main page is left out, its other items
 	// are the Extras tab.
-	static const MenuId setup_tabs[] = { MENU_GRAPHICS, MENU_3D, MENU_QUALITY, MENU_CONTROLLER, MENU_KEYBOARD, MENU_SOUND, MENU_EXTRAS };
+	static const MenuId main_tabs[] = { MENU_GRAPHICS, MENU_3D, MENU_QUALITY, MENU_CONTROLLER, MENU_KEYBOARD, MENU_SOUND, MENU_EXTRAS };
+	static const MenuId level_tabs[] = { MENU_GAME, MENU_GRAPHICS, MENU_3D, MENU_QUALITY, MENU_CONTROLLER, MENU_KEYBOARD, MENU_SOUND };
+	const MenuId *const setup_tabs = in_level ? level_tabs : main_tabs;
+	const size_t setup_tab_count = in_level ? COUNTOF(level_tabs) : COUNTOF(main_tabs);
+	const MenuId root = in_level ? MENU_LEVEL : MENU_SETUP;  // (the original menus' main page)
 
 	// Tyrian3D: Debug Flight and Debug Keys only behind the developer's switch (debug_dev_mode: TYR3D_DEV=1, or while
 	// the debug keys are on, so they can be turned off), the project review, 2026-12-03.
 	Menu shown[COUNTOF(menus)];
+	// (The game's speed and detail do nothing to a level flown on the rail.)
+	const bool dev = debug_dev_mode(), rail = in_level && rail_active();
 	for (size_t m = 0; m < COUNTOF(menus); ++m)
 	{
 		shown[m] = menus[m];
-		if (debug_dev_mode())
-			continue;
 		size_t n = 0;
 		for (size_t i = 0; menus[m].items[i].id != (MenuItemId)-1; ++i)
-			if (menus[m].items[i].id != MENU_ITEM_DEBUG && menus[m].items[i].id != MENU_ITEM_DEBUG_KEYS)
+		{
+			const MenuItemId id = menus[m].items[i].id;
+			if ((dev || (id != MENU_ITEM_DEBUG && id != MENU_ITEM_DEBUG_KEYS)) &&
+			    !(rail && (id == MENU_ITEM_GAME_SPEED || id == MENU_ITEM_DETAIL)))
 				shown[m].items[n++] = menus[m].items[i];
+		}
 		shown[m].items[n].id = (MenuItemId)-1;
 	}
 
@@ -629,14 +735,15 @@ void setupMenu(void)
 
 	MenuId menuParents[COUNTOF(menus)] = { MENU_NONE };
 	size_t selectedMenuItemIndexes[COUNTOF(menus)] = { 0 };
-	MenuId currentMenu = MENU_SETUP;
+	MenuId currentMenu = root;
+	bool quit_level = false;
 	MenuItemId currentPicker = MENU_ITEM_NONE;
 	MenuItemId capturing = MENU_ITEM_NONE;  // Tyrian3D: a binding waiting for its key or button (the Controller and Keyboard pages)
 	size_t pickerSelectedIndex = 0;
 
-	const int xCenter = 320 / 2;
+	const int xCenter = in_level ? 264 / 2 : 320 / 2;  // (over a level, over its playfield)
 	const int yMenuHeader = 4;
-	const int xMenuItem = 45;
+	const int xMenuItem = in_level ? 14 : 45;
 	const int xMenuItemName = xMenuItem;
 	const int wMenuItemName = 135;
 	const int xMenuItemValue = xMenuItemName + wMenuItemName;
@@ -648,7 +755,16 @@ void setupMenu(void)
 
 	for (; ; )
 	{
-		if (restart)
+		if (restart && in_level)
+		{
+			// (The level as it stands, its playfield darkened: twice, so the original menus read over it. Its panel is
+			// left as it is: by it the 3D view knows the screen as still the level's, video.c backdrop_holds.)
+			text_records_forget();
+			JE_barShade(VGAScreen, 0, 0, 262, 199);
+			JE_barShade(VGAScreen, 0, 0, 262, 199);
+			memcpy(VGAScreen2->pixels, VGAScreen->pixels, (size_t)VGAScreen2->pitch * VGAScreen2->h);
+		}
+		else if (restart)
 		{
 			JE_loadPic(VGAScreen2, 2, false);
 			fill_rectangle_wh(VGAScreen2, 0, 192, 320, 8, 0);
@@ -659,21 +775,22 @@ void setupMenu(void)
 
 		// Tyrian3D: the pages as tabs (the modern UI), or the original's main page and its sub-pages.
 		const bool tabbed = ui_modern();
-		if (tabbed && currentMenu == MENU_SETUP)
-			currentMenu = MENU_GRAPHICS;
-		else if (!tabbed && currentMenu == MENU_EXTRAS)
-			currentMenu = MENU_SETUP;
-		for (size_t t = 0; t < COUNTOF(setup_tabs); ++t)
-			menuParents[setup_tabs[t]] = tabbed ? MENU_NONE : MENU_SETUP;
+		if (tabbed && currentMenu == root)
+			currentMenu = setup_tabs[0];
+		else if (!tabbed && (currentMenu == MENU_EXTRAS || currentMenu == MENU_GAME))
+			currentMenu = root;
+		for (size_t t = 0; t < setup_tab_count; ++t)
+			menuParents[setup_tabs[t]] = tabbed ? MENU_NONE : root;
 		int tab_index = -1;
-		for (size_t t = 0; t < COUNTOF(setup_tabs); ++t)
+		for (size_t t = 0; t < setup_tab_count; ++t)
 			if (setup_tabs[t] == currentMenu)
 				tab_index = (int)t;
 
 		const Menu *menu = &shown[currentMenu];
 		const bool dense = currentMenu == MENU_3D || currentMenu == MENU_CONTROLLER;
+		const bool closer = currentMenu == MENU_KEYBOARD || currentMenu == MENU_LEVEL;
 		yMenuItems = dense ? 26 : 37;
-		dyMenuItems = currentMenu == MENU_3D ? 11 : dense ? 12 : currentMenu == MENU_KEYBOARD ? 15 : 21;
+		dyMenuItems = currentMenu == MENU_3D ? 11 : dense ? 12 : closer ? 15 : 21;
 
 		// Draw header.
 		draw_font_hv_shadow(VGAScreen, xCenter, yMenuHeader, menu->header, large_font, centered, 15, -3, false, 2);
@@ -767,8 +884,12 @@ void setupMenu(void)
 			case MENU_ITEM_PAD_DEADZONE:
 			case MENU_ITEM_PAD_ANALOG:
 			case MENU_ITEM_PAD_RUMBLE:
+			case MENU_ITEM_GAME_SPEED:
+			case MENU_ITEM_DETAIL:
 			{
 				const size_t choice =
+					menuItem->id == MENU_ITEM_GAME_SPEED ? (size_t)(gameSpeed - 1) :
+					menuItem->id == MENU_ITEM_DETAIL ? (size_t)(processorType - 1) :
 					menuItem->id == MENU_ITEM_PAD_SPEED ? (size_t)settings3d.pad_speed :
 					menuItem->id == MENU_ITEM_PAD_CURVE ? !settings3d.pad_curve :
 					menuItem->id == MENU_ITEM_PAD_DEADZONE ? (size_t)settings3d_deadzone_index(settings3d.pad_deadzone) :
@@ -887,15 +1008,25 @@ void setupMenu(void)
 		// mouse on its name and its value (the volumes' bars and the pickers that open from their values;
 		// the others' rows act as their names do), the open picker's choices.
 		{
-			UIMenu *ui = ui_menu_begin(UI_SCREEN_SETUP, tabbed && tab_index >= 0 ? "Settings" : menu->header);
-			if (currentMenu != MENU_SETUP && !(tabbed && tab_index >= 0))
+			const bool over_rail = in_level && rail_active();  // (its scene behind them, not a level's 3D view)
+			UIMenu *ui = ui_menu_begin(in_level && !over_rail ? UI_SCREEN_LEVEL_MENU : UI_SCREEN_SETUP,
+			                           tabbed && tab_index >= 0 ? (in_level ? "Options" : "Settings") : menu->header);
+			if (currentMenu != root && !(tabbed && tab_index >= 0))
 				SDL_strlcpy(ui->crumb, "SETTINGS", sizeof(ui->crumb));
+			else if (in_level)
+			{
+				plain_text(levelName, ui->crumb, sizeof(ui->crumb));
+				SDL_strupr(ui->crumb);
+			}
+			// (The pages whose changes the level behind shows: beside it, and it bright.)
+			ui->over_rail = over_rail;
+			ui->preview = in_level && !over_rail && (currentMenu == MENU_3D || currentMenu == MENU_QUALITY);
 			if (tabbed && tab_index >= 0)
 			{
-				ui->paging.count = (int)COUNTOF(setup_tabs);
+				ui->paging.count = (int)setup_tab_count;
 				ui->paging.index = tab_index;
 				ui->paging.tabs_click = currentPicker == MENU_ITEM_NONE;
-				for (size_t t = 0; t < COUNTOF(setup_tabs); ++t)
+				for (size_t t = 0; t < setup_tab_count; ++t)
 				{
 					SDL_strlcpy(ui->paging.tab[t], shown[setup_tabs[t]].header, sizeof(ui->paging.tab[t]));
 					size_t n = 0;
@@ -952,7 +1083,8 @@ void setupMenu(void)
 		{
 			mouseCursor = MOUSE_POINTER_NORMAL;
 
-			fade_palette(colors, 10, 0, 255);
+			if (!in_level)
+				fade_palette(colors, 10, 0, 255);
 
 			restart = false;
 		}
@@ -980,6 +1112,8 @@ void setupMenu(void)
 			else
 				push_joysticks_as_keyboard();
 			service_SDL_events(false);
+			if (in_level)
+				NETWORK_KEEP_ALIVE();
 			if (pad_capture && (captured_button = joystick_take_pad_button(false)) >= 0)
 				break;
 
@@ -1030,9 +1164,9 @@ void setupMenu(void)
 		if (tabbed && tab_index >= 0 && currentPicker == MENU_ITEM_NONE)
 		{
 			int to = ui_take_press() - UI_ACTION_PAGE;
-			if (to < 0 || to >= (int)COUNTOF(setup_tabs))
+			const int n = (int)setup_tab_count;
+			if (to < 0 || to >= n)
 				to = -1;
-			const int n = (int)COUNTOF(setup_tabs);
 			if (to < 0 && newkey && (lastkey_scan == SDL_SCANCODE_TAB || lastkey_scan == SDL_SCANCODE_PAGEDOWN ||
 			                         lastkey_scan == SDL_SCANCODE_PAGEUP))
 			{
@@ -1239,6 +1373,25 @@ void setupMenu(void)
 					currentMenu = menuParents[currentMenu];
 					break;
 				}
+				case SDL_SCANCODE_P:  // Tyrian3D: the pause key: on with the level
+				{
+					if (in_level)
+					{
+						JE_playSampleNum(S_SPRING);
+
+						currentMenu = MENU_NONE;
+					}
+					break;
+				}
+				case SDL_SCANCODE_W:  // (the original's secret wild detail)
+				{
+					if (menuItems[*selectedMenuItemIndex].id == MENU_ITEM_DETAIL)
+					{
+						processorType = 6;
+						JE_initProcessorType();
+					}
+					break;
+				}
 				default:
 					break;
 				}
@@ -1257,12 +1410,27 @@ void setupMenu(void)
 					currentMenu = menuParents[currentMenu];
 					break;
 				}
+				case MENU_ITEM_RETURN:
+				{
+					JE_playSampleNum(S_SELECT);
+
+					currentMenu = MENU_NONE;
+					break;
+				}
+				case MENU_ITEM_QUIT_LEVEL:
+				{
+					JE_playSampleNum(S_SELECT);
+
+					quit_level = true;
+					currentMenu = MENU_NONE;
+					break;
+				}
 				case MENU_ITEM_DEBUG:
 				{
 					JE_playSampleNum(S_SELECT);
 					fade_black(10);
 					if (debug_pick_and_start())
-						return;  // to the title screen, which starts the flight
+						return false;  // to the title screen, which starts the flight
 					restart = true;
 					break;
 				}
@@ -1382,11 +1550,15 @@ void setupMenu(void)
 				case MENU_ITEM_PAD_DEADZONE:
 				case MENU_ITEM_PAD_ANALOG:
 				case MENU_ITEM_PAD_RUMBLE:
+				case MENU_ITEM_GAME_SPEED:
+				case MENU_ITEM_DETAIL:
 				{
 					JE_playSampleNum(S_CLICK);
 
 					currentPicker = selectedMenuItemId;
 					pickerSelectedIndex =
+						selectedMenuItemId == MENU_ITEM_GAME_SPEED ? (size_t)(gameSpeed - 1) :
+						selectedMenuItemId == MENU_ITEM_DETAIL ? (size_t)MIN(processorType - 1, 3) :
 						selectedMenuItemId == MENU_ITEM_PAD_SPEED ? (size_t)settings3d.pad_speed :
 						selectedMenuItemId == MENU_ITEM_PAD_CURVE ? !settings3d.pad_curve :
 						selectedMenuItemId == MENU_ITEM_PAD_DEADZONE ? (size_t)settings3d_deadzone_index(settings3d.pad_deadzone) :
@@ -1507,9 +1679,15 @@ void setupMenu(void)
 
 			if (currentMenu == MENU_NONE)
 			{
-				fade_black(10);
+				if (!in_level)
+					fade_black(10);
+				else
+				{
+					keysactive[SDL_SCANCODE_ESCAPE] = keysactive[SDL_SCANCODE_P] = false;
+					newkey = newmouse = false;
+				}
 
-				return;
+				return quit_level;
 			}
 		}
 		else
@@ -1594,6 +1772,7 @@ void setupMenu(void)
 					break;
 				}
 				case SDL_SCANCODE_ESCAPE:
+				case SDL_SCANCODE_P:  // (Tyrian3D: and the pause key)
 				{
 					JE_playSampleNum(S_SPRING);
 
@@ -1635,6 +1814,16 @@ void setupMenu(void)
 					scaling_mode = pickerSelectedIndex;
 					break;
 				}
+				case MENU_ITEM_GAME_SPEED:
+					gameSpeed = (JE_byte)(pickerSelectedIndex + 1);
+					JE_initProcessorType();
+					JE_setNewGameSpeed();
+					break;
+				case MENU_ITEM_DETAIL:
+					processorType = (JE_byte)(pickerSelectedIndex + 1);
+					JE_initProcessorType();
+					JE_setNewGameSpeed();
+					break;
 				case MENU_ITEM_VIEW_3D:
 					settings3d.view_3d = pickerSelectedIndex == 0;
 					settings3d_changed(S3D_VIEW);

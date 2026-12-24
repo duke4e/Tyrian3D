@@ -1,13 +1,148 @@
 {
  "_": "Terrain settings set by hand for episode 7's maps (tools/terrain/levels.json), put over what tools/content/gbc/terrain.py carries over from the originals, last, so that making a level's terrain again keeps them. Keyed by the map's level, with ' background N' for an upper layer's.",
- "DESERT (gbc)": {
-  "materials": {
-   "#715d47": 0
-  }
+ "LAVA I (gbc)": {
+  "roads": false
+ },
+ "TUNNEL (gbc)": {
+  "roads": false
+ },
+ "AST.BONUS (gbc)": {
+  "mounds": [
+   {
+    "width": 14,
+    "height": 10,
+    "base": -10
+   }
+  ]
+ },
+ "LAVA II (gbc)": {
+  "roads": false
  },
  "SAVARA (gbc)": {
   "materials": {
    "#6d5229": 16
+  },
+  "roads": false,
+  "mounds": [
+   {
+    "tiles": "fort",
+    "not": [
+     "#183c53",
+     "#2f6484",
+     "#0a1c28",
+     "#5e95b5"
+    ],
+    "within": 0.007,
+    "least": 300,
+    "base": 0,
+    "height": 18,
+    "width": 4,
+    "front": 44,
+    "flat": true
+   }
+  ]
+ },
+ "CAMANIS (gbc)": {
+  "materials": {
+   "#48708a": 20
+  },
+  "surfaces": {
+   "high": 20,
+   "low": 0
+  },
+  "slope": true,
+  "least": 150
+ },
+ "ICE EXIT (gbc)": {
+  "materials": {
+   "#6aa2af": -18
+  },
+  "slope": true,
+  "surfaces": {
+   "high": 0,
+   "low": -18
+  },
+  "rolling": 0
+ },
+ "FLEET (gbc)": {
+  "mounds": [
+   {
+    "width": 10,
+    "height": 9,
+    "base": -9
+   }
+  ]
+ },
+ "ASTEROID2 (gbc)": {
+  "mounds": [
+   {
+    "width": 14,
+    "height": 10,
+    "base": -10
+   }
+  ]
+ },
+ "ASTEROID (gbc)": {
+  "mounds": [
+   {
+    "width": 14,
+    "height": 10,
+    "base": -10
+   }
+  ]
+ },
+ "DELIANI (gbc)": {
+  "roads": false
+ },
+ "DELI CORE (gbc)": {
+  "roads": false
+ },
+ "JUNGLE (gbc)": {
+  "mounds": [
+   {
+    "tiles": "walk",
+    "colours": [
+     "#393939",
+     "#4a4a4a",
+     "#5c5c5c",
+     "#707070"
+    ],
+    "within": 0.01,
+    "height": 7,
+    "width": 4,
+    "flat": true
+   }
+  ]
+ },
+ "JUNGLE II (gbc)": {
+  "mounds": [
+   {
+    "tiles": "walk",
+    "colours": [
+     "#393939",
+     "#4a4a4a",
+     "#5c5c5c",
+     "#707070"
+    ],
+    "within": 0.01,
+    "height": 7,
+    "width": 4,
+    "flat": true
+   }
+  ]
+ },
+ "DELICORE (gbc)": {
+  "roads": false
+ },
+ "WARP (gbc)": {
+  "domes": 0.8
+ },
+ "BUBBLES (gbc)": {
+  "domes": 0.8
+ },
+ "DESERT (gbc)": {
+  "materials": {
+   "#715d47": 0
   }
  }
 }

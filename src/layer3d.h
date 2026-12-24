@@ -226,6 +226,11 @@ extern int l3d_side_decor;
 // ship may go there. Episode 6's side-scrolling levels, so the playfield fills the view turned on
 // its side.
 extern int l3d_field_ahead;
+
+// How far above the screen the player's shots fly and hit: the field's part above it, or as far as the window shows
+// (rgpu_rows_ahead: the steeper the camera, the further), so that a shot reaches the window's end and what shows there
+// can be hit at once. Taken each tick (tyrian2.c), recorded with the input (debugmode.c), 0 on the original playfield.
+extern int l3d_shot_ahead;
 // Seen from the side (l3d_sideways), how far back the view stands (game pixels): it eases back while a boss's bar
 // shows, so the boss, stopped near the screen's top, stands in the window's middle (tyrian2.c; the ship stays in view:
 // l3d_ship_top).

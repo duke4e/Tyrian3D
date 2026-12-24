@@ -1267,7 +1267,10 @@ static void add_plane_plants(const L3DFrame *frame, const B3DVegetation *veg, co
 	float ox, oy;  // where the map's corner is on the screen (the map moves as a whole)
 	if (background == NULL || !b3d_screen_point(background, 0.0f, 0.0f, &ox, &oy))
 		return;
-	const float height = heights[background->layer];
+	// On a solid (one with a terrain: HARVEST's woods stand up from its meadow), at its top as it is drawn.
+	const B3DTerrain *solid = terrain_background(frame, background) ? frame_terrains[veg->set] : NULL;
+	const float height = solid != NULL ? solid_height(frame, background, heights[background->layer] - TILE_BELOW_LAYER)
+	                                   : heights[background->layer];
 	float rect[4];
 	plane_footprint(camera, height, rect);
 	if (rect[0] > rect[2])
@@ -1322,9 +1325,10 @@ static void add_plane_plants(const L3DFrame *frame, const B3DVegetation *veg, co
 			const Mat4 base = aligned(&(Mat4){ .m = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, height, y, 1 } });
 			// base only scales (alike on all axes) and moves.
 			const float k = base.m[0] * size;
+			const float rise = solid != NULL ? base.m[0] * terrain_height_at(solid, p->x, p->y) : 0.0f;
 			Mat4 world = { .m = { c * k, 0, -sn * k, 0, bend * k, k, bend * 0.4f * k, 0, sn * k, 0, c * k, 0,
-			                      base.m[12], base.m[13], base.m[14], 1 } };
-			if (solid_place_count > 0 && under_solid(world.m[12], world.m[14]))
+			                      base.m[12], base.m[13] + rise, base.m[14], 1 } };
+			if (solid == NULL && solid_place_count > 0 && under_solid(world.m[12], world.m[14]))
 				continue;
 			write_instance_world(instances + *instance_count * 24, &world, p->shade / 128.0f);
 			motion_key(instances + *instance_count * 24, MOTION_PLANE_PLANT, (Uint32)veg->set << 24 | (Uint32)i);

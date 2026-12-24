@@ -126,6 +126,14 @@ float rgpu_playfield_scale(void);
 bool rgpu_window_to_playfield(float wx, float wy, float *x, float *y);
 bool rgpu_playfield_to_window(float x, float y, float *wx, float *wy);
 
+// How many game rows above the screen the last view shown reaches, on the player's plane at the window's middle (every
+// layer is drawn aligned with it): to the window's top, or its right edge seen from the side; at most `most` (seen from
+// behind the ship, to the horizon); 0 without a view.
+int rgpu_rows_ahead(int most);
+
+// Whether a point of the playfield (as rgpu_playfield_to_window) shows in the window.
+bool rgpu_playfield_shows(float x, float y);
+
 /*
  * The UI's drawing (ui.c): shapes, text and icons over the frame being made, in window points, in the
  * order drawn (later over earlier). Colours are RGBA 0-1, straight alpha.

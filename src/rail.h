@@ -57,7 +57,7 @@ enum { RAIL_GLOW_DOT, RAIL_GLOW_RING, RAIL_GLOW_KINDS };
 
 #define RAIL_MAX_LIGHTS 8
 
-#define RAIL_MAX_PLANTS 9000
+#define RAIL_MAX_PLANTS 12000
 typedef struct
 {
 	float x, y, z, size, turn, shade;

@@ -135,7 +135,7 @@ void JE_loadItemDat(void)
 		fread_u16_die(&special[i].wpn,         1, f);
 	}
 
-	for (int i = 0; i < POWER_NUM + 1; ++i)
+	for (int i = 0; i < POWER_FILE_NUM + 1; ++i)
 	{
 		Uint8 nameLen;
 		fread_u8_die( &nameLen,                 1, f);

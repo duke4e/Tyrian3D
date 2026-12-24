@@ -290,7 +290,10 @@ extern JE_boolean moveTyrianLogoUp;
 extern JE_boolean skipStarShowVGA;
 extern JE_MultiEnemyType enemy;
 extern JE_EnemyAvailType enemyAvail;
-static inline int enemy_slots(void) { return episodeNum == EPISODE_GBC ? ENEMY_SLOTS : PC_ENEMY_SLOTS; }
+// (On the wide playfield the other episodes have the spare slots too, for the enemies made ahead of their time only
+// (tyrian2.c free_enemy_slot_after): they don't take a place an enemy made at its time would have found.)
+extern bool enemy_spares;
+static inline int enemy_slots(void) { return episodeNum == EPISODE_GBC || enemy_spares ? ENEMY_SLOTS : PC_ENEMY_SLOTS; }
 extern JE_word enemyOffset;
 extern JE_word enemyOnScreen;
 extern JE_word superEnemy254Jump;
