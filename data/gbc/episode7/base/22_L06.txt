@@ -1,8 +1,9 @@
   7 pairs of tiles the originals never put together, 0 of them badly joined; 924 regions off the plan
 LAVA I ) 171 rows from GBC, 16 signatures, 570 cells off theirs
   background 2 from LAVA EXIT's: 0.18 full (wanted 0.17), {'level 0': 508, 'level 1': 122, 'redone': 30, 'relaxed': 1}
-  553 GBC records -> 771 events, 14/16 types as PC enemies, sheets [31, 34, 33], boss None, 0 pieces of others' enemies, spawns left out (type: count) {'2f': 2, '26': 1}
-  backgrounds 2, 3 at [2.0, 1.0] x layer 1 (originals' [2.0, 1.0]; layer 1 5718 px before the boss)
+  GBC boss: 9 pieces in groups [250] as CORE's parts, 3 guns, 531 events
+  393 GBC records -> 1280 events, 14/16 types as PC enemies, sheets [31, 34, 33], boss CORE, 0 pieces of others' enemies, spawns left out (type: count) {'2f': 2}
+  backgrounds 2, 3 at [2.0, 1.0] x layer 1 (originals' [2.0, 1.0]; layer 1 4500 px before the boss)
 L06 LAVA I:
-  background 2: 533 tiles in pieces (0.092 full, wanted 0.12), 39 pieces to lay, 152914 places
-  backgrounds 2, 3 at [2.0, 1] x layer 1 (5718 px before the boss or the end)
+  background 2: 380 tiles in pieces (0.083 full, wanted 0.12), 39 pieces to lay, 120637 places
+  backgrounds 2, 3 at [2.0, 1] x layer 1 (4500 px before the boss or the end)

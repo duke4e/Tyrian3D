@@ -1,0 +1,14 @@
+{
+"L23:1a": {"enemy": [5, 182], "about": "the fire drop of TYRIAN's last ship"},
+"L03:12": {"enemy": [1, 460], "about": "the grey fighter's (1:459), as in the PC's ASTEROID"},
+"L03:13": {"enemy": [1, 463], "twin": 9, "halves": true, "about": "the two barrelled cannon's (1:197) two bolts"},
+"L05:12": {"enemy": [1, 460]},
+"L05:13": {"enemy": [1, 463], "twin": 9, "halves": true},
+"L09:25": {"enemy": [1, 463], "twin": 9, "halves": true},
+"L09:26": {"enemy": [1, 463], "about": "the one barrelled cannon's (1:271), as in the PC's ASTEROID"},
+"L13:1c": {"enemy": [3, 479], "about": "the bubble's (3:477), as in the PC's"},
+"L16:16": {"enemy": [4, 41], "twin": 12, "about": "a missile from each half of the launcher (4:38, 4:39)"},
+"L01:16": {"enemy": [4, 41], "twin": 12},
+"L22:03": {"enemy": [3, 454], "about": "the train's ball"},
+"L21:0b": {"enemy": [3, 734], "about": "the orb between the arms of the ship FLEET opens with, as in the PC's FLEET"}
+}

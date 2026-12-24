@@ -646,8 +646,8 @@ The levels of Tyrian 2000 for the Game Boy Color (World Tree Games, 2000; never 
   departures from the picks, the own enemies and every level's boss) changed the bosses: seven GBC bosses drawn as
   their PC boss's parts looked wrong in pieces (SAVARA II, DESERT, JUNGLE, CAMANIS, FLEET, DELIANI, TUNNEL), so those
   levels get that PC boss whole, as its original has it (`episode.py` LEVELS `gbc_boss=False`: placed at the GBC
-  boss's time, `build.py` `boss_fight` making the fight and the end); the five levels whose GBC game has no boss
-  (BUBBLES, AST.BONUS, DELICORE, LAVA I, FINALE) lose the original's boss they were given (`no_boss=True`: the level
+  boss's time, `build.py` `boss_fight` making the fight and the end); the levels whose GBC game has no boss
+  (BUBBLES, AST.BONUS, DELICORE, FINALE) lose the original's boss they were given (`no_boss=True`: the level
   ends 600 ticks after its last enemy, FINALE's GBC script being 450 ticks long). `reboss.py` carries those flags into
   the committed levels without making them again (the GBC boss's stretch goes, from its start on; the boss song, the
   end and the sheets follow). LAVA I's 2f is the score's figures (left out); LAVA II's stone figure is 25's K289 whole
@@ -742,8 +742,8 @@ The levels of Tyrian 2000 for the Game Boy Color (World Tree Games, 2000; never 
   Where the GBC scrolls a pixel every 3 frames the PC map's whole pixel a tick is a quarter slower,
   so carried enemies drift that much slower too. Backgrounds 2 and 3 (empty) scroll with
   layer 1 (at the usual 2x and 3x they run out of map at clock 8274 and 5516, which these levels
-  pass). The GBC boss is the script's last stretch (`boss.py`, below); the five levels with none in the GBC
-  game (DELICORE, AST.BONUS, LAVA I, BUBBLES, FINALE) get the original level's boss (or a related level's),
+  pass). The GBC boss is the script's last stretch (`boss.py`, below); the four levels with none in the GBC
+  game (DELICORE, AST.BONUS, BUBBLES, FINALE) get the original level's boss (or a related level's),
   placed as episode 6 places them, with all its sprite sheets, and an event 11 ends the level if it is never
   destroyed (as the originals have one near 8100; after the boss block's last event where that runs longer); once
   its bars' links are empty (event 70s) the level ends at once, also with a boss that doesn't count as on screen
@@ -859,59 +859,43 @@ The levels of Tyrian 2000 for the Game Boy Color (World Tree Games, 2000; never 
   one was only a breech and a barrel side by side: the GBC gun's two halves laid each as a TORM part. In the committed
   level (`08_L04.json`) each is TORM's gun of four parts as one object, firing at the GBC gun's pace (event 203's 66).
 * Easy's empty stretches (2026-12-21, the user: "postoje dijelovi gdje uopce nema protivnika po 20-30 sekundi, nije
-  izazovna"). Measured with `tools/pacing.py`: LAVA I stood empty for 50 s, CAMANIS 64, DELIANI 26, episode 6's
-  CRUSTGATE 89 (the originals' median is 3 s, their worst tenth 10). Three causes. The levels were thin:
-  `tools/content/fill.py` put waves of the originals into the gaps. A level waited for enemies that hung above a map
-  standing still, or for a pickup nobody took: a level of episodes 6 and 7 and a custom one now ends once nothing that can
-  be shot is still to come and the screen has stood empty for 100 ticks, 250 with a pickup on it (`tyrian2.c`
-  `quiet_end`), and waves for a boss's fight are only those that move by themselves (`compose.py` `moves_itself`).
-  And hardly anyone fired: an enemy whose PC look has no gun, but whose GBC one fires, now has a plain aimed shot
-  (`GBC_PLAIN_GUN`), and every third of those that never fire does so now and then (`GBC_ARMED`). SAVARA II's fighter,
-  whose gun was a chain's weapon and killed at a hit (167 damage), has the plain one too. Easy's shots no longer hurt a
-  point less than Normal's. Since then the longest stretch with nothing to shoot is 12 s on Easy (DELIANI, before its
-  boss), most levels' 1-6, with 3-6 enemies up at once. Left as they are: AST.BONUS (a bonus level) and FINALE (half a minute).
-  Nine levels still hurt less than the originals' mildest tenth (ASTEROID, SPACE, SAVARA, ASTEROID2, SPACE ATK, DELI CORE,
-  LAVA I, DELICORE, CAMANIS; the user: "popravi i tih sedam prelaganih levela"), TYRIAN and JUNGLE on the edge: each has a `"fire"` in its level file (every
-  `nth` of those that never fire does, `apart` clock between them at least, all wait `pace` percent of their time between
-  shots, down to 30 ticks at least: event 213, `gbc_arm`) and all but DELICORE, TYRIAN and JUNGLE more waves (`fill.py --target 6.5`). A wave
-  comes at most four times in a level's fills and not soon after itself (`fill.py --vary`: before, ASTEROID2 had one 18 times,
-  the only one that needs no link, when the others found none free).
-* Episode 7 against the numbers of episodes 1-5 (2026-12-23, `tools/parameters.py`; the user: "analiza što većeg broja
-  parametara ep1-5, te na temelju toga provjeriti i pokrpati našu novu epizodu"). It had come out too even and too full of
-  shots: 6.2 enemy shots in the air against their 1.7, 16 foes at once at most against 26, no warning, bosses down in 4 to 13
-  seconds against 23. Now each level has one to three strong moments (`fill.py --surge`: the fills near its busiest places
-  come together, up to 21 foes; the places they left are the calm between), the warnings of the originals (`messages.py`,
-  three a level at most), a `"fire"` with a `pace` over 100 where too much flew (more time between shots for those that fire of
-  themselves too; the event's d3 and d5 together, a byte each) and a `least` where the GBC has an enemy fire every 11 ticks into
-  its ten shots at most (ICE EXIT's fighters sent 301 of the level's 554 shots; d6: no gun fires more often), and a
-  `"boss_tough"` where the boss had only the GBC's hit points (event 206 for its links as it comes: `build.py` `tougher_boss`;
-  it counts for a body with one pool of them too). Bosses that hardly hurt fight back: WARP's orbs and ASTEROID2's tank have
-  an aimed gun more (`"boss_gun"`: `armed_boss`; 7 and 29 damage a minute, now 117 and 274), and FLEET's has its original's
-  escort again, the torpedoes and the long ships after them (`BOSS_ESCORT`: 5, now 379). What waited 8 to 13 seconds for its boss where
-  the map crawls has a wave there (`fill.py --room 40`).
-  How it stands after that (Normal, `pacing.py report 7 --difficulty 2`, the originals' median and mildest tenth to worst
-  tenth beside it): damage a minute 141 (188; from 86), longest empty stretch 4.5 s (3.1; to 9.4), shots in the air 4.2
-  (1.7; to 5), a boss's fight 22 s (23). Under the mildest tenth only AST.BONUS, a bonus level, and FINALE, the farewell.
-  A changed enemy type changes a level's fire too: the GBC script's bursts (event 31, a shot every 4 ticks on a link) fire
-  every gun its PC enemy has, so SAVARA II's wide bomber 4:739 sent 21 shots a volley (11 in the air, now 4) and OASIS's
-  4:202 hit too often; both bursts are one slower gun now. Measure the changed levels after `retype.py`.
-* Episodes 6 and 7 harder than the originals, and harder towards their ends (2026-12-24; the user: "naša nova epizoda bi trebala
-  još više protivnika i izazova, to je sam vrhunac igre, gdje treba biti najteže"). More waves (`fill.py --climb 7 10.5`: enemies at once,
-  from the first level to the last; `--surge --most 26 34`), and what their shots do: more shots hardly hurt more, as they fly
-  past, so a `"fire"` has a `sting` too (event 213: episode 7's d4, percent of what its shots do, to 230; episode 6's d6, percent more, to
-  127), and episode 7's bosses last (`boss_tough`). Now (`pacing.py report`, medians without AST.BONUS and FINALE; the originals' in
-  brackets): episode 7 on Normal 250 damage a minute (188), 143 in its first levels to 297 in its last, 8 foes at once (7) and
-  30 at most (26), a boss's fight 30 s (23); on Easy 159 (161). Episode 6 on Normal 257, on Easy 185; COLLECTOR and
-  GRAVITRON, 859 and 530, were as hard before.
+  izazovna"; `tools/pacing.py`): LAVA I stood empty for 50 s, CAMANIS 64, DELIANI 26, episode 6's CRUSTGATE 89 (the
+  originals' median is 3 s, their worst tenth 10). A level waited for enemies that hung above a map standing still, or for
+  a pickup nobody took: a level of episodes 6 and 7 and a custom one now ends once nothing that can be shot is still to
+  come and the screen has stood empty for 100 ticks, 250 with a pickup on it (`tyrian2.c` `quiet_end`). Episode 6's thin
+  stretches got waves of the originals (`tools/content/fill.py`), those for a boss's fight only ones that move by
+  themselves (`compose.py` `moves_itself`); episode 7's are the GBC's own (below).
+* Episode 6, the game's climax, is harder than the originals, and harder towards its end (2026-12-24; the user: "naša nova
+  epizoda bi trebala još više protivnika i izazova, to je sam vrhunac igre, gdje treba biti najteže"; the new episode is
+  this one, with our own content). More waves (`fill.py --climb`: enemies at once, from the first level to the last;
+  `--surge --most 26 34`, its strong moments), and what their shots do: more shots hardly hurt more, as they fly past, so a
+  `"fire"` has a `sting` too (event 213's d6, percent more, to 127). Now (`pacing.py report`, medians; the originals' in
+  brackets) 257 damage a minute on Normal (188), 185 on Easy (161); COLLECTOR and GRAVITRON, 859 and 530, were as hard before.
+* Episode 7 is to be as the GBC game (2026-12-24, the user: "GBC epizoda bi trebala biti što vjernija GBC igri"). For three
+  days it had been measured against episodes 1-5 and then made harder than they are, with waves of the originals in its
+  gaps, guns for enemies that never fire, tougher bosses and warnings: all of that is out again. What stands in the place
+  of it is what the GBC does and the conversion lacked, found by flying both side by side (`tools/gbc/versus.py`):
+  - what stands on the map comes and goes where the GBC's does, on maps whose rows are more than the GBC's too, and what
+    flies moves by the GBC's frames where its map runs faster than a PC map can (`script.py` `Courses`, `rises`);
+  - machines that launch enemies do (`tools/gbc/launches.json`: which PC enemy each launches; a gun from 20 up in a type's
+    table or a 0e launches the type 20 less; event 214, `tyrian2.c` `gbc_launch`): 11 kinds in 9 levels, JUNGLE's to DELI
+    CORE's crabs, fired plain shots instead, or nothing;
+  - a block's pieces have their own types: its hit points are all of theirs, its guns whichever of them have one (`Piece`);
+  - no more than ten enemy shots are in the air, the GBC's ten (`gbc_shots_full`: more never leave the guns);
+  - FLEET's ship at its start, which opens its claws and lets orbs out, was missing; CAMANIS's and DELIANI's bosses came up
+    to a quarter of a minute late (`build.py` `LATE`); LAVA I has its boss, the fire that circles while thirty figures count
+    down and flies off after them, drawn as CORE's great fire (`boss.py`, one pass without a loop; event 67's d5, the ticks a
+    figure stands: `level_timer_unit`);
+  - a hit costs what it does there: 180 percent of the PC shot's (`build.py` `STING`), a third of a new ship.
+  How it stands (`versus.md`, Normal, medians, GBC and here): 5.5 and 5.2 enemies at once, 1.4 and 1.9 shots in the air
+  (2.6 and more before), 144 and 144 seconds, the longest empty stretch 2 and 4 s; of the time the GBC's enemies
+  are on the screen ours stand in the same place 83 percent (`tools/gbc/coverage.py`; 20 of the 24 levels 90 to
+  100; DESERT, ICE EXIT, AST.BONUS and JUNGLE II 57 to 82: turrets that slide over the ground there stand on it here, as
+  the user wished, and one PC look stands for several pieces). DELIANI's 12 empty seconds before its
+  boss are the GBC's. A minute costs 108 damage on Normal (the originals 188), as the PC's ship is the faster one.
 * A fill's wave takes a link others had: an enemy of theirs still about got its events, and with event 20 or 24 the pictures of another
   enemy, past the end of its own (DELI RUIN crashed, 2026-12-24). One that hasn't those pictures keeps its own now, and none is drawn
   past the end of its sheet (`tyrian2.c` `blit_enemy`).
-* Episode 7 against the GBC game itself (2026-12-23, `tools/gbc/versus.py`, `export/gbc/versus.md`; the user: "side by side
-  usporedba gbc i naše konverzije. i po brojkama, i po igrivosti, levelima, odstupanjima"). The levels are as long as there
-  (a median of 144 seconds there, 148 here, in nearly the same order: Spearman 0.80), and no level has an empty stretch over
-  7 seconds (there 3). It is fuller than the GBC, on purpose: half as many enemies again at once and three times the shots
-  in the air, which the PC's faster ship and stronger guns need; a shot takes a smaller share of the ship, so it loses a
-  third of what the GBC's does a minute.
 * Cliffs that stood as walls (2026-12-23): where a map's surfaces are told apart by their colour, a cliff's painted wall or lit
   rim had a height of its own, a crest round the island or a trench behind it (CAMANIS in episodes 3 and 7, SAVARA V, SAVARA II,
   HARVEST; UNDERDELI's and DELI CORE's panels without their frames), and the dithered edge between two grounds a low wall (both
@@ -2039,6 +2023,7 @@ before downloading).
 | `tools/two_views.py`, `.claude/agents/view-critic.md` | The 2D and the 3D view side by side, the same ticks of every level: `run [<episode:section> ...] [--count 12] [--frames a,b,c] [--again]` takes the pictures in one run a level (`TYR3D_DUMP_2D`), measures where they differ and makes boards (`export/views/boards`); `worst` lists the frames that differ most; `report` gathers what the critic (the agent's brief) wrote down |
 | `tools/parameters.py` | Some 75 numbers of every level of episodes 1-5 (its course, who comes, how they fight and fly, what they pay, its map, how it plays when flown: `pacing.py`'s samples) and where the new levels lie among them: `[<episode or episode:section> ...] [--difficulty 2] [--all]` writes `export/critic/parameters_d<n>.md` |
 | `tools/gbc/versus.py` | The GBC game against episode 7 in numbers, both flown alike (never firing, out of the way; and weaving by Fitts's law, firing): `gbc` flies the ROM in the emulator, `pc` the game, `report` writes `export/gbc/versus.md`, `views` sets the same places of each level side by side: the GBC's screen, the 2D and the 3D view (`export/gbc/versus/sheets`) |
+| `tools/gbc/coverage.py` | how much of what the GBC shows, when and where, episode 7 shows too: both games flown, each GBC enemy's way beside ours (`gbc`, `pc`, `report -v`) |
 | `tools/gbc/recheck.py` | Whether each GBC type has the right PC enemy, judged on its own frames in the emulator: `looks`, `boards` for whoever judges, `misses` and `apply` for what `recheck_verdicts.jsonl` says (the user's own picks apart: they change on the user's word only); then `retype.py` |
 | `tools/gbc/messages.py` | Episode 7's messages with their voices ("Large mass detected ahead!") where the original episodes give them: before a boss, a surge and what comes from behind; run again after a level's enemies change |
 | `tools/pacing.py` | How a level plays, measured: `run [<episode> \| <episode:section> ...] [--difficulty 1,2,3] [--jobs] [--tree] [--out]` lets the autopilot fly each level fast and samples what stands on the screen (`TYR3D_LOG_BALANCE`'s `pace:` lines); `report` sets the levels beside the median and the worst tenth of episodes 1-5's (longest stretch with nothing to shoot, voids, idle time, foes at once, kills, shots in the air, damage taken, the boss's time; crashes and levels that never end) and lists what falls out, the worst first; `gaps` says where a level's empty stretches are, in ticks and clock. `export/critic/pacing/d<difficulty>`. All of episodes 6 and 7 take about a minute with 7 jobs |

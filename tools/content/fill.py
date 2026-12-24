@@ -24,8 +24,9 @@ SURGE foes, marked "surge": tools/gbc/messages.py has the announcer's "Danger!" 
 are the calm round it. Run again, it makes them anew.
 
 --climb a b: the target rises over the episode, from a foes in its first level to b in its last, and --most the foes of
-the strong moments likewise (--most 26 34). Episode 7 is the game's climax (the user, 2026-12-23: "nasa nova epizoda bi
-trebala jos vise protivnika i izazova, to je sam vrhunac igre, gdje treba biti najteze"). Then the episodes'
+the strong moments likewise (--most 26 34). Episode 6 is the game's climax (the user, 2026-12-23: "nasa nova epizoda bi
+trebala jos vise protivnika i izazova, to je sam vrhunac igre, gdje treba biti najteze"); episode 7 has no fills since
+2026-12-24 ("gbc epizoda bi trebala biti sto vjernija gbc igri"). Then the episodes'
 builds (cmake, or tools/content/episode6/build.py and tools/content/gbc/build.py), pacing.py run and report.
 """
 import argparse

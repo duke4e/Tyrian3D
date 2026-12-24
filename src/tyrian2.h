@@ -56,6 +56,7 @@ enum
 	GBC_ANCHOR = 211,        // episode 7: the enemies the next d1 events make anchored to the ground (gbc_anchored)
 	GBC_BODY = 212,          // episode 7: link d1's enemies one body (gbc_body)
 	GBC_FIRE = 213,          // how much the level's enemies fire (gbc_arm; episodes 6 and 7)
+	GBC_LAUNCH = 214,        // episode 7: what link d4's enemies launch and how often (gbc_launch)
 };
 int level_checkpoint_clocks(int *clocks, int most);  // Tyrian3D: the level's own checkpoints' clocks (event 208)
 int level_boss_clocks(int *from, int *to, int most);  // Tyrian3D: from just before each boss comes to the clock its bar goes up

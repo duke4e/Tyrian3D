@@ -258,10 +258,16 @@ static Uint8 enemy_group_link[ENEMY_SLOTS];
 // an event 201 that names how many; an event 12's four): a GBC group is one link, and the PC kills a link's
 // enemies together, but the GBC's die alone (gbc_takes_along). 0: none.
 static Uint32 gbc_object[ENEMY_SLOTS];
+static Uint8 gbc_piece[ENEMY_SLOTS];  // (which of its pieces, in the order they are made)
 static Sint16 gbc_head[ENEMY_SLOTS];  // (Tyrian3D: its picture's first piece, gbc_hold_pieces; -1: none, or the first)
 static Sint16 gbc_head_dx[ENEMY_SLOTS], gbc_head_dy[ENEMY_SLOTS];
 static Uint32 gbc_objects = 0;
 static int gbc_object_head = -1, gbc_object_event = -1;
+
+// Tyrian3D: what episode 7's enemies launch as the GBC's do (an event 214, GBC_LAUNCH, on their link: enemy d1 every d3
+// ticks, 0 no more, below 0 only the one made last on it; two of them d2 px to either side of the middle, 0 one; the
+// middle d5, d6 px from the enemy's first piece, the one that launches).
+static struct { Sint8 apart, dx, dy; } gbc_launch[ENEMY_SLOTS];
 
 // Tyrian3D: episode 7's bosses in the 3D view (tools/gbc/boss.py wholes): a group of a GBC boss's pieces draws the PC
 // boss's whole body, each part by the piece nearest it, from the events 202 right before the piece's (its sprite,
@@ -770,11 +776,15 @@ static bool gbc_enemies_full(void)
 	return alive >= GBC_ENEMY_MAX;
 }
 
-// Tyrian3D: and its enemy shots' table holds 10 (at $c37f): a GBC boss's piece fires only while fewer fly (OASIS's
-// tank fires a shot a frame in its bursts, which the GBC's table holds to a few at once).
+// Tyrian3D: and its enemy shots' table holds 10 (at $c37f): its enemies fire only while fewer fly (OASIS's tank fires a
+// shot a frame in its bursts and ICE EXIT's fighters one every 11 frames, which the GBC's table holds to a few at once),
+// but for the fight of a PC boss in the place of a GBC one.
 #define GBC_SHOT_MAX 10
-static bool gbc_shots_full(void)
+static bool gbc_shots_full(unsigned int i)
 {
+	if (episodeNum != EPISODE_GBC ||
+	    (!gbc_piece_link(enemy[i].linknum) && (boss_bar[0].link_num != 0 || boss_bar[1].link_num != 0)))
+		return false;
 	int flying = 0;
 	for (int i = 0; i < ENEMY_SHOT_MAX; i++)
 		flying += enemyShotAvail[i] == 0;
@@ -971,18 +981,15 @@ static void gbc_fire(struct JE_SingleEnemyType *en, int pace, bool plain)
 			en->freq[j] = j == gun ? SDL_min(pace, 255) : 0;
 }
 
-// (Of the GBC enemies that never fire, each GBC_ARMED-th fires after all, now and then: a
-// fifth of the originals' shots flew in most of these levels, none at all in OASIS, LAVA I, TUNNEL and FLEET, "nije
-// izazovna", the user, 2026-12-21. Counted from the level's start, so a level is the same each time.)
-// (A level may ask for more, event 213, GBC_FIRE: each d1-th of them, d2 clock apart at least; all that fire wait d3
-// percent of their time between shots, 0 as it is, and none more often than every d6 ticks: ICE EXIT's fighters, which
-// the GBC has fire every 11 ticks into its ten shots at most.)
-#define GBC_ARMED 3
-#define GBC_ARMED_EVERY 40  // clock between two of them at least (LAVA II's swarms)
+// (Episode 7's enemies fire as the GBC's do: those that never fire there don't here. For three days every third did, and
+// more by level, until the user said which episode was to be the hard one, 2026-12-24: "gbc epizoda bi trebala biti što
+// vjernija gbc igri".)
+// (A level's event 213, GBC_FIRE: each d1-th of the enemies that never fire does after all, 0 none, d2 clock apart at
+// least; all that fire wait d3 percent of their time between shots, 0 as it is, and none fires more often than every d6
+// ticks: ICE EXIT's fighters, which the GBC has fire every 11 ticks into its ten shots at most.)
 #define GBC_PACE_LEAST 30   // ticks between shots a level's pace goes down to (a turret fired an unbroken string)
-// And its shots may hurt more, sting percent of what they do (d4, 0 as it is): the last levels (the user, 2026-12-23,
-// "tu treba biti najteze"; more shots hardly hurt more, they fly past, and the GBC's take twice the share of the ship).
-static struct { int nth, apart, pace, gun, least, sting; } gbc_arm = { GBC_ARMED, GBC_ARMED_EVERY, 0, 0, 0, 0 };  // (gun: another episode's, arm_quiet)
+// And its shots may hurt more, sting percent of what they do (d4, 0 as it is): the GBC's take a third of a new ship.
+static struct { int nth, apart, pace, gun, least, sting; } gbc_arm;  // (gun: another episode's, arm_quiet)
 static int gbc_unarmed = 0;
 static unsigned int gbc_armed_next = 0;
 
@@ -1067,7 +1074,7 @@ static void gbc_fight(struct JE_SingleEnemyType *en, int head)
 		int pace = f->eventdat3;
 		const bool plain = gbc_plain(en, head);
 		const bool able = plain || gbc_gun(en->tur[0]) || gbc_gun(en->tur[1]) || gbc_gun(en->tur[2]);
-		if (pace == 0 && f->eventdat > 0 && own > 0 && able && ++gbc_unarmed % gbc_arm.nth == 0 && curLoc >= gbc_armed_next)
+		if (pace == 0 && f->eventdat > 0 && own > 0 && able && gbc_arm.nth > 0 && ++gbc_unarmed % gbc_arm.nth == 0 && curLoc >= gbc_armed_next)
 		{
 			pace = armed_pace();
 			gbc_armed_next = curLoc + gbc_arm.apart;
@@ -1663,7 +1670,7 @@ static bool event_link_target(const struct JE_EventRecType *ev, int *link)
 		return true;
 	case 20: case 27: case 55:
 		return ev->eventdat4 != 0 && !picked;
-	case 25: case 47: case 74:
+	case 25: case 47: case 74: case GBC_LAUNCH:
 		return ev->eventdat4 != 0;
 	case 31:
 		return ev->eventdat4 != 99;
@@ -1755,7 +1762,7 @@ static void prespawn_events(void)
 		if (ticks > ahead_rows + 1 + OWN_START_TOP + 28)
 			break;  // (at least a pixel a tick: none of the later ones is due)
 		// Nor past the level's timer running out (it jumps).
-		if (levelTimer && levelTimerCountdown > 0 && levelTimerCountdown <= ticks + 1)
+		if (levelTimer && levelTimerCountdown > 0 && levelTimerCountdown <= ticks + 1 && level_timer_unit == LEVEL_TIMER_UNIT)
 			return;
 		switch (ev->eventtype)
 		{
@@ -3076,7 +3083,7 @@ enemy_still_exists:
 									if (enemyShotAvail[b] == 1)
 										break;
 								}
-								if (b == ENEMY_SHOT_MAX || (gbc_piece_link(enemy[i].linknum) && gbc_shots_full()))
+								if (b == ENEMY_SHOT_MAX || gbc_shots_full(i))
 									goto draw_enemy_end;
 
 								enemyShotAvail[b] = !enemyShotAvail[b];
@@ -3213,6 +3220,8 @@ enemy_still_exists:
 						goto draw_enemy_end;
 
 					tempW = enemy[i].launchtype;
+					int twin = gbc_launch[i].apart != 0 ? 1 : 0;  // (Tyrian3D: episode 7's, two at once)
+launch_twin:
 					b = JE_newEnemy(layer == 25 ? 75 : layer, tempW, 0);
 
 					/*Launch Enemy Placement*/
@@ -3220,8 +3229,8 @@ enemy_still_exists:
 					{
 						struct JE_SingleEnemyType* e = &enemy[b-1];
 
-						e->ex = tempX;
-						e->ey = tempY + enemyDat[e->enemytype].startyc;
+						e->ex = tempX + gbc_launch[i].dx + (twin ? -gbc_launch[i].apart : gbc_launch[i].apart);
+						e->ey = tempY + enemyDat[e->enemytype].startyc + gbc_launch[i].dy;
 						if (e->size == 0)
 							e->ey -= 7;
 
@@ -3259,6 +3268,8 @@ enemy_still_exists:
 							toughness_launched[e - enemy] = true;  // (Tyrian3D)
 						}
 					}
+					if (twin-- > 0 && !gbc_enemies_full())
+						goto launch_twin;
 				}
 			}
 		}
@@ -3800,9 +3811,7 @@ start_level_first:
 	galagaLife = 10000;
 	pace_tick = quiet_ticks = gbc_unarmed = 0;
 	gbc_armed_next = 0;
-	gbc_arm.nth = GBC_ARMED;
-	gbc_arm.apart = GBC_ARMED_EVERY;
-	gbc_arm.pace = gbc_arm.gun = gbc_arm.least = gbc_arm.sting = 0;
+	memset(&gbc_arm, 0, sizeof(gbc_arm));
 
 	JE_drawOptionLevel();
 
@@ -5034,16 +5043,16 @@ draw_player_shot_loop_end:
 	if (levelTimer && levelTimerCountdown > 0)
 	{
 		levelTimerCountdown--;
-		if (levelTimerCountdown == 0)
+		if (levelTimerCountdown == 0 && level_timer_unit == LEVEL_TIMER_UNIT)
 			JE_eventJump(levelTimerJumpTo);
 
 		if (timedBattleMode)
 		{
 			// No-op; play no sound effects
 		}
-		else if (levelTimerCountdown > 200)
+		else if (levelTimerCountdown > 2 * level_timer_unit)
 		{
-			if (levelTimerCountdown % 100 == 0)
+			if (levelTimerCountdown % level_timer_unit == 0)
 				soundQueue[7] = S_WARNING;
 
 			if (levelTimerCountdown % 10 == 0)
@@ -5057,7 +5066,7 @@ draw_player_shot_loop_end:
 		l3d_phase(L3D_HUD);  // (Tyrian3D: the modern HUD shows the timer its own way)
 		JE_textShade (VGAScreen, 140, 6, miscText[66], 7, (levelTimerCountdown % 20) / 3, FULL_SHADE);
 		// Don't use floats due to rounding.
-		sprintf(buffer, "%d.%d", levelTimerCountdown / 100, (levelTimerCountdown / 10) % 10);
+		sprintf(buffer, "%d.%d", levelTimerCountdown / level_timer_unit, levelTimerCountdown * 10 / level_timer_unit % 10);
 		JE_dString (VGAScreen, 100, 2, buffer, SMALL_FONT_SHAPES);
 		l3d_phase(L3D_OVERLAY);
 	}
@@ -7265,6 +7274,8 @@ Sint16 JE_newEnemy(int enemyOffset, Uint16 eDatI, Sint16 uniqueShapeTableI)
 	enemy_group[i] = 0;  // (Tyrian3D: a piece of no object, unless the caller says)
 	enemy_group_link[i] = 0;
 	gbc_object[i] = 0;
+	gbc_piece[i] = 0;
+	memset(&gbc_launch[i], 0, sizeof(gbc_launch[i]));
 	gbc_head[i] = -1;
 	gbc_look_id[i] = 0;
 	gbc_look_parts[i] = 0;
@@ -7603,6 +7614,7 @@ void JE_createNewEventEnemy(JE_byte enemyTypeOfs, JE_word enemyOffset, Sint16 un
 	enemyAvail[b-1] = JE_makeEnemy(&enemy[b-1], tempW, uniqueShapeTableI);
 	enemy_group[b-1] = (Uint32)eventRec[eventLoc-1].eventtime + 1;  // (Tyrian3D)
 	enemy_group_link[b-1] = (Uint8)eventRec[eventLoc-1].eventdat4;
+	memset(&gbc_launch[b-1], 0, sizeof(gbc_launch[b-1]));
 	if (episodeNum == EPISODE_GBC)
 	{
 		// (Tyrian3D: the GBC enemy it is a piece of: the event 201 just before that names it among its next ones, or
@@ -7621,6 +7633,7 @@ void JE_createNewEventEnemy(JE_byte enemyTypeOfs, JE_word enemyOffset, Sint16 un
 		gbc_object_head = head;
 		gbc_object_event = e;
 		gbc_object[b-1] = gbc_objects;
+		gbc_piece[b-1] = (Uint8)((e - head) * 4 + enemyTypeOfs);
 		gbc_fight(&enemy[b-1], head);
 	}
 	else
@@ -8648,7 +8661,8 @@ void JE_eventSystem(void)
 
 	case 67:
 		levelTimer = (eventRec[eventLoc-1].eventdat == 1);
-		levelTimerCountdown = eventRec[eventLoc-1].eventdat3 * 100;
+		level_timer_unit = episodeNum == 7 && eventRec[eventLoc-1].eventdat5 > 0 ? eventRec[eventLoc-1].eventdat5 : LEVEL_TIMER_UNIT;
+		levelTimerCountdown = eventRec[eventLoc-1].eventdat3 * level_timer_unit;
 		levelTimerJumpTo   = eventRec[eventLoc-1].eventdat2;
 		break;
 
@@ -8800,7 +8814,8 @@ void JE_eventSystem(void)
 
 		// note: a copy of event 67
 		levelTimer = (eventRec[eventLoc-1].eventdat == 1);
-		levelTimerCountdown = eventRec[eventLoc-1].eventdat3 * 100;
+		level_timer_unit = episodeNum == 7 && eventRec[eventLoc-1].eventdat5 > 0 ? eventRec[eventLoc-1].eventdat5 : LEVEL_TIMER_UNIT;
+		levelTimerCountdown = eventRec[eventLoc-1].eventdat3 * level_timer_unit;
 		levelTimerJumpTo   = eventRec[eventLoc-1].eventdat2;
 		break;
 
@@ -8834,7 +8849,7 @@ void JE_eventSystem(void)
 		break;
 
 	case GBC_FIRE:  // Tyrian3D: how much the level's enemies fire (episode 7: gbc_fight; others: arm_quiet)
-		gbc_arm.nth = SDL_max(1, eventRec[eventLoc-1].eventdat);
+		gbc_arm.nth = SDL_max(episodeNum == EPISODE_GBC ? 0 : 1, eventRec[eventLoc-1].eventdat);
 		gbc_arm.apart = SDL_max(0, eventRec[eventLoc-1].eventdat2);
 		gbc_arm.pace = eventRec[eventLoc-1].eventdat3 + eventRec[eventLoc-1].eventdat5;  // (a byte each, 127 at most)
 		gbc_arm.least = eventRec[eventLoc-1].eventdat6;
@@ -8860,6 +8875,31 @@ void JE_eventSystem(void)
 		if (eventRec[eventLoc-1].eventdat > 0 && eventRec[eventLoc-1].eventdat < 256)
 			gbc_body[eventRec[eventLoc-1].eventdat] = true;
 		break;
+
+	case GBC_LAUNCH:  // Tyrian3D: what link d4's enemies launch (episode 7: gbc_launch), each by its first piece
+	{
+		Uint32 last = 0;
+		for (int i = 0; i < enemy_slots(); ++i)
+			if (enemyAvail[i] != 1 && enemy[i].linknum == eventRec[eventLoc-1].eventdat4)
+				last = SDL_max(last, gbc_object[i]);
+		for (int i = 0; i < enemy_slots(); ++i)
+		{
+			if (enemyAvail[i] == 1 || enemy[i].linknum != eventRec[eventLoc-1].eventdat4)
+				continue;
+			bool first = eventRec[eventLoc-1].eventdat3 >= 0 || gbc_object[i] == last;
+			for (int j = 0; j < enemy_slots() && first; ++j)
+				first = j == i || enemyAvail[j] == 1 || gbc_object[j] == 0 || gbc_object[j] != gbc_object[i] || gbc_piece[j] > gbc_piece[i];
+			if (!first)
+				continue;
+			enemy[i].launchtype = SDL_max(0, eventRec[eventLoc-1].eventdat);
+			enemy[i].launchspecial = 0;
+			enemy[i].launchfreq = enemy[i].launchwait = abs(eventRec[eventLoc-1].eventdat3);
+			gbc_launch[i].apart = (Sint8)eventRec[eventLoc-1].eventdat2;
+			gbc_launch[i].dx = eventRec[eventLoc-1].eventdat5;
+			gbc_launch[i].dy = eventRec[eventLoc-1].eventdat6;
+		}
+		break;
+	}
 
 	case GBC_ANCHOR:  // Tyrian3D: the enemies the next d1 events make anchored to the ground (episode 7: gbc_anchored; JE_createNewEventEnemy)
 		break;

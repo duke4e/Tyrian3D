@@ -18,8 +18,8 @@ PC enemies (enemies.py found which); here each record becomes the PC events that
     0b n . . g         group g becomes group n                   -> 39
     02 . s .           scroll: a pixel every s+1 frames          -> 2
     00 d n             skip the next n records below difficulty d -> 66
-    0e a b c g         group's gun a every b frames (a ff: gun c's -> 31 (d6 1: its launches as they are)
-                       every b; b 0: none)
+    0e a b c g         group's gun a every b frames (a ff: gun c's -> 31 (d6 1: its launches as they are); a gun
+                       every b; b 0: none)                       from 20 up launches enemy a - 20 -> 214
     (each enemy made)  its type's hit points and gun's pace   -> 203 before it (tyrian2.c gbc_fight; the
                        (the type table's bytes 1, 5, 6)          PC enemy drawn for it is often far tougher,
                                                                  or fires where it never does)
@@ -46,6 +46,8 @@ LINKS = range(1, 31)    # links for the GBC groups (above 40, links of a block o
 KEEP = 0x63
 OBJECT = 201            # (Tyrian3D's event: the next d1 events make one enemy)
 FIGHT = 203             # (Tyrian3D's event: the next enemy's hit points and fire, the GBC's)
+LAUNCH = 214            # (Tyrian3D's event: what a link's enemies launch, the GBC's)
+LAUNCHER = 20           # a type's gun from this number on launches the enemy type that many less
 HOMING = 97             # 55's xaccel / yaccel: towards the ship (13 with 99: a step every 10 frames)
 
 
@@ -57,6 +59,21 @@ WRAP_Y = 0xd0           # a GBC struct y from here on is above the screen (a byt
 
 def s8(v):
     return v - 256 if v > 127 else v
+
+
+def rises(records, positions, i):
+    """Whether a spawn below the playfield (records[i]) is sent up before the map brings it round to above the screen: its
+    group's next change of speed or steps points up (13 with a speed up, 14 or 16 with steps up: CAMANIS's snowballs, made
+    below and thrown up at once)."""
+    c, g = records[i][3], records[i][4]
+    if not g or not PLAYFIELD_END <= c < WRAP_Y:
+        return False
+    for r, p in zip(records[i + 1:], positions[i + 1:]):
+        if p - positions[i] >= 256 - c:
+            return False
+        if r[4] == g and ((r[0] in (0x13, 0x1d) and r[2] != KEEP) or (r[0] in (0x14, 0x16) and r[2])):
+            return s8(r[2]) < 0
+    return False
 
 
 def gbc_y(c, down):
@@ -76,6 +93,11 @@ def ev(t, type_, d1=0, d2=0, d3=0, d5=0, d6=0, d4=0, ep=None):
     if ep is not None:
         e['ep'] = ep
     return e
+
+
+class Piece(int):
+    """The type of a record left out as a piece of another's enemy (episode.py pieces()); type: its own."""
+    type = None
 
 
 class Links:
@@ -106,7 +128,8 @@ class Translator:
     """The records' translation, record by record (translate(); the boss's stretch, boss.py): its links and the
     scroll speed new enemies drift with carried from one to the next. Arguments as translate()'s."""
 
-    def __init__(self, types, enemies_of, ground_of, start_speed=1, sizes=None, links=None, starts=None, stats=None):
+    def __init__(self, types, enemies_of, ground_of, start_speed=1, sizes=None, links=None, starts=None, stats=None,
+                 launches=None):
         self.types, self.enemies_of, self.ground_of = types, enemies_of, ground_of
         self.sizes = sizes or {}
         self.links = links or Links()
@@ -114,11 +137,19 @@ class Translator:
         self.starts = starts or {}  # GBC type -> its start speed, the type table's bytes (vx, vy)
         self.stats = stats or {}    # GBC type -> (hit points, gun, every how many frames it fires): bytes 1, 5, 6
         self.guns = {}              # link -> the guns of the types made on it
+        self.launches = launches or {}  # GBC type launched -> (PC episode, enemy, px of two of them from the middle, whether
+                                        # those are one of the GBC's)
+        self.launched_at = {}       # link -> where its launcher lets them out, from its first part (x, y)
+        self.launching = set()      # links that launch now
+        self.before = {}            # group -> the pieces left out made before their enemy: [(when, type)]
+        self.standing = set()       # links whose enemies stand on the map
+        self.slow = 1               # how much longer than the GBC's the map's time is here now (Courses.slow)
         self.pace = 1               # the level's enemies fire this many times less often (episode.py FIRE_PACE)
         self.uncarried = set()      # links of ground slots' enemies the GBC map doesn't carry (their 19s less the scroll)
         self.steered = {}           # link -> (x, y) steered towards the ship
         self.carried = {}           # link -> when the sky enemies the GBC map carries were last made on it
         self.notes = []             # what it couldn't place as the GBC does
+        self.rising = False         # the record is one sent up from below the screen (rises())
 
     def spawn_events(self, t, rec, carried=None):
         types, sizes, links, speed = self.types, self.sizes, self.links, self.speed
@@ -126,7 +157,7 @@ class Translator:
         cmd, a, b, c, g = rec
         pc = types.get(a)
         if pc is None:
-            return []
+            return self.piece(t, getattr(a, 'type', None) or a, g)
         ep, n, parts = pc
         # (with the map: made by 03 or an even block command, not 21-24 ($26f3 works the flag out from the command
         # 4 - cmd, 1 only for 03); its start speed, a block's its first piece's)
@@ -148,15 +179,24 @@ class Translator:
         ground = ground_of(pc)
         datas = [enemies_of(ep).get(m, {}) for m in ([p[0] for p in parts] if isinstance(parts, tuple) else [n])]
         # (its hit points, a block's pieces' together, and how often it fires: the GBC's; tyrian2.c gbc_fight)
-        fight = []
+        fight, launching = [], []
         if a in self.stats:
-            hp, gun, every = self.stats[a]
-            # (0 hit points: dead at the first hit, $2ca8; 255: never, the PC enemy's own armour; a block's pieces'
-            # together, which may pass 255)
-            hp = 0 if hp == 255 else max(1, hp) * block[0] * block[1]
-            fight = [ev(t, FIGHT, hp, 0, min(127, ticks(every * self.pace)) if gun and every else 0)]
+            # (0 hit points: dead at the first hit, $2ca8; 255: never, the PC enemy's own armour; a block's pieces, of
+            # the types from its own on, together, which may pass 255, and their guns: TUNNEL's train's and JUNGLE's big
+            # flier's are not its first piece's)
+            own = [self.stats[m] for m in range(a, a + block[0] * block[1]) if m in self.stats]
+            hp = 0 if own[0][0] == 255 else sum(max(1, h) for h, _, _ in own if h != 255)
+            paces = [every for _, gun, every in own if 0 < gun < LAUNCHER and every]
+            fight = [ev(t, FIGHT, hp, 0, min(127, ticks(min(paces) * self.pace * self.lasts(rec))) if paces else 0)]
             if link:
-                self.guns.setdefault(link, set()).add(gun)
+                (self.standing.add if self.stands(rec) else self.standing.discard)(link)
+                self.launching.discard(link)
+                self.guns.setdefault(link, set()).update(gun for _, gun, _ in own if gun)
+                launching = [(gun, every) for _, gun, every in own if gun >= LAUNCHER and every]
+                # (from the middle of a composite, whose first part is the one that launches; two of them 24 apart are
+                # its first and second)
+                self.launched_at[link] = (((max(p[1] for p in parts) // 2 - parts[0][1]),
+                                           (max(p[2] for p in parts) // 2 - parts[0][2])) if isinstance(parts, tuple) else (0, 0))
 
         def start_y(m):
             # (the spawn event's own speed: the GBC start speed's y for the PC enemy's; on the ground, which the map
@@ -164,9 +204,9 @@ class Translator:
             own = enemies_of(ep).get(m, {}).get('ymove', 0)
             return max(-128, min(127, sy - own - (0 if not ground or carried else speed)))
         # (its y on the GBC screen: below it rising into view, or wrapped round to above it when it moves down: by
-        # its start speed, or with the map; steered towards the ship it comes up from there)
+        # its start speed, or with the map; steered towards the ship, or sent up before that, it comes up from there)
         vys = 0 if vy == KEEP else s8(vy)
-        ys = gbc_y(c, down=vys > 0 or (carried and vy != KEEP and vys >= 0))
+        ys = gbc_y(c, down=not self.rising and (vys > 0 or (carried and vy != KEEP and vys >= 0)))
 
         def spawn(m, x_, y_, drift_):
             # (a sky or ground spawn with its top left y_ PC pixels below the PC's top spawn place: from the
@@ -243,7 +283,58 @@ class Translator:
             if any(steer) or any(self.steered.get(link, ())) or any(d.get('xaccel') or d.get('yaccel') for d in datas):
                 evs.append(ev(t, 55, HOMING if steer[0] else 0, HOMING if steer[1] else 0, 0, 0, 0, link))
             self.steered[link] = steer
+            for gun, every in launching[:1]:
+                evs += self.launch(t, link, gun, every, last=True)
+            for when, left in self.before.pop(g, []):
+                if t - when <= 2:
+                    evs += self.piece(t, left, g)
         return evs
+
+    def piece(self, t, a, g):
+        """A type left out as a piece of its group's enemy (made with it): its gun is that enemy's (DELI CORE's
+        crabs launch from the two pieces in their middle)."""
+        link = self.links.known(g) if g else None
+        _, gun, every = self.stats.get(a, (0, 0, 0))
+        if not g or not gun:
+            return []
+        if not link or self.links.last[link] < t - 2:
+            self.before.setdefault(g, []).append((t, a))
+            return []
+        self.guns.setdefault(link, set()).add(gun)
+        if not every:
+            return []
+        if gun >= LAUNCHER:
+            return self.launch(t, link, gun, every, last=True)
+        f = min(127, ticks(every * self.pace * (self.slow if link in self.standing else 1)))
+        return [ev(t, 31, f, f, f, 0, 1, link)]
+
+    def lasts(self, rec):
+        """How much longer than on the GBC a record's enemy is on the screen: what stands on the map as long as the map
+        takes (its guns wait as much longer, for as many shots on the way down); 1 for one that flies."""
+        return self.slow if self.stands(rec) else 1
+
+    def launch(self, t, link, gun, every, last=False):
+        """The enemies of a link launch with a gun, every so many frames (0: no more); last: only the one made last."""
+        made = self.launches.get(gun - LAUNCHER)
+        if made is None:
+            self.notes.append(f"type {gun - LAUNCHER:02x} launched at clock {t}: no PC enemy given (launches.json), left out")
+            return []
+        ep, n, twin, halves = made
+        hp = -(-self.stats[gun - LAUNCHER][0] // (2 if halves else 1))
+        vx, vy = self.starts.get(gun - LAUNCHER, (0, 0))
+        dx, dy = self.launched_at.get(link, (0, 0))
+        wait = min(127, ticks(every * (self.slow if link in self.standing else 1))) if every else 0
+        (self.launching.add if every else self.launching.discard)(link)
+        return [dict(ev(t, LAUNCH, n, twin, -wait if last else wait, dx, dy, link, ep=ep), hp=max(1, hp),
+                     move=[0 if v == KEEP else SPEED_UNIT * s8(v) for v in (vx, vy)],
+                     accel=[HOMING if v == KEEP else 0 for v in (vx, vy)])]
+
+    def stands(self, rec):
+        """Whether the record's enemy stands on the map (or goes by it alone)."""
+        cmd, pc = rec[0], self.types.get(rec[1])
+        if pc is None or not (cmd in (3, 4, 0x21, 0x22, 0x23, 0x24) or cmd >= 0x28):
+            return False
+        return self.ground_of(pc) or not any(v != KEEP and v for v in self.starts.get(rec[1], (0, 0)))
 
     def one(self, rec, t):
         """One record's events at clock t."""
@@ -285,15 +376,22 @@ class Translator:
             # (a group's gun: a, or with a ff the group's gun c, every b frames; its PC guns at that pace)
             if not link or (a == 0xff and c not in self.guns.get(link, ())):
                 return []
+            gun = c if a == 0xff else a
+            if gun >= LAUNCHER:
+                return self.launch(t, link, gun, b)
             if a != 0xff:
                 self.guns[link] = {a}
-            f = min(255, ticks(b * self.pace)) if b and (c if a == 0xff else a) else 0
-            return [ev(t, 31, f, f, f, 0, 1, link)]
+            stop = []
+            if a != 0xff and link in self.launching:  # (another gun, or none, in the place of the launching one)
+                self.launching.discard(link)
+                stop = [ev(t, LAUNCH, d4=link)]
+            f = min(255, ticks(b * self.pace * (self.slow if link in self.standing else 1))) if b and gun else 0
+            return stop + [ev(t, 31, f, f, f, 0, 1, link)]
         if cmd == 0x0b:
             if not link:
                 return []
             new = links.get(a, t)
-            for known in (self.steered, self.carried, self.guns):
+            for known in (self.steered, self.carried, self.guns, self.launched_at):
                 if link in known:
                     known[new] = known[link]
             if link in self.uncarried:
@@ -311,30 +409,92 @@ class Translator:
         return []
 
 
-def translate(records, positions, types, enemies_of, ground_of, start_speed=1, clock=None, sizes=None, translator=None):
+WAVE_GAP = 40           # ticks without a record of a group after which its next enemies are a wave of their own
+WAVE_DRIFT = 120        # ... or once its course runs this many clocks beside the map's
+
+
+class Courses:
+    """When the records come by the PC clock. The clock follows the map, and the map doesn't scroll as fast beside the
+    enemies' flight as the GBC's: a pixel every 3 frames is 1.33 PC px a tick, which only whole ones can be (1), and a
+    map laid 1:1 is 7/6 as long. By the map's clock alone an enemy that turns before the screen's bottom turned a third
+    too late: below it, gone (ASTEROID2's and DELIANI's divers). So a wave (a group's enemies made close together, and
+    what the script then does to them) starts where the map has it and goes on in the GBC's time. What stands on the
+    map keeps its place there."""
+
+    def __init__(self, records, positions, clock, stretch):
+        self.at = [(p, r[2] + 1) for r, p in zip(records, positions) if r[0] == 0x02 and r[2] != 0xff]
+        self.clock, self.stretch = clock, stretch
+        self.waves = {}   # group -> (its first enemies' position, its last record's)
+        self.latest = {}  # group -> the clock of its latest event
+
+    def spans(self, p, q):
+        """The stretches of positions p to q: (from, to, frames a pixel)."""
+        frames = 4
+        for at, f in self.at + [(q, 0)]:
+            if at > p:
+                yield p, min(at, q), frames
+                p = at
+            if at >= q:
+                return
+            frames = f
+
+    def slow(self, p):
+        """How much longer than the GBC's the map's time is at position p (a pixel of it every f frames there; here so
+        many ticks of whole pixels, on a map stretched)."""
+        f = next(f for _, _, f in self.spans(p, p + 1))
+        return SCALE * self.stretch / (max(1, round(4 / f)) * f * FRAME)
+
+    def course(self, p, q):
+        """The clock at q for a wave that started at p."""
+        return self.clock(p) + sum((self.clock(b) - self.clock(a)) * f / 4 * max(1, round(4 / f)) / self.stretch
+                                   for a, b, f in self.spans(p, q))
+
+    def of(self, rec, p, stands):
+        """The record's clock (stands: its enemy stands on the map)."""
+        cmd, a, g = rec[0], rec[1], rec[4]
+        makes = cmd in (3, 4, 0x21, 0x22, 0x23, 0x24) or cmd >= 0x28
+        if not g or not (makes or cmd in (0x0b, 0x0e, 0x13, 0x14, 0x15, 0x16, 0x1d)):
+            return round(self.clock(p))
+        start, last = self.waves.get(g, (p, p))
+        t = self.course(start, p)
+        if makes and (stands or abs(t - self.clock(p)) > WAVE_DRIFT or
+                      sum((b - q) * f for q, b, f in self.spans(last, p)) * FRAME > WAVE_GAP):
+            start, t = p, self.clock(p)
+        self.waves[g] = (start, p)
+        t = self.latest[g] = max(round(t), self.latest.get(g, 0))
+        if cmd == 0x0b:
+            self.waves[a], self.latest[a] = (start, p), max(t, self.latest.get(a, 0))
+        return t
+
+
+def translate(records, positions, types, enemies_of, ground_of, start_speed=1, clock=None, sizes=None, translator=None,
+              stretch=1):
     """records: the GBC records (lists of 5 bytes) in order, positions their trigger positions;
     types: GBC type -> (episode, enemy, parts: 1, 4 for a 4-part enemy (event 12) or a composite's
     ((enemy, dx, dy), ...), its parts spawned each at its offset) or None (left out); enemies_of(ep) -> that episode's enemy
     data; ground_of((ep, n)) -> True if the PC enemy stands on the ground; clock(position) -> the PC
     clock (default 1.5 x the position); sizes: GBC type -> (width, height) of its sprite in GBC pixels,
     a composite is centred on it (on the block's pieces for a block); translator: a Translator to go on with (its
-    links and speed; else a new one). Returns the events."""
+    links and speed; else a new one); stretch: how much longer the level's map is made afterwards (dictionary.py
+    stretch). Returns the events in the order of their time."""
     clock = clock or (lambda p: round(SCALE * p))
     tr = translator or Translator(types, enemies_of, ground_of, start_speed, sizes)
-    out = []
-    i = 0
-    while i < len(records):
-        rec = records[i]
-        if rec[0] == 0x00:
-            n = rec[2]
-            t = clock(positions[i])
-            sub = []
-            for k in range(i + 1, min(len(records), i + 1 + n)):
-                sub += tr.one(records[k], clock(positions[k]))
-            if sub:
-                out += [ev(t, 66, rec[1], len(sub))] + sub
-            i += 1 + n
+    courses = Courses(records, positions, clock, stretch)
+    out = []  # (each record's events, a difficulty's skip before them: they stay together)
+    skip, skipped = 0, 0  # (the records a 00 skips, and below which difficulty)
+    for i, rec in enumerate(records):
+        if rec[0] == 0x00 and not skip:
+            skip, skipped = rec[2], rec[1]
             continue
-        out += tr.one(rec, clock(positions[i]))
-        i += 1
-    return out
+        tr.rising = rises(records, positions, i)
+        tr.slow = courses.slow(positions[i])
+        evs = tr.one(rec, courses.of(rec, positions[i], tr.stands(rec)))
+        if skip:
+            skip -= 1
+            if evs:
+                evs = [ev(evs[0]['t'], 66, skipped, len(evs))] + evs
+        if evs:
+            out.append(evs)
+    tr.rising = False
+    out.sort(key=lambda evs: evs[0]['t'])
+    return [e for evs in out for e in evs]

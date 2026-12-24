@@ -36,6 +36,7 @@ SCALE = 1.5           # PC pixels per GBC pixel
 ROWS = 300            # layer 1 rows
 LOOK_EVENTS = {1, 2, 3, 8, 9, 21, 28, 29, 42, 43, 44, 48, 64, 65, 72, 73}  # as episode 6's generate.py
 OVERRIDES = os.path.join(HERE, 'enemy_overrides.json')
+LAUNCHES = os.path.join(HERE, 'launches.json')
 BANKS = 8  # sprite sheets a level loads at most (tyrian2.c: event 5 the first four, event 210 the others)
 # Levels whose enemies fire less often than the GBC's (their guns' pace times this): with the GBC's hit points, fire
 # and Easy rules (script.py event 203) these still cost the ship well over their PC originals on Easy (the autopilot
@@ -150,7 +151,7 @@ LEVELS = [
     dict(gbc=22, name='TUNNEL', pc=(4, 'NOSE DRIP'), pool=[(4, '?TUNNEL?'), (4, 'NOSE DRIP'), (3, 'IXMUCANE')], boss=(3, 'IXMUCANE'), rare=RARE, gbc_boss=False),
     dict(gbc=1, name='DELICORE', **DELI_EXACT, layout=dict(seed=1), layers=(4, 'BRAINIAC'), pc=(1, 'DELIANI'), match=True, arcade=True, pool=DELIS, rare=RARE, as_they_are=(2, 3), upper_remake=dict(layer=2, remake='corners', corner_exclude=tuple(t for t in range(1, 100) if t != 21), corner_pair=8, corner_slack=2.0, corner_repair=True, corner_repair_miss=4, corner_repair_finish=True, tiles=(4, 'BRAINIAC'), blank=(21,)), upper_pace=[1, None], upper_clear=[3], bg2_under=True, terrain_shift=-12, no_boss=True),
     dict(gbc=16, name='DELI CORE', **DELI_EXACT, layers=(4, 'UNDERDELI'), pc=(3, 'New Deli'), match=True, pool=DELIS, boss=(4, 'DREAD-NOT'), rare=RARE, as_they_are=(2, 3)),
-    dict(gbc=6, name='LAVA I', pc=(4, 'LAVA EXIT'), pool=LAVAS, no_boss=True, upper_pieces={2: dict(source=[(3, 'CAMANIS'), (4, 'ICE EXIT'), *LAVAS[:2]], as_tiles=LAVAS[:2], fill=0.12, max_rows=12, avoid='raised')}),
+    dict(gbc=6, name='LAVA I', pc=(4, 'LAVA EXIT'), pool=LAVAS, boss=(4, 'CORE'), upper_pieces={2: dict(source=[(3, 'CAMANIS'), (4, 'ICE EXIT'), *LAVAS[:2]], as_tiles=LAVAS[:2], fill=0.12, max_rows=12, avoid='raised')}),
     dict(gbc=7, name='LAVA II', pc=(4, 'LAVA RUN'), pool=LAVAS, boss=(4, 'CORE'), rare=RARE, upper_pieces={2: dict(source=[(3, 'CAMANIS'), (4, 'ICE EXIT'), *LAVAS[:2]], as_tiles=LAVAS[:2], fill=0.12, max_rows=12, avoid='raised')}),
     dict(gbc=24, name='FINALE', pc=(4, 'DREAD-NOT'), space=True, pool=[(4, 'DREAD-NOT'), (4, 'APPROACH')], no_boss=True),
 ]
@@ -584,6 +585,7 @@ def pieces(records, positions, sizes):
     of it (enemies.py draws the sprites round an enemy), so each made it again, on top of the other. A record
     whose place lies inside the sprite of one before it (the leftmost first), in its group, is left out (its
     type replaced by PIECE); the first is centred on the whole (script.py sizes)."""
+    import script
     out = [list(r) for r in records]
     moment = {}
     for i, (r, p) in enumerate(zip(records, positions)):
@@ -608,7 +610,8 @@ def pieces(records, positions, sizes):
                     continue
                 if 0 <= b[2] - a[2] < w and abs(((b[3] + 128) % 256) - ((a[3] + 128) % 256)) < h:
                     gone.add(j)
-                    out[j][1] = PIECE
+                    out[j][1] = script.Piece(PIECE)
+                    out[j][1].type = b[1]
                     dropped += 1
     return out, dropped
 
@@ -685,7 +688,7 @@ def enemies(spec, look, banks_given=None, types_given=None):
     # by-eye corrections (tools/gbc/enemy_overrides.json: "L23:29" -> [episode, enemy], [episode, enemy, 4]
     # (event 12's block), [episode, [[enemy, dx, dy], ...]] (a composite) or null to leave a type out):
     # their sheets are loaded before the candidates' (after the boss's)
-    over = {}
+    over, whole = {}, {}
     for key, v in (json.load(open(OVERRIDES)) if os.path.exists(OVERRIDES) else {}).items():
         lv, t = key.split(':')
         if int(lv[1:]) != spec['gbc']:
@@ -694,16 +697,27 @@ def enemies(spec, look, banks_given=None, types_given=None):
             over[int(t, 16)] = None
         elif v[0] == "gbc":  # episode 7's own enemy (tools/content/gbc/new_enemies.json), by name, or a composite
             over[int(t, 16)] = own_type(v)
-        elif isinstance(v[1], list):
+        elif isinstance(v[1], list):  # (and the size in GBC pixels of the enemy it is, more than its record's piece)
             over[int(t, 16)] = dict(episode=v[0], enemy=v[1][0][0], parts=v[1])
+            if len(v) > 2:
+                whole[int(t, 16)] = tuple(v[2])
         else:
             over[int(t, 16)] = dict(episode=v[0], enemy=v[1], parts=v[2] if len(v) > 2 else 1)
+        if use.get(int(t, 16)):
+            cands.setdefault(int(t, 16), [])  # (one enemies.py never saw, there from the level's start: FLEET's ship)
     need, need_over = Counter(), Counter()
     for t, cs in cands.items():
         if over.get(t):
             need_over.update({b: use[t] for b in sheet(over[t])})
-        elif t not in over:
+        elif t not in over and cs:
             need.update({b: use[t] for b in sheet(cs[0])})
+    # what its enemies launch (tools/gbc/launches.json: "L22:03" -> its PC enemy, and "twin", so many pixels to either
+    # side of the middle, where the GBC's is two of them; "halves", where two make one of the GBC's)
+    launches = {}
+    for key, v in json.load(open(LAUNCHES)).items():
+        if int(key[1:3]) == spec['gbc']:
+            launches[int(key[4:], 16)] = (*v['enemy'], v.get('twin', 0), v.get('halves', False))
+            need_over.update({b: 1 for b in waves.sheets_of(enemies_of(v['enemy'][0]), v['enemy'][1])})
     banks = [b for b, _ in boss_banks.most_common()][:BANKS]  # (the boss's all: its parts and launches show)
     for b, _ in need_over.most_common() + need.most_common():
         if len(banks) < BANKS and b not in banks and b != 99:
@@ -728,13 +742,14 @@ def enemies(spec, look, banks_given=None, types_given=None):
     p_last = positions[-1] if positions else 0
     if bd:
         # (the boss's stretch while the map still moves: up to its stop)
-        p_last = max(p_last, bd['positions'][(bd['stop'] if bd['stop'] is not None else bd['loop'][1]) - bd['first']])
+        at = bd['stop'] if bd['stop'] is not None else bd['loop'][1] if bd['loop'] else bd['first'] + len(bd['positions']) - 1
+        p_last = max(p_last, bd['positions'][at - bd['first']])
     room = 7000 - 1.5 * p_map
     k = 1.5 if p_last <= p_map else max(0.0, min(1.5, room / max(1, p_last - p_map)))
 
     def clock(p):
         return round(1.5 * p) if p <= p_map else round(1.5 * p_map + (p - p_map) * k)
-    sizes = {int(t): (info['size'][1], info['size'][0]) for t, info in d['types'].items() if info.get('size')}
+    sizes = {int(t): (info['size'][1], info['size'][0]) for t, info in d['types'].items() if info.get('size')} | whole
     for name in NEW_ENEMIES:
         ground[("gbc", own_index(name))] = NEW_ENEMIES[name]["layer"] == "ground"
     records, merged = pieces(records, positions, sizes)
@@ -744,9 +759,12 @@ def enemies(spec, look, banks_given=None, types_given=None):
     starts = {t: (rom[ro(d['types_at'] + 10 * t + 3)], rom[ro(d['types_at'] + 10 * t + 4)]) for t in range(100)}
     stats = {t: tuple(rom[ro(d['types_at'] + 10 * t + k)] for k in (1, 5, 6)) for t in range(100)}
     tr = script.Translator(types, enemies_of, lambda k_: ground.get(k_[:2], False), sizes=sizes, starts=starts,
-                           stats=stats)
+                           stats=stats, launches=launches)
     tr.pace = FIRE_PACE.get(spec['name'], 1)
-    events = script.translate(records, positions, types, enemies_of, None, clock=clock, translator=tr)
+    import dictionary
+    # (a map laid 1:1 is made 7/6 as long, its clock with it: rebuild.py generate)
+    stretch = 7 / 6 if spec.get('remake') or str(spec['gbc']) in dictionary.picks() else 1
+    events = script.translate(records, positions, types, enemies_of, None, clock=clock, translator=tr, stretch=stretch)
     placements = []
     gbc_boss = None
     if bd:

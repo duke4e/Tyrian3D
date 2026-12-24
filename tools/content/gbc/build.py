@@ -145,6 +145,24 @@ class Importer(enemydata.Importer):
         struct.pack_into("<H", self.data, at + 71, self.enemy(*launch) if launch else 0)
         return new
 
+    def launched(self, episode, number, hp, move, accel):
+        """What an enemy of the GBC's launches (event 214): the PC enemy's looks with the GBC type's hit points and speed
+        (towards the ship or not); it neither fires nor launches nor leaves anything."""
+        key = ("launched", episode, number, hp, move, accel)
+        if key not in self.enemy_map:
+            new = self.enemy_map[key] = self.free_enemies.pop(0)
+            record = bytearray(self._enemy_record(episode, number))
+            record[1:7] = bytes(6)                          # guns and how often they fire
+            struct.pack_into("<bbbb", record, 7, *move, *accel)
+            record[11:13] = bytes(2)                        # xcaccel, ycaccel
+            record[17:19] = bytes(2)                        # startxc, startyc
+            record[19] = hp
+            record[64:66] = bytes(2)                        # xrev, yrev
+            record[70:73] = bytes(3)                        # what it launches, how often
+            record[75:77] = bytes(2)                        # what it leaves
+            self.data[self.enemies[new]:self.enemies[new] + enemydata.ENEMY_SIZE] = record
+        return self.enemy_map[key]
+
     def gbc_weapon(self, key, spec=None):
         """A GBC gun (boss.py gun_weapon) as a weapon of the episode: its shots at their speeds, from their places, the
         PC's enemy shots that look most like the GBC's (aimed: the round one); the same gun of another level the same
@@ -471,7 +489,7 @@ def boss_template(src):
     body = {e["t"] for e in events if e["type"] in waves.SPAWNS and e["d4"] in links and start <= e["t"] <= start + 300}
     along = [e for e in events if e["type"] in waves.SPAWNS | waves.CUSTOM_SPAWNS and e["d1"] > 0 and e["d4"] not in links
              and any(abs(e["t"] - t) <= 2 for t in body)]
-    more = {e["d4"] for e in along if e["d4"]} | BOSS_ESCORT.get((src.episode, src.name), set())
+    more = {e["d4"] for e in along if e["d4"]}
     block += [dict(e, t=e["t"] - start) for e in events
               if id(e) not in taken and start <= e["t"] <= start + length
               and (linked(e) in more or any(e is a for a in along))]
@@ -487,6 +505,7 @@ def boss_template(src):
 
 BODY = 212    # (tyrian2.c GBC_BODY: link d1's enemies one body)
 FIRE = 213    # (tyrian2.c GBC_FIRE: how much the level's enemies fire; the level's "fire")
+STING = 180   # percent of their own that its shots do: a GBC hit takes a third of a new ship, a PC plain shot 2 of its 10
 # (pieces of an original's boss left out: APPROACH's (SPACE ATK's) two orbs only their outer halves, the left one's left
 # and the right one's right, the user 2026-11-11: "lijeva kugla nebi trebala imati desnu polovicu")
 BOSS_LEAVE_OUT = {(4, "APPROACH"): {803, 805, 806, 808}}
@@ -495,10 +514,8 @@ BOSS_LEAVE_OUT = {(4, "APPROACH"): {803, 805, 806, 808}}
 # the ground layer puts them, coming down the ground's scroll faster), and its speed changes (19) hold it against the
 # ground's scroll as before; TUNNEL's rolls over the rocks, background 3, which hid it: 2026-12-22)
 BOSS_FLY = {"SAVARA II", "TUNNEL"}
-# (what comes on in an original's boss fight on links of its own: FLEET's torpedoes and the long ships after them, all
-# its danger, 5 damage a minute without them against 700: 2026-12-23)
-BOSS_ESCORT = {(3, "FLEET"): set(range(10, 20))}
 REPEAT = 100  # (ticks: a boss's piece made again this much later is its next coming)
+LATE = 150    # (ticks: a boss that comes this long after its place's start is brought to it)
 
 
 class BossLinks:
@@ -589,12 +606,18 @@ def boss_fight(level, events):
         made = [{(e["ep"], e["d1"]) for e in placed if body(e) and e["t"] in c} for c in comings]
         if len(comings) > 1 and any(made[k] & set().union(*made[k + 1:]) for k in range(len(made) - 1)):
             placed = [e for e in placed if not (body(e) and e["t"] < comings[-1][0])]
+    # (a boss whose original warns of it long before it comes, or whose earlier comings are left out: at the GBC boss's
+    # time, not that much later: CAMANIS's 500 ticks, DELIANI's 380)
+    late = min((e["t"] for e in placed if e["d4"] in links and e["type"] in tuple(LAYER_OF) + (12,)), default=start) - start
+    late = late if late > LATE else 0
+    placed = [dict(e, t=max(start, e["t"] - late)) for e in placed
+              if not (late and e["type"] == 25 and e["t"] < start + late)]  # (nor what is done to the earlier ones)
     # (its pieces one body, as the GBC's bosses are: tyrian2.c GBC_BODY; the user, 2026-11-11: CAMANIS's "svaki dio
     # bossa se po healthu tretira kao cijeli boss", FLEET's bar coming back up, TUNNEL's boss never brought down)
     placed = [dict(t=start, type=BODY, d1=link, d2=0, d3=0, d5=0, d6=0, d4=0) for link in sorted(links)] + placed
     s1, s2, s3 = tpl["speed"]
     scroll = [dict(t=start, type=2, d1=s1, d2=s2, d3=s3, d5=0, d6=0, d4=0)]
-    scroll += [dict(t=start + e["t"], type=e["type"], d1=e["d1"], d2=e["d2"], d3=e["d3"], d5=0, d6=0, d4=0)
+    scroll += [dict(t=start + max(0, e["t"] - late), type=e["type"], d1=e["d1"], d2=e["d2"], d3=e["d3"], d5=0, d6=0, d4=0)
                for e in tpl["scroll"]]
     stops = [e["t"] for e in scroll if e["d1"] == 0]
     data = {}
@@ -666,7 +689,7 @@ def boss_fight(level, events):
     # a boss, an end when clear ends the level at once: it ends at its 11)
     counted = any(data.setdefault(e["ep"], tyrdata.load_items(e["ep"])["enemies"]).get(e["d1"], {}).get("dani", 0) >= 0
                   for e in spawns if "ep" in e)
-    end = freeze + min(BOSS_MAX, max(BOSS_TIME, start + tpl["length"] - freeze + 300))
+    end = freeze + min(BOSS_MAX, max(BOSS_TIME, start + tpl["length"] - late - freeze + 300))
     if counted and not any(e["type"] == 36 and e["t"] >= freeze for e in placed):
         # (a while after it is made: one that comes in on its own, ASTEROID2's tank, must be in first)
         added.append(dict(t=max(freeze, first) + BOSS_IN, type=36, d1=0, d2=0, d3=0, d5=0, d6=0, d4=0))
@@ -832,9 +855,10 @@ def main():
     for level in levels:
         level["events"], k = anchor(level["events"], static)
         anchored += k
-        if "fire" in level:  # (the level's enemies fire more than the rest's: tyrian2.c gbc_arm)
-            f = level["fire"]
-            level["events"].insert(0, dict(t=0, type=FIRE, d1=f["nth"], d2=f["apart"], d3=min(f.get("pace", 0), 100), d5=max(f.get("pace", 0) - 100, 0), d6=f.get("least", 0), d4=f.get("sting", 0)))
+        # (what its shots do, tyrian2.c gbc_arm; a level's own "fire": more or less of it)
+        f = level.get("fire", {})
+        level["events"].insert(0, dict(t=0, type=FIRE, d1=f.get("nth", 0), d2=f.get("apart", 0), d3=min(f.get("pace", 0), 100),
+                                       d5=max(f.get("pace", 0) - 100, 0), d6=f.get("least", 0), d4=f.get("sting", STING)))
     # (as episode 6: episode 5's enemies used as they are keep their weapons)
     probe = Importer()
     kept = set()

@@ -196,7 +196,11 @@ def level_entries(level, importer):
             # (the game would crash drawing it, or draw another enemy's pictures: GLACIER's escorts, 2026-12-21)
             assert bank in sheets | {0, 21, 26}, \
                 f"{level['name']}: enemy {d1} of episode {e['ep']} at {e['t']} is of sheet {bank}, not loaded ({sorted(sheets)})"
-        if e["type"] == 12 and "ep" in e:
+        if e["type"] == 214 and d1 > 0:  # (Tyrian3D's: what a link's enemies launch, episode 7's)
+            assert sheet_of(e["ep"], d1) in sheets | {21, 26}, \
+                f"{level['name']}: enemy {d1} of episode {e['ep']}, launched at {e['t']}, is of a sheet not loaded ({sorted(sheets)})"
+            d1 = importer.launched(e["ep"], d1, e["hp"], tuple(e["move"]), tuple(e["accel"]))
+        elif e["type"] == 12 and "ep" in e:
             d1 = importer.enemy_block(e["ep"], d1)
         elif e["type"] in waves.SPAWNS and "ep" in e and e.get("worth"):
             # (a boss's part that left a data cube in its original: worth credits here, compose.place)

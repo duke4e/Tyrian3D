@@ -1,3 +1,4 @@
 WARP 107 rows from GBC, open space (tile 60)
-  259 GBC records -> 549 events, 8/8 types as PC enemies, sheets [2, 10, 9], boss ASSASSIN, 0 pieces of others' enemies
+  GBC boss: 8 pieces in groups [88, 89] as ASSASSIN's parts, 0 guns, 50 events; its end waits for every enemy to be gone: here for the boss's links
+  247 GBC records -> 593 events, 8/8 types as PC enemies, sheets [2, 10, 9], boss ASSASSIN, 0 pieces of others' enemies
 L13 WARP: clock x 7/6 up to 1498, then +250; pc_rows 107 -> 125; backgrounds 2, 3 at [1, 1] x layer 1 (5690 px before the boss or the end)

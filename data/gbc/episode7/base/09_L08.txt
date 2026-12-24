@@ -1,6 +1,7 @@
   93 pairs of tiles the originals never put together, 71 of them badly joined; 8181 regions off the plan
 JUNGLE II x 153 rows from GBC, 31 signatures, 2623 cells off theirs
-  485 GBC records -> 648 events, 14/23 types as PC enemies, sheets [14, 11, 8], boss TORM, 3 pieces of others' enemies, spawns left out (type: count) {'13': 4, '17': 1, '18': 1, '1a': 1, '1b': 1, '0e': 2, '2e': 1, '28': 1, '26': 1, '24': 1, '23': 1}
+  GBC boss: 12 pieces in groups [1, 2, 3, 4] as TORM's parts, 2 guns, 1700 events; its loop starts before the map stops: run again over the stopped map; its boss flies off in the replay: the level ends 127 ticks into it
+  1 GBC records -> 1701 events, 14/23 types as PC enemies, sheets [14, 11, 8], boss TORM, 0 pieces of others' enemies
   JUNGLE II: river, cliffs and walkways in layers; 23 cells laid as the nearest neighbourhood TORM has, 0 cells of short walls grass, 0 guns
   JUNGLE II: 48 cells mended, 1 odd pairs left (at locked tiles: paths meeting rims)
-L08 JUNGLE II: clock x 7/6 up to 4054, then +676; pc_rows 153 -> 179; backgrounds 2, 3 at [1, 1] x layer 1 (6786 px before the boss or the end)
+L08 JUNGLE II: clock x 7/6 up to 4517, then +753; pc_rows 153 -> 179; backgrounds 2, 3 at [1, 1] x layer 1 (4462 px before the boss or the end)

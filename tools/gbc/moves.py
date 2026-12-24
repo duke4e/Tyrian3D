@@ -31,8 +31,9 @@ def wrap(v):
     return (v + 128) % 256 - 128
 
 
-def gbc_paths(level, p_from, p_to):
-    """Each enemy spawned from position p_from to p_to: (position at its spawn, its record, [(x, y) each frame])."""
+def gbc_paths(level, p_from, p_to, clock=None):
+    """Each enemy spawned from position p_from to p_to: (position at its spawn, its record, [(x, y) each frame], the frame it
+    came, f0). clock, a list: gets the position of every frame."""
     rom = open(G.ROM, 'rb').read()
     g, bank, init, c = X.start_level(level)
     g.write(0xd92a, 1)
@@ -52,6 +53,8 @@ def gbc_paths(level, p_from, p_to):
             recs.append(list(rom[X.rom_off(bank, p):X.rom_off(bank, p) + 5]))
             p += 5
         ptr = new
+        if clock is not None:
+            clock.append(pos)
         sts = EN.enemy_structs(g)
         taken = set()
         for e in live:
@@ -80,7 +83,7 @@ def gbc_paths(level, p_from, p_to):
             near = [(abs(wrap(sts[k][0] - q['rec'][2])), n) for n, q in enumerate(pending) if q['rec'][4] == sts[k][13]]
             near = [n for n in near if n[0] <= 20]
             q = pending.pop(min(near)[1]) if near else None
-            live.append(dict(pos=q['pos'] if q else pos, rec=q['rec'] if q else None, group=sts[k][13],
+            live.append(dict(f0=f, pos=q['pos'] if q else pos, rec=q['rec'] if q else None, group=sts[k][13],
                              path=[(sts[k][0], sts[k][1])]))
         if pos > p_to + 200 or g.read(0xc42d):
             break

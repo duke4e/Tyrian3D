@@ -4,6 +4,8 @@ behind.") where the original episodes give them.
 
 usage: python tools/gbc/messages.py [<episode:section> ...] [--dry] [--samples export/critic/pacing]
 
+Not used since 2026-12-24: episode 7 is to be as the GBC game ("sto vjernija gbc igri"), which has none.
+
 The GBC game has no such messages, so its levels came without any; the originals' levels have one or more (tools/
 parameters.py, 2026-12-22: 'messages and voices', the median 1, episode 7's 0): 27 of their 41 levels with a boss say so
 50 to 400 clocks before it. Here, as they do it (event 16):

@@ -36,6 +36,8 @@ does (script.Translator), and what only the boss does as the PC engine has it:
 - the loop (06: the clock back) -> 54 back to its first event; when it starts before the map stops (the GBC
   runs that stretch again over the stopped map), its records again after the first time, timed as the stopped map's;
   the jump after whatever else falls on its tick;
+- no loop (LAVA I's fire: 0d's figures count down, and it flies off when they are through): one pass, and the figures
+  the PC's level timer (67, its unit the ticks a figure stands: tyrian2.c level_timer_unit), which jumps nowhere;
 - 05 (once group g is gone, every enemy taken off and the level over) -> 70 every CHECK ticks (a jump to the end
   once the group's link has none left; 255, none at all: the boss's links), where every enemy is taken off (41)
   and the level ends (11); pieces of that group that can't be hurt (CAMANIS's middle one: the GBC level never ends)
@@ -61,6 +63,7 @@ BOSS_LINKS = range(101, 121)  # (the engine lets a piece on these die alone in e
 END_GAP = 40        # ticks after the boss's last event: the end's
 CUT_GAP = 100       # ticks after where the GBC's level ended in a replay its boss flies off in: the end's
 SPAWNS = {3, 4, 0x21, 0x22, 0x23, 0x24}
+TIMER = 67          # the PC's level timer
 LOOK = 202          # (Tyrian3D's event: a part of the next enemy's look in the 3D view, tyrian2.c gbc_look)
 WHOLE_PIECES = 4    # a group of this many pieces or more draws the PC boss's whole body
 WHOLE_AREA = 3.0    # ... if that is at most this many times the group's box
@@ -288,6 +291,22 @@ def gbc_speeds(recs, frames, lo, hi, group, start):
     return out, (vx, vy, cx, cy, wx, wy, bx, by)
 
 
+def paced(changes, times, t_end, f_end):
+    """The PC's speeds {tick: (vx, vy)} at the ticks times that carry a group along the way of the speeds changes
+    [(frame, vx, vy)] when a stretch lasts longer (or less) here than on the GBC, a map that goes on under the boss: to
+    where each speed takes it by the next one's tick."""
+    out = {}
+    x = y = gx = gy = 0.0
+    for i, ((f, _, _), tm) in enumerate(zip(changes, times)):
+        f2, t2 = (changes[i + 1][0], times[i + 1]) if i + 1 < len(changes) else (f_end, t_end)
+        way = gbc_way(changes, f, f2) or (0, 0)
+        gx, gy = gx + way[0], gy + way[1]
+        if t2 > tm:
+            v = out[tm] = (round((gx - x) / (t2 - tm)), round((gy - y) / (t2 - tm)))
+            x, y = x + v[0] * (t2 - tm), y + v[1] * (t2 - tm)
+    return out
+
+
 def gbc_way(changes, lo, hi):
     """How far speeds [(frame, vx, vy)] carry a group from GBC frame lo to hi, in PC pixels (a unit is half a GBC pixel a
     frame, 0.75 PC px), or None."""
@@ -503,8 +522,8 @@ class Boss:
     def translate(self):
         bd, tr = self.bd, self.tr
         t, rate = self.times()
-        k = bd['loop'][0] - self.first
-        j = bd['loop'][1] - self.first
+        once = bd['loop'] is None  # (one pass of the script's end)
+        k, j = (0, len(self.recs)) if once else (n - self.first for n in bd['loop'])
         stop = bd['stop'] - self.first if bd['stop'] is not None else None
         end = bd['end'] - self.first if bd['end'] is not None else None
         target = bd['target']
@@ -572,7 +591,7 @@ class Boss:
             # before its spawn, over the stopped map (JUNGLE II's: the whole level), the copy carries it on from
             # there, the replayed records steering it as the GBC's do (the boss flies off and the level ends);
             # the PC's steps, without the GBC's bounds, took it off the screen in a few seconds)
-            if end_st[2] or end_st[3]:
+            if (end_st[2] or end_st[3]) and not once:
                 if not (stop is not None and k < stop and ps[0] >= k):
                     continue
                 carry.add(g)
@@ -581,10 +600,13 @@ class Boss:
         self.exact = exact
         self.exact_speeds, self.exact_frames = {}, {}
 
+        # (over a map that goes on, whose time isn't the GBC's frames': as many shots on the same way)
+        longer = (t[-1] - t[0]) / (frames[-1] * S.FRAME) if once else 1
+
         def fire(time, g):
             s = slots.get(g, [])
             st = state.get(g, {})
-            freq = [min(255, ticks(st[n] * self.tr.pace)) if st.get(n) else 0 for n in s] + [0] * (3 - len(s))
+            freq = [min(255, ticks(st[n] * self.tr.pace * longer)) if st.get(n) else 0 for n in s] + [0] * (3 - len(s))
             n = self.launches.get(g)
             launch = ticks(st[n]) if n and st.get(n) else 0
             return S.ev(time, 31, freq[0], freq[1], freq[2], min(127, launch), 0, self.link[g])
@@ -660,6 +682,12 @@ class Boss:
                     t_end_loop = cut
                     self.notes.append(f"its boss flies off in the replay: the level ends {cut - base} ticks into it")
             out += [S.ev(t_j, 54, base)] + copy
+        elif once:
+            loop_from = t_end_loop = t_j
+            figures = [i for i, r in enumerate(self.recs) if r[0] == 0x0d]
+            if figures:
+                n = len({self.pos[i] for i in figures}) - 1
+                out.append(S.ev(t[figures[0]], TIMER, 1, 0, n, round((t[figures[-1]] - t[figures[0]]) / n)))
         else:
             # (the clock at the target: from the last record before it, at the rate then; a stopped map's rate can
             # change after the stop: DELIANI's went from 3 frames a position to 2, and its loop, started from the stop
@@ -671,7 +699,7 @@ class Boss:
                 t_k = t[k] if k < j else t_j
             loop_from = min(t_k, t_j - 1)
             t_end_loop = t_j
-        if cut is None:
+        if cut is None and not once:
             out.append(S.ev(t_end_loop, 54, loop_from))
         self.segments = dict(first_end=t_j if (stop is not None and k < stop) else loop_from, loop=(loop_from, t_end_loop),
                              copy=stop is not None and k < stop, target=target)
@@ -699,13 +727,15 @@ class Boss:
                 exact_f = list(res2 or [])
                 self.loop_frames = (fr2[k], fr2[j])
             else:
-                self.loop_frames = (frames[k], frames[j])
+                self.loop_frames = (frames[k], frames[min(j, len(frames) - 1)])
             self.exact_frames[g] = exact_f
             last = {}
             for tm, vx, vy in speeds:
-                last[tm] = (vx, vy)
+                last[tm] = (S.SPEED_UNIT * vx, S.SPEED_UNIT * vy)
+            if once:
+                last = paced(res, [tm for tm, _, _ in speeds], t_j, frames[-1])
             # (the PC's speeds are bytes too: at most 127, a GBC speed of 63; faster ones leave the screen in a tick)
-            out += [S.ev(tm, 19, max(-127, min(127, S.SPEED_UNIT * vx)), max(-127, min(127, S.SPEED_UNIT * vy)), 0, 0,
+            out += [S.ev(tm, 19, max(-127, min(127, vx)), max(-127, min(127, vy)), 0, 0,
                          0, self.link[g]) for tm, (vx, vy) in sorted(last.items()) if cut is None or tm < cut]
             self.exact_speeds[g] = speeds
         # the end: checks every CHECK ticks from its 05 on, in the loop too
@@ -725,7 +755,8 @@ class Boss:
                                 links[2] if len(links) > 2 else 0))
             out += [S.ev(t_end, 41, 0), S.ev(t_end, 11, 0)]
         out.sort(key=lambda e: (e['t'], e['type'] == 54))  # (a jump after what else comes at its tick)
-        out += self.corrections(out)
+        if not once:  # (paced() makes up for them there)
+            out += self.corrections(out)
         for g, inv in self.inv_link.items():
             link = self.link[g]
             out += [dict(e, d4=inv) for e in out if e['type'] in (19, 20, 25, 27, 31, 55) and e['d4'] == link and

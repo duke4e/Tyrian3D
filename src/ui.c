@@ -4949,8 +4949,9 @@ void ui_build_hud(const UIView *view)
 			if (timer)
 			{
 				char seconds[24];
-				snprintf(seconds, sizeof(seconds), "%d.%d", levelTimerCountdown / 100, (levelTimerCountdown / 10) % 10);
-				const bool urgent = levelTimerCountdown <= 200 && (levelTimerCountdown / 10) % 2 == 0;
+				snprintf(seconds, sizeof(seconds), "%d.%d", levelTimerCountdown / level_timer_unit,
+				         levelTimerCountdown * 10 / level_timer_unit % 10);
+				const bool urgent = levelTimerCountdown <= 2 * level_timer_unit && (levelTimerCountdown / 10) % 2 == 0;
 				text(FONT_MEDIUM, "TIME", x, y + (row_h - cap) / 2, cap, C_DIM, ALIGN_LEFT);
 				text(FONT_BOLD, seconds, x + U(160), y + (row_h - cap * 1.25f) / 2, cap * 1.25f,
 				     urgent ? (Colour){ 1.0f, 0.45f, 0.35f, 1 } : C_CREAM, ALIGN_RIGHT);

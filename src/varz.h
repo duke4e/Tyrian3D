@@ -279,6 +279,10 @@ extern JE_boolean background3x1b;
 extern JE_boolean levelTimer;
 extern JE_word levelTimerCountdown;
 extern JE_word levelTimerJumpTo;
+// Tyrian3D: the ticks the timer's figure stands, 100; in episode 7 event 67's eventdat5 (LAVA I's, as long as the GBC's:
+// it counts down only to be seen, no jump at its end).
+#define LEVEL_TIMER_UNIT 100
+extern JE_word level_timer_unit;
 extern JE_boolean randomExplosions;
 extern JE_boolean editShip1, editShip2;
 extern JE_boolean globalFlags[10];

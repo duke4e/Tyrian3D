@@ -21,7 +21,8 @@ LOOK = 202
 FIGHT = 203
 ANCHOR = 211     # episode 7's ground anchor: d1 events
 BODY = 212
-FIRE = 213       # a level's fire (6 and 7): d1 each how manieth unarmed enemy, d2 clock apart, d3 percent of the pace, d6 the least ticks between shots (7)
+FIRE = 213       # a level's fire (6 and 7): d1 each how manieth unarmed enemy, d2 clock apart, d3 percent of the pace, d6 the least ticks between shots (7), d4 what they do (7)
+LAUNCH = 214     # what link d4's enemies launch (episode 7): enemy d1 every d3 ticks
 
 # The events that make an enemy (d1 the enemy): JE_eventSystem's spawns (tools/content/tyrevents.py SPAWN_OFFSET,
 # without the random spawns 49-52, which episode 7 doesn't use) and 12, the 4-piece enemy.

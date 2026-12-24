@@ -84,9 +84,18 @@ def boss_of(recs, pos):
     The loop is the records from the 06's position to it; the map stands from the last 02 that stops it (none after
     that starts it again); the boss is the groups spawned with the one the last 05 waits for (their last spawns, within
     60 positions of each other: TYRIAN's claws, DESERT's turrets), or (it waits for none at all) what is spawned last
-    before its loop; the stretch starts with its first spawn (or the map's stop, the 05, the loop)."""
+    before its loop; the stretch starts with its first spawn (or the map's stop, the 05, the loop).
+    A script without a loop has one when an 05 waits for a block spawned with it (LAVA I's fire, against the clock: the
+    figures 0d sets count down, and it flies off once they are through): loop None, the stretch to the script's end."""
     j = len(recs) - 1
     if recs[j][0] != 6:
+        for end in (i for i in range(j) if recs[i][0] == 5 and recs[i][1] == 1 and recs[i][4]):
+            pieces = [i for i in range(j) if recs[i][0] >= 0x28 and recs[i][4] == recs[end][4] and
+                      0 <= pos[i] - pos[end] <= 60]
+            if pieces:
+                timer = [i for i in range(j) if recs[i][0] == 0x0d and pos[end] - 60 <= pos[i]]
+                return dict(start=min(pieces + [end] + timer[:1]), stop=None, loop=None, target=None, end=end,
+                            pieces=pieces, groups=[recs[end][4]])
         return None
     target = recs[j][1] | recs[j][2] << 8
     k = next((i for i in range(j) if pos[i] >= target), j)
@@ -170,6 +179,7 @@ def fly(level, boss, recs, pos, frames, launched=None):
     seen = set()
     prev_clock = None
     started = None
+    n = 0
     for f in range(40000):
         g.write(0xd8da, 8)
         g.write(0xd8dd, 4)
@@ -234,6 +244,8 @@ def fly(level, boss, recs, pos, frames, launched=None):
             seen.add((s[5], s[0], s[1]))
         if len(seen) > 4000:
             seen.clear()
+    if boss['loop'] is None:  # (no loop: the way of its one pass)
+        ways = {grp: [list(w)] for grp, w in way_now.items()}
     return dict(track=track, shots=shots, loops=loops, ended=ended, ways={str(k): v for k, v in ways.items()}), looks
 
 
@@ -309,8 +321,9 @@ def main():
                     out[k] = old[k]
         found[str(level)] = out
         fl = out.get('flight', {})
+        k, j = boss['loop'] or (0, 0)
         print(f"L{level:02d}: boss from record {lo} (position {pos[lo]}), stop {boss['stop']}, loop {boss['loop']} "
-              f"({pos[boss['loop'][1]] - pos[boss['loop'][0]] if boss['loop'][0] < boss['loop'][1] else 0} steps), "
+              f"({pos[j] - pos[k] if k < j else 0} steps), "
               f"end {recs[boss['end']] if boss['end'] is not None else None}, groups {boss['groups']}, "
               f"types {sorted(types)}, guns {sorted(guns)}"
               + (f"; flown: loops at {fl['loops'][:3]}, {len(fl['shots'])} shots, ended {fl['ended']}" if fl else ''), flush=True)

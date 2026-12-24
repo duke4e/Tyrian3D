@@ -368,7 +368,7 @@ skipped; the originals contain a few type 0 (all zero) at time 0 and one 108.
 | 64 | effect | effect d1 on/off d2, data d3: 1 lava, 2 water (layer 2 x tied to layer 1), 3/4/5 blurs, 6 spotlight, 9 upside down |
 | 65 | layer 3 x | d1 == 0: layer 3 (and top enemies) use layer 1's parallax |
 | 66 | difficulty skip | if starting difficulty <= d1: skip d2 events (Easy 1, Normal 2, Hard 3, Impossible 4, ...) |
-| 67 | level timer | on d1 == 1; d3 x 100 ticks; then jump d2 |
+| 67 | level timer | on d1 == 1; d3 x 100 ticks; then jump d2 ((Tyrian3D) episode 7, d5 > 0: d3 x d5 ticks, no jump: LAVA I's countdown) |
 | 69 | invulnerability | ships invulnerable for d1 ticks |
 | 70 | jump if links dead | d2 0: if no live enemy with link 1-19, jump d1; else if none with link d2 (and d3, d4 when non-zero) |
 | 71 | jump on map position | if 2 x (layer 1 tile index of its pointer) <= d2, jump d1 (map reached that point) |
@@ -394,6 +394,7 @@ skipped; the originals contain a few type 0 (all zero) at time 0 and one 108.
 | 208 | (Tyrian3D) checkpoint | a checkpoint at its clock: where a level has any, they are its checkpoints in place of its middle or thirds (at most 32). Episode 6's HOARD, at every fight but its first. `debugmode.c` `checkpoint_marks_find` |
 | 209 | (Tyrian3D) mark | nothing: the last event before the target of a jump made outside the events (a boss's death's, 57; the level timer's, 67), which the game runs again. Episode 6's HOARD fights |
 | 203 | (Tyrian3D) GBC toughness and fire | episode 7: the next enemy (the next event's, the next event 201's object, or after its look's events 202 a boss's piece) as tough and as quick to fire as the GBC's: d1 its GBC hit points (Normal; 0 the PC enemy's own armour), on the GBC's difficulty scale (Easy half, Hard 1.5x), shared among an object's parts by their armour (parts that can't be shot keep theirs unless none can); d3 how often it fires (ticks; 0 never, -1 its own guns): one gun, as a GBC enemy has (`gbc_fire`). `tyrian2.c` `gbc_fight` |
+| 214 | (Tyrian3D) GBC launch | episode 7: link d4's enemies launch enemy d1 every d3 ticks (0 no more; below 0 only the enemy made last on it), as a GBC gun from 20 up does; d2 two of them, so many px to either side of the middle (0 one); d5, d6 the middle's place from the enemy's first piece, which launches. `tyrian2.c` `gbc_launch` |
 
 ## 8. Notes for a level generator
 

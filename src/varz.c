@@ -246,6 +246,7 @@ JE_boolean background3x1b; /*Background 3 enemies moved 8 pixels left*/
 JE_boolean levelTimer;
 JE_word    levelTimerCountdown;
 JE_word    levelTimerJumpTo;
+JE_word    level_timer_unit = LEVEL_TIMER_UNIT;
 JE_boolean randomExplosions;
 
 JE_boolean editShip1, editShip2;

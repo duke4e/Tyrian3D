@@ -26,7 +26,7 @@ import extract as X  # noqa: E402
 
 OUT = os.path.join(G.ROOT, 'data', 'gbc', 'enemies')
 ATLAS = os.path.join(G.ROOT, 'upscale', 'in')
-ENEMIES, STRUCT = 0xc192, 29          # the enemy table ($c47d enemies of 29 bytes)
+ENEMIES, STRUCT = 0xc192, 29          # the enemy table (its last one's index at $c47d; 29 bytes each)
 SPAWNS = {3, 4, 0x21, 0x22, 0x23, 0x24}
 
 
@@ -36,7 +36,9 @@ def rom_word(rom, bank, a):
 
 def enemy_structs(g):
     w = g.wram()  # ($c000-$cfff: WRAM bank 0)
-    n = int(w[0x47d])
+    n = int(w[0x47d]) + 1  # (the last one's index: $ff none)
+    if n > 255:
+        return []
     base = ENEMIES - 0xc000
     return [[int(v) for v in w[base + i * STRUCT:base + (i + 1) * STRUCT]] for i in range(n)]
 

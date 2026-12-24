@@ -1,2 +1,3 @@
 SPACE 119 rows from GBC, open space (tile 29)
-  389 GBC records -> 678 events, 9/9 types as PC enemies, sheets [32, 31, 17, 33], boss ICE EXIT, 0 pieces of others' enemies
+  GBC boss: 4 pieces in groups [20] as ICE EXIT's parts, 2 guns, 332 events; its loop starts before the map stops: run again over the stopped map
+  306 GBC records -> 912 events, 9/9 types as PC enemies, sheets [32, 31, 17, 33], boss ICE EXIT, 0 pieces of others' enemies

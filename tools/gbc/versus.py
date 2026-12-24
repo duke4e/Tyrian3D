@@ -81,6 +81,17 @@ class Pilot:
         return joy
 
 
+def drawn_with_others(level):
+    """The sprite tiles of the GBC types that episode 7 has no enemy of their own for (null in enemy_overrides.json: a
+    piece of another's, a turret's foot, a robot's lower half, drawn with it), which the PC's count hasn't either."""
+    rom = open(G.ROM, 'rb').read()
+    d = json.load(open(os.path.join(ROOT, 'data', 'gbc', 'enemies', f'L{level:02d}.json')))
+    over = json.load(open(os.path.join(HERE, 'enemy_overrides.json')))
+    tile = {int(t): rom[X.rom_off(d['bank'], d['types_at'] + 10 * int(t) + 8)] for t in d['types']}
+    null = {t for t in tile if over.get(f'L{level:02d}:{t:02x}', 0) is None}
+    return {tile[t] for t in null} - {tile[t] for t in tile if t not in null}
+
+
 def fly_gbc(level, play):
     """(samples [seconds, clock, foes, shots, boss], counts) of a GBC level."""
     rom = open(G.ROM, 'rb').read()
@@ -91,6 +102,7 @@ def fly_gbc(level, play):
     prev, loop, seen = 0, None, set()
     ends = False
     kinds = collections.Counter()
+    pieces = drawn_with_others(level)
     for f in range(LONGEST):
         g.write(0xd8da, 8)
         g.write(0xd8d3, 0)      # (no shield: what hits comes off the armour)
@@ -131,7 +143,8 @@ def fly_gbc(level, play):
         seen = now
         if f % EVERY == 0:
             on = [s for s in EN.enemy_structs(g) if SCREEN[0] <= ((s[0] + 8 - int(g.read(0xff43))) & 255) < SCREEN[2]
-                  and SCREEN[1] <= s[1] + 8 < SCREEN[3]]
+                  and SCREEN[1] <= s[1] + 8 < SCREEN[3] and s[14] != 255 and s[27] not in pieces]
+            # (255 hit points: a wall, which the PC's count of foes leaves out too)
             samples.append([round(f / FPS, 2), clock, len(on), shots, int(loop is not None)])
         if g.read(0xc42d):
             ends = True
