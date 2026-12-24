@@ -713,8 +713,12 @@ TOUGH, CLEAR_JUMP, CHECKPOINT, MARK = 206, 207, 208, 209  # Tyrian3D events: lin
 # the map's position and wraps), its end (11 and 36, made the fight's), and the skips by difficulty, flag or players
 # (all of it comes: their counts would no longer hold). (Not the map's stops until the screen is clear, 4 and 83:
 # ASTEROID1's boss holds the map so, and its clock with it.)
-FIGHT_KEEP_OUT = {1, 3, 5, 8, 9, 11, 13, 14, 21, 22, 26, 28, 29, 34, 35, 37, 42, 43, 44, 46, 48, 61, 63, 65, 66,
-                  72, 73, 77, 78, 80, 81, 82, 84, 85}
+FIGHT_KEEP_OUT = {1, 3, 5, 8, 9, 11, 13, 14, 21, 22, 26, 34, 35, 37, 42, 43, 44, 46, 48, 61, 63, 66,
+                  77, 78, 80, 81, 82, 84, 85}
+# How its level's layers of enemies go together, kept for the fight (each with what takes it off again): the top enemies
+# over the sky's (29, off 28), the top layer sideways with the ground (65, off with 1; SURFACE's rock gates have their arch
+# in one and their legs in the other) and 8 pixels to the left (72), the sky's over all (73).
+FIGHT_LAYERS = {29: (28, 0), 65: (65, 1), 72: (72, 0), 73: (73, 0)}
 FIGHT_JUMPS = {38, 54, 67, 70, 71}  # (their target: d1; 67's d2)
 
 
@@ -771,9 +775,36 @@ def encounter_sheets(source, enc):
     return [b for b, _ in boss.most_common()], [b for b, _ in others.most_common() if b not in boss]
 
 
+def guns_beside(source, enc):
+    """The ground enemies that stand on the map beside the boss while the map stands still for it (ASTEROID2's two domes,
+    AST ROCK's row of guns): its defences, by id(event)."""
+    window = [e for e in source.events if enc["start"] - 400 <= e["t"] <= enc["end"]]
+    moves = [(e["t"], e["d1"]) for e in source.events if e["type"] == 2]
+    stops = [e["t"] for k, e in enumerate(window) if e["type"] == 2 and e["d1"] == 0 and enc["start"] <= e["t"] and (
+        any(o["type"] in (4, 83) and o["t"] == e["t"] for o in window) or
+        not any(o["type"] == 2 and o["d1"] and 0 <= o["t"] - e["t"] < 40 for o in window[k:]))]
+
+    def rows(start, end):  # (the rows the ground comes down meanwhile: the clock's, but where it runs with the map standing)
+        down, goes, t = 0, next((d > 0 for c, d in reversed(moves) if c <= start), True), start
+        for c, d in moves:
+            if start < c < end:
+                down, goes, t = down + goes * (c - t), d > 0, c
+        return down + goes * (end - t)
+
+    out = set()
+    for e in window:
+        if e["type"] not in W.GROUND_SPAWNS or e["type"] in W.CUSTOM_SPAWNS or e["type"] == 12 and e["d6"] in (2, 3):
+            continue
+        if not 0 < source.enemies[e["d1"]]["armor"] < 255:
+            continue  # (scenery, not a gun)
+        if any(e["t"] <= stop and -28 + e["d5"] + rows(e["t"], stop) < 184 for stop in stops):
+            out.add(id(e))
+    return out
+
+
 def fight_template(source, p):
     """A boss's encounter (see encounter) as a block of a level whose map is open space (THE HOARD): its events but
-    FIGHT_KEEP_OUT, the ground enemies not of its boss and the enemies whose sheets the fight hasn't loaded (p["banks"]),
+    FIGHT_KEEP_OUT, the ground enemies its map carries past (not those beside the boss when it stops, guns_beside) and the enemies whose sheets the fight hasn't loaded (p["banks"]),
     its jumps' targets as far into it (those before it its start, past it its hold), its parts' unshootable stretches
     shortened (shorter_invulnerable); its level's end (11) and what
     comes after the encounter a hold until the boss's last bar's links are gone (the clock running), then the fight's
@@ -793,13 +824,36 @@ def fight_template(source, p):
         parts = range(4 if e["type"] == 12 else 1)
         return all(fight_sheets_of(source.enemies, e["d1"] + k) <= loaded for k in parts)
 
+    last_move = -1  # (what goes its own way on the ground's layers is taken up to here: set below)
+
     def taken(e):
-        # (sky and top enemies; ground ones only the boss's and what goes with it: the others stood on its level's map)
+        # (sky and top enemies; ground ones only the boss's, what goes with it and what goes its own way: the others
+        # stood on its level's map. Without the last the user missed "dio modela" of many: BRAINIAC's ring, GYGES'
+        # worms, ASTEROID1's guards, 2026-12-24.)
         if e["type"] in W.CUSTOM_SPAWNS:
             return fits(e)
         sky = e["type"] not in W.GROUND_SPAWNS or e["type"] == 12 and e["d6"] in (2, 3)
         with_it = e["d4"] in beside and beside[e["d4"]][0] <= e["t"] < beside[e["d4"]][1]
-        return fits(e) and (sky or e["d4"] in links or with_it)
+        # (or becomes the boss's, or something's that goes its own way, by a change of its link: CORAL's column)
+        turned = [dict(e, d4=c["d2"]) for c in source.events if c["type"] == 39 and c["d1"] == e["d4"] != 0 and
+                  e["t"] <= c["t"] <= e["t"] + 60]
+        return fits(e) and (sky or e["d4"] in links or with_it or id(e) in beside_it or e["t"] <= last_move and (
+            source.moves_itself(e) or any(c["d4"] in links or source.moves_itself(c) for c in turned)))
+
+    beside_it = guns_beside(source, enc)
+    # (and the ground's pieces of what is taken: made with it, of its sheet, touching it: the legs of SURFACE's rock gates,
+    # whose arch is among the top enemies)
+    def sheet_of(e):
+        return source.enemies[e["d1"]]["shapebank"]
+
+    alike = [e for e in window if e["type"] in W.SPAWNS and e["type"] != 12]
+    ours = [e for e in alike if taken(e)]
+    others = [e for e in alike if not taken(e) and fits(e) and source.enemies[e["d1"]]["armor"] == 255]
+    while ours:
+        ours = [e for e in others if any(o["t"] == e["t"] and sheet_of(o) == sheet_of(e) and abs(o["d2"] - e["d2"]) <= 26 and
+                                         abs(o["d5"] - e["d5"]) <= 30 for o in ours)]
+        beside_it |= {id(e) for e in ours}
+        others = [e for e in others if id(e) not in beside_it]
 
     kept_links = set(links) | {e["d4"] for e in window if e["type"] in W.SPAWNS and taken(e)}
 
@@ -813,6 +867,10 @@ def fight_template(source, p):
             return False
         return kind in W.SPAWNS or W.by_link(ev) is None or W.by_link(ev) in kept_links
 
+    # (No longer than without them: episode 5's SAVARA has five boats 2000 clock after its boss's last move.)
+    last_move = max([ev["t"] for ev in window if ev["type"] != 11 and kept(ev)] + [s]) + 40
+    kept_links |= {e["d4"] for e in window if e["type"] in W.SPAWNS and taken(e)}
+    ground_links = {e["d4"] for e in window if e["type"] in W.GROUND_SPAWNS and taken(e)} - {0}
     window = [ev for ev in window if kept(ev)]
     # (Past its last event but its level's end, its hold: a level's end long after its boss, when the screen is
     # clear (New Deli's, 4000 clock on), is no fight's.)
@@ -823,6 +881,11 @@ def fight_template(source, p):
         return 0 if t < s else t - s if t - s < hold else hold
 
     events, effects = [], set()
+    layers = [ev for ev in source.events if ev["t"] <= e_ and (ev["type"] in FIGHT_LAYERS or ev["type"] == 28)]
+    for kind, (off, off_d1) in FIGHT_LAYERS.items():
+        last = [ev for ev in layers if ev["t"] < s and ev["type"] in (kind, off)]
+        if last and (last[-1]["type"], last[-1]["d1"]) != (off, off_d1) and last[-1]["type"] == kind:
+            events.append(dict(last[-1], t=0))
     starting = [ev for ev in source.events if ev["t"] < s and ev["type"] in (2, 53, 57)]
     for kind in (2, 53, 57):
         last = [ev for ev in starting if ev["type"] == kind]
@@ -880,9 +943,10 @@ def fight_template(source, p):
     done = [event(end, CLEAR_JUMP), event(end, 57), event(end, 67, d1=0), event(end, 79), event(end, 99, d1=0)]
     for link in sorted(links):
         done += [event(end, 20, d4=link), event(end, 19, d2=3, d4=link), event(end, TOUGH, d4=link)]
-    for link in sorted(set(beside) & kept_links):
+    for link in sorted((set(beside) | ground_links) & kept_links - set(links)):
         done += [event(end, 20, d4=link), event(end, 19, d2=3, d4=link)]
     done += [event(end, 64, d1=fx, d2=0) for fx in sorted(effects)]
+    done += [event(end, off, d1=d1) for kind, (off, d1) in FIGHT_LAYERS.items() if any(ev["type"] == kind for ev in events)]
     if p.get("side"):
         done.append(event(end, 200, d1=0))
     if p.get("chase"):

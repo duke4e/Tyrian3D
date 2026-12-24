@@ -643,10 +643,22 @@ static bool gbc_in_pool(unsigned int i)
 	return episodeNum == EPISODE_GBC && gbc_pooled[i] && enemyAvail[i] != 1;
 }
 
+// Made ahead of its time (prespawn_events), as far up as the shots reach: above the limit below until it has come down to
+// it. (The upper pieces of what stands more than two pieces high were taken off as soon as they were made: HOARD II's
+// IXMUCANE without its upper half, the piece that can be hurt with it, the user, 2026-12-24.)
+static bool made_early[ENEMY_SLOTS];
+
+static void made_early_forget(const struct JE_SingleEnemyType *e)
+{
+	if (e >= enemy && e < enemy + COUNTOF(enemy))
+		made_early[e - enemy] = false;
+}
+
 // Where an enemy still exists: past these the game takes it off.
 static bool in_enemy_limits(const struct JE_SingleEnemyType *e)
 {
-	return e->ex >= -80 && e->ex <= 340 && e->ey >= -112 - l3d_field_ahead && e->ey <= 190 + l3d_field_behind();
+	return e->ex >= -80 && e->ex <= 340 && (e->ey >= -112 - l3d_field_ahead || made_early[e - enemy]) &&
+	       e->ey <= 190 + l3d_field_behind();
 }
 
 // Tyrian3D: a piece of a body past the limits stays while another is within them, as the GBC keeps it: SAVARA's boss
@@ -2039,6 +2051,8 @@ static const char *coming_refused(int e, int *ticks, int *rise)
 }
 
 static bool out_of_reach(int i);
+static void probe_lost(int i, int carried);
+static void dev_level_jump(void);
 
 static void make_coming(int e, bool adjust)
 {
@@ -2458,6 +2472,15 @@ static void probe_forget(int i)
 	probe_enemy[i].state = 0;
 }
 
+// Taken off above the playfield though it was coming down (its layer moving it `carried` rows a tick): lost before it was
+// ever seen, as the upper halves of tall bosses were (made_early).
+static void probe_lost(int i, int carried)
+{
+	if (probing() && enemy[i].ey < -112 - l3d_field_ahead && enemy[i].eyc + enemy[i].fixedmovey + carried > 0)
+		printf("lost: %s clock %u enemy %u link %u at %d,%d\n", levelName, (unsigned)curLoc, enemy[i].enemytype,
+		       enemy[i].linknum, enemy[i].ex, enemy[i].ey);
+}
+
 static void probe_seen(Probe *p, int id, int link, int x, int y)
 {
 	if (p->state != 0 || !rgpu_playfield_shows(x + 6.0f, y + 7.0f))
@@ -2509,6 +2532,53 @@ static void boss_cover_probe(void)
 		if (points > 0)
 			printf("cover: %s clock %u link %u pieces %d layers %d hidden %d of %d\n", levelName, (unsigned)curLoc,
 			       boss_bar[b].link_num, pieces, layers, covered, points);
+	}
+}
+
+// Whether a shot flying straight up the playfield, from where the ship can be, would come to a piece of each boss (its
+// bar's link) that can be hurt, or to something in front of it that can be shot away: "open:", every second of its fight,
+// the ticks of it that were so.
+// HOARD II's IXMUCANE stood behind its own rock for good once its moves had run out (the user, 2026-12-24).
+static void boss_open_probe(void)
+{
+	static struct { int link, open, ticks, weak; } said[COUNTOF(boss_bar)];
+	for (unsigned int b = 0; b < COUNTOF(boss_bar); ++b)
+	{
+		const int link = boss_bar[b].link_num;
+		if (said[b].ticks > 0 && (said[b].ticks >= 35 || said[b].link != link))
+		{
+			printf("open: %s clock %u link %d open %d of %d weak %d\n", levelName, (unsigned)curLoc, said[b].link, said[b].open,
+			       said[b].ticks, said[b].weak);
+			said[b].open = said[b].ticks = said[b].weak = 0;
+		}
+		said[b].link = link;
+		if (link == 0)
+			continue;
+		bool open = false, weak = false;
+		for (int i = 0; i < enemy_slots() && !open; ++i)
+		{
+			if (enemyAvail[i] != 0 || enemy[i].linknum != link || enemy[i].armorleft == 255 || out_of_reach(i))
+				continue;
+			weak = true;
+			for (int k = -1; k <= 1 && !open; ++k)
+			{
+				// (from the bottom, or from above what is in the way with room for the ship below the piece: UNDERDELI's
+				// body comes down the screen and leaves its stone behind)
+				const int x = enemy[i].ex + enemy[i].mapoffset + 8 * k;
+				for (int from = 184; from > SDL_max(enemy[i].ey + 40, 20) && !open; from -= 32)
+				{
+					int met = -1, at = from;
+					for (int y = from; y > enemy[i].ey - 16 && met < 0; y -= 8)
+						for (int j = 0; j < enemy_slots() && met < 0; ++j)
+							if (enemyAvail[j] == 0 && shot_meets(j, x, y, 0, 0))
+								met = j, at = y;
+					open = met >= 0 && enemy[met].armorleft < 255 && (from == 184 || at < from - 16);
+				}
+			}
+		}
+		++said[b].ticks;
+		said[b].open += open;
+		said[b].weak += weak;
 	}
 }
 
@@ -2602,6 +2672,7 @@ static void reach_probe(void)
 		return;
 	++probe_tick;
 	boss_cover_probe();
+	boss_open_probe();
 	for (int l = 0; l < 4; ++l)
 		for (int c = 0; c < coming_count[l]; ++c)
 		{
@@ -2850,6 +2921,7 @@ static void draw_enemy_slots(int layer, int from, int to) // actually does a who
 				goto enemy_gone;
 
 			enemy[i].ey += enemy[i].eyc;
+			made_early[i] = made_early[i] && enemy[i].ey < -112 - l3d_field_ahead;  // (Tyrian3D)
 			if (!in_enemy_limits(&enemy[i]) && !gbc_body_keeps(i))
 				goto enemy_gone;
 
@@ -2857,6 +2929,7 @@ static void draw_enemy_slots(int layer, int from, int to) // actually does a who
 
 enemy_gone:
 			/* enemy[i].egr[10] &= 0x00ff; <MXD> madness? */
+			probe_lost(i, tempBackMove);  // Tyrian3D dev
 			enemyAvail[i] = 1;
 			goto draw_enemy_end;
 
@@ -4894,6 +4967,8 @@ draw_player_shot_loop_end:
 		JE_eventJump(65535);
 		returnActive = false;
 	}
+
+	dev_level_jump();  // Tyrian3D dev
 
 	// (Tyrian3D: event 207's jump)
 	if (clear_jump != 0)
@@ -7358,6 +7433,7 @@ uint JE_makeEnemy(struct JE_SingleEnemyType *enemy, Uint16 eDatI, Sint16 uniqueS
 	gbc_pool_forget(enemy);  // (Tyrian3D)
 	arriving_forget(enemy);
 	toughness_forget(enemy);
+	made_early_forget(enemy);
 	enemy->edamaged = enemyDat[eDatI].dani < 0;
 	enemy->enemydie = enemyDat[eDatI].eenemydie;
 
@@ -7618,6 +7694,7 @@ void JE_createNewEventEnemy(JE_byte enemyTypeOfs, JE_word enemyOffset, Sint16 un
 		if (prespawn_rise > 0)
 		{
 			enemy[b-1].ey -= prespawn_rise;
+			made_early[b-1] = true;
 			if (enemy[b-1].excc == 0)
 				enemy[b-1].ex -= enemy[b-1].exc * prespawn_ticks;
 		}
@@ -7638,6 +7715,7 @@ void JE_createNewEventEnemy(JE_byte enemyTypeOfs, JE_word enemyOffset, Sint16 un
 		// Tyrian3D: at its data's start position above the screen, made ahead of time that far up
 		// (prespawn_events: own_start_rise), and as far back along a steady sideways course.
 		enemy[b-1].ey -= prespawn_rise;
+		made_early[b-1] = true;
 		if (enemy[b-1].excc == 0)
 			enemy[b-1].ex -= enemy[b-1].exc * prespawn_ticks;
 	}
@@ -7717,6 +7795,20 @@ void JE_eventJump(JE_word jump)
 		tempW++;
 	} while (!(eventRec[tempW-1].eventtime >= curLoc));
 	eventLoc = tempW - 1;
+}
+
+// Tyrian3D dev: TYR3D_JUMP=<clock>: a level goes on from that clock once its start's events have run (a fight of episode
+// 6's HOARD levels from its checkpoint, whose sheets are loaded there: tools/bosses.py).
+static void dev_level_jump(void)
+{
+	static int to = -1;
+	if (to < 0)
+		to = SDL_getenv("TYR3D_JUMP") != NULL ? SDL_atoi(SDL_getenv("TYR3D_JUMP")) : 0;
+	if (to <= 0 || curLoc == 0 || curLoc >= to)
+		return;
+	JE_eventJump((JE_word)to);
+	eventLoc++;  // (as event 207's)
+	to = 0;
 }
 
 bool JE_searchFor/*enemy*/(JE_byte PLType, JE_byte* out_index)
@@ -8313,15 +8405,11 @@ void JE_eventSystem(void)
 		break;
 
 	case 41:
-		if (eventRec[eventLoc-1].eventdat == 0)
-		{
-			memset(enemyAvail, 1, sizeof(enemyAvail));
-		}
-		else
-		{
-			for (x = 0; x <= 24; x++)
+		// (Tyrian3D: not those a shot has met on their way (arriving): their event comes after this one. TORM's boss, shot
+		// at while it came down, was gone two clock before its fight.)
+		for (x = 0; x < (eventRec[eventLoc-1].eventdat == 0 ? (int)COUNTOF(enemyAvail) : 25); x++)
+			if (!arriving[x].on)
 				enemyAvail[x] = 1;
-		}
 		break;
 
 	case 42:

@@ -48,6 +48,9 @@ FULL = {
 }
 # The levels --full flies with tools/reach.py: straight on, from the side, with a boss the maps could cover.
 REACH = ('1:3', '6:13', '6:21')
+# The fights --full flies with tools/bosses.py: a tall boss with one piece to hurt (IXMUCANE's core), one whose level clears
+# the screen before it (TORM).
+FIGHTS = ('7', '10')
 # Runs whose pictures change from run to run by themselves (the jukebox's orrery turns with the clock: about 11% of
 # its pixels between two runs of one build): this share of their pixels may change, so only a broken screen fails.
 LOOSE = {'jukebox': 0.3}
@@ -227,6 +230,10 @@ def reach():
                            cwd=ROOT, capture_output=True, text=True)
         said = [ln.strip() for ln in (r.stdout + r.stderr).splitlines()]
         step(name, r.returncode == 0, said[-1] if r.returncode == 0 and said else '\n  '.join(said[-8:]))
+    shutil.rmtree(out, ignore_errors=True)
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'bosses.py'), 'fly', *FIGHTS, '--ticks', '14000', '--jobs', '2',
+                        '--tree', os.path.relpath(TREE, ROOT), '--out', out], cwd=ROOT, capture_output=True, text=True)
+    step('bosses of the HOARDs can be beaten', r.returncode == 0, '\n  '.join((r.stdout + r.stderr).splitlines()[-4:]))
     shutil.rmtree(out, ignore_errors=True)
 
 

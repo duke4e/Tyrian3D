@@ -10,8 +10,10 @@ enemies: each level flown unseen at TYR3D_TURBO in the 3D view (a 16:9 window; t
 with TYR3D_PROBE_HITS: the game tries every enemy from the tick its middle shows in the window with a shot that does
 nothing, until one is a hit (tyrian2.c reach_probe), through the same code as the player's shots. Reported: the levels
 where an enemy took longer than LATE ticks, or was never hit, with why the game refused; and the bosses (a bar's link) that
-the maps drawn over them hide (boss_cover_probe), more than HIDDEN of them on the average of a fight, and those with no
-checkpoint before them. All levels take a quarter of an hour to half; tools/check.py --full flies REACH, a few of them.
+the maps drawn over them hide (boss_cover_probe), more than HIDDEN of them on the average of a fight, those with no
+checkpoint before them, and those no shot from below could hurt for SHUT seconds on end (boss_open_probe); and the enemies
+the game took off above the screen while they were still coming down (GONE: probe_lost). All levels take a quarter of an
+hour to half; tools/check.py --full flies REACH, a few of them.
 
 weapons: every weapon there is (each port's at powers 1, 6 and 11, the sidekicks', the specials'), fired once each near the
 bottom of a level with no enemies (TYR3D_PROBE_SHOTS, tyrian2.c shots_probe): where its topmost shot was last. Those that
@@ -38,6 +40,10 @@ LONGEST = 16000   # ticks of a level looked at
 FLIES_UP = 60     # a shot that comes above this row (fired at 160) is one that flies up the screen
 SIDES = (-60, 320)  # columns past which a shot has left the wide playfield by a side
 HIDDEN = 0.25     # of a boss under a map: it isn't seen whole
+SHUT = 30         # seconds of a boss's fight with nothing of it to hurt
+TICK = 0.02875    # seconds of a tick
+GONE = re.compile(r'^lost: (.+?) clock (\d+) enemy (\d+) link (\d+) at (-?\d+),(-?\d+)', re.M)
+OPEN = re.compile(r'^open: (.+?) clock (\d+) link (\d+) open (\d+) of (\d+) weak (\d+)', re.M)
 COVER = re.compile(r'^cover: (.+?) clock (\d+) link (\d+) pieces (\d+) layers (\d+) hidden (\d+) of (\d+)', re.M)
 LINE = re.compile(r'^reach: (.+?) (hit|MISS|NOT MADE) clock (\d+) enemy (\d+) link (\d+) seen at (-?\d+),(-?\d+) hit at row (-?\d+) after (\d+) ticks: (.*)$', re.M)
 
@@ -92,8 +98,12 @@ def enemies(args):
             fight = fights.setdefault(link, dict(link=int(link), clock=int(clock), pieces=int(pieces), layers=int(layers), hidden=0, points=0))
             fight['hidden'] += int(hidden)
             fight['points'] += int(points)
+        gone = [tuple(map(int, m[1:4])) for m in GONE.findall(text)]
+        for link, shut in shut_of(OPEN.findall(text)).items():
+            if link in fights:
+                fights[link]['shut'] = shut
         marks = [int(c) for c in re.findall(r'^checkpoint[^:]*: .*? clock (\d+)', text, re.M)]
-        out = dict(start=start, name=names[start], tilt=tilt, found=found, crash=crash, ticks=int(ticks[-1]) if ticks else 0, lost=lost,
+        out = dict(start=start, name=names[start], tilt=tilt, found=found, crash=crash, ticks=int(ticks[-1]) if ticks else 0, lost=lost, gone=gone,
                    bosses=list(fights.values()), marks=marks)
         json.dump(out, open(os.path.join(args.out, f'{start.replace(":", "_")}_t{tilt}.json'), 'w'))
         return out
@@ -106,6 +116,19 @@ def enemies(args):
     return report(args)
 
 
+def shut_of(said):
+    """By link: the longest stretch of its fight, in seconds, that no shot from below could hurt it."""
+    now, longest = {}, {}
+    for _, _, link, n, of, _ in said:
+        now[link] = 0 if int(n) else now.get(link, 0) + int(of)
+        longest[link] = max(longest.get(link, 0), now[link] * TICK)
+    return longest
+
+
+def shut_bosses(out):
+    return [b for b in out.get('bosses', []) if b.get('shut', 0) > SHUT]
+
+
 def line_of(out):
     found = out['found']
     late = [f for f in found if f['what'] == 'hit' and f['ticks'] > LATE]
@@ -115,6 +138,8 @@ def line_of(out):
     return (f"{out['start']:>5} {out['name'][:16]:16} tilt {out['tilt']:2}: {len(found):4} seen, {len(late):3} late, {len(miss):3} never hit"
             f"{', longest ' + str(max(f['ticks'] for f in late + miss)) + ' ticks' if late + miss else ''}"
             f"{' (' + said + ')' if said else ''}{', lost ' + str(out['lost']) if out['lost'] else ''}{'  CRASH' if out['crash'] else ''}"
+            + (f", {len(out['gone'])} GONE before they came (the first {out['gone'][0][1]} at {out['gone'][0][0]})" if out.get('gone') else '')
+            + ''.join(f", boss {b['link']} at {b['clock']} shut for {b['shut']:.0f} s" for b in shut_bosses(out))
             + ''.join(f", boss {b['link']} at {b['clock']} {100 * b['hidden'] // b['points']}% hidden" for b in hidden_bosses(out))
             + ''.join(f", boss {b['link']} at {b['clock']} without a checkpoint" for b in unmarked_bosses(out)))
 
@@ -166,7 +191,7 @@ def report(args):
             total += len(out['found'])
             n = sum(1 for f in out['found'] if f['ticks'] > LATE)
             bad += n
-            if n or out['crash'] or not out['found'] or hidden_bosses(out) or unmarked_bosses(out):
+            if n or out['crash'] or not out['found'] or hidden_bosses(out) or unmarked_bosses(out) or out.get('gone') or shut_bosses(out):
                 lines.append((n, line_of(out)))
     lines.sort(reverse=True)
     text = '\n'.join(x for _, x in lines)

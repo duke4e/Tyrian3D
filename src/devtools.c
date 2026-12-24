@@ -74,6 +74,46 @@ static long next_shot(long f)
 	return 0;
 }
 
+// TYR3D_SHOT_CLOCKS=<clock>,<clock>...: as TYR3D_SHOTS, but the moments given by the level's clock, rising (a boss fight
+// in two levels at the same point of its events: tools/bosses.py look). "shot:" says which tick each was. Looked at before
+// each tick shows or is passed over; true while the next is near (as SHOT_LEAD).
+static bool shot_clock_near(void)
+{
+	enum { NEVER = 1000000000 };
+	static const char *left;
+	static bool looked = false;
+	if (!looked)
+	{
+		looked = true;
+		left = SDL_getenv("TYR3D_SHOT_CLOCKS");
+		if (left != NULL && next_shot(1) == 0)
+			shots[shot_count++] = NEVER;  // (one still to come)
+	}
+	if (left == NULL || shot_count == 0 || shot_count >= (int)COUNTOF(shots) || shots[shot_count - 1] != NEVER)
+		return false;
+	char *end;
+	const long clock = strtol(left, &end, 10);
+	if (end == left)
+	{
+		if (frame >= shots[SDL_max(shot_count - 2, 0)])
+			--shot_count;  // (the last is taken: the run ends)
+		return true;
+	}
+	// (where the clock stands while a boss does, the ticks go on for it)
+	static long stood_at = -1, stood_from = 0;
+	if (stood_at != curLoc)
+		stood_at = curLoc, stood_from = frame;
+	const long now = curLoc + (frame - stood_from);
+	if (now >= clock)
+	{
+		printf("shot: tick %ld for clock %ld\n", frame + 1, clock);
+		shots[shot_count - 1] = frame + 1;
+		shots[shot_count++] = NEVER;
+		left = *end == ',' ? end + 1 : end;
+	}
+	return now >= clock - SHOT_LEAD;
+}
+
 static bool dumping_this_frame(void)
 {
 	if (SDL_getenv("TYR3D_DUMP_KEYS") != NULL)
@@ -110,6 +150,8 @@ bool dev_skipping(void)
 
 bool dev_frame_skipped(void)
 {
+	if (shot_clock_near())
+		return false;
 	if (next_shot(1) != 0)
 	{
 		const long shot = next_shot(frame + 1);
@@ -124,6 +166,12 @@ bool dev_frame_skipped(void)
 	if (every > 1 && frame % every == 0)
 		log_objects();
 	test_keys_on_frame();
+	const long end = env_long("TYR3D_EXIT_AFTER", 0);
+	if (end > 0 && frame >= end)
+	{
+		printf("devtools: exiting after %ld frames\n", frame);
+		exit(0);
+	}
 	return true;
 }
 
@@ -924,7 +972,9 @@ void dev_autopilot_steer(int x, int y, int speed, int *dx, int *dy, bool *fire)
 	else if (y > want_y + speed / 2)
 		*dy -= speed;
 
-	*fire = SDL_strcmp(SDL_getenv("TYR3D_AUTOPILOT"), "nofire") != 0 && !park && !dev_ghost();
+	// (TYR3D_HOLD_FIRE=<clock>: from that clock on it fires no more)
+	*fire = SDL_strcmp(SDL_getenv("TYR3D_AUTOPILOT"), "nofire") != 0 && !park && !dev_ghost() &&
+	        (env_long("TYR3D_HOLD_FIRE", 0) == 0 || curLoc < env_long("TYR3D_HOLD_FIRE", 0));
 }
 
 /*

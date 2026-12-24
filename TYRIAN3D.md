@@ -218,7 +218,11 @@ some 90 with Steep, half a window ahead from the side; kept in a debug flight's 
 up (the Vulcan Cannon's) keeps its last pace past the original's top instead of falling back, and one whose time is up just
 there (the Ice Beam) flies on. An enemy the 3D view shows coming before the game makes it (`draw_coming_enemies`) is made by
 the first shot that meets it, where it shows, with all that is right for its clock (`make_coming`); it doesn't act until its
-time. Enemies made early take spare slots only (`enemy_spares`, 100 more), so none finds its layer full for that. The ground's
+time. Enemies made early take spare slots only (`enemy_spares`, 100 more), so none finds its layer full for that. One made that far
+up is let be above the game's own limit (`in_enemy_limits`) until it has come down past it (`made_early`): for a day the upper
+pieces of every tall boss and building were taken off as soon as they were made (the user, 2026-12-24: "dosta bosseva na hoard
+levelima nemaju cijeli model"), and with them the one part of IXMUCANE that can be hurt; and event 41, which clears the
+screen, leaves the ones a shot has met on their way (TORM's boss was gone before its fight). The ground's
 shadows are made up to what Steep shows (`SHADOW_REACH_UP`): they popped in along a line. `tools/reach.py` tests both: every
 enemy of every level, from the tick its middle shows, and every weapon there is.
 Items drift in to where the ship picks them up (within 8 pixels of where it goes, rather than the edges of what
@@ -447,7 +451,12 @@ ship's own weapons, sidekicks and special back before the next shop or level, `t
 Collector's hoard: every boss of the game one after another (`HOARD_BOSSES`: the originals' levels with one, the same
 boss once, 29 and BRAINIAC last), each with its whole encounter as its level has it (`compose.encounter`,
 `fight_template`: from a little before its warning to its level's end, its stages, shields, escorts and scripted
-enemies, its own map stops and jumps; not the map's ground enemies, its level's settings or end), its boss five
+enemies, its own map stops and jumps, and of the ground's layers what goes its own way, `waves.moves_itself`: BRAINIAC's
+ring, GYGES' worms, GEM WAR's shields; what is a piece of something taken, the legs of SURFACE's rock gates; and the guns
+beside the boss where the map stops for it, `guns_beside`: ASTEROID2's domes, AST ROCK's row; and how its layers of enemies
+go together, `FIGHT_LAYERS`; not what the map only carries past, its other settings or end. GYGES' shoulders and tusks are
+its level's map, so its head and neck come alone; `tools/bosses.py` flies each fight and sets it beside the boss's own level),
+its boss five
 times as tough (Tyrian3D event 206), each fight over once its boss is gone (where its level ended when the screen was
 clear, event 207: a jump once it is clear), the next one's sheets loaded at once; a mechanic with every other one
 (lights out, upside down, from behind the ship, from the side); episodes 1-2's bosses in THE HOARD, episode 3's and
@@ -1295,6 +1304,7 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_DUMP_FROM=<frame>` | With `TYR3D_DUMP_DIR`: dump from that frame on |
 | `TYR3D_SHOTS=<frame>,<frame>...` | With `TYR3D_DUMP_DIR`: dump only those frames of the level (up to 64) and leave after the last; the level runs unseen but for the 90 ticks before each, so one run gives all of a level's pictures (`tools/shot.py`) |
 | `TYR3D_DEBUG=pick` | The debug flight's level list first, instead of the intro and title screen |
+| `TYR3D_SHOT_CLOCKS=<clock>,<clock>...` | As `TYR3D_SHOTS`, the moments given by the level's clock, rising; a line `shot: tick <n> for clock <c>` tells each one's frame |
 | `TYR3D_DEBUG=1`, `TYR3D_DEBUG_SEEK=<tick>` | With `TYR3D_START`: a debug flight (see above), starting that many ticks in |
 | `TYR3D_DEBUG_KEYS=1` | The debug keys (F9 invincible, `-` / `=` speed) on for the run even if Setup → Debug Keys is off (see above) |
 | `TYR3D_DEV=1` | The developer's switch: Setup shows Debug Flight and Debug Keys |
@@ -1374,7 +1384,9 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_VIEWER_FIRST=<n>` | Model viewer (`TYR3D_VIEWER=enemies`): start at the n-th sprite rule of `models.cfg` |
 | `TYR3D_LOG_CRASH=1` | On a crash, print the call stack (Windows, `crashlog.c`; needs the exe's .pdb beside it) |
 | `TYR3D_GENERATOR=<n>` | With `TYR3D_START`: the generator, its id as in the shop (1-7) |
-| `TYR3D_PROBE_HITS=1`, `old` | Try every enemy from the tick its middle shows in the window with a shot that does nothing until it is hit, and print a `reach:` line for each (`old`: as before coming enemies could be hit), and each second of a boss's bar how much of the boss the maps drawn over it hide (`cover:`); for `tools/reach.py` |
+| `TYR3D_PROBE_HITS=1`, `old` | Try every enemy from the tick its middle shows in the window with a shot that does nothing until it is hit, and print a `reach:` line for each (`old`: as before coming enemies could be hit), and each second of a boss's bar how much of the boss the maps drawn over it hide (`cover:`) and how much of the time a shot from below could hurt it (`open:`), and each enemy taken off above the screen while still coming down (`lost:`); for `tools/reach.py` and `tools/bosses.py` |
+| `TYR3D_HOLD_FIRE=<clock>` | The autopilot fires no more from that clock of the level (a boss reached, then only looked at) |
+| `TYR3D_JUMP=<clock>` | With `TYR3D_START`: the level goes on from that clock (for a level of fights of their own, the HOARDs: `tools/bosses.py`) |
 | `TYR3D_PROBE_SHOTS=<k>/<n>` | Fire every weapon there is once in a level emptied of enemies (the k-th of n parts of them) and print how far up its topmost shot came (`shots:`); for `tools/reach.py weapons` |
 | `TYR3D_VIEWER_COUNT=<n>` | Model viewer: at most n pairs a page (16 stand clear of one another), each with its sprite rule's number under it and without the HUD; the viewer prints what stands where (`viewer: <i> rule <r> sheet <c> sprite <n> model <name> at <x> <y> cell <w> <h>`) and where the next page starts (`viewer: next <rule>`), for `tools/critic.py`. An enemy is shown at one animation frame with that frame's own model, and its rule's glow where and in the colour the game draws it |
 | `TYR3D_HD=0` | Leave out the HD volumes (the generated models from the 4x upscaled sheets) |
@@ -2015,8 +2027,9 @@ before downloading).
 | `tools/gbc/rebuild.py` | Episode 7's levels made again from the ROM without losing the work on them: each level's generated base in `data/gbc/episode7/base` (`episode.py` `make_level`, its map laid by `dictionary.py apply` and `upper_apply`), and `again` carries what was done on a level since (its fix tools' and hand edits: `rebuild.py diff <gbc level>` shows them) over to a new base by a three-way merge (`git merge-file`, a line a map row and event); `check` makes the bases again and says whether they are as committed (since 2026-12-03, the project review) |
 | `tools/gbc/one_rock.py` | LAVA II's rocks, which the GBC puts together from several small pieces, one PC platform each instead of one a piece (run on the committed level 2026-12-18) |
 | `tools/lib/events.py`, `tools/lib/jsonio.py` | What the tools that edit a level's events share: `remap` (events added, dropped or replaced, the difficulty skips 66 and objects 201 counting what their events are now; until 2026-12-03 seven tools had their own copies), and JSON written UTF-8, LF, atomically and laid out a line a map row and event so diffs read; `python -m unittest discover -s tools/lib` tests them |
-| `tools/reach.py` | Whether everything can be hit from the moment it shows: `enemies [<episode> \| <episode:section> ...] [--tilt 35] [--jobs 3]` flies the levels and lists the enemies hit later than 3 ticks after they show, with why, the bosses the maps drawn over them hide and those without a checkpoint before them; `weapons` fires all 241 and lists those whose shots end short of the window's end. A fault ends it with 1; `tools/check.py --full` runs a few levels and the weapons |
+| `tools/reach.py` | Whether everything can be hit from the moment it shows: `enemies [<episode> \| <episode:section> ...] [--tilt 35] [--jobs 3]` flies the levels and lists the enemies hit later than 3 ticks after they show, with why, the bosses the maps drawn over them hide, those without a checkpoint before them or with nothing to hurt for 30 s, and the enemies taken off above the screen before they came; `weapons` fires all 241 and lists those whose shots end short of the window's end. A fault ends it with 1; `tools/check.py --full` runs a few levels and the weapons |
 | `tools/check.py` | The project's checks, here and before every push (no outside service): the tools' Python, `tools/lib`'s tests, the models (none over the 15 materials the game's loader keeps, every file `models.cfg` names there), the build of `build/dev`, short runs of the game (2D and 3D, episodes 1 and 7) with a picture of each against the last good one (`build/check/good`; `--accept` takes new ones); `--full` more runs and episode 7's bases (`rebuild.py check`); `--install-hook` runs it before each `git push`; `--tree build/old` builds and runs another tree (pictures of an older build to compare with). Runs pass `-x`: in December the game asks about Christmas first. `--menus` also the screens between the levels, one at a time, driven by keys (Settings' Extras with and without `TYR3D_DEV`, the UI gallery, the rogue screen): their keys keep to the clock, so run them on a quiet computer |
+| `tools/bosses.py` | Episode 6's HOARD fights (30) one by one, each from its checkpoint (`TYR3D_JUMP`): `fly [<fight> ...] [--jobs 3]` with the autopilot, whether and when each is won and how long nothing of the boss could be hurt; `look [<fight> ...] [--at 300,700]` a board of each beside the boss's own level, 2D and 3D, at the same moments (`TYR3D_SHOT_CLOCKS`), into `export/critic/bosses` |
 | `tools/shot.py` | A level's pictures at given frames in one run of the game (`TYR3D_SHOTS`; the autopilot plays, the ship can't die): `python tools/shot.py <out dir> <episode:section> <frame>[,<frame>...] [--2d] [--fps 60] [--objects] [VAR=value ...]`. `--fps 60` takes frame numbers of a 60 fps video (episode 7's QA videos), `--objects` writes beside each picture the models in it and where (`TYR3D_LOG_OBJECTS`) |
 | `tools/two_views.py`, `.claude/agents/view-critic.md` | The 2D and the 3D view side by side, the same ticks of every level: `run [<episode:section> ...] [--count 12] [--frames a,b,c] [--again]` takes the pictures in one run a level (`TYR3D_DUMP_2D`), measures where they differ and makes boards (`export/views/boards`); `worst` lists the frames that differ most; `report` gathers what the critic (the agent's brief) wrote down |
 | `tools/parameters.py` | Some 75 numbers of every level of episodes 1-5 (its course, who comes, how they fight and fly, what they pay, its map, how it plays when flown: `pacing.py`'s samples) and where the new levels lie among them: `[<episode or episode:section> ...] [--difficulty 2] [--all]` writes `export/critic/parameters_d<n>.md` |

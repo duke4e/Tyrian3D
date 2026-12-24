@@ -117,6 +117,23 @@ class Source:
                 out[link] = (first, until)
         return out
 
+    def moves_itself(self, spawn):
+        """Whether a ground enemy goes its own way over the map (by its data, its spawn's speeds or its link's events
+        until that link is another's), so that it needs no map to stand on: BRAINIAC's ring of balls, GYGES' two worms,
+        GEM WAR's shields fly on the ground layers only for room."""
+        data = self.enemies.get(spawn["d1"], {})
+        if any(data.get(k) for k in ("xmove", "ymove", "xaccel", "yaccel", "xcaccel", "ycaccel")):
+            return True
+        if spawn["d3"] or spawn["type"] != 12 and spawn["d6"]:
+            return True
+        link, t = spawn["d4"], spawn["t"]
+        if not link:
+            return False
+        until = min([e["t"] for e in self.events if e["type"] in SPAWNS | CUSTOM_SPAWNS and e["d4"] == link and
+                     e["t"] > t + 60] + [60000])
+        return any(e["type"] in (19, 20, 55) and by_link(e) == link and t <= e["t"] < until and
+                   {e["d1"], e["d2"]} - {0, -99} for e in self.events)
+
     def boss(self, stages=False, companions=False):
         """The boss block: its time (the first event of it) and events (times relative to it), or
         None. It starts at the boss enemies' first spawn, or the warning before it.
