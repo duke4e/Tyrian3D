@@ -22,6 +22,7 @@
 #include "settings3d.h"
 
 #include "config.h"
+#include "debugmode.h"
 #include "devtools.h"
 #include "editship.h"
 #include "episodes.h"
@@ -1137,6 +1138,10 @@ JE_byte JE_playerDamage(JE_byte temp,
 		l3d_shield_hit(this_player == &player[1] ? 1 : 0);
 
 	if (dev_godmode())
+		return 0;
+
+	// (Played back to a checkpoint, the ship was alive all the way there: debugmode.c.)
+	if (debug_flight_replaying() && this_player->shield + this_player->armor < temp)
 		return 0;
 
 	/* Player Damage Routines */

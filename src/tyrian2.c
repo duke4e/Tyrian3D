@@ -5129,6 +5129,9 @@ draw_player_shot_loop_end:
 	else // input handling for pausing, menu, cheats
 	{
 		service_SDL_events(false);
+		// (Tyrian3D: a flight played back unseen isn't paused, nor its options opened: nothing would show it.)
+		if (debug_flight_replaying())
+			newkey = pause_pressed = ingamemenu_pressed = false;
 
 		if (newkey)
 		{
@@ -5139,7 +5142,7 @@ draw_player_shot_loop_end:
 				goto level_loop;
 		}
 
-		if (pause_pressed || (!windowHasFocus && !dev_background_run()))
+		if (pause_pressed || (!windowHasFocus && !dev_background_run() && !debug_flight_replaying()))
 		{
 			pause_pressed = false;
 

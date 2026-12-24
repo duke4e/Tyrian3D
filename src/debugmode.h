@@ -56,6 +56,8 @@ void debug_flight_input(int player_number, Player *player, JE_integer *accel_x, 
 
 // Playing back towards a rewind's moment: nothing is shown nor waited for.
 bool debug_flight_replaying(void);
+// The level's tick, from 0 (-1: nothing recorded).
+int debug_flight_now(void);
 
 // The debug keys in any game (Setup -> Debug Keys, off unless turned on; or TYR3D_DEBUG_KEYS=1): F9 the ship invincible, - and = the game
 // slower and faster. On (not in the debug flight, which has its own, nor network games and demos)?

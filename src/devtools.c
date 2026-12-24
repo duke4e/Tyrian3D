@@ -498,6 +498,8 @@ bool dev_background_run(void)
 	return SDL_getenv("TYR3D_WINDOWED") != NULL;
 }
 
+static bool dying = false;  // (dev_level_tick's: god mode off)
+
 void dev_level_tick(void)
 {
 	static const char *limit = NULL;
@@ -509,11 +511,17 @@ void dev_level_tick(void)
 	if (limit == NULL && die == NULL)
 		return;
 	++ticks;
-	if (die != NULL && ticks == SDL_atoi(die) && player[0].is_alive)
+	// (TYR3D_LEVEL_DIE=<tick>,<tick>…: at each of them, god mode or not, but for the moment unhurt after a checkpoint)
+	bool now = false;
+	for (const char *at = die; at != NULL && *at != '\0'; at = strchr(at, ',') != NULL ? strchr(at, ',') + 1 : NULL)
+		now |= (debug_flight_now() >= 0 ? debug_flight_now() : ticks) == SDL_atoi(at);
+	if (now && player[0].is_alive && player[0].invulnerable_ticks == 0)
 	{
+		dying = true;
 		printf("devtools: destroying the ship after %d ticks (clock %d, armor %u, shield %u)\n", ticks, (int)curLoc, player[0].armor, player[0].shield);
 		JE_playerDamage(255, &player[0]);
 		JE_playerDamage(255, &player[0]);
+		dying = false;
 		constantPlay = false;  // (the autopilot's: a level went on without its ship, never coming to its checkpoint)
 	}
 	if (limit != NULL && ticks >= SDL_atoi(limit) && !reallyEndLevel)
@@ -530,7 +538,7 @@ bool dev_godmode(void)
 {
 	// (TYR3D_GODMODE_UNTIL=<clock>: only until the level's clock reaches that, as for a checkpoint's test)
 	const char *until = SDL_getenv("TYR3D_GODMODE_UNTIL");
-	return debug_flight || debug_invincible() || SDL_getenv("TYR3D_GODMODE") != NULL || (until != NULL && curLoc < SDL_atoi(until));
+	return !dying && (debug_flight || debug_invincible() || SDL_getenv("TYR3D_GODMODE") != NULL || (until != NULL && curLoc < SDL_atoi(until)));
 }
 
 bool dev_balance_on(void)

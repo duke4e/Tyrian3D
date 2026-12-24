@@ -288,7 +288,12 @@ launched as its script launched it, without the shop and texts, `tyrian2.c` `lau
 is where it was with what it had, a moment unhurt, and plays on (`debugmode.c` `checkpoint_restart`). Not in network
 games, demos, timed battles, rogue runs, arcade or two-player play. The replay is silent: its samples are dropped and a
 song it asks for starts once it is over (`loudness.c` `audio_hold`; until 2026-11-05 the level's start turned the
-samples back up, and all the replay's sounds came at once as a loud burst, a debug flight's rewind too).
+samples back up, and all the replay's sounds came at once as a loud burst, a debug flight's rewind too). Its armor and
+shield, the settings the guns fire by (Autofire, Sidekick Fire, Specials) and the moment unhurt after a checkpoint are
+recorded with the input, the ship can't die in the replay and is after it as it was at the checkpoint; a level that is
+over before the replay is there starts anew. (Until 2026-12-24 that moment wasn't recorded: a hit it had kept off was
+taken in the replay after the next death, the ship died in it, and the level played back again without end, "0 hp".)
+A replay longer than a third of a second shows "Back to the checkpoint" and how far it is; it can't be paused.
 
 New items live in the item data's free slots, so the original ones stay as they are: weapons
 819-999, weapon ports 48-60, sidekicks 33-37, specials 49-54, and a generator after its six, 7. `assets/content/items.cfg` lists them
@@ -1284,7 +1289,7 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_ROGUE=<seed>`, `TYR3D_ROGUE=menu` | A rogue run at once with that seed, or the rogue screen; the profile isn't saved |
 | `TYR3D_ROGUE_AUTO=1` | In a rogue run the screens choose by themselves (whole runs with the autopilot) |
 | `TYR3D_ROGUE_UNLOCKS=all` | Every unlock for that run |
-| `TYR3D_LEVEL_TICKS=<n>`, `TYR3D_LEVEL_DIE=<n>` | End every level as cleared after n ticks, or destroy the ship after n ticks (for testing what follows: its checkpoint, after a key, `TYR3D_TEST_KEYS`; on the rail at tick n of the flight) |
+| `TYR3D_LEVEL_TICKS=<n>`, `TYR3D_LEVEL_DIE=<n>` | End every level as cleared after n ticks, or destroy the ship after n ticks (`<n>,<n>`: at each of them, but in the moment unhurt after a checkpoint; for testing what follows: its checkpoint, after a key, `TYR3D_TEST_KEYS`; on the rail at tick n of the flight) |
 | `TYR3D_NO_MOUSE=1` | The mouse isn't read (runs with `TYR3D_TEST_PAD`, whose window the pointer would steer) |
 | `TYR3D_DUMP_KEYS=1` | With `TYR3D_DUMP_DIR`: dump the first frame shown after the game has taken each test key (its key, button, wheel or pointer event) instead of every n-th (menus) |
 | `TYR3D_UPSCALE_DIR=<dir>` | Where the HD resources are: `tiles/*.hdt`, `sheets/*.hd`, `hud_1p.png`, `hud_2p.png`, `pictures/pic_NN.png` (default `data/hd`) |

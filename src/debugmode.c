@@ -248,6 +248,8 @@ typedef struct
 	Sint16 x, y, vx, vy, ax, ay;
 	Sint16 ahead;  // (l3d_shot_ahead)
 	Uint8 buttons;
+	Uint8 armor, shield;  // the ship's as the tick began
+	Uint8 firing;         // the settings the guns fire by (firing_settings)
 } DebugInput;
 
 static DebugInput *inputs[2];
@@ -255,6 +257,7 @@ static int tick = -1;          // the level's tick (counted from 0)
 static int recorded = 0;       // ticks of input recorded
 static int replay_to = -1;     // replaying the input up to this tick
 static bool restart = false, paused = false, pause_after_replay = false;
+static bool replay_said = false;  // (replay_say's screen, shown though the flight plays back unseen)
 static int speed = 2;
 static const float speeds[] = { 0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 8.0f };
 
@@ -283,7 +286,13 @@ static Uint64 last_snapshot_time = 0;
 // again from its start, its recorded input played back unseen and unwaited to the checkpoint's tick, so the ship is there as it was (its savings, what it had shot down), and the game
 // goes on from there, the ship a moment unhurt. Not in network games, demos, timed battles, rogue runs, arcade or two-
 // player play, nor the debug flight (which rewinds its own way).
+// The played back flight is the one flown: the ship's armor and shield go with the recorded input, and the settings its
+// guns fire by, and the moment unhurt after a checkpoint. (Not recorded, a hit that moment had kept off was taken when the
+// flight was played back after the next death, the ship died in it, and the level was played back again, on and on; the
+// user in HOARD II, 2026-12-24: "imao i dalje 0 hp, i premotavanje je išlo u nedogled".) It can't die in it either
+// (JE_playerDamage), is after it as it was at the checkpoint, and a level that ends before it is there starts again.
 #define CHECKPOINT_LONG 4500
+#define SAFE_TICKS 100             // the moment unhurt
 static bool checkpoints = false;   // recording for them (the level began in a game that has them)
 static bool relaunching = false;   // the level starting again for one (checkpoint_relaunch)
 static int checkpoint_tick = 0;    // the last one passed (0: none yet)
@@ -291,6 +300,7 @@ static int checkpoint_marks[32], checkpoint_mark_count = -1;  // their clocks (-
 #define CHECKPOINT_APART 350       // ticks (10 s): a boss that comes sooner after the last one, or the start, has none
 #define CHECKPOINT_BOSSES 64
 #define BOSS_ARRIVES 130           // ticks a boss made ahead of its time takes to the screen, at most
+static Player checkpoint_player;   // the ship at the last one
 static int boss_marks[CHECKPOINT_BOSSES], boss_bars[CHECKPOINT_BOSSES], boss_mark_count = 0;  // (0: passed)
 
 static bool checkpoints_allowed(void)
@@ -324,6 +334,7 @@ static void checkpoint_marks_find(void)
 static void checkpoint_pass(const char *where)
 {
 	checkpoint_tick = tick;
+	checkpoint_player = player[0];
 	JE_drawTextWindow("Checkpoint");
 	printf("checkpoint%s: %s tick %d clock %d, the ship at %d %d, armor %u\n", where, levelName, tick, curLoc, player[0].x, player[0].y,
 	       player[0].armor);
@@ -332,6 +343,7 @@ static void checkpoint_pass(const char *where)
 // quiet: playing back towards the last one (those passed on the way are passed again, unsaid)
 static void checkpoint_tick_check(bool quiet)
 {
+	quiet |= tick >= MAX_TICKS;  // (no more recorded)
 	if (checkpoint_mark_count < 0)
 		checkpoint_marks_find();
 	for (int k = 0; k < checkpoint_mark_count; ++k)
@@ -370,8 +382,28 @@ static void apply_speed(void)
 	nortsong_time_scale = 1.0f / speeds[speed];
 }
 
+// The settings the guns fire by, as one number: what the player changes in the level's options goes with the input.
+static Uint8 firing_settings(void)
+{
+	return (Uint8)(settings3d.autofire | settings3d.sidekick_fire << 2 | settings3d.special_auto << 4);
+}
+
+static void firing_settings_put(Uint8 firing)
+{
+	settings3d.autofire = firing & 3;
+	settings3d.sidekick_fire = firing >> 2 & 3;
+	settings3d.special_auto = (firing >> 4 & 1) != 0;
+}
+
 static void set_replay(bool on)
 {
+	static bool replaying = false;
+	static Uint8 firing;  // (the player's, back after it)
+	if (on && !replaying)
+		firing = firing_settings();
+	else if (!on && replaying)
+		firing_settings_put(firing);
+	replaying = on;
 	nortsong_skip_waits = on;
 	// (Muting the samples didn't hold: the level's start sets their volume again, and the replay's sounds came all at
 	// once, the user: "kad se očitava checkpoint, dobijemo neki neugodni zvuk".)
@@ -385,6 +417,7 @@ static void set_replay(bool on)
 // (the debug flight's speeds). The invincibility goes with the recorded input, so a checkpoint's replay has it where
 // it was, and after it is as F9 last left it. Not in network games nor demos.
 #define INPUT_INVINCIBLE (1 << 4)  // (DebugInput.buttons: past the four buttons)
+#define INPUT_SAFE (1 << 5)        // back at a checkpoint: a moment unhurt from this tick
 static bool invincible = false;           // F9's
 static bool invincible_replayed = false;  // the recording's, while it plays back
 static bool assisted = false;             // the game helped by the keys (debug_assisted)
@@ -463,7 +496,12 @@ const char *debug_keys_tick(void)
 
 bool debug_flight_replaying(void)
 {
-	return recording() && replay_to >= 0 && tick < replay_to;
+	return recording() && replay_to >= 0 && tick < replay_to && !replay_said;
+}
+
+int debug_flight_now(void)
+{
+	return recording() ? tick : -1;
 }
 
 void debug_flight_level_start(void)
@@ -560,7 +598,20 @@ bool checkpoint_relaunch(void)
 
 bool checkpoint_restart(void)
 {
-	if (!checkpoints || checkpoint_tick <= 0 || !start.valid || !all_players_dead())
+	if (!checkpoints || checkpoint_tick <= 0 || !start.valid)
+		return false;
+	if (debug_flight_replaying())
+	{
+		// The level over before the played back flight was at the checkpoint: from its start, flown anew.
+		printf("checkpoint: %s was over at tick %d on the way to tick %d: from its start\n", levelName, tick, replay_to);
+		set_replay(false);
+		replay_to = -1;
+		recorded = checkpoint_tick = 0;
+		pause_after_replay = false;
+		restart = true;
+		return true;
+	}
+	if (!all_players_dead())
 		return false;
 	replay_to = checkpoint_tick;
 	pause_after_replay = false;
@@ -672,6 +723,66 @@ static void loadout_keys(void)
 	       items->sidekick[RIGHT_SIDEKICK]);
 }
 
+// The ship as the input's tick began, played back (JE_playerDamage: it isn't killed in it).
+static void replay_ship(const DebugInput *in)
+{
+	invincible_replayed = (in->buttons & INPUT_INVINCIBLE) != 0;
+	firing_settings_put(in->firing);
+	if (!checkpoints)
+		return;
+	player[0].armor = in->armor;
+	player[0].shield = in->shield;
+	if (in->buttons & INPUT_SAFE)
+		player[0].invulnerable_ticks = SDL_max(player[0].invulnerable_ticks, SAFE_TICKS);
+}
+
+// The ship as it was at the checkpoint, should the played back flight have come out otherwise.
+static void checkpoint_ship(void)
+{
+	const Player *was = &checkpoint_player;
+	const bool same_items = memcmp(&player[0].items, &was->items, sizeof(was->items)) == 0;
+	if (!same_items || player[0].armor != was->armor || player[0].shield != was->shield || player[0].cash != was->cash)
+		printf("checkpoint: the ship was armor %u, shield %u, cash %lu there, played back armor %u, shield %u, cash %lu%s\n",
+		       was->armor, was->shield, was->cash, player[0].armor, player[0].shield, player[0].cash, same_items ? "" : ", other items");
+	player[0] = *was;
+	if (!same_items)
+		JE_drawOptions();
+	SDL_Surface *const screen = VGAScreen;
+	VGAScreen = VGAScreenSeg;
+	JE_wipeShieldArmorBars();
+	JE_drawShield();
+	JE_drawArmor();
+	VGAScreen = screen;
+}
+
+// While a long flight plays back unseen, how far it is, on a screen of its own (the last one shown was the ship's end,
+// its armor 0: it looked as if nothing happened).
+static void replay_say(void)
+{
+	static SDL_Surface *screen = NULL;
+	static Uint64 last = 0, began = 0;
+	const Uint64 now = SDL_GetTicks();
+	if (tick <= 1)
+		began = last = now;
+	if (now - began < 300 || now - last < 100)
+		return;
+	last = now;
+	if (screen == NULL && (screen = SDL_CreateSurface(vga_width, vga_height, SDL_PIXELFORMAT_INDEX8)) == NULL)
+		return;
+	SDL_FillSurfaceRect(screen, NULL, 0);
+	const char *text = "Back to the checkpoint";
+	JE_dString(screen, JE_fontCenter(text, SMALL_FONT_SHAPES), 88, text, SMALL_FONT_SHAPES);
+	const int width = 120, done = (int)((Sint64)width * tick / SDL_max(replay_to, 1));
+	fill_rectangle_xy(screen, 160 - width / 2, 106, 160 + width / 2, 108, 0x22);
+	fill_rectangle_xy(screen, 160 - width / 2, 106, 160 - width / 2 + done, 108, 0x2c);
+	SDL_Surface *const was = VGAScreen;
+	VGAScreen = screen;
+	replay_said = true;
+	JE_showVGA();
+	replay_said = false;
+	VGAScreen = was;
+}
+
 void debug_flight_tick(void)
 {
 	const char *said = debug_keys_tick();
@@ -680,14 +791,18 @@ void debug_flight_tick(void)
 	if (!recording())
 		return;
 	++tick;
+	bool safe = false;
 	if (replay_to >= 0)
 	{
 		if (tick < replay_to)
 		{
 			if (tick < recorded && tick < MAX_TICKS && inputs[0] != NULL)
-				invincible_replayed = (inputs[0][tick].buttons & INPUT_INVINCIBLE) != 0;
+				replay_ship(&inputs[0][tick]);
 			if (checkpoints)
+			{
 				checkpoint_tick_check(true);
+				replay_say();
+			}
 			return;
 		}
 		// There: the recording goes on from here.
@@ -700,10 +815,15 @@ void debug_flight_tick(void)
 		pause_after_replay = false;
 		if (checkpoints)  // (back at a checkpoint: a moment unhurt; it, passed again, unsaid)
 		{
-			player[0].invulnerable_ticks = SDL_max(player[0].invulnerable_ticks, 100);
+			checkpoint_ship();
+			player[0].invulnerable_ticks = SDL_max(player[0].invulnerable_ticks, SAFE_TICKS);
+			safe = true;
 			checkpoint_tick_check(true);
 		}
 	}
+	if (tick < MAX_TICKS && inputs[0] != NULL)  // (the rest once the ship has moved: debug_flight_input)
+		inputs[0][tick] = (DebugInput){ .buttons = safe ? INPUT_SAFE : 0, .armor = (Uint8)SDL_min(player[0].armor, 255),
+		                                .shield = (Uint8)SDL_min(player[0].shield, 255), .firing = firing_settings() };
 	if (!debug_flight)
 	{
 		checkpoint_tick_check(false);
@@ -750,7 +870,8 @@ void debug_flight_input(int player_number, Player *p, JE_integer *accel_x, JE_in
 		return;
 	}
 	*in = (DebugInput){ (Sint16)p->x, (Sint16)p->y, (Sint16)p->x_velocity, (Sint16)p->y_velocity, (Sint16)*accel_x,
-	                    (Sint16)*accel_y, (Sint16)l3d_shot_ahead, 0 };
+	                    (Sint16)*accel_y, (Sint16)l3d_shot_ahead, player_number == 1 ? in->buttons & INPUT_SAFE : 0,
+	                    in->armor, in->shield, in->firing };
 	for (int i = 0; i < 4; ++i)
 		in->buttons |= button[i] ? 1 << i : 0;
 	if (player_number == 1 && debug_invincible())

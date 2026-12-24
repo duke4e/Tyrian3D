@@ -702,7 +702,7 @@ def midboss_template(source, p):
 # (npr brainiac), ili nekim specifičnim protivnicima"; "dignuti health za x5"): each boss's whole encounter as its
 # level has it, from a little before its warning to its level's end, what comes with it too (its shields, escorts,
 # the enemies its script makes, its stages, its own map stops and jumps), but the map's own (ground) enemies, the
-# level's settings and its end; the boss's links FIGHT_TOUGH times as tough (Tyrian3D event 206).
+# level's settings and its end; the boss's links FIGHT_TOUGH times as tough (Tyrian3D event 206), or p["tough"] times.
 FIGHT_APPROACH = 200  # clock of a boss's approach a fight takes with it, before its warning or first part
 FIGHT_TOUGH = 5
 FIGHT_LOOK = 25       # clock between the looks for a fight's boss gone, once its level has run out
@@ -923,7 +923,7 @@ def fight_template(source, p):
     events += [dict(event(t, 70, d1=-1, d2=a, d3=c, d4=b), jump=end) for t in range(hold + 1, end - 9, FIGHT_LOOK)]
     events.append(dict(event(end - 10, 54), jump=hold + 1))
     # Its toughness from its start; its mechanics.
-    events += [event(0, TOUGH, d1=FIGHT_TOUGH, d4=link) for link in sorted(links)]
+    events += [event(0, TOUGH, d1=p.get("tough", FIGHT_TOUGH), d4=link) for link in sorted(links)]
     made = [ev["t"] - s for ev in window if ev["type"] in W.SPAWNS | W.CUSTOM_SPAWNS and ev["d4"] in final]
     there = min(made) + 100 if made else 0
     if p.get("side"):

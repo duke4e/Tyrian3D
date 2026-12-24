@@ -328,7 +328,8 @@ def make_hoard(design):
         else:
             events += [compose.event(t, compose.CHECKPOINT), load]
         p = dict(kind="fight", episode=source.episode, name=source.name, start=t + 10, banks=banks, speeds=list(speeds),
-                 **{k: True for k in ("flip", "dark", "side", "chase") if fight.get(k)})
+                 **{k: True for k in ("flip", "dark", "side", "chase") if fight.get(k)},
+                 **({"tough": fight["tough"]} if fight.get("tough") else {}))
         placements.append(p)
         t = p["start"] + compose.fight_template(source, p)["length"] + HOARD_GAP
     look = waves.Source(*design["look"])
@@ -488,12 +489,15 @@ HOARD_BOSSES = [(1, "TYRIAN"), (1, "ASTEROID1"), (1, "ASTEROID2"), (1, "SAVARA")
                 (4, "UNDERDELI"), (4, "SAVARA IV"), (4, "DREAD-NOT"), (4, "LAVA EXIT"), (4, "APPROACH"),
                 (5, "ASTEROIDS"), (5, "SAVARA"), (5, "AST ROCK"), (5, "MINERS"), (5, "CORAL"), (5, "FRUIT"),
                 (4, "BRAINIAC")]
+# (DREAD-NOT's five stages took 20 minutes at five times: its two heads come out to be shot now and then only; the user,
+# 2026-12-24, "može po preporuci")
+HOARD_TOUGH = {(4, "DREAD-NOT"): 2}
 HOARD_MECHANICS = [{}, dict(dark=True), {}, dict(flip=True), {}, dict(chase=True), {}, dict(side=True)]
 HOARD_PARTS = [(0, 10), (10, 19), (19, 30)]  # THE HOARD: episodes 1-2's; HOARD II: 3's and 4's first; HOARD III: the rest
 
 
 def hoard_fights(part):
-    fights = [dict(boss=b, **HOARD_MECHANICS[k % len(HOARD_MECHANICS)]) for k, b in enumerate(HOARD_BOSSES)]
+    fights = [dict(boss=b, tough=HOARD_TOUGH.get(b), **HOARD_MECHANICS[k % len(HOARD_MECHANICS)]) for k, b in enumerate(HOARD_BOSSES)]
     return fights[slice(*HOARD_PARTS[part - 1])]
 
 
