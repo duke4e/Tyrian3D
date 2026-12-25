@@ -579,8 +579,10 @@ def boss_fight(level, events):
     if tpl is None:
         return events
     start = p["start"]
+    # (without its original's music: the level's own PC level says what plays, tools/gbc/episode.py boss_events)
     placed = [dict(e, boss=True) if e["type"] in SPAWNS else e
-              for e in compose.place(tpl, start, BossLinks(), src.episode)]  # (boss: not anchored, anchor())
+              for e in compose.place(tpl, start, BossLinks(), src.episode) if e["type"] not in (34, 35)]
+    # (boss: not anchored, anchor())
     leave = BOSS_LEAVE_OUT.get((p["episode"], p["name"]), set())
     placed = [e for e in placed if not (e["type"] in tuple(LAYER_OF) + (12,) and e.get("ep") == p["episode"] and
                                         e["d1"] in leave)]
@@ -715,33 +717,6 @@ def boss_fight(level, events):
     merged = rest + out + scroll + added
     merged.sort(key=lambda e: e["t"])  # (stable: same-time events keep their order)
     return compose.with_small_adjust(merged)
-
-
-def music(stages):
-    """The GBC songs (tools/gbc/music.py: each cut at its loop, in data/gbc/music/loops) into music/ beside the episode's
-    files, and music.txt: a line a level, by its number in the level file (its ]L line's), its song and the sample its
-    loop starts at, its boss song and its loop's (- where it has none); the game plays them in place of the PC songs
-    (src/loudness.c play_recorded_song, tyrian2.c gbc_music), as MIDI through the SoundFont where the music plays as
-    MIDI (each song's .mid beside it)."""
-    loops = os.path.join(ROOT, "data", "gbc", "music", "loops")
-    if not os.path.exists(os.path.join(loops, "loops.json")):
-        return
-    info = json.load(open(os.path.join(loops, "loops.json")))
-    os.makedirs(os.path.join(OUT, "music"), exist_ok=True)
-    lines, used = [], set()
-    for i, st in enumerate(stages, 1):
-        song, boss = info["levels"].get(str(st["gbc"]), [None, None])
-        if not song:
-            continue
-        used |= {song, boss} - {None}
-        lines.append(f"{i:02d} {song} {info['loops'][song]} " + (f"{boss} {info['loops'][boss]}" if boss else "- 0"))
-    for f in sorted(used):
-        shutil.copyfile(os.path.join(loops, f), os.path.join(OUT, "music", f))
-        midi = f[:-4] + ".mid"  # (its MIDI, tools/gbc/midi.py: played while the music plays as MIDI)
-        if os.path.exists(os.path.join(loops, midi)):
-            shutil.copyfile(os.path.join(loops, midi), os.path.join(OUT, "music", midi))
-    with open(os.path.join(OUT, "music.txt"), "w") as out:
-        out.write("\n".join(lines) + "\n")
 
 
 SPAWNS = EV.SPAWNS  # (events that make enemies, d1 the enemy)
@@ -901,7 +876,6 @@ def main():
         ending += sentences(c["text"], 58, marks=False) + [""]  # (a text window: 60 characters, no marks)
     tf.write_strings(os.path.join(OUT, "levels7.dat"), script(stages, levels, planets(), numbers, ending[:-1]))
     tf.write_strings(os.path.join(OUT, "cubetxt7.dat"), cubes + ["*"])
-    music(stages)
     print(f"{OUT}: {len(levels)} levels, {len(importer.enemy_map)} enemies and {len(importer.weapon_map)} guns brought in, "
           f"{anchored} enemies anchored to the ground"
           + (f", {Importer.full} guns as episode 5's (no slot left)" if Importer.full else ""))

@@ -274,6 +274,7 @@ static struct { Sint8 apart, dx, dy; } gbc_launch[ENEMY_SLOTS];
 // sheet letter and size, d2 d5 from the piece's centre; d4 the group's look). A piece of the group with none draws
 // nothing while one of its others with parts is there, its own look once none is. Only the 3D view's.
 #define GBC_LOOK_PARTS 8
+#define COMING_KEY 0x50000u  // (what is still to come: draw_coming_enemies)
 #define GBC_LOOK_KEY(slot, part) (L3D_KEY_ENEMY + 0x100u * ((Uint32)(part) + 1) + (Uint32)(slot))
 #define GBC_COMING_LOOK_KEY(event) (COMING_KEY + (Uint32)(event) * 16)  // (as draw_coming_enemies' keys: an event 202's)
 #define GBC_WHOLE_COMING_KEY(key, part) ((key) ^ ((Uint32)(part) + 1) << 27)  // (a coming enemy's part of its "gbc" line)
@@ -726,37 +727,6 @@ bool gbc_pool_takes(unsigned int dying, unsigned int other)
 	       gbc_pool_left() == 0;
 }
 
-// Tyrian3D: episode 7's levels play the GBC's songs (tools/gbc/music.py; build.py writes music.txt: a line a level by
-// its number in the level file, its song and the sample its loop starts at, its boss song and its loop's, - for none):
-// its own from the start, its boss's from event 204. False where it has none (the PC song plays).
-static bool gbc_song_plays = false;  // (one of them plays: it loops on its own; a boss without one keeps the level's)
-static bool gbc_music(bool boss)
-{
-	if (!boss)
-		gbc_song_plays = false;
-	if (episodeNum != EPISODE_GBC)
-		return false;
-	char dir[1024], path[1200], song[2][64];
-	tyr3d_resource_dir("TYR3D_CONTENT_DIR", TYR3D_CONTENT_DIR, "content", dir, sizeof(dir));
-	snprintf(path, sizeof(path), "%s/episode7/music.txt", dir);
-	FILE *f = fopen(path, "r");
-	if (f == NULL)
-		return false;
-	int level;
-	unsigned long loop[2];
-	bool found = false;
-	while (!found && fscanf(f, "%d %63s %lu %63s %lu", &level, song[0], &loop[0], song[1], &loop[1]) == 5)
-		found = level == lvlFileNum;
-	fclose(f);
-	if (!found || strcmp(song[boss], "-") == 0)
-		return false;
-	snprintf(path, sizeof(path), "%s/episode7/music/%s", dir, song[boss]);
-	printf("music: %s%s\n", song[boss], boss ? " (boss)" : "");
-	const bool plays = play_recorded_song(path, loop[boss]);  // (one that can't be read: the one before plays on)
-	gbc_song_plays |= plays;
-	return plays;
-}
-
 // Tyrian3D: episode 7's ticks this many times as long as the others'. The GBC's own pace (8/3 of a GBC frame at 59.73
 // a second, 44.65 ms, over the PC's Normal 28.75: JE_main) was 1.553, which played too slow beside the PC episodes
 // (the user, 2026-10-29); 1.25 (35.9 ms) is about halfway, still calmer than the PC's.
@@ -806,7 +776,8 @@ static int pace_tick;  // (the level's ticks)
 #define QUIET_END 100
 static int quiet_ticks = 0;
 
-// Whether the script still makes an enemy that can be shot, from here to its end, its skips read as they stand now.
+// Whether the script still makes an enemy that can be shot, or makes one there so, from here to its end, its skips read
+// as they stand now.
 static bool foes_to_come(void)
 {
 	for (int e = eventLoc - 1; e >= 0 && e < maxEvent; ++e)
@@ -821,6 +792,13 @@ static bool foes_to_come(void)
 			break;
 		case 49: case 50: case 51: case 52:
 			return true;
+		case 25:
+			// (armour for what is there and can't be hurt yet: Camanis 2's boss, which goes with the ship for the whole
+			// level before its fight at its end; the level ended at clock 5407 of 8300, 2026-12-21 to 12-25)
+			for (int i = 0; i < enemy_slots() && id > 0 && id < 255; ++i)
+				if (enemyAvail[i] == 0 && enemy[i].armorleft == 255 && (ev->eventdat4 == 0 || enemy[i].linknum == ev->eventdat4))
+					return true;
+			break;
 		case 38: case 54:  // (a loop, back to what came before; a return, 54 -1, isn't one)
 			if (id > 0 && id <= curLoc)
 				return true;
@@ -1306,6 +1284,42 @@ static bool blit_gbc_object(unsigned int i)
 	return true;
 }
 
+// Tyrian3D: Camanis 2's boss follows the ship from the level's start with only its bottom row there: each next one is
+// made just above the screen (clock 2000, 4000, 6000, 8000), flush on the last, as the body comes 28 px further down. On
+// the original's screen the edge hides that; the 3D view sees past it, and the boss was cut off flat, and on the wide
+// playfield, which lifts what is made standing up there above its own top (JE_createNewEventEnemy), torn: a row 64 px over
+// the one below (the user, 2026-12-24). So its rows are made in their places, and with its bottom left piece (enemy i)
+// those still to come are shown in theirs, each piece till its event makes it (which takes over from there: the
+// forecast's key). Only shown; nothing can hit them and they don't fire.
+#define CAMANIS2_CORNER 268  // (enemies: the bottom left piece; the later rows', bottom to top, left to right)
+#define CAMANIS2_ROWS 272
+#define CAMANIS2_ROWS_END 290
+
+static bool camanis2_row(int event)
+{
+	return custom_episode != 0 && eventRec[event].eventtype == 7 && eventRec[event].eventdat >= CAMANIS2_ROWS &&
+	       eventRec[event].eventdat <= CAMANIS2_ROWS_END && strcmp(custom_episodes[custom_episode - 1].name, "camanis2") == 0;
+}
+
+static void draw_camanis2_rows(unsigned int i)
+{
+	if (custom_episode == 0 || enemy[i].enemytype != CAMANIS2_CORNER)
+		return;
+	const char sheet = enemy_sheet_letter(enemy[i].sprite2s);
+	const float x0 = enemy[i].ex + tempMapXOfs + 6, y0 = enemy[i].ey + 7;
+	for (int e = eventLoc - 1; e >= 0 && e < maxEvent; ++e)
+	{
+		if (!camanis2_row(e))
+			continue;
+		// (rows of five, 12 px further out than the bottom one's four; the top one has four again)
+		const int id = eventRec[e].eventdat, row = (id - CAMANIS2_ROWS) / 5, column = (id - CAMANIS2_ROWS) % 5;
+		const GbcLookPart p = { .sprite = enemyDat[id].egraphic[0], .sheet = sheet, .large = enemyDat[id].esize == 1 };
+		draw_gbc_look_part(&p, x0 + column * 24 - (row < 3 ? 12 : 0), y0 - 28 * (row + 1), COMING_KEY + (Uint32)e * 16 + (id & 3),
+		                   0, enemy[i].filter, enemy[i].exc, enemy[i].eyc + enemy[i].fixedmovey + tempBackMove, enemy_group[i],
+		                   enemy_group_link[i]);
+	}
+}
+
 // Tyrian3D: shows the enemy as a 3D model instead of its sprite if one is mapped.
 static bool draw_enemy_model(unsigned int i)
 {
@@ -1313,6 +1327,8 @@ static bool draw_enemy_model(unsigned int i)
 		return false;
 	if (episodeNum == EPISODE_GBC && m3d_enabled && (draw_gbc_look(i) || draw_gbc_whole(i)))
 		return true;
+	if (m3d_enabled)
+		draw_camanis2_rows(i);
 
 	// Keyed by the first animation frame, so the appearance stays the same while the sprite animates.
 	const unsigned int first_sprite = enemy[i].egr[0];
@@ -1452,7 +1468,6 @@ static bool draw_enemy_model(unsigned int i)
  * make below the screen, rising, are shown coming from below the same way. Only shown; it reads
  * the events and touches nothing (no random numbers either: enemies placed at random are left out).
  */
-#define COMING_KEY 0x50000u
 // Game pixels: the furthest row worth showing above the screen. From the side the window reaches 351 of them (SIDE_AHEAD):
 // with 260 there too, the enemies faded in at five sixths of its width, in the middle of the picture (2026-12-24).
 #define COMING_FAR (l3d_sideways ? -400 : -260)
@@ -1647,7 +1662,7 @@ static bool prespawn_passes(int type)
 	{
 	case 0:  // (unknown: ignored)
 	case 1: case 8: case 9: case 16: case 21: case 22: case 28: case 29: case 34: case 35: case 37: case 42:
-	case 43: case 44: case 48: case 62: case 64: case 69: case 73: case 79: case 82: case 99: case GBC_OBJECT: case GBC_LOOK: case GBC_FIGHT: case GBC_SONG: case GBC_ANCHOR: case GBC_BODY: case GBC_FIRE:
+	case 43: case 44: case 48: case 62: case 64: case 69: case 73: case 79: case 82: case 99: case GBC_OBJECT: case GBC_LOOK: case GBC_FIGHT: case GBC_BOSS: case GBC_ANCHOR: case GBC_BODY: case GBC_FIRE:
 	case TOUGH_EVENT: case CHECKPOINT_EVENT: case MARK_EVENT:
 		return true;
 	default:
@@ -3618,8 +3633,7 @@ start_level_first:
 	flashChange = 1;
 	displayTime = 0;
 
-	if (!gbc_music(false))  // (Tyrian3D: episode 7's GBC song)
-		play_song(levelSong - 1);
+	play_song(levelSong - 1);
 
 	JE_drawPortConfigButtons();
 
@@ -3878,13 +3892,9 @@ level_loop:
 		play_song(9);
 		musicFade = false;
 	}
-	else if (!playing && firstGameOver && !gbc_song_plays)  // (Tyrian3D: not over episode 7's, which never stop)
+	else if (!playing && firstGameOver)
 	{
 		play_song(levelSong - 1);
-	}
-	else if (gbc_song_plays)
-	{
-		follow_recorded_song();  // (Tyrian3D: the music gone between MIDI and the chip in the options)
 	}
 
 	if (!endLevel) // draw HUD
@@ -5472,7 +5482,7 @@ int level_checkpoint_clocks(int *clocks, int most)
 
 // Tyrian3D: the level's bosses (event 79 puts a bar up for one), at most `most` of them, each from `from`, a little before
 // the first of its pieces is made (its links' within BOSS_COMES clock before the bar), to the clock of its bar: how many.
-// And those without a bar's event: where episode 7's boss song starts (the GBC's bosses show theirs by themselves,
+// And those without a bar's event: where episode 7's boss comes (event 204: the GBC's bosses show theirs by themselves,
 // gbc_pool_join), and where the level jumps on once enemy 254 is gone (event 57: TIME WAR's, ALE's).
 #define BOSS_COMES 400
 #define BOSS_LEAD 60
@@ -5483,7 +5493,7 @@ int level_boss_clocks(int *from, int *to, int most)
 	for (int e = 0; e < maxEvent && e < EVENT_MAXIMUM && count < most; ++e)
 	{
 		const struct JE_EventRecType *bar = &eventRec[e];
-		if (bar->eventtype == GBC_SONG || bar->eventtype == 57)
+		if (bar->eventtype == GBC_BOSS || bar->eventtype == 57)
 		{
 			bool barred = bar->eventdat <= 0;
 			for (int k = 0; k < maxEvent && k < EVENT_MAXIMUM && !barred; ++k)
@@ -5499,7 +5509,7 @@ int level_boss_clocks(int *from, int *to, int most)
 			int parts, bottom_y;
 			bool custom;
 			const int link = eventRec[k].eventdat4;
-			if (bar->eventtype == 79 && (eventRec[k].eventtype == GBC_SONG ||
+			if (bar->eventtype == 79 && (eventRec[k].eventtype == GBC_BOSS ||
 			    (link != 0 && (link == bar->eventdat || link == bar->eventdat2) && spawn_slots(&eventRec[k], &parts, &bottom_y, &custom) >= 0)))
 				first = eventRec[k].eventtime;
 		}
@@ -7715,6 +7725,7 @@ void JE_createNewEventEnemy(JE_byte enemyTypeOfs, JE_word enemyOffset, Sint16 un
 				enemy[b-1].ex -= enemy[b-1].exc * prespawn_ticks;
 		}
 		else if (l3d_field_ahead > 0 && enemyOffset != 25 && enemyOffset != 75 && eventRec[eventLoc-1].eventdat5 <= 0 &&
+		         !camanis2_row(eventLoc - 1) &&
 		         enemy[b-1].eycc == 0 && enemy[b-1].yaccel == 0 &&
 		         enemy[b-1].eyc + eventRec[eventLoc-1].eventdat3 + eventRec[eventLoc-1].eventdat6 +
 		         (enemyOffset == 50 ? backMove3 : 0) <= 0)
@@ -8841,8 +8852,13 @@ void JE_eventSystem(void)
 	case GBC_LOOK:  // Tyrian3D: a part of the next enemy's look (episode 7's bosses: gbc_look; JE_createNewEventEnemy)
 		break;
 
-	case GBC_SONG:  // Tyrian3D: episode 7's boss song (gbc_music)
-		gbc_music(eventRec[eventLoc-1].eventdat == 1);
+	case GBC_BOSS:  // Tyrian3D: episode 7's boss comes, with its song (0: the level's goes on)
+		if (eventRec[eventLoc-1].eventdat2 > 0 && firstGameOver)
+		{
+			play_song(eventRec[eventLoc-1].eventdat2 - 1);
+			set_volume(tyrMusicVolume, fxVolume);
+		}
+		musicFade = false;
 		break;
 
 	case GBC_FIGHT:  // Tyrian3D: the next enemy's toughness and fire as the GBC's (episode 7: gbc_fight)

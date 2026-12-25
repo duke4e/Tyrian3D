@@ -510,27 +510,13 @@ The levels of Tyrian 2000 for the Game Boy Color (World Tree Games, 2000; never 
   `$4fea`, reads the level from `$d92f`), and writes each level's map (11 blocks of 16x16 a row,
   read upwards from the pointer the level's init routine sets at `$c449`), tiles, palettes, sprites
   and a gallery of what it shows to `data/gbc/levels`; `songs.py` and `apu.py` render its 25 songs
-  (played by the ROM's own driver, ticked alone, `$1a5f`) to `data/gbc/music`; `music.py` finds each
-  one's loop in its register writes (the shortest period after which every frame's writes repeat to the end
-  of the log) and cuts it there, mono, its last 10 ms blended into the 10 ms before the loop's start, into
-  `data/gbc/music/loops` with which songs each level plays (its own; its boss song, the one its init starts
-  after it); `build.py` copies them beside the episode's files with `music.txt`, and episode 7's levels play
-  them in place of the PC songs (`tyrian2.c` `gbc_music`: its own from the start, its boss's from event
-  204 at the boss's arrival; `loudness.c` `play_recorded_song`: the WAV converted to the output's rate,
-  from the loop's start again at its end, faded out by `fade_song`, ended by `play_song` and `stop_song`;
-  the shops and menus keep the PC's songs). Where the music plays through the SoundFont (Sound → Music: MIDI), each
-  plays as MIDI instead: `midi.py` reads the notes from the same register writes (the driver writes a note's frequency
-  only as it starts it: a trigger is a note on, its frequency the pitch; it ends at the channel's next trigger, its
-  length or its envelope running out or its DAC off; the envelope's volume is the velocity, a swell or a slow fade the
-  expression), each of a channel's instruments a part of its own with a General MIDI program by its role, from the
-  ones the PC songs use most (the wave channel low: synth bass 38; a pulse low: synth bass 39; held or slow: saw lead
-  81, square 80 at 50 % duty; short: synth brass 62; swelling: synth strings 50; quiet: polysynth 90; `SONG_PROGRAMS`
-  for a song's own), the noise channel's hits drums by their pitch and length (hats, snares, kick); CC 111 marks the
-  loop's start; `music_midi.c` `music_midi_song_*` plays the file on the synth the PC's translation uses (a SoundFont
-  chosen in the options starts it again on the new one; Music switched between MIDI and AdLib, the other form from its
-  start: `loudness.c` `follow_recorded_song`). The level's song no longer comes back over the boss's (`tyrian2.c`
-  restarted the PC song whenever the Loudness player stood still, as it always does under a recorded song, so the
-  boss songs were never heard, 2026-10-30); `report.py` writes
+  (played by the ROM's own driver, ticked alone, `$1a5f`) to `data/gbc/music`, for `report.py`'s page only: episode 7
+  plays the PC's music (the user, 2026-12-24; from 2026-10-29 it played the ROM's songs, their loops cut and as MIDI,
+  the last commit with that player and its tools is `866e66e4`). A level has the song of the PC level of its name, or
+  where the PC has none, of the one it is a version of (`episode.py` `song_level`: a spec's `song`, else its `pc`), and its
+  boss the one that level changes to for its own fight (its last event 35), the level's faded out 100 clock before (event
+  34); where the PC level plays on through its fight, so does ours (`boss_events`; event 204, which also marks where the
+  boss comes, for its checkpoint, has the song in d2); `report.py` writes
   the overview the user chose this episode from (`data/gbc/report/index.html`).
 * `episode.py` makes each GBC level a PC level of the original level it is a version of (TYRIAN,
   ASTEROID1, SAVARA IV, TORM, STARGATE, CAMANIS, FLEET, BRAINIAC, LAVA EXIT...: the GBC artists drew
@@ -862,7 +848,8 @@ The levels of Tyrian 2000 for the Game Boy Color (World Tree Games, 2000; never 
   izazovna"; `tools/pacing.py`): LAVA I stood empty for 50 s, CAMANIS 64, DELIANI 26, episode 6's CRUSTGATE 89 (the
   originals' median is 3 s, their worst tenth 10). A level waited for enemies that hung above a map standing still, or for
   a pickup nobody took: a level of episodes 6 and 7 and a custom one now ends once nothing that can be shot is still to
-  come and the screen has stood empty for 100 ticks, 250 with a pickup on it (`tyrian2.c` `quiet_end`). Episode 6's thin
+  come and the screen has stood empty for 100 ticks, 250 with a pickup on it (`tyrian2.c` `quiet_end`; what is there with armour
+  255 and gets its armour later, event 25, counts as still to come: Camanis 2 ended before its boss's fight until 2026-12-25). Episode 6's thin
   stretches got waves of the originals (`tools/content/fill.py`), those for a boss's fight only ones that move by
   themselves (`compose.py` `moves_itself`); episode 7's are the GBC's own (below).
 * Episode 6, the game's climax, is harder than the originals, and harder towards its end (2026-12-24; the user: "naša nova
@@ -1175,8 +1162,12 @@ through every level (`each_level.sh`, `ground_log.sh`, `review.sh`) take them to
 Kenneth Frank Henderson Jr., 2005; `tools/fetch_data.sh camanis2`): a shop (`Camanis 2 Buy/Sell`), one level, the end. The level is on CAMANIS's ice tileset
 (`shapesw.dat`, a third of its ground rows are CAMANIS's) with backgrounds 2 and 3 empty; its item
 data is episode 4's with 190 enemies changed, most of them episode 1-3 enemies (CAMANIS's and
-IXMUCANE's) copied into episode 4's slots, and a boss of four `b` sheet pieces (link 254) that is
-hit only from clock 8300 (armour 254) and whose death (event 57) ends the level. Its 3D view: the
+IXMUCANE's) copied into episode 4's slots, and a boss that is
+hit only from clock 8300 (armour 254) and whose death (event 57) ends the level: CAMANIS's (links 250-254, sheet `b`),
+which goes with the ship from the level's start with only its bottom row there, the four rows above it made one by one
+just over the screen's top as it comes lower (clock 2000, 4000, 6000, 8000). The 3D view sees past that edge, so the
+rows still to come are shown in their places from the start, and are made there on the wide playfield too, not 64 px
+higher as other enemies made standing up there (`tyrian2.c` `draw_camanis2_rows`, `camanis2_row`). Its 3D view: the
 missing HD tiles of tileset W (`tools/tiles_hd.py --add`: shapes 248-250, 259, 260, 270), terrain
 `3bf11c7517b5e2ad` (the rocky snow plateaus +18 as CAMANIS's, the rest `~` over the ice at 0),
 clean ground and stand-ins (all 11 looks have CAMANIS's wreck models), its side columns. Of the 63

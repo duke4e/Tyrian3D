@@ -129,7 +129,7 @@ LEVELS = [
          boss=(1, 'ASSASSIN')),
     dict(gbc=3, name='ASTEROID', remake='autotile', replace={339: 372}, sides_keep=2.0, paths=dict(blocks=tuple(range(1, 15)), plain=372), pins={30: 339}, mend=True, mend_lock=(339, 340, 341, 342, 343, 347, 348, 351, 352, 353, 357, 359, 360, 366, 367, 368, 369, 370, 376, 377, 378, 379, 380, 386, 387, 388, 389, 390, 421, 424, 425, 426, 429), pc=(1, 'ASTEROID1'), pool=[(1, 'ASTEROID1'), (1, 'ASTEROID2'), (1, 'ASTEROID?')], boss=(1, 'ASTEROID2')),
     dict(gbc=11, name='SPACE', pc=(2, 'SOH JIN'), space=True, pool=[(1, 'SOH JIN'), (2, 'SOH JIN'), (2, 'GEM WAR'), (2, 'MARKERS'), (2, 'MISTAKES')], boss=(4, 'ICE EXIT')),
-    dict(gbc=19, name='SAVARA', remake='autotile', maps=[(4, 'SAVARA IV'), (1, 'SAVARA'), (5, 'SAVARA')], materials=5, exclude=[17, 9, 19, 20, 10, 7, 27, 16, 18], pc=(4, 'SAVARA IV'), layers=(1, 'SAVARA V'), pool=SAVARAS, boss=(1, 'SAVARA V'), rare=RARE),
+    dict(gbc=19, name='SAVARA', song=(1, 'SAVARA'), remake='autotile', maps=[(4, 'SAVARA IV'), (1, 'SAVARA'), (5, 'SAVARA')], materials=5, exclude=[17, 9, 19, 20, 10, 7, 27, 16, 18], pc=(4, 'SAVARA IV'), layers=(1, 'SAVARA V'), pool=SAVARAS, boss=(1, 'SAVARA V'), rare=RARE),
     dict(gbc=20, name='SAVARA II', remake='autotile', exclude=[17, 9, 19, 20, 10, 7, 27, 16, 18, 6, 8, 26, 28], blur=1.5, bottom_row=25, pc=(1, 'SAVARA V'), pool=SAVARAS, boss=(1, 'SAVARA'), gbc_boss=False, **REMADE),
     dict(gbc=14, name='OASIS', remake='corners', decor=[dict(tile=27, below=37, ids=(212, 222), tag='arch', **{'from': (4, 'DESERTRUN')})], corner_exclude=(11, 25, 26), templates=[([[35, 36, 37, 38, 39, 40], [33, 34, None, None, 41, 42]], [[27, 28, 29, 30, 1, 9, 10], [37, 38, 39, 40, 1, 19, 20]])], pc=(4, 'SURFACE'), arcade=True, pool=DESERTS, boss=(1, 'ASTEROID2')),
     dict(gbc=2, name='DESERT', remake='corners', decor=[dict(tile=27, below=37, ids=(212, 222), tag='arch', **{'from': (4, 'DESERTRUN')})], corner_exclude=(11, 25, 26), templates=[([[26, 27], [24, 25]], [[7, 8], [17, 18]]), ([[30, 31], [28, 29]], [[7, 8], [17, 18]]), ([[35, 36, 37, 38, 39, 40], [33, 34, None, None, 41, 42]], [[27, 28, 29, 30, None, 9, 10], [37, 38, 39, 40, None, 19, 20]])], pc=(4, 'DESERTRUN'), arcade=True, pool=DESERTS, boss=(4, 'SURFACE'), rare=RARE, gbc_boss=False, **REMADE),
@@ -147,8 +147,8 @@ LEVELS = [
          gbc_boss=False),
     dict(gbc=10, name='SPACE ATK', pc=(4, 'SQUADRON'), space=True, pool=[(4, 'SQUADRON'), (1, 'ASSASSIN'), (4, 'DREAD-NOT')], boss=(4, 'APPROACH'), gbc_boss=False),
     dict(gbc=21, name='FLEET', remake='ships', pc=(3, 'FLEET'), as_they_are=(3,), upper_pieces={3: dict(source=[(3, 'FLEET')], fill=0.022, max_rows=16, avoid=True, gap=24)}, pool=[(3, 'FLEET')], gbc_boss=False),
-    dict(gbc=17, name='DELIANI', remake='corners', block_like={b: 537 for b in (0, 1, *range(3, 23))}, block_like_inner=True, corner_repair=True, corner_repair_finish=True, upper_stamps=dict(layer=3, source=(1, 'DELIANI'), blocks=tuple(range(14, 23))), upper_pace=[None, 1], upper_clear=[2], corner_materials=2, replace={592: 500}, corner_exclude=(497, 287, 288, 289), corner_no_blank=True, pc=(4, 'BRAINIAC'), tiles=(1, 'DELIANI'), layers=(1, 'DELIANI'), pool=[(4, 'BRAINIAC'), (1, 'DELIANI'), (3, 'New Deli')], boss=(1, 'DELIANI'), rare=RARE, gbc_boss=False),
-    dict(gbc=22, name='TUNNEL', pc=(4, 'NOSE DRIP'), pool=[(4, '?TUNNEL?'), (4, 'NOSE DRIP'), (3, 'IXMUCANE')], boss=(3, 'IXMUCANE'), rare=RARE, gbc_boss=False),
+    dict(gbc=17, name='DELIANI', song=(1, 'DELIANI'), remake='corners', block_like={b: 537 for b in (0, 1, *range(3, 23))}, block_like_inner=True, corner_repair=True, corner_repair_finish=True, upper_stamps=dict(layer=3, source=(1, 'DELIANI'), blocks=tuple(range(14, 23))), upper_pace=[None, 1], upper_clear=[2], corner_materials=2, replace={592: 500}, corner_exclude=(497, 287, 288, 289), corner_no_blank=True, pc=(4, 'BRAINIAC'), tiles=(1, 'DELIANI'), layers=(1, 'DELIANI'), pool=[(4, 'BRAINIAC'), (1, 'DELIANI'), (3, 'New Deli')], boss=(1, 'DELIANI'), rare=RARE, gbc_boss=False),
+    dict(gbc=22, name='TUNNEL', song=(4, '?TUNNEL?'), pc=(4, 'NOSE DRIP'), pool=[(4, '?TUNNEL?'), (4, 'NOSE DRIP'), (3, 'IXMUCANE')], boss=(3, 'IXMUCANE'), rare=RARE, gbc_boss=False),
     dict(gbc=1, name='DELICORE', **DELI_EXACT, layout=dict(seed=1), layers=(4, 'BRAINIAC'), pc=(1, 'DELIANI'), match=True, arcade=True, pool=DELIS, rare=RARE, as_they_are=(2, 3), upper_remake=dict(layer=2, remake='corners', corner_exclude=tuple(t for t in range(1, 100) if t != 21), corner_pair=8, corner_slack=2.0, corner_repair=True, corner_repair_miss=4, corner_repair_finish=True, tiles=(4, 'BRAINIAC'), blank=(21,)), upper_pace=[1, None], upper_clear=[3], bg2_under=True, terrain_shift=-12, no_boss=True),
     dict(gbc=16, name='DELI CORE', **DELI_EXACT, layers=(4, 'UNDERDELI'), pc=(3, 'New Deli'), match=True, pool=DELIS, boss=(4, 'DREAD-NOT'), rare=RARE, as_they_are=(2, 3)),
     dict(gbc=6, name='LAVA I', pc=(4, 'LAVA EXIT'), pool=LAVAS, boss=(4, 'CORE'), upper_pieces={2: dict(source=[(3, 'CAMANIS'), (4, 'ICE EXIT'), *LAVAS[:2]], as_tiles=LAVAS[:2], fill=0.12, max_rows=12, avoid='raised')}),
@@ -214,6 +214,25 @@ def level_song(ep, name):
         if s.startswith(']L') and s[13:22].strip() == name:
             return int(s[22:24])
     return 1
+
+
+def song_level(spec):
+    """The PC level whose music a level plays (the user, 2026-12-24: the PC's instead of the GBC's, by the levels' names):
+    the one of its name (spec 'song', where that isn't its 'pc'), or where the PC has none, the one it is a version of."""
+    return tuple(spec.get('song', spec['pc']))
+
+
+BOSS_FADE = 100  # clock: the level's song fades out this long before its boss comes (as the PC levels', event 34)
+
+
+def boss_events(spec, start):
+    """A boss's coming at clock start (event 204, tyrian2.c GBC_BOSS) with its song: the one the level's PC level changes
+    to for its own fight (its last event 35), the level's song faded out before it; none where it plays on there."""
+    ep, name = song_level(spec)
+    changes = [e['d1'] for e in waves.Source(ep, name).events if e['type'] == 35]
+    song = changes[-1] if changes and changes[-1] != level_song(ep, name) else 0
+    fade = [dict(t=max(start - BOSS_FADE, 0), type=34, d1=0, d2=0, d3=0, d5=0, d6=0, d4=0)] if song else []
+    return fade + [dict(t=start, type=204, d1=1, d2=song, d3=0, d5=0, d6=0, d4=0)]
 
 
 def plan_targets(labels, n_rows, k):
@@ -1036,12 +1055,12 @@ def make_level(spec):
         end = max(8100, placements[0]['end'] + 600)
     if not gbc_boss:
         events.append(dict(t=min(end, 65000), type=11, d1=0, d2=0, d3=0, d5=0, d6=0, d4=0))
-    # the GBC boss song once the boss comes (tyrian2.c event 204: tools/gbc/music.py)
+    # its boss's coming, with its song
     boss_at = gbc_boss['start'] if gbc_boss else placements[0]['start'] if placements else None
     if boss_at is not None:
-        # (before the first event of its time: a difficulty's skip, 66, counts the events after it at its own)
-        at = next((k for k, e in enumerate(events) if e['t'] >= boss_at), len(events))
-        events.insert(at, dict(t=boss_at, type=204, d1=1, d2=0, d3=0, d5=0, d6=0, d4=0))
+        # (each before the first event of its time: a difficulty's skip, 66, counts the events after it at its own)
+        for ev in boss_events(spec, boss_at):
+            events.insert(next((k for k, e in enumerate(events) if e['t'] >= ev['t']), len(events)), ev)
     # backgrounds 2 and 3 at their original's pace against layer 1 (as fast as their map lasts until the boss: a
     # PC boss's block brings its original's speeds; an empty one at layer 1's)
     px = layer1_pixels(events, placements[0]['start'] if placements else end)
@@ -1053,7 +1072,7 @@ def make_level(spec):
         print(f"  backgrounds 2, 3 at {[float(p) for p in pace]} x layer 1 (originals' {[float(r) for r in ratios]}; "
               f"layer 1 {px} px before the boss)")
     # (a GBC boss ends the level itself: boss.py)
-    level = dict(name=spec['name'], song=level_song(ep, pcname), shapes=letter, maps=maps, events=events,
+    level = dict(name=spec['name'], song=level_song(*song_level(spec)), shapes=letter, maps=maps, events=events,
                  placements=placements, banks=banks, terrain=None, gbc=spec['gbc'], pc=[ep, pcname],
                  gbc_rows=len(gbc_map), pc_rows=n_rows, arcade=spec.get('arcade', False), gbc_boss=gbc_boss,
                  upper=dict(source=list(spec.get('layers', spec['pc'])), pace=[float(p) for p in pace]))

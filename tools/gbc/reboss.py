@@ -3,8 +3,9 @@
 whole, placed at the GBC boss's time, in place of the GBC boss's pieces (the level's events from the GBC boss's start on
 go: its pieces, the script's records over it, its loop and end; tools/content/gbc/build.py makes the placed boss's
 fight and the level's end when it is gone); a spec with no_boss=True loses its placed boss, and the level ends as
-episode.py ends one without a boss (its last event 600 ticks on, or the map's end). The boss song (event 204) goes
-with the boss; the difficulty skips (66) count what is left; the level's sheets get those the placed boss needs.
+episode.py ends one without a boss (its last event 600 ticks on, or the map's end). The boss's coming with its song
+(events 34 and 204) goes with the boss; the difficulty skips (66) count what is left; the level's sheets get those the
+placed boss needs.
 
     python tools/gbc/reboss.py --levels 20,2 [--dry]
 """
@@ -43,7 +44,7 @@ def reboss(n, dry=False):
             print(f"L{n:02d} {spec['name']}: no boss placed already")
             return
         level['placements'] = [p for p in level['placements'] if p['kind'] != 'boss']
-        events = keep_only(events, lambda i: events[i]['type'] not in (11, 204))
+        events = keep_only(events, lambda i: events[i]['type'] not in (11, 34, 204))
         last = max(e['t'] for e in events)
         end = min(8100, max(28 * (level['pc_rows'] - 7) + 200, last + 600))
         events.append(ev(end, 11))
@@ -60,7 +61,9 @@ def reboss(n, dry=False):
                      end=start + max([e['t'] for e in boss['events']] + [0]))
         level['placements'] = [p for p in level['placements'] if p['kind'] != 'boss'] + [place]
         level['gbc_boss'] = None
-        events.append(ev(start, 204, 1))
+        events = keep_only(events, lambda i: events[i]['type'] != 34)
+        events += E.boss_events(spec, start)
+        events.sort(key=lambda e: e['t'])  # (stable: same-time events keep their order)
         events.append(ev(max(8100, place['end'] + 600), 11))
         # (its sheets: those its pieces and what they launch need, as episode.enemies loads the boss's first)
         need = set()

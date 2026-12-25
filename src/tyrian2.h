@@ -46,7 +46,7 @@ enum
 	GBC_OBJECT = 201,        // episode 7: the next d1 events make one enemy (its pieces)
 	GBC_LOOK = 202,          // episode 7: a part of the next enemy's look (gbc_look)
 	GBC_FIGHT = 203,         // episode 7: the next enemy's toughness and fire as the GBC's (gbc_fight)
-	GBC_SONG = 204,          // episode 7: its boss song (gbc_music)
+	GBC_BOSS = 204,          // episode 7: its boss comes, with its song
 	BEHIND_VIEW_EVENT = 205, // the level seen from behind the ship (d1 1) or from above again (0)
 	TOUGH_EVENT = 206,       // link d4's enemies d1 times as tough (tough_damage); d4 0: every link as it was
 	CLEAR_JUMP_EVENT = 207,  // a jump to d1 once the screen is clear (clear_jump); 0: none
