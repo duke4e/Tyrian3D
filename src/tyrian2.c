@@ -177,7 +177,7 @@ void JE_starShowVGA(void)
 		if (frame_3d)
 		{
 			dev_on_layers_captured();
-			JE_showVGA3D();
+			video_show_tick_3d();
 			if (smoothScroll != 0)
 				wait_at_tick_start = true;
 		}
@@ -1589,6 +1589,121 @@ static int spawn_slots(const struct JE_EventRecType *ev, int *parts, int *bottom
 	default:
 		return -1;
 	}
+}
+
+/*
+ * Tyrian3D: the models of the enemies the level's events make, and of what those launch and leave, are loaded before it
+ * starts, while the window is black. Until 2026-12-25 each was loaded in the frame that first showed it, which took the
+ * Steam Machine's CPU some 25 ms and cost that frame (two to five times a minute).
+ */
+static void preload_look(char sheet, unsigned int sprite, bool large, L3DLayerType layer)
+{
+	const M3DGbcPart *parts;
+	bool alone;
+	const int count = episodeNum == EPISODE_GBC ? m3d_gbc_whole(sheet, sprite, &parts, &alone) : -1;
+	for (int k = 0; k < count; ++k)
+		rgpu_preload_model(parts[k].model >= 0 ? parts[k].model
+		                                       : m3d_enemy_appearance(parts[k].sheet, parts[k].sprite, true, layer).model);
+	const int model = m3d_enemy_appearance(sheet, sprite, large, layer).model;
+	if (count < 0 || alone)
+		rgpu_preload_model(model);
+	rgpu_preload_model(m3d_wreck_model(sheet, sprite));
+}
+
+// The shots of a weapon (a WEAP_NUM index), as the game draws them (shots.c, JE_drawEnemyShot).
+static void preload_weapon(int id)
+{
+	if (id <= 0 || id > WEAP_NUM)
+		return;
+	const JE_WeaponType *w = &weapons[id];
+	for (int k = 0; k < (int)COUNTOF(w->sg); ++k)
+		for (int a = 0; w->sg[k] != 0 && a <= SDL_min((int)w->weapani, 20); ++a)
+		{
+			M3DAppearance look = { 0 };
+			const unsigned int sprite = w->sg[k] + a;
+			const unsigned int small = sprite % 1000;
+			if (sprite > 60000 ? m3d_option_shot_appearance(sprite - 60001, &look)
+			                   : small >= 500 ? m3d_shot_appearance(true, small - 500, &look) : m3d_shot_appearance(false, small, &look))
+				rgpu_preload_model(look.model);
+		}
+}
+
+static void preload_enemy(int id, int bank, unsigned int graphic, L3DLayerType layer, int depth)
+{
+	static Uint32 levels = 0, visited[ENEMY_NUM + 1];
+	if (depth == 0 && id < 0)
+	{
+		++levels;  // (a new level: none visited)
+		return;
+	}
+	if (id < 0 || id > ENEMY_NUM || (graphic == 0 && visited[id] == levels))
+		return;
+	const struct JE_SingleEnemyDat *d = &enemyDat[id];
+	if (graphic == 0)
+		visited[id] = levels;
+	if (bank <= 0)
+		bank = d->shapebank;
+	const char sheet = bank == 21 ? M3D_SHEET_COINS : bank == 26 ? M3D_SHEET_POWERUPS
+	                 : bank >= 1 && bank <= (int)COUNTOF(shapeFile) ? shapeFile[bank - 1] : 0;
+	const unsigned int first = graphic != 0 ? graphic : d->egraphic[0];
+	if (sheet != 0 && first != 0 && first != 999)
+	{
+		preload_look(sheet, first, d->esize == 1, layer);
+		const int model = m3d_enemy_appearance(sheet, first, d->esize == 1, layer).model;
+		for (int f = 0; f < (int)COUNTOF(d->egraphic) && model >= 0; ++f)
+			if (d->egraphic[f] != 0 && d->egraphic[f] != 999)
+				rgpu_preload_model(m3d_frame_model(sheet, d->egraphic[f], model));
+		if (graphic == 0 && d->dgr != 0)  // (hurt: another look)
+			preload_look(sheet, d->dgr, d->esize == 1, layer);
+	}
+	if (graphic != 0 || depth >= 8)
+		return;
+	for (int k = 0; k < (int)COUNTOF(d->tur); ++k)
+		if (d->tur[k] < 251)  // (above: no gun, a magnet's pull)
+			preload_weapon(d->tur[k]);
+	if (d->elaunchtype % 1000 != 0)
+		preload_enemy(d->elaunchtype % 1000, 0, 0, layer, depth + 1);
+	if (d->eenemydie != 0)
+		preload_enemy(d->eenemydie, 0, 0, layer, depth + 1);
+}
+
+static void preload_level_models(void)
+{
+	if (!m3d_enabled || !l3d_enabled)
+		return;
+	const Uint64 start = SDL_GetTicksNS();
+	const int before = rgpu_models_loaded();
+	preload_enemy(-1, 0, 0, L3D_SKY_ENEMY, 0);
+	const PlayerItems *mine = &player[0].items;
+	for (int port = 0; port < (int)COUNTOF(mine->weapon); ++port)
+		for (int power = 0; mine->weapon[port].id <= PORT_NUM && power < 11; ++power)  // (it may grow on the way)
+			for (int mode = 0; mode < 2; ++mode)
+				preload_weapon(weaponPort[mine->weapon[port].id].op[mode][power]);
+	for (int k = 0; k < (int)COUNTOF(mine->sidekick); ++k)
+		if (mine->sidekick[k] <= OPTION_NUM)
+			for (int charge = 0; options[mine->sidekick[k]].wpnum != 0 && charge <= options[mine->sidekick[k]].pwr; ++charge)
+				preload_weapon(options[mine->sidekick[k]].wpnum + charge);
+	for (int e = 0; e < maxEvent; ++e)
+	{
+		const struct JE_EventRecType *ev = &eventRec[e];
+		if (ev->eventtype == GBC_LOOK && ev->eventdat > 0)
+			rgpu_preload_model(m3d_enemy_appearance((char)ev->eventdat3, (unsigned int)ev->eventdat, ev->eventdat6 != 0, L3D_SKY_ENEMY).model);
+		int parts, bottom_y;
+		bool custom;
+		const int slots = spawn_slots(ev, &parts, &bottom_y, &custom);
+		// What the dead leave (event 33) and what takes the place of those there (59).
+		if (ev->eventtype == 33 || ev->eventtype == 59 || ev->eventtype == 68)
+			preload_enemy(ev->eventdat, 0, 0, L3D_SKY_ENEMY, 1);
+		if (slots < 0)
+			continue;
+		const L3DLayerType layer = slots == 0 ? L3D_SKY_ENEMY : slots == 50 ? L3D_TOP_ENEMY : L3D_GROUND_ENEMY;
+		if (custom)
+			preload_enemy(0, ev->eventdat3, (unsigned int)SDL_max(ev->eventdat, 0), layer, 1);
+		else
+			for (int part = 0; part < parts; ++part)
+				preload_enemy(ev->eventdat + part, 0, 0, layer, 1);
+	}
+	printf("preload: %d models in %.0f ms\n", rgpu_models_loaded() - before, (SDL_GetTicksNS() - start) / 1e6);
 }
 
 // How the map and the clock move on: event_step clock pixels an event step, ground_rate pixels a
@@ -3492,6 +3607,7 @@ start_level_first:
 
 	JE_outText(VGAScreen, 268, twoPlayerMode ? 76 : 118, levelName, 12, 4);
 	printf("level: %s (episode %d)\n", levelName, episodeNum);  // Tyrian3D: for logs and sweeps
+	preload_level_models();
 	video_level_intro(true);  // Tyrian3D: no panel fading in with the modern HUD (video.h)
 	JE_showVGA();
 	JE_gammaCorrect(&colors, gammaCorrection);

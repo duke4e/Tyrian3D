@@ -1027,15 +1027,164 @@ void JE_showVGA3D(void)
 static Uint64 refresh_period_ns(void)
 {
 	const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(main_window));
+	if (mode != NULL && mode->refresh_rate_numerator > 0 && mode->refresh_rate_denominator > 0)
+		return (Uint64)(1e9 * mode->refresh_rate_denominator / mode->refresh_rate_numerator);  // (59.94 Hz isn't 60)
 	const float rate = mode != NULL && mode->refresh_rate > 1.0f ? mode->refresh_rate : 60.0f;
 	return (Uint64)(1e9f / rate);
+}
+
+/*
+ * The level's frames in step with the display, not with the game's ticks. Until 2026-12-25 each tick's frame showed as
+ * soon as it was made and more only followed while a whole refresh fitted before the tick's end: at the fastest game
+ * speed (a tick of 20.6 ms) none did, so a 60 Hz display showed 48.6 frames a second whatever the GPU could do (the
+ * user's Steam Machine: "zna biti ispod 60 fps"), and at the normal speed (28.6 ms) they came in turn 16.7 and 11.9 ms
+ * apart. Now a frame is due every refresh; it shows the last tick made, moved on by the time since that tick was due
+ * (rgpu_present_3d_ahead), so what moves goes on evenly. A tick only runs between them: one whose work would keep a
+ * frame from its time waits for that frame first (the game's clock doesn't slip: setTickDelayContinued). Where the GPU
+ * can't follow (pace.slow), a frame between ticks only shows where it fits before the next tick (each would hold the
+ * game up by a refresh or two: 39 ticks a second in place of 48.6), and the game keeps its speed: a tick half a tick late
+ * goes by without a frame, never two in a row. Now and then it is tried again whether the GPU can.
+ */
+static struct
+{
+	Uint64 due;       // when the next frame is
+	Uint64 worked;    // when the running tick's work began
+	Uint64 work;      // what a tick's work takes, about
+	Uint64 cost;      // and showing a frame at most, of late (with the wait for a GPU that can't follow)
+	float made;       // how far into its time a tick's frame is made, about (a tick shows as made: 0 ahead)
+	int unshown;      // ticks made since the last frame shown
+	bool unseen;      // the last tick goes unseen (TYR3D_SKIP_TO)
+	bool late;        // or because the frames take too long (video_show_tick_3d)
+	int costly;       // of the last frames, those that took most of a tick (2 each, less 1 for each other)
+	bool slow;        // the GPU can't follow: until `rested`, for `rest` (longer each time it still can't)
+	Uint64 rested, rest;
+	unsigned int frames, ticks;
+} pace;
+
+// Not for the runs that count on a frame a tick, shown as it was made: dumps, videos, TYR3D_TURBO, debug flights.
+static bool pace_frames(void)
+{
+	static int on = -1;
+	if (on < 0)
+		on = SDL_getenv("TYR3D_DUMP_DIR") == NULL && SDL_getenv("TYR3D_SHOTS") == NULL && SDL_getenv("TYR3D_RECORD") == NULL &&
+		     SDL_getenv("TYR3D_TURBO") == NULL && SDL_getenv("TYR3D_AHEAD_STEPS") == NULL && SDL_getenv("TYR3D_PROBE_HITS") == NULL &&
+		     (SDL_getenv("TYR3D_SMOOTH") == NULL || SDL_atoi(SDL_getenv("TYR3D_SMOOTH")) == 1);
+	return on && !debug_flight && !nortsong_skip_waits;
+}
+
+// What the last frame took to show, and whether the GPU follows.
+static void pace_cost(Uint64 took, Uint64 now)
+{
+	const Uint64 second = 1000000000u;
+	pace.cost = SDL_max(pace.slow ? pace.cost : pace.cost - pace.cost / 16, took);
+	pace.costly = took > getDelayLengthNS() * 6 / 10 ? SDL_min(pace.costly + 2, 8) : SDL_max(pace.costly - 1, 0);
+	if (pace.slow && now >= pace.rested)
+	{
+		pace.slow = false;
+		pace.costly = 0;
+	}
+	else if (!pace.slow && pace.costly >= 6)
+	{
+		pace.rest = pace.rested != 0 && now < pace.rested + 3 * second ? SDL_min(pace.rest * 2, 60 * second) : 2 * second;
+		pace.rested = now + pace.rest;
+		pace.slow = true;
+	}
+}
+
+static void show_paced_frame(void)
+{
+	SDL_Rect dst_rect;
+	calc_dst_render_rect(&dst_rect);
+	const Uint64 start = SDL_GetTicksNS(), period = refresh_period_ns();
+	player_pointer_lead(l3d_pointer_lead);
+	rgpu_tick_first = pace.unshown > 0;
+	rgpu_present_3d_ahead(VGAScreenSeg, &l3d_frame, &dst_rect, SDL_clamp(getDelayProgress() - pace.made, 0.0f, 1.5f));
+	rgpu_tick_first = false;
+	l3d_pointer_lead[0] = l3d_pointer_lead[1] = 0;
+	last_output_rect = dst_rect;
+	last_frame_was_3d = true;
+	mouse_frame_shown();
+	// (a frame a little late doesn't put off the ones after it; one a whole refresh late begins the count anew)
+	pace.due = pace.due + period > start ? pace.due + period : start + period;
+	const Uint64 shown = SDL_GetTicksNS();
+	pace_cost(shown - start, shown);
+	pace.unshown = 0;
+	++pace.frames;
+}
+
+void video_show_tick_3d(void)
+{
+	if (!pace_frames())
+	{
+		JE_showVGA3D();
+		return;
+	}
+	take_backdrop();
+	showcase_valid = sim_valid = false;
+	ui_screen_shown(false);
+	const Uint64 now = SDL_GetTicksNS();
+	if (pace.worked != 0)
+		pace.work = (pace.work * 7 + SDL_min(now - pace.worked, 8000000u)) / 8;
+	pace.made += (SDL_clamp(getDelayProgress(), 0.0f, 0.5f) - pace.made) / 32;
+	pace.unseen = dev_frame_skipped();
+	if (pace.unseen)
+		return;
+	++pace.unshown;
+	pace.late = pace.slow && pace.unshown < 2 && getDelayProgress() > 0.5f;
+	if (now + 300000 >= pace.due && !pace.late)
+		show_paced_frame();
+}
+
+static void wait_tick_paced(void)
+{
+	while (!pace.unseen)
+	{
+		const Uint64 now = SDL_GetTicksNS();
+		const Sint64 left = getDelayLeftNS();
+		if (left <= 0 && pace.unshown < 2)
+			break;
+		if (pace.late || (pace.slow && pace.unshown == 0 && left < (Sint64)pace.cost))
+		{
+			if (left > 0)
+				SDL_DelayPrecise((Uint64)left);
+			break;
+		}
+		if (now + 200000 < pace.due)
+		{
+			if (left <= 0)
+				break;
+			if (pace.due >= now + left + pace.work)  // (the next tick's work is done by then)
+			{
+				SDL_DelayPrecise((Uint64)left);
+				break;
+			}
+			SDL_DelayPrecise(pace.due - now);
+		}
+		service_SDL_events(false);  // the mouse's motion so far, for the ship it moves
+		show_paced_frame();
+	}
+	if (pace.unseen)
+		setDelay(0);  // (the next tick at once, its time counted from now)
+	pace.worked = pace.unseen ? 0 : SDL_GetTicksNS();
+	if (++pace.ticks == 175)
+	{
+		if (SDL_getenv("TYR3D_PROFILE") != NULL)
+			printf("smooth: %.2f frames shown per tick (a refresh %.2f ms; a tick's work %.1f ms)\n", pace.frames / 175.0,
+			       refresh_period_ns() / 1e6, pace.work / 1e6);
+		pace.ticks = pace.frames = 0;
+	}
 }
 
 void video_wait_tick_3d(void)
 {
 	if (nortsong_skip_waits)
 		return;
-	// TYR3D_SMOOTH=0: wait as the game always has, showing nothing more.
+	if (pace_frames())
+	{
+		wait_tick_paced();
+		return;
+	}
+	// TYR3D_SMOOTH=0: wait as the game always has, showing nothing more (2: as until 2026-12-25, see wait_tick_paced).
 	static int smooth = -1;
 	if (smooth < 0)
 		smooth = SDL_getenv("TYR3D_SMOOTH") == NULL || SDL_atoi(SDL_getenv("TYR3D_SMOOTH")) != 0;

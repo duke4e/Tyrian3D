@@ -687,6 +687,7 @@ typedef struct
 	unsigned int generation;  // b3d_map_generation + 1 the meshes were made for
 	int tint;                 // and the tint they took (make_plant_meshes)
 	BTBHGPUCustomMesh *meshes[B3D_PLANT_KINDS];
+	BTBHGPUCustomMesh *far_meshes[2][B3D_PLANT_KINDS];  // the palms and trees simpler, for far off (the rail's: present_rail)
 } PlantMeshes;
 extern PlantMeshes plant_meshes;
 void forget_terrain(void);
@@ -730,6 +731,7 @@ void scene_lighting(BTBHGPUSceneLighting *lighting, const Camera3D *camera, bool
 void bloom_exposed(BTBHGPUScenePost *post);
 void scene_post(BTBHGPUScenePost *post, const BTBHGPUWindowReport *window_frame, Uint32 *render_w, Uint32 *render_h);
 void scene_ssao(BTBHGPUScenePost *post, float unit);
+void flag_prepass(int count);  // (the first `count` batches)
 void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *dst);
 
 /* --- render_gpu_scenes.c ---------------------------------------------------------------------- */
@@ -748,5 +750,7 @@ float craft_under(const L3DFrame *frame, float x, float y, float radius);
 void clear_volumes(void);
 int cloud_fog_fields(BTBHGPUSceneVolumeField fields[MAX_CLOUD_CANVASES]);
 void forget_cloud_fog(void);
+
+extern DevPerfFrame perf_frame;  // (render_gpu_3d.c)
 
 #endif

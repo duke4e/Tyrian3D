@@ -81,6 +81,7 @@ void deinit_video(void);
 void JE_clr256(SDL_Surface *);
 void JE_showVGA(void);
 void JE_showVGA3D(void);
+void video_show_tick_3d(void);  // Tyrian3D: a level's tick made: its frame shows when the display is due one (video_wait_tick_3d)
 void video_backdrop_shade(const SDL_Surface *surface, int x1, int y1, int x2, int y2);  // JE_barShade darkened a box
 // Around shading that isn't a menu's box (a bar's shadow, JE_barDrawShadow): not counted as one, so the
 // 3D view's menu shows it as the darkened pixels it is (and nothing of it once it is gone).

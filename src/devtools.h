@@ -94,4 +94,24 @@ bool dev_flat_tick(void);
 bool dev_unseen_tick(void);
 void dev_on_flat_frame(const Uint8 *pixels, int pitch);  // (the game screen's palette indices)
 
+// TYR3D_PERF_LOG=<file>: a line for each 3D frame shown, for tools/perf.py: the ticks shown so far, the level's clock,
+// how far between ticks it shows (0: a tick's own frame), the milliseconds since the last frame, what presenting took,
+// of it the canvas over the scene with the wait for the window's next picture, and the renderer's encoding of the scene,
+// the GPU's time (TYR3D_PROFILE=gpu; else -1), the batches, instances and draw calls.
+typedef struct DevPerfFrame
+{
+	float ahead;
+	double present_ms, acquire_ms, encode_ms, gpu_ms;
+	Uint32 batches, instances, draws;
+} DevPerfFrame;
+bool dev_perf_on(void);
+// TYR3D_PROFILE=cpu: what each part of presenting a 3D frame takes the main thread: the time since the mark before goes
+// to `part` (NULL: a frame begins).
+void dev_part_done(const char *part);
+void dev_perf_frame(const DevPerfFrame *shown);
+// The game's very start: the switches of tyrian3d_dev.env in the folder it runs in, one NAME=value a line (Steam gives a
+// devkit game no environment: tools/perf.py writes it on the Steam Machine), then TYR3D_LOG_FILE=<file>: what the game
+// prints goes there (it has no console there).
+void dev_start(void);
+
 #endif /* DEVTOOLS_H */

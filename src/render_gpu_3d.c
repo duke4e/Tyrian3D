@@ -1686,7 +1686,9 @@ bool gpu_profile(void)
 	return on;
 }
 
-static void gpu_profiled_present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *dst)
+DevPerfFrame perf_frame;  // (TYR3D_PERF_LOG: present_3d fills in the renderer's part)
+
+static void timed_present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *dst)
 {
 	if (!gpu_profile())
 	{
@@ -1703,7 +1705,25 @@ static void gpu_profiled_present_3d(const SDL_Surface *hud, const L3DFrame *fram
 			last = i;
 	if (n > 0 && gpu_frame_count < (int)COUNTOF(gpu_frame_ms))
 		gpu_frame_ms[gpu_frame_count++] = samples[last].fence_completion_milliseconds;
+	if (n > 0)
+		perf_frame.gpu_ms = samples[last].fence_completion_milliseconds;
 }
+
+static void gpu_profiled_present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *dst)
+{
+	if (!dev_perf_on())
+	{
+		timed_present_3d(hud, frame, dst);
+		return;
+	}
+	const Uint64 start = SDL_GetTicksNS();
+	perf_frame = (DevPerfFrame){ .ahead = ahead, .gpu_ms = -1 };
+	timed_present_3d(hud, frame, dst);
+	perf_frame.present_ms = (SDL_GetTicksNS() - start) / 1e6;
+	dev_perf_frame(&perf_frame);
+}
+
+bool rgpu_tick_first = false;
 
 void rgpu_present_3d_ahead(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *dst, float ticks)
 {
@@ -2073,6 +2093,22 @@ LoadedModel *get_model(int index)
 		       report.material_count, loaded->footprint);
 	}
 	return loaded->gpu != NULL ? loaded : NULL;
+}
+
+void rgpu_preload_model(int model)
+{
+	if (window == NULL || model < 0 || model >= m3d_model_count)
+		return;
+	sync_model_cache();
+	(void)get_model(model);
+}
+
+int rgpu_models_loaded(void)
+{
+	int n = 0;
+	for (int i = 0; i < m3d_model_count; ++i)
+		n += loaded_models[i].gpu != NULL;
+	return n;
 }
 
 // Where an object is drawn in a frame shown `ahead` of its tick: moved on by its velocity, or,

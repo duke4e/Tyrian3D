@@ -47,6 +47,12 @@ void rgpu_present_blank(void);
 bool rgpu_modern_hud(void);
 // hud is the 8-bit screen holding the HUD; its playfield area is replaced by the 3D view.
 void rgpu_present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *dst);
+// Loads a model (an index of m3d_models; < 0: none) ahead of the frame that first shows it; how many are loaded.
+void rgpu_preload_model(int model);
+int rgpu_models_loaded(void);
+// The next frame shown is its tick's first, though moved on (video.c, show_paced_frame): it counts as the game's (dumps,
+// TYR3D_EXIT_AFTER), as a frame 0 ahead does.
+extern bool rgpu_tick_first;
 // The same frame again, `ticks` of the game's ticks later: what moves (the maps, objects with a
 // velocity, particles) moved on at its speed. For the frames shown while the game waits for its
 // next tick.

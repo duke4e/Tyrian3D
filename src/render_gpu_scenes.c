@@ -1237,6 +1237,9 @@ static bool present_destruct(void)
 
 /* --- A level flown on the rail (rail.h) ---------------------------------------------------------- */
 
+// The plants further from the camera than this are drawn simpler, and plainer still beyond the second.
+#define RAIL_PLANTS_NEAR 520.0f
+#define RAIL_PLANTS_MIDDLE 1100.0f
 #define RAIL_SLOTS 8
 static struct
 {
@@ -1455,21 +1458,44 @@ static bool present_rail(void)
 		b->blend_mode = BTBH_GPU_SCENE_BLEND_ALPHA;
 		b->ssao_mode = BTBH_GPU_SCENE_SSAO_NONE;
 	}
-	// The plants.
+	// The plants: the near ones as in every level, further off simpler ones (STARFALL's woods are seven thousand trees:
+	// each whole and in the sun's shadow map too, a frame drew fourteen million triangles, 2026-12-25), none beside or
+	// behind the view. They cast no shadow: the ground and the plants are drawn unlit and take none, what flies is over
+	// them.
 	const B3DVegetation *veg = b3d_vegetation();
 	if (veg != NULL && v->plant_count > 0)
 	{
-		make_plant_meshes(veg, -1, 0, rgb_palette);
-		for (int kind = 0; kind < B3D_PLANT_KINDS && batch_count < MAX_BATCHES; ++kind)
+		enum { NEAR, MIDDLE, FAR_OFF, RANGES };
+		static Uint8 group[RAIL_MAX_PLANTS];  // by kind and range: 0xff out of view
+		const float wide = t * aspect, side_slope = sqrtf(1 + wide * wide), top_slope = sqrtf(1 + t * t);
+		int counts[B3D_PLANT_KINDS * RANGES] = { 0 };
+		for (int i = 0; i < v->plant_count; ++i)
 		{
-			if (plant_meshes.meshes[kind] == NULL)
+			const RailPlant *p = &v->plants[i];
+			// (A plant's top is 1.8 of its size over its foot, its crown 1.5 across.)
+			const float reach = p->size * 1.9f, d[3] = { p->x - v->position[0], p->y + p->size * 0.9f - v->position[1], p->z - v->position[2] };
+			const float depth = d[0] * forward[0] + d[1] * forward[1] + d[2] * forward[2];
+			const float across = SDL_fabsf(d[0] * right[0] + d[1] * right[1] + d[2] * right[2]);
+			const float over = SDL_fabsf(d[0] * up[0] + d[1] * up[1] + d[2] * up[2]);
+			const bool seen = depth > -reach && across < depth * wide + reach * side_slope && over < depth * t + reach * top_slope;
+			const int range = p->kind == B3D_GRASS || depth < RAIL_PLANTS_NEAR ? NEAR : depth < RAIL_PLANTS_MIDDLE ? MIDDLE : FAR_OFF;
+			group[i] = seen ? (Uint8)(p->kind * RANGES + range) : 0xff;
+			if (seen)
+				++counts[group[i]];
+		}
+		make_plant_meshes(veg, -1, 0, rgb_palette);
+		for (int g = 0; g < (int)COUNTOF(counts) && batch_count < MAX_BATCHES; ++g)
+		{
+			const int kind = g / RANGES, range = g % RANGES;
+			BTBHGPUCustomMesh *mesh = range == NEAR ? plant_meshes.meshes[kind] : plant_meshes.far_meshes[range - 1][kind];
+			if (counts[g] == 0 || mesh == NULL)
 				continue;
 			const int first = instance_count;
 			for (int i = 0; i < v->plant_count && instance_count < MAX_INSTANCES; ++i)
 			{
-				const RailPlant *p = &v->plants[i];
-				if (p->kind != kind)
+				if (group[i] != g)
 					continue;
+				const RailPlant *p = &v->plants[i];
 				const float turn = p->turn * (float)M_PI / 180.0f, c = cosf(turn), sn = sinf(turn), k = p->size;
 				const float wind = sinf(glint_time * 1.6f + p->x * 0.045f + p->z * 0.03f) * 0.6f + sinf(glint_time * 3.7f + p->x * 0.11f) * 0.25f;
 				const float bend = (kind == B3D_GRASS ? 0.35f : kind == B3D_PALM ? 0.05f : 0.015f) * wind;
@@ -1477,13 +1503,10 @@ static bool present_rail(void)
 				write_instance_world(instances + instance_count * 24, &world, p->shade);
 				++instance_count;
 			}
-			if (instance_count == first)
-				continue;
-			casts_shadow[batch_count] = shadows && kind != B3D_GRASS;
 			BTBHGPUSceneGeometryBatch *b = &batches[batch_count++];
 			init_batch(b);
 			b->kind = BTBH_GPU_SCENE_GEOMETRY_CUSTOM_MESH;
-			b->custom_mesh = plant_meshes.meshes[kind];
+			b->custom_mesh = mesh;
 			b->first_instance = (uint32_t)first;
 			b->instance_count = (uint32_t)(instance_count - first);
 			b->albedo_texture = white_texture;
@@ -1661,6 +1684,7 @@ static bool present_rail(void)
 		cover_map[3] = h;
 		blur_ready = true;
 	}
+	flag_prepass(batch_count);
 	BTBHGPUSceneReport report;
 	const bool drawn = btbh_gpu_window_scene_present_instances_with_visibility(window,
 	        shader_paths[SH_MODEL_VERT], shader_paths[SH_ANIMATED_MODEL_VERT],
@@ -1674,6 +1698,11 @@ static bool present_rail(void)
 	        2, 2, 5, 255, &report) == BTBH_GPU_OK;
 	if (!drawn)
 		fprintf(stderr, "warning: rail scene failed: %s\n", report.message);
+	perf_frame.encode_ms = report.cpu_prepare_milliseconds + report.cpu_upload_milliseconds + report.cpu_shadow_encode_milliseconds +
+	                       report.cpu_geometry_encode_milliseconds + report.cpu_post_encode_milliseconds;
+	perf_frame.batches = batch_count;
+	perf_frame.instances = instance_count;
+	perf_frame.draws = report.draw_call_count;
 	if (drawn && blur_ready)
 	{
 		BTBHGPUTextureReport capture_report;
@@ -1689,6 +1718,19 @@ static bool present_rail(void)
 	present_canvas(NULL, 0, false, !drawn, &frame);
 	blur_ready = false;
 	return true;
+}
+
+static bool present_rail_timed(void)
+{
+	if (!dev_perf_on())
+		return present_rail();
+	const Uint64 start = SDL_GetTicksNS();
+	perf_frame = (DevPerfFrame){ .gpu_ms = -1 };
+	const bool shown = present_rail();
+	perf_frame.present_ms = (SDL_GetTicksNS() - start) / 1e6;
+	if (shown)
+		dev_perf_frame(&perf_frame);
+	return shown;
 }
 
 void rgpu_present_ui_again(void)
@@ -2015,7 +2057,7 @@ static void present_ui(const RGPUShowcase *scene)
 	if (ui_published_is(UI_SCREEN_DESTRUCT) && destruct3d_active() && present_destruct())
 		return;
 	// A level flown on the rail (rail.h): its scene, its HUD or the options over it.
-	if (rail_active() && (ui_published_is(UI_SCREEN_RAIL) || (ui_published() != NULL && ui_published()->over_rail)) && present_rail())
+	if (rail_active() && (ui_published_is(UI_SCREEN_RAIL) || (ui_published() != NULL && ui_published()->over_rail)) && present_rail_timed())
 		return;
 	BTBHGPUWindowReport frame;
 	if (!begin_frame(&frame))

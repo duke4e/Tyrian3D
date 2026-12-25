@@ -941,22 +941,22 @@ static float plant_random(Uint32 *seed)
 // A palm's frond: a strip from the crown's top arching out and drooping, folded along its midrib, which is lighter
 // than its blade; the blade cut into leaflets (every other step narrower: a saw's edge seen from above) and shaded
 // by its own slope, so the fronds towards the sun and away from it differ.
-static void palm_frond(PlantBuilder *b, const float leaf[3], float cx, float top_y, float a, float length, float rise,
+// (`steps`: at most 9; fewer for one far off, its edge plain, as wide as the saw's middle.)
+static void palm_frond(PlantBuilder *b, int steps, const float leaf[3], float cx, float top_y, float a, float length, float rise,
                        float droop, float width0, float tone)
 {
 	enum { STEPS = 9 };
 	const float dx = cosf(a), dz = sinf(a);
 	const float side[3] = { -dz, 0, dx };
 	Uint32 left[STEPS + 1], mid[STEPS + 1], right[STEPS + 1];
-	for (int i = 0; i <= STEPS; ++i)
+	for (int i = 0; i <= steps; ++i)
 	{
-		const float t = i / (float)STEPS;
+		const float t = i / (float)steps;
 		const float out = length * t;
 		const float y = top_y + rise * sinf(3.14159f * t * 0.7f) - droop * t * t;
 		const float slope = (rise * 3.14159f * 0.7f * cosf(3.14159f * t * 0.7f) - 2 * droop * t) / length;
 		float width = width0 * sinf(3.14159f * SDL_min(0.08f + t * 1.07f, 1.0f));
-		if (i & 1)
-			width *= 0.6f;
+		width *= steps < STEPS ? 0.8f : (i & 1) ? 0.6f : 1.0f;
 		const float px = cx + dx * out, pz = dz * out;
 		const float up[3] = { -dx * slope, 1, -dz * slope };  // (across x along)
 		const float n_left[3] = { up[0] + 0.6f * side[0], up[1], up[2] + 0.6f * side[2] };
@@ -968,7 +968,7 @@ static void palm_frond(PlantBuilder *b, const float leaf[3], float cx, float top
 		left[i] = plant_vertex(b, px + side[0] * width, y - 0.45f * width, pz + side[2] * width, n_left, blade);
 		right[i] = plant_vertex(b, px - side[0] * width, y - 0.45f * width, pz - side[2] * width, n_right, blade);
 	}
-	for (int i = 0; i < STEPS; ++i)
+	for (int i = 0; i < steps; ++i)
 	{
 		plant_triangle(b, mid[i], left[i], left[i + 1]);
 		plant_triangle(b, mid[i], left[i + 1], mid[i + 1]);
@@ -980,7 +980,8 @@ static void palm_frond(PlantBuilder *b, const float leaf[3], float cx, float top
 // A palm: a leaning, tapering trunk with rings; a crown of two tiers of fronds, the lower long, drooping and dark,
 // the upper short, upright and light, round a dark heart with its nuts (unit: the crown's radius). Until 2026-12-19
 // one tier of flat strips in one green, all facing up: from above "uniformly green stars" (the QA report).
-static void build_palm(PlantBuilder *b, const B3DVegetation *veg)
+// `far`: 1, 2 simpler and simpler ones, for far off.
+static void build_palm(PlantBuilder *b, const B3DVegetation *veg, int far)
 {
 	float leaf[3], trunk[3], dark[3];
 	linear_rgb(veg->colors[0], 1.15f, leaf);
@@ -989,22 +990,23 @@ static void build_palm(PlantBuilder *b, const B3DVegetation *veg)
 		dark[k] = trunk[k] * 0.7f;
 	enum { SIDES = 6, RINGS = 7 };
 	const float top_y = 1.55f, lean = 0.3f;
+	const int sides = far != 0 ? 3 : SIDES, rings = far == 0 ? RINGS : far == 1 ? 3 : 2, steps = far == 0 ? 9 : far == 1 ? 4 : 2;
 	Uint32 ring[RINGS][SIDES];
-	for (int r = 0; r < RINGS; ++r)
+	for (int r = 0; r < rings; ++r)
 	{
-		const float t = r / (float)(RINGS - 1);
+		const float t = r / (float)(rings - 1);
 		const float cx = lean * t * t, cy = top_y * t, radius = 0.11f - 0.05f * t;
-		for (int s = 0; s < SIDES; ++s)
+		for (int s = 0; s < sides; ++s)
 		{
-			const float a = 6.2831853f * s / SIDES;
+			const float a = 6.2831853f * s / sides;
 			const float n[3] = { cosf(a), 0, sinf(a) };
 			ring[r][s] = plant_vertex(b, cx + radius * cosf(a), cy, radius * sinf(a), n, (r & 1) ? trunk : dark);
 		}
 	}
-	for (int r = 0; r + 1 < RINGS; ++r)
-		for (int s = 0; s < SIDES; ++s)
+	for (int r = 0; r + 1 < rings; ++r)
+		for (int s = 0; s < sides; ++s)
 		{
-			const int s2 = (s + 1) % SIDES;
+			const int s2 = (s + 1) % sides;
 			plant_triangle(b, ring[r][s], ring[r + 1][s], ring[r + 1][s2]);
 			plant_triangle(b, ring[r][s], ring[r + 1][s2], ring[r][s2]);
 		}
@@ -1014,14 +1016,16 @@ static void build_palm(PlantBuilder *b, const B3DVegetation *veg)
 	{
 		const float a = 6.2831853f * (f + 0.3f * plant_random(&seed)) / LOWER;
 		const float length = 1.12f + 0.28f * plant_random(&seed);
-		palm_frond(b, leaf, lean, top_y - 0.06f, a, length, 0.2f, 0.7f + 0.3f * plant_random(&seed), 0.2f, 0.8f);
+		palm_frond(b, steps, leaf, lean, top_y - 0.06f, a, length, 0.2f, 0.7f + 0.3f * plant_random(&seed), 0.2f, 0.8f);
 	}
 	for (int f = 0; f < UPPER; ++f)
 	{
 		const float a = 6.2831853f * (f + 0.5f + 0.3f * plant_random(&seed)) / UPPER;
 		const float length = 0.68f + 0.24f * plant_random(&seed);
-		palm_frond(b, leaf, lean, top_y, a, length, 0.36f, 0.35f + 0.2f * plant_random(&seed), 0.16f, 1.1f);
+		palm_frond(b, steps, leaf, lean, top_y, a, length, 0.36f, 0.35f + 0.2f * plant_random(&seed), 0.16f, 1.1f);
 	}
+	if (far != 0)
+		return;
 	// The heart the fronds grow from, and three nuts under it.
 	float heart[3], nut[3];
 	for (int k = 0; k < 3; ++k)
@@ -1100,7 +1104,9 @@ static void tree_leaf(PlantBuilder *b, const float at[3], const float out[3], fl
 // A tree or bush: a crown of four lumpy lobes, dark inside, under leaves standing out of it all over, lighter towards
 // the top and at their tips (unit: the main lobe's radius, about). Until 2026-12-19 the lobes alone, nearly smooth:
 // "bare green balls" beside grass drawn leaf by leaf (the critic on BOTANY, TORM and BONUS).
-static void build_tree(PlantBuilder *b, const B3DVegetation *veg)
+// `far`: 1 fewer and larger leaves on plainer lobes, 2 the lobes alone, plainer still, in the colours its leaves give the
+// crown, for far off.
+static void build_tree(PlantBuilder *b, const B3DVegetation *veg, int far)
 {
 	float leaf[3], light[3];
 	linear_rgb(veg->colors[2], 1.0f, leaf);
@@ -1108,39 +1114,41 @@ static void build_tree(PlantBuilder *b, const B3DVegetation *veg)
 	static const float lobes[4][4] = { { 0, 1.0f, 0, 0.8f }, { 0.45f, 0.85f, 0.2f, 0.52f }, { -0.4f, 0.8f, 0.3f, 0.48f },
 	                                   { 0.05f, 0.9f, -0.45f, 0.48f } };
 	enum { SEG = 12, BANDS = 7 };
+	const int seg = far == 0 ? SEG : far == 1 ? 7 : 5, bands = far == 0 ? BANDS : far == 1 ? 4 : 3;
 	for (int l = 0; l < 4; ++l)
 	{
 		Uint32 grid[BANDS + 1][SEG];
-		for (int r = 0; r <= BANDS; ++r)
+		for (int r = 0; r <= bands; ++r)
 		{
-			const float phi = 3.14159f * r / BANDS;  // from the top down
-			for (int s = 0; s < SEG; ++s)
+			const float phi = 3.14159f * r / bands;  // from the top down
+			for (int s = 0; s < seg; ++s)
 			{
-				const float theta = 6.2831853f * s / SEG;
+				const float theta = 6.2831853f * s / seg;
 				float n[3] = { sinf(phi) * cosf(theta), cosf(phi), sinf(phi) * sinf(theta) };
 				Uint32 seed = (Uint32)(l * 977 + r * 131 + s * 17);
 				const float bump = 1.0f + 0.14f * sinf(3 * theta + l * 1.7f) * sinf(2 * phi) + 0.16f * (plant_random(&seed) - 0.5f);
-				const float radius = lobes[l][3] * bump;
+				const float radius = lobes[l][3] * bump * (far == 2 ? 1.18f : 1.0f);  // (as far as the leaves reach)
 				// The inside of the crown: in the leaves' shade, a little lighter on top.
 				const float up = (n[1] + 1) * 0.5f;
 				float rgb[3];
 				const float speckle = 0.85f + 0.3f * plant_random(&seed);
 				for (int k = 0; k < 3; ++k)
-					rgb[k] = (leaf[k] + (light[k] - leaf[k]) * up * up * 0.5f) * speckle * (0.4f + 0.3f * up);
+					rgb[k] = far == 2 ? (leaf[k] + (light[k] - leaf[k]) * up * up) * speckle * (0.5f + 0.5f * up * up)
+					                  : (leaf[k] + (light[k] - leaf[k]) * up * up * 0.5f) * speckle * (0.4f + 0.3f * up);
 				grid[r][s] = plant_vertex(b, lobes[l][0] + n[0] * radius, lobes[l][1] + n[1] * radius * 0.75f,
 				                          lobes[l][2] + n[2] * radius, n, rgb);
 			}
 		}
-		for (int r = 0; r < BANDS; ++r)
-			for (int s = 0; s < SEG; ++s)
+		for (int r = 0; r < bands; ++r)
+			for (int s = 0; s < seg; ++s)
 			{
-				const int s2 = (s + 1) % SEG;
+				const int s2 = (s + 1) % seg;
 				plant_triangle(b, grid[r][s], grid[r + 1][s2], grid[r + 1][s]);
 				plant_triangle(b, grid[r][s], grid[r][s2], grid[r + 1][s2]);
 			}
 		// Its leaves, on its upper two thirds and round its side.
 		Uint32 seed = (Uint32)(l * 7919 + 13);
-		const int leaves = l == 0 ? 56 : 30;
+		const int leaves = far == 2 ? 0 : (l == 0 ? 56 : 30) / (far == 1 ? 3 : 1);
 		for (int i = 0; i < leaves; ++i)
 		{
 			const float phi = 3.14159f * (0.04f + 0.62f * sqrtf(plant_random(&seed)));
@@ -1153,7 +1161,7 @@ static void build_tree(PlantBuilder *b, const B3DVegetation *veg)
 			const float length = sqrtf(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]);
 			for (int k = 0; k < 3; ++k)
 				out[k] /= length;
-			const float size = lobes[l][3] * (0.42f + 0.3f * plant_random(&seed));
+			const float size = lobes[l][3] * (0.42f + 0.3f * plant_random(&seed)) * (far == 1 ? 1.35f : 1.0f);
 			const float up = (n[1] + 1) * 0.5f;
 			const float tone = (0.62f + 0.5f * up * up) * (0.82f + 0.36f * plant_random(&seed));
 			float rgb[3], tip_rgb[3];
@@ -1216,25 +1224,29 @@ void make_plant_meshes(const B3DVegetation *veg, int tint_hue, int tint_brightne
 	static Uint32 indices[PLANT_VERTICES * 6];
 	const float length = sqrtf(sun_direction[0] * sun_direction[0] + sun_direction[1] * sun_direction[1] +
 	                           sun_direction[2] * sun_direction[2]);
-	for (int kind = 0; kind < B3D_PLANT_KINDS; ++kind)
+	for (int k = 0; k < 3 * B3D_PLANT_KINDS; ++k)
 	{
-		if (plant_meshes.meshes[kind] != NULL)
-			btbh_gpu_custom_mesh_destroy(plant_meshes.meshes[kind]);
-		plant_meshes.meshes[kind] = NULL;
+		const int kind = k % B3D_PLANT_KINDS, far = k / B3D_PLANT_KINDS;
+		BTBHGPUCustomMesh **mesh = far == 0 ? &plant_meshes.meshes[kind] : &plant_meshes.far_meshes[far - 1][kind];
+		if (*mesh != NULL)
+			btbh_gpu_custom_mesh_destroy(*mesh);
+		*mesh = NULL;
+		if (far != 0 && kind == B3D_GRASS)
+			continue;
 		PlantBuilder b = { vertices, indices, 0, 0,
 		                   { -sun_direction[0] / length, -sun_direction[1] / length, -sun_direction[2] / length } };
 		if (kind == B3D_PALM)
-			build_palm(&b, veg);
+			build_palm(&b, veg, far);
 		else if (kind == B3D_TREE)
-			build_tree(&b, veg);
+			build_tree(&b, veg, far);
 		else
 			build_grass(&b, veg);
 		if (b.ic == 0)
 			continue;
 		BTBHGPUCustomMeshReport report;
-		plant_meshes.meshes[kind] = btbh_gpu_window_custom_mesh_create(window, vertices, (uint32_t)(b.vc * sizeof(V3DVertex)),
-		                                                               (uint32_t)b.vc, indices, (uint32_t)b.ic, &report);
-		if (plant_meshes.meshes[kind] == NULL)
+		*mesh = btbh_gpu_window_custom_mesh_create(window, vertices, (uint32_t)(b.vc * sizeof(V3DVertex)), (uint32_t)b.vc, indices,
+		                                           (uint32_t)b.ic, &report);
+		if (*mesh == NULL)
 			fprintf(stderr, "warning: plant mesh: %s\n", report.message);
 	}
 }

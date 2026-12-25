@@ -100,6 +100,11 @@ Sint64 getDelayLeftNS(void)
 	return (Sint64)(target_ns - SDL_GetTicksNS());
 }
 
+Uint64 getDelayLengthNS(void)
+{
+	return target_ns - target_start_ns;
+}
+
 float getDelayProgress(void)
 {
 	const Uint64 now = SDL_GetTicksNS();

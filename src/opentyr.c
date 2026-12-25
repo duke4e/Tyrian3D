@@ -1977,6 +1977,7 @@ static bool settings_menu(bool in_level)
 int main(int argc, char *argv[])
 {
 	mt_srand(time(NULL));
+	dev_start();  // Tyrian3D dev
 	crashlog_init();  // Tyrian3D dev
 
 	printf("\nWelcome to... >> %s %s <<\n\n", opentyrian_str, opentyrian_version);

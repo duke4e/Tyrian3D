@@ -140,6 +140,102 @@ static void log_objects(void)
 	}
 }
 
+void dev_part_done(const char *part)
+{
+	static int on = -1;
+	if (on < 0)
+		on = SDL_getenv("TYR3D_PROFILE") != NULL && SDL_strcasecmp(SDL_getenv("TYR3D_PROFILE"), "cpu") == 0;
+	if (!on)
+		return;
+	static struct
+	{
+		const char *name;
+		Uint64 sum, most;
+	} parts[64];
+	static int count = 0, frames = 0;
+	static Uint64 mark = 0;
+	const Uint64 now = SDL_GetTicksNS();
+	if (part == NULL)
+	{
+		if (++frames > 300)
+		{
+			printf("cpu, ms a frame (the most):");
+			for (int i = 0; i < count; ++i)
+			{
+				printf(" %s %.3f (%.1f)", parts[i].name, parts[i].sum / 300e6, parts[i].most / 1e6);
+				parts[i].sum = parts[i].most = 0;
+			}
+			printf("\n");
+			fflush(stdout);
+			frames = 1;
+		}
+		mark = SDL_GetTicksNS();
+		return;
+	}
+	int i = 0;
+	while (i < count && strcmp(parts[i].name, part) != 0)
+		++i;
+	if (i == (int)COUNTOF(parts))
+		return;
+	if (i == count)
+		parts[count++].name = part;
+	parts[i].sum += now - mark;
+	parts[i].most = SDL_max(parts[i].most, now - mark);
+	mark = SDL_GetTicksNS();
+}
+
+bool dev_perf_on(void)
+{
+	static int on = -1;
+	if (on < 0)
+		on = SDL_getenv("TYR3D_PERF_LOG") != NULL && *SDL_getenv("TYR3D_PERF_LOG") != '\0';
+	return on;
+}
+
+void dev_perf_frame(const DevPerfFrame *shown)
+{
+	static FILE *f = NULL;
+	static Uint64 last = 0;
+	if (f == NULL)
+	{
+		f = fopen(SDL_getenv("TYR3D_PERF_LOG"), "w");
+		if (f == NULL)
+			return;
+		setvbuf(f, NULL, _IOFBF, 1 << 20);  // (written at the end: no disk work within a frame)
+		fprintf(f, "tick clock ahead interval present acquire encode gpu batches instances draws\n");
+	}
+	const Uint64 now = SDL_GetTicksNS();
+	fprintf(f, "%ld %u %.2f %.3f %.3f %.3f %.3f %.3f %u %u %u\n", frame, (unsigned)curLoc, shown->ahead,
+	        last != 0 ? (now - last) / 1e6 : 0.0, shown->present_ms, shown->acquire_ms, shown->encode_ms, shown->gpu_ms,
+	        shown->batches, shown->instances, shown->draws);
+	last = now;
+}
+
+void dev_start(void)
+{
+	FILE *f = fopen("tyrian3d_dev.env", "r");
+	if (f != NULL)
+	{
+		char line[512];
+		while (fgets(line, sizeof(line), f) != NULL)
+		{
+			line[strcspn(line, "\r\n")] = '\0';
+			char *value = strchr(line, '=');
+			if (value == NULL)
+				continue;
+			*value++ = '\0';
+			SDL_setenv_unsafe(line, value, 1);  // (the process's own, which getenv reads)
+			SDL_SetEnvironmentVariable(SDL_GetEnvironment(), line, value, true);  // (and SDL's copy of it)
+		}
+		fclose(f);
+	}
+	const char *path = SDL_getenv("TYR3D_LOG_FILE");
+	if (path == NULL || *path == '\0' || freopen(path, "w", stdout) == NULL)
+		return;
+	setvbuf(stdout, NULL, _IOFBF, 1 << 16);
+	(void)freopen(path, "a", stderr);
+}
+
 // TYR3D_SKIP_TO=<tick>: the level runs unseen until that tick of it, then shows every tick whatever TYR3D_TURBO says. The
 // ticks unseen count as frames, so the frames' numbers (dumps, TYR3D_EXIT_AFTER) are those of a video (TYR3D_RECORD, its
 // frames counted from 1) of the same run.

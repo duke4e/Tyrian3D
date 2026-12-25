@@ -47,6 +47,7 @@ void setDelayContinued(int delay);
 void setTickDelay(int delay);
 void setTickDelayContinued(int delay);
 Sint64 getDelayLeftNS(void);
+Uint64 getDelayLengthNS(void);
 float getDelayProgress(void);
 void wait_delay_precise(void);
 void setDelay2(int delay);

@@ -1125,7 +1125,7 @@ void present_canvas(const CanvasQuad *quads, int quad_count, bool spotlight, boo
 	static int dump_ahead = -1;  // TYR3D_DUMP_AHEAD=1: they do, to check them
 	if (dump_ahead < 0)
 		dump_ahead = SDL_getenv("TYR3D_DUMP_AHEAD") != NULL;
-	const bool tick_frame = ahead == 0 || dump_ahead;
+	const bool tick_frame = ahead == 0 || dump_ahead || rgpu_tick_first;
 	const bool capture = tick_frame && dev_capture_next_frame();
 	if (capture)
 		btbh_gpu_window_request_presented_frame_readback(window);
@@ -1134,6 +1134,7 @@ void present_canvas(const CanvasQuad *quads, int quad_count, bool spotlight, boo
 	hud_under = 0;
 
 	BTBHGPUCanvasReport report;
+	const Uint64 canvas_start = SDL_GetTicksNS();
 	if (btbh_gpu_window_canvas_present(window,
 	        shader_paths[SH_CANVAS_VERT], shader_paths[SH_CANVAS_FRAG], shader_paths[SH_CANVAS_TEXTURED_FRAG],
 	        shader_format, vertices, vertex_count, batches_2d, (uint32_t)batch_count_2d, passes, (uint32_t)pass_count,
@@ -1141,6 +1142,7 @@ void present_canvas(const CanvasQuad *quads, int quad_count, bool spotlight, boo
 	{
 		fprintf(stderr, "warning: canvas present failed: %s\n", report.message);
 	}
+	perf_frame.acquire_ms = (SDL_GetTicksNS() - canvas_start) / 1e6;
 	if (scene_capture != NULL)
 	{
 		// (Released once the GPU is done with it.)

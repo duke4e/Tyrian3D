@@ -1227,12 +1227,35 @@ bool dark_lighting(void)
 	return on && settings3d.effects;
 }
 
+// The opaque surfaces' depth is drawn before them (the renderer's depth prepass), so that a pixel is shaded once, where
+// it shows: terrain under models, crowns over one another, the inner faces of the models (drawn from both sides).
+void flag_prepass(int count)
+{
+	static int on = -1;  // TYR3D_PREPASS=0: none, to compare
+	if (on < 0)
+		on = SDL_getenv("TYR3D_PREPASS") == NULL || SDL_atoi(SDL_getenv("TYR3D_PREPASS")) != 0;
+	if (!on)
+		return;
+	for (int i = 0; i < count; ++i)
+	{
+		BTBHGPUSceneGeometryBatch *b = &batches[i];
+		if (b->transparency_enabled || b->blend_mode != BTBH_GPU_SCENE_BLEND_ALPHA || b->alpha_cutoff > 0 ||
+		    b->stencil_reference != 0 || b->stencil_compare != BTBH_GPU_SCENE_DEPTH_ALWAYS ||
+		    b->animation_library != NULL || b->animation_pose != NULL)
+			continue;
+		b->depth_compare = BTBH_GPU_SCENE_DEPTH_LESS;
+		b->flags2 |= BTBH_GPU_SCENE_BATCH_FLAGS2_DEPTH_PREPASS;
+	}
+}
+
 void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *dst)
 {
 	BTBHGPUWindowReport window_frame;
+	dev_part_done(NULL);
 	if (!begin_frame(&window_frame))
 		return;
 
+	dev_part_done("window");
 	Uint32 colors[256];
 	frame_colors(frame, colors);
 	// The colours the map's tiles are coloured with (and dimmed by tile_fade and tile_filter_dim).
@@ -1368,6 +1391,7 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 		}
 	}
 	presented_frame = l3d_frame_number;
+	dev_part_done("begin");
 
 	// Layers that background maps were drawn into get the map's tiles beneath them.
 	bool native[L3D_MAX_LAYERS] = { false };
@@ -1413,6 +1437,7 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 			layer_speed[frame->backgrounds[i].layer] = background_speed[frame->backgrounds[i].set & 3];
 	}
 
+	dev_part_done("atlas");
 	const float logical_w = (float)window_frame.logical_width, logical_h = (float)window_frame.logical_height;
 	const Layout3D layout = layout_3d(logical_w, logical_h, dst);
 	CanvasQuad quads[MAX_CANVAS_QUADS];
@@ -1433,6 +1458,7 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 		build_hud(hud, frame, layout.split);
 		btbh_gpu_texture_update_rgba8(screen_texture, (const uint8_t *)screen_rgba, 0, 0, SCREEN_W, SCREEN_H);
 		hud_panel_hd(hud);
+		dev_part_done("hud");
 	}
 	playfield_text_quads(&layout);
 	debug_status_quads(logical_w, logical_h);
@@ -1544,10 +1570,12 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	// What stands on the ground stands on it as drawn, the layers' objects in the game's order
 	// (stand_lift, layer_base): with the planes' heights and the camera known.
 	const Uint64 lift_start = SDL_GetPerformanceCounter();
+	dev_part_done("camera");
 	setup_stand(frame, composed, heights);
 	compute_object_lifts(frame, heights);
 	hide_in_solids(frame);
 	profile_lift_ticks += SDL_GetPerformanceCounter() - lift_start;
+	dev_part_done("lifts");
 	add_outside_shade(&camera, reference_height, layout.panel[2] > 0 ? layout.panel[0] : logical_w, logical_w, logical_h);
 	prepare_tile_atlas();
 
@@ -1560,6 +1588,7 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	for (int i = 0; i < frame->background_count; ++i)
 		layer_set[frame->backgrounds[i].layer] = frame->backgrounds[i].set;
 
+	dev_part_done("motion");
 	int instance_count = 0;
 	int batch_count = 0;
 	for (int l = 0; l < frame->layer_count; ++l)
@@ -1600,7 +1629,9 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	}
 
 	add_composed_batches(frame, composed, &camera, heights, colors, new_frame, &instance_count, &batch_count);
+	dev_part_done("composed");
 	add_background_batches(frame, composed, &camera, heights, tile_colors, &instance_count, &batch_count);
+	dev_part_done("backgrounds");
 	const int first_star_batch = batch_count;
 	add_star_batch(frame, composed, &camera, heights, colors, &instance_count, &batch_count);
 	// (Deep space lies far under all that casts shadows: none falls on it.)
@@ -1614,10 +1645,13 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	add_meteor_batch(frame, steady, heights, &instance_count, &batch_count);
 	add_deep_star_batch(frame, steady, heights, colors, &instance_count, &batch_count);
 	const int end_space_batch = batch_count;
+	dev_part_done("space");
 	add_cloud_batches(heights, &camera, new_frame, &instance_count, &batch_count);
+	dev_part_done("clouds");
 	add_weather_batch(frame, steady, heights, &instance_count, &batch_count);
 	add_bird_batch(frame, steady, heights, &instance_count, &batch_count);
 	const int first_object_batch = batch_count;
+	dev_part_done("weather");
 	// (What stands on the ground first, while the solids' covers are marked as such: Draw groups, render_gpu_terrain.c.)
 	add_object_batches(frame, colors, true, &instance_count, &batch_count);
 	add_volume_batches(frame, true, &instance_count, &batch_count);
@@ -1629,6 +1663,7 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	if (settings3d.effects)
 		add_debris_batch(&instance_count, &batch_count);
 	log_clipping(frame);  // TYR3D_LOG_CLIP
+	dev_part_done("objects");
 
 	// Shadows: objects (models and volumetric sprites) cast the sun's shadow; the unlit surfaces
 	// (layers, background tiles, volumetric sprites) darken in it, lit models are shaded by it. The
@@ -1654,6 +1689,7 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	}
 	for (int i = first_particle_batch; i < batch_count; ++i)
 		casts_shadow[i] = 0;
+	dev_part_done("particles");
 	// Dark levels: what the shader's darkness doesn't reach (see-through unlit surfaces: clouds,
 	// smoke) darkens as much.
 	if (starShowVGASpecialCode == 2 && processorType >= 2 && dark_lighting())
@@ -1677,6 +1713,8 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	for (int i = first_star_batch; i < batch_count; ++i)
 		if (i < first_object_batch || i >= first_particle_batch)
 			batches[i].ssao_mode = BTBH_GPU_SCENE_SSAO_NONE;
+
+	flag_prepass(batch_count);
 
 	BTBHGPUSceneLighting lighting;
 	scene_lighting(&lighting, &shown_view.camera, shadows, true);  // (the steady view: the shadows don't shake)
@@ -1743,6 +1781,7 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	// The clouds' medium and the explosions' plumes (render_gpu_volumes.c), for this present alone.
 	const bool volumes = set_volumes(frame, &camera, heights);
 	const Uint8 *void_rgb = (const Uint8 *)&colors[void_index];
+	dev_part_done("lights");
 	BTBHGPUSceneReport scene_report;
 	const BTBHGPUResult presented = btbh_gpu_window_scene_present_instances_with_visibility(window,
 	        shader_paths[SH_MODEL_VERT], shader_paths[SH_ANIMATED_MODEL_VERT],
@@ -1755,6 +1794,13 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	        &lighting, &post, instances, instance_count, instance_count, batches, NULL, casts_shadow, batch_count,
 	        (Uint8)lroundf(255.0f * srgb_to_linear(void_rgb[0])), (Uint8)lroundf(255.0f * srgb_to_linear(void_rgb[1])),
 	        (Uint8)lroundf(255.0f * srgb_to_linear(void_rgb[2])), 255, &scene_report);
+	perf_frame.encode_ms = scene_report.cpu_prepare_milliseconds + scene_report.cpu_upload_milliseconds +
+	                       scene_report.cpu_shadow_encode_milliseconds + scene_report.cpu_geometry_encode_milliseconds +
+	                       scene_report.cpu_post_encode_milliseconds;
+	dev_part_done("scene");
+	perf_frame.batches = batch_count;
+	perf_frame.instances = instance_count;
+	perf_frame.draws = scene_report.draw_call_count;
 	if (volumes)
 		clear_volumes();
 	if (presented != BTBH_GPU_OK)
@@ -1780,6 +1826,7 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 		       scene_report.radiance_cascades.internal_height);
 
 	present_canvas(quads, quad_count, spotlight, false, &window_frame);
+	dev_part_done("canvas");
 	blur_ready = false;
 }
 
