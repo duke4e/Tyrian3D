@@ -505,7 +505,10 @@ def boss_template(src):
 
 BODY = 212    # (tyrian2.c GBC_BODY: link d1's enemies one body)
 FIRE = 213    # (tyrian2.c GBC_FIRE: how much the level's enemies fire; the level's "fire")
-STING = 180   # percent of their own that its shots do: a GBC hit takes a third of a new ship, a PC plain shot 2 of its 10
+# Percent of their own that its shots do: the PC's. (180 on 2026-12-24, as a GBC hit takes a third of a new ship and a PC plain
+# shot 2 of its 10: with its volleys too much, the user the day after. What one takes at most, and the moment without harm
+# after one: tyrian2.c GBC_SHOT_MOST, GBC_MERCY.)
+STING = 100
 # (pieces of an original's boss left out: APPROACH's (SPACE ATK's) two orbs only their outer halves, the left one's left
 # and the right one's right, the user 2026-11-11: "lijeva kugla nebi trebala imati desnu polovicu")
 BOSS_LEAVE_OUT = {(4, "APPROACH"): {803, 805, 806, 808}}

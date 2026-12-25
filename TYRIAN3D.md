@@ -887,7 +887,10 @@ The levels of Tyrian 2000 for the Game Boy Color (World Tree Games, 2000; never 
     to a quarter of a minute late (`build.py` `LATE`); LAVA I has its boss, the fire that circles while thirty figures count
     down and flies off after them, drawn as CORE's great fire (`boss.py`, one pass without a loop; event 67's d5, the ticks a
     figure stands: `level_timer_unit`);
-  - a hit costs what it does there: 180 percent of the PC shot's (`build.py` `STING`), a third of a new ship.
+  - but a hit costs what a PC shot's does (`build.py` `STING`; for a day 180 percent, as the GBC's take a third of a new
+    ship: "Nekoliko udaraca metaka za redom nas odmah ubije", the user, 2026-12-25; one took 4-5 in the middle and up to 13,
+    the originals' 1-3, and up to 15 came in a second). One takes 4 at most, on every difficulty, and after one that hurt the ship the
+    next ones do nothing for 9 ticks, a third of a second (`tyrian2.c` `GBC_SHOT_MOST`, `GBC_MERCY`).
   How it stands (`versus.md`, Normal, medians, GBC and here): 5.5 and 5.2 enemies at once, 1.4 and 1.9 shots in the air
   (2.6 and more before), 144 and 144 seconds, the longest empty stretch 2 and 4 s; of the time the GBC's enemies
   are on the screen ours stand in the same place 83 percent (`tools/gbc/coverage.py`; 20 of the 24 levels 90 to
@@ -968,9 +971,8 @@ The levels of Tyrian 2000 for the Game Boy Color (World Tree Games, 2000; never 
   (Easy half, Hard 1.5x), shared among an object's PC parts by their armour; it fires one gun, as a GBC
   enemy has (`gbc_fire`: the first of its PC guns that fires by itself, or its first), at the type's pace
   (bytes 5 and 6), none where it has none, and a group given a gun (command 0e) gets an event 31 (d6 1: the
-  same, its launches as they are). Its enemies' shots hurt as the GBC's do on its difficulty (a gun's damage +
-  the difficulty - 1, `$054d`: one more on Hard), but for Easy, where the point less left most of them half the
-  originals' (until 2026-12-21). Where a level still
+  same, its launches as they are). Its enemies' shots hurt the same on every difficulty, as the PC's do (the GBC's a
+  gun's damage + the difficulty - 1, `$054d`: one more on Hard until 2026-12-25). Where a level still
   costs the ship well over its PC original, its enemies fire less often (`episode.py` `FIRE_PACE`: SAVARA's
   boss aims 6-point shots every 2 ticks from two pieces, 4 times slower; JUNGLE, DESERT, AST.BONUS, SPACE
   ATK). Measured with `TYR3D_LOG_BALANCE` (each level and its original on Easy in Arcade, the autopilot

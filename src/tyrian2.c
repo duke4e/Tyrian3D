@@ -761,6 +761,13 @@ static bool gbc_shots_full(unsigned int i)
 	return flying >= GBC_SHOT_MAX;
 }
 
+// Tyrian3D: episode 7's shots come in volleys, and three or four at once took a new ship whole (its armour 10, its shield
+// 5; the user, 2026-12-25: "Nekoliko udaraca metaka za redom nas odmah ubije"). One takes GBC_SHOT_MOST at most, and for
+// GBC_MERCY ticks (a third of a second) after one has hurt the ship the next ones that hit it burst without harm.
+#define GBC_SHOT_MOST 4
+#define GBC_MERCY 9
+static int gbc_mercy[2];  // (by player: the ticks left)
+
 // Tyrian3D dev: the enemy that fired each enemy shot (TYR3D_LOG_BALANCE's hits)
 static JE_word shot_from[ENEMY_SHOT_MAX];
 
@@ -966,7 +973,7 @@ static void gbc_fire(struct JE_SingleEnemyType *en, int pace, bool plain)
 // least; all that fire wait d3 percent of their time between shots, 0 as it is, and none fires more often than every d6
 // ticks: ICE EXIT's fighters, which the GBC has fire every 11 ticks into its ten shots at most.)
 #define GBC_PACE_LEAST 30   // ticks between shots a level's pace goes down to (a turret fired an unbroken string)
-// And its shots may hurt more, sting percent of what they do (d4, 0 as it is): the GBC's take a third of a new ship.
+// And its shots may hurt more, sting percent of what they do (d4, 0 as it is).
 static struct { int nth, apart, pace, gun, least, sting; } gbc_arm;  // (gun: another episode's, arm_quiet)
 static int gbc_unarmed = 0;
 static unsigned int gbc_armed_next = 0;
@@ -3243,13 +3250,12 @@ enemy_still_exists:
 								enemyShot[b].sx = tempX + weapons[temp3].bx[tempPos] + tempMapXOfs;
 								enemyShot[b].sy = tempY + weapons[temp3].by[tempPos];
 								enemyShot[b].sdmg = weapons[temp3].attack[tempPos];
-								// Tyrian3D: episode 7's shots hurt as the GBC's do on its difficulty, one more on Hard (a gun's
-								// damage + the difficulty - 1, $054d); on Easy not the point less, which halved most of them
-								if ((episodeNum == EPISODE_GBC || gbc_arm.sting > 0) && enemyShot[b].sdmg > 0 && enemyShot[b].sdmg < 100)
-								{
-									const int hurts = enemyShot[b].sdmg + (episodeNum == EPISODE_GBC ? SDL_max(0, difficultyLevel - DIFFICULTY_NORMAL) : 0);
-									enemyShot[b].sdmg = SDL_min(99, gbc_arm.sting > 0 ? (hurts * gbc_arm.sting + 50) / 100 : hurts);
-								}
+								// Tyrian3D: a level's sting (event 213), and what one of episode 7's takes at most. (Its shots hurt
+								// the same on every difficulty, as the PC's; the GBC's a point more on Hard, $054d: until 2026-12-25)
+								if (gbc_arm.sting > 0 && enemyShot[b].sdmg > 0 && enemyShot[b].sdmg < 100)
+									enemyShot[b].sdmg = SDL_min(99, (enemyShot[b].sdmg * gbc_arm.sting + 50) / 100);
+								if (episodeNum == EPISODE_GBC && enemyShot[b].sdmg < 100)
+									enemyShot[b].sdmg = SDL_min(enemyShot[b].sdmg, GBC_SHOT_MOST);
 								enemyShot[b].tx = weapons[temp3].tx;
 								enemyShot[b].ty = weapons[temp3].ty;
 								enemyShot[b].duration = weapons[temp3].del[tempPos];
@@ -3942,6 +3948,7 @@ start_level_first:
 	pace_tick = quiet_ticks = gbc_unarmed = 0;
 	gbc_armed_next = 0;
 	memset(&gbc_arm, 0, sizeof(gbc_arm));
+	memset(gbc_mercy, 0, sizeof(gbc_mercy));
 
 	JE_drawOptionLevel();
 
@@ -4721,6 +4728,10 @@ draw_player_shot_loop_end:
 	if (!endLevel)
 	{    /*MAIN DRAWING IS STOPPED STARTING HERE*/
 
+		for (uint i = 0; i < COUNTOF(gbc_mercy); ++i)
+			if (gbc_mercy[i] > 0)
+				--gbc_mercy[i];
+
 		/* Draw Enemy Shots */
 		for (int z = 0; z < ENEMY_SHOT_MAX; z++)
 		{
@@ -4782,8 +4793,10 @@ draw_player_shot_loop_end:
 
 							JE_setupExplosion(tempX, tempY, 0, 0, false, false);
 
-							if (player[i].invulnerable_ticks == 0)
+							if (player[i].invulnerable_ticks == 0 && gbc_mercy[i] == 0)
 							{
+								if (episodeNum == EPISODE_GBC)
+									gbc_mercy[i] = GBC_MERCY;
 								dev_balance("hit", shot_from[z]);  // Tyrian3D dev
 								if ((temp = JE_playerDamage(temp, &player[i])) > 0)
 								{
