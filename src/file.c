@@ -82,7 +82,13 @@ bool data_dir_ask(void)
 	{
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Tyrian3D",
 		                         "Tyrian3D plays the data of Tyrian 2000 (freeware), which it doesn't include.\n\n"
+#ifdef TARGET_WIN32
+		                         "\"Get Tyrian 2000.cmd\" beside the game downloads it: cancel the next window, run that and "
+		                         "start the game again. If you have the game already, choose the folder with its files "
+		                         "(tyrian1.lvl and the rest).", NULL);
+#else
 		                         "Choose the folder that has the game's files (tyrian1.lvl and the rest).", NULL);
+#endif
 		chosen_dir_done = false;
 		chosen_dir[0] = '\0';
 		SDL_ShowOpenFolderDialog(chosen_folder, NULL, NULL, NULL, false);

@@ -16,7 +16,7 @@ version 2 (`COPYING`). The parts it is built from, and the tools its assets were
 | SDL 3 | Sam Lantinga and contributors | zlib | `licenses/SDL3-LICENSE.txt` in the app (from Homebrew) |
 | SDL_shadercross (build tool) | the SDL team | zlib | `external/btbh-renderer/external/SDL_shadercross/LICENSE.txt` |
 | Open Asset Import Library (assimp) | the assimp team | BSD-3-Clause | `licenses/assimp-LICENSE.txt` in the app (from Homebrew) |
-| uthash | Troy D. Hanson | BSD | `external/btbh-renderer/external/uthash/LICENSE` |
+| zlib, minizip, pugixml, poly2tri, kubazip, PolyClipping, RapidJSON, stb, utfcpp (assimp's and the game's libraries, in the Windows release) | their authors | zlib, MIT, BSD, Boost and public domain, each in its file | the release's `licenses` folder |
 | TinySoundFont, TinyMidiLoader | Bernhard Schelling | MIT | `external/tinysoundfont/LICENSE` |
 | GeneralUser GS SoundFont | S. Christian Collins | free to use, see its license | `data/soundfonts/GeneralUser-GS-LICENSE.txt` (in the repository) |
 | Kenney Space Kit (placeholder models) | Kenney | CC0 | `assets/models/kenney-space-kit/License.txt` |

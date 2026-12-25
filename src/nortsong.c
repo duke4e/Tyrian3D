@@ -231,6 +231,12 @@ static Uint8 *load_sfx_replacement(size_t i, const SDL_AudioSpec *dstSpec, int *
 	char name[64], path[1024];
 	sfx_file_name(i, name, sizeof(name));
 	snprintf(path, sizeof(path), "%s/sfx/%s", data_dir(), name);
+	// (the player's own copy of the game's data, elsewhere, has none: those beside the program)
+	if (!SDL_GetPathInfo(path, NULL))
+	{
+		const char *base = SDL_GetBasePath();
+		snprintf(path, sizeof(path), "%sdata/sfx/%s", base != NULL ? base : "", name);
+	}
 	SDL_AudioSpec spec;
 	Uint8 *wav = NULL;
 	Uint32 length = 0;

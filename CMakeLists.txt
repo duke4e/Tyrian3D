@@ -174,21 +174,44 @@ target_include_directories(tyrian3d PRIVATE "${BTBH_DIR}/external/raylib/src/ext
 # TinySoundFont (MIT, external/tinysoundfont) plays the music as MIDI (src/music_midi.c).
 target_include_directories(tyrian3d PRIVATE "${CMAKE_SOURCE_DIR}/external/tinysoundfont")
 # Upstream OpenTyrian always builds with NDEBUG; some of its asserts fire on valid Tyrian 2000 data.
-target_compile_definitions(tyrian3d PRIVATE
-    NDEBUG
-    TYRIAN_DIR="${CMAKE_SOURCE_DIR}/data/tyrian2000"
-    TYR3D_SHADER_DIR="${TYR3D_SHADER_DIR}"
-    TYR3D_MODEL_DIR="${CMAKE_SOURCE_DIR}/assets/models"
-    TYR3D_SIDES_DIR="${CMAKE_SOURCE_DIR}/assets/sides"
-    TYR3D_TERRAIN_DIR="${CMAKE_SOURCE_DIR}/assets/terrain"
-    TYR3D_FONT_DIR="${CMAKE_SOURCE_DIR}/assets/fonts"
-    TYR3D_FEEDBACK_DIR="${CMAKE_SOURCE_DIR}/export/feedback"
-    TYR3D_CONTENT_DIR="${CMAKE_SOURCE_DIR}/assets/content"
-    TYR3D_CUSTOM_DIR="${CMAKE_SOURCE_DIR}/data/custom"
-    TYR3D_SOUNDFONT_DIR="${CMAKE_SOURCE_DIR}/data/soundfonts"
-    TYR3D_VOICES_DIR="${CMAKE_SOURCE_DIR}/data/voices"
-    TYR3D_UPSCALE_DIR="${CMAKE_SOURCE_DIR}/data/hd"
-)
+target_compile_definitions(tyrian3d PRIVATE NDEBUG)
+# TYR3D_PORTABLE: a build for others (tools/release_windows.py). It knows none of this computer's folders and finds what
+# it needs beside itself (src/paths3d.c, src/file.c).
+option(TYR3D_PORTABLE "Look for the game's files beside the program only" OFF)
+if(TYR3D_PORTABLE)
+    target_compile_definitions(tyrian3d PRIVATE
+        TYRIAN_DIR="data"
+        TYR3D_FEEDBACK_DIR="feedback"
+        TYR3D_SHADER_DIR=""
+        TYR3D_MODEL_DIR=""
+        TYR3D_SIDES_DIR=""
+        TYR3D_TERRAIN_DIR=""
+        TYR3D_FONT_DIR=""
+        TYR3D_CONTENT_DIR=""
+        TYR3D_CUSTOM_DIR=""
+        TYR3D_SOUNDFONT_DIR=""
+        TYR3D_VOICES_DIR=""
+        TYR3D_UPSCALE_DIR=""
+    )
+    if(MSVC)
+        target_link_options(tyrian3d PRIVATE "/PDBALTPATH:tyrian3d.pdb")
+    endif()
+else()
+    target_compile_definitions(tyrian3d PRIVATE
+        TYRIAN_DIR="${CMAKE_SOURCE_DIR}/data/tyrian2000"
+        TYR3D_SHADER_DIR="${TYR3D_SHADER_DIR}"
+        TYR3D_MODEL_DIR="${CMAKE_SOURCE_DIR}/assets/models"
+        TYR3D_SIDES_DIR="${CMAKE_SOURCE_DIR}/assets/sides"
+        TYR3D_TERRAIN_DIR="${CMAKE_SOURCE_DIR}/assets/terrain"
+        TYR3D_FONT_DIR="${CMAKE_SOURCE_DIR}/assets/fonts"
+        TYR3D_FEEDBACK_DIR="${CMAKE_SOURCE_DIR}/export/feedback"
+        TYR3D_CONTENT_DIR="${CMAKE_SOURCE_DIR}/assets/content"
+        TYR3D_CUSTOM_DIR="${CMAKE_SOURCE_DIR}/data/custom"
+        TYR3D_SOUNDFONT_DIR="${CMAKE_SOURCE_DIR}/data/soundfonts"
+        TYR3D_VOICES_DIR="${CMAKE_SOURCE_DIR}/data/voices"
+        TYR3D_UPSCALE_DIR="${CMAKE_SOURCE_DIR}/data/hd"
+    )
+endif()
 if(MSVC)
     target_compile_options(tyrian3d PRIVATE /W3)
 else()
