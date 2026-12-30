@@ -118,6 +118,31 @@ static int ground_brightness(void)
 	return brightness;
 }
 
+const Uint32 *b3d_map_colors(int set)
+{
+	static unsigned int made_for[B3D_SETS];  // b3d_map_generation + 1
+	static Uint32 pixels[B3D_SETS][256];
+	Uint32 *count = pixels[set - 1];
+	if (made_for[set - 1] == b3d_map_generation + 1)
+		return count;
+	made_for[set - 1] = b3d_map_generation + 1;
+	memset(count, 0, sizeof(pixels[0]));
+
+	const MapSet m = map_set(set);
+	Uint32 shown[B3D_TILES_PER_SET] = { 0 };
+	for (int i = 0; i < m.width * m.rows; ++i)
+	{
+		const ptrdiff_t offset = m.map[i] != NULL ? m.map[i] - m.first_tile : -1;
+		if (offset >= 0 && offset % m.tile_stride == 0 && offset / m.tile_stride < m.tile_count)
+			++shown[offset / m.tile_stride];
+	}
+	for (int k = 0; k < m.tile_count; ++k)
+		for (int p = 0; p < B3D_TILE_W * B3D_TILE_H && shown[k] > 0; ++p)
+			count[m.first_tile[k * m.tile_stride + p]] += shown[k];
+	count[0] = 0;
+	return count;
+}
+
 static void remap_colors(const L3DBackground *b, bool blend, Uint8 remap[256])
 {
 	const int below = blend ? ground_brightness() : 0;
@@ -1100,15 +1125,18 @@ void b3d_composed_backgrounds(const L3DFrame *frame, bool composed[L3D_MAX_BACKG
 		return;
 	}
 	int last = -1;
+	bool shows = false;  // whether a map up to here shows anything
 	for (int i = 0; i < frame->background_count; ++i)
 	{
 		const L3DBackground *b = &frame->backgrounds[i];
+		shows |= !b3d_map_empty(b->set);
 		// A blended background of clouds isn't blended in the 3D view (its clouds are the canvas),
 		// nor one that is a solid, nor an empty one (episode 6's GRAVITRON: composed, its space
 		// would hide the deep stars).
 		const bool blended = b->blend && !(b3d_clouds && b3d_set_has_clouds(b->set)) && !b3d_solid_background(frame, b) &&
 		                     !b3d_map_empty(b->set);
-		if (b->effect_count > 0 || blended)
+		// (A filter over nothing but stars changes nothing: DREAD-NOT, whose deep space was a black sheet.)
+		if ((b->effect_count > 0 && (shows || !frame->space)) || blended)
 			last = i;
 	}
 	for (int i = 0; i < frame->background_count; ++i)

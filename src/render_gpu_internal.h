@@ -483,16 +483,22 @@ const float *motion_finish(int instance_count);
 enum
 {
 	MOTION_OBJECT = 1, MOTION_VOLUME, MOTION_PLANE_PLANT, MOTION_DEEP_STAR, MOTION_NEBULA, MOTION_WEATHER, MOTION_PLANET,
-	MOTION_METEOR, MOTION_BIRD, MOTION_STAR
+	MOTION_METEOR, MOTION_BIRD, MOTION_STAR, MOTION_COPY
 };
 
+// The outlines' copies (render_gpu_3d.c add_outlines): round a ship, its dark edge's and its light line's; round a shot.
+#define SHIP_EDGE_COPIES 12
+#define SHIP_LIGHT_COPIES 8
+#define SHOT_COPIES 8
+#define SHOTS_COPIED 64
+#define OUTLINE_COPIES (2 * (SHIP_EDGE_COPIES + SHIP_LIGHT_COPIES) + SHOTS_COPIED * SHOT_COPIES)
 #define MAX_INSTANCES (L3D_MAX_LAYERS + L3D_MAX_OBJECTS + MAX_TILES + MAX_STARS + L3D_MAX_BACKGROUNDS + P3D_MAX_PARTICLES + \
-                       L3D_MAX_GLOWS + DEEP_STARS + NEBULA_PATCHES + 2 + WEATHER_FLAKES + 32 + 64 + MAX_PLANTS + MAX_CLOUD_PUFFS)
+                       L3D_MAX_GLOWS + DEEP_STARS + NEBULA_PATCHES + 2 + WEATHER_FLAKES + 32 + 64 + MAX_PLANTS + MAX_CLOUD_PUFFS + OUTLINE_COPIES)
 // Background tiles: per background, a batch for each of its cells mirrored or not and fading
 // either way or not at all (B3D_ATLAS_CELLS covers the cells of all three backgrounds).
 // Terrain: rows of the three backgrounds' maps drawn at most.
 #define MAX_TERRAIN_ROW_DRAWS 192
-#define MAX_BATCHES (L3D_MAX_LAYERS + M3D_MAX_MODELS * 4 + L3D_MAX_OBJECTS + B3D_ATLAS_CELLS * 12 + 1 + L3D_MAX_BACKGROUNDS + P3D_KIND_COUNT + 1 + 1 + MAX_TERRAIN_ROW_DRAWS * 4 + 20)
+#define MAX_BATCHES (L3D_MAX_LAYERS + M3D_MAX_MODELS * 4 + L3D_MAX_OBJECTS + B3D_ATLAS_CELLS * 12 + 1 + L3D_MAX_BACKGROUNDS + P3D_KIND_COUNT + 1 + 1 + MAX_TERRAIN_ROW_DRAWS * 4 + 20 + 4 + SHOTS_COPIED)
 extern float instances[MAX_INSTANCES * 24];
 extern BTBHGPUSceneGeometryBatch batches[MAX_BATCHES];
 extern bool glowing_shot_batch[MAX_BATCHES];
@@ -518,6 +524,7 @@ extern int clip_surface_count;
 bool clip_log_on(void);
 Mat4 object_transform(const L3DObject *object, const LoadedModel *loaded, float height);
 void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], bool ground, int *instance_count, int *batch_count);
+void add_outlines(const Camera3D *camera, float window_w, float window_h, int *instance_count, int *batch_count);
 #define SHEET_SPRITES (V3D_COLUMNS * V3D_ROWS)
 
 struct VolumeSheet
@@ -700,7 +707,7 @@ Uint32 hash32(Uint32 x);
 float hash_unit(Uint32 x);
 float smooth_noise(float t, Uint32 seed);
 void add_deep_star_batch(const L3DFrame *frame, const Camera3D *camera, const float *heights, const Uint32 colors[256], int *instance_count, int *batch_count);
-void add_nebula_batch(const L3DFrame *frame, const Camera3D *camera, const float *heights, int *instance_count, int *batch_count);
+void add_nebula_batch(const L3DFrame *frame, const Uint32 colors[256], const Camera3D *camera, const float *heights, int *instance_count, int *batch_count);
 void add_weather_batch(const L3DFrame *frame, const Camera3D *camera, const float *heights, int *instance_count, int *batch_count);
 void add_planet_batch(const L3DFrame *frame, const Camera3D *camera, const float *heights, int *instance_count, int *batch_count);
 void add_meteor_batch(const L3DFrame *frame, const Camera3D *camera, const float *heights, int *instance_count, int *batch_count);

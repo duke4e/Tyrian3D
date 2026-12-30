@@ -14,6 +14,7 @@
 #include "palette.h"
 #include "params.h"
 #include "player.h"
+#include "render_gpu.h"
 #include "sprite.h"
 #include "tyrian2.h"
 #include "varz.h"
@@ -133,10 +134,15 @@ static void log_objects(void)
 	for (int o = 0; o < l3d_frame.object_count; ++o)
 	{
 		const L3DObject *object = &l3d_frame.objects[o];
-		printf("object: frame %ld %s look %c%u at %.0f,%.0f layer %d group %u:%u standin %u\n", frame,
+		float box[4];  // (where its model is in the window, in thousandths, and what it is: L3D_KEY_*)
+		char where[64] = "";
+		if (rgpu_object_box(o, box))
+			snprintf(where, sizeof(where), " box %.1f,%.1f,%.1f,%.1f", box[0] * 1000, box[1] * 1000, box[2] * 1000, box[3] * 1000);
+		printf("object: frame %ld %s look %c%u at %.0f,%.0f layer %d group %u:%u standin %u key %x%s\n", frame,
 		       object->model >= 0 && object->model < m3d_model_count ? m3d_models[object->model].name : "-",
 		       object->enemy_sheet ? object->enemy_sheet : '-', object->enemy_sprite, object->x, object->y,
-		       (int)object->layer, (unsigned)object->group, (unsigned)object->group_link, (unsigned)object->standin);
+		       (int)object->layer, (unsigned)object->group, (unsigned)object->group_link, (unsigned)object->standin,
+		       (unsigned)object->key, where);
 	}
 }
 

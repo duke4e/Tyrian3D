@@ -17,9 +17,9 @@ typedef enum
 {
 	P3D_SCORCH, // drawn blended (first), lying on the ground: the burnt mark a ground explosion leaves
 	P3D_SMOKE,  // drawn blended, billowing
-	P3D_GLOW,   // drawn additively: flashes, sparks, embers (soft dots)
+	P3D_GLOW,   // drawn additively: flashes, sparks, embers (soft dots, drawn out along their way as they fly)
 	P3D_FIRE,   // drawn blended: billowing fire (noisy puffs)
-	P3D_RING,   // drawn additively: shock waves
+	P3D_RING,   // drawn additively: how far a Nova or a field reaches
 	P3D_DEBRIS, // drawn as lit chunks, tumbling while they fly (render_gpu.c add_debris_batch)
 	P3D_KIND_COUNT
 } P3DKind;

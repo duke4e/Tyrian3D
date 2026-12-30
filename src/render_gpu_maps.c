@@ -191,6 +191,112 @@ static void lava_colors(const Uint8 remap[256], const Uint32 colors[256], Uint32
 	}
 }
 
+// A ground in glaring colours takes the eye from what flies over it, and what is of its colour is lost there: THE CORE's
+// scarlet, twice as strong as the next level's, with orange shots and red rocks over it. Such a level's maps are drawn
+// calmer, as the mean strength of its lowest map's colours (OKLab chroma) is over GRADE_CALM: its shades go darker, the
+// middle ones most, and a little greyer, while its lights stay as they are - a dark crust with its cracks aglow. (All of
+// it as much greyer, THE CORE was a floor of pink brick.) The hues stay, greys stay, and so does every level under it.
+// TYR3D_GRADE=0: as they are in the palette; =1 also prints how strong a map is.
+#define GRADE_CALM 0.07f
+#define GRADE_FULL 0.15f    // the strength from which it is done in full
+#define GRADE_GREYER 0.3f   // so much of the shades' colour goes
+#define GRADE_DARKER 0.5f  // and so much of their light
+#define GRADE_LIGHTS 0.76f  // (OKLab lightness) a light: left alone
+
+static void to_oklab(const Uint8 rgb[3], float lab[3])
+{
+	const float r = srgb_to_linear(rgb[0]), g = srgb_to_linear(rgb[1]), b = srgb_to_linear(rgb[2]);
+	const float l = cbrtf(0.4122214708f * r + 0.5363325363f * g + 0.0514459929f * b);
+	const float m = cbrtf(0.2119034982f * r + 0.6806995451f * g + 0.1073969566f * b);
+	const float s = cbrtf(0.0883024619f * r + 0.2817188376f * g + 0.6299787005f * b);
+	lab[0] = 0.2104542553f * l + 0.7936177850f * m - 0.0040720468f * s;
+	lab[1] = 1.9779984951f * l - 2.4285922050f * m + 0.4505937099f * s;
+	lab[2] = 0.0259040371f * l + 0.7827717662f * m - 0.8086757660f * s;
+}
+
+static Uint8 linear_to_srgb(float x)
+{
+	x = SDL_clamp(x, 0.0f, 1.0f);
+	return (Uint8)lroundf(255.0f * (x <= 0.0031308f ? 12.92f * x : 1.055f * powf(x, 1 / 2.4f) - 0.055f));
+}
+
+static void from_oklab(const float lab[3], Uint8 rgb[3])
+{
+	float l = lab[0] + 0.3963377774f * lab[1] + 0.2158037573f * lab[2];
+	float m = lab[0] - 0.1055613458f * lab[1] - 0.0638541728f * lab[2];
+	float s = lab[0] - 0.0894841775f * lab[1] - 1.2914855480f * lab[2];
+	l = l * l * l;
+	m = m * m * m;
+	s = s * s * s;
+	rgb[0] = linear_to_srgb(4.0767416621f * l - 3.3077115913f * m + 0.2309699292f * s);
+	rgb[1] = linear_to_srgb(-1.2684380046f * l + 2.6097574011f * m - 0.3413193965f * s);
+	rgb[2] = linear_to_srgb(-0.0041960863f * l - 0.7034186147f * m + 1.7076147010f * s);
+}
+
+// How strong the colours of a map are over the level, as it is drawn now.
+static float map_chroma(int set, const Uint32 page_colors[256])
+{
+	const Uint32 *pixels = b3d_map_colors(set);
+	double sum = 0, count = 0;
+	for (int c = 0; c < 256; ++c)
+	{
+		if (pixels[c] == 0)
+			continue;
+		float lab[3];
+		to_oklab((const Uint8 *)&page_colors[c], lab);
+		sum += sqrtf(lab[1] * lab[1] + lab[2] * lab[2]) * pixels[c];
+		count += pixels[c];
+	}
+	return count > 0 ? (float)(sum / count) : 0.0f;
+}
+
+// Calms a map's colours as the lowest map drawn in this frame asks: the first one it is called with (ground_chroma < 0).
+static float ground_chroma = -1;
+static void grade_ground(int set, Uint32 page_colors[256])
+{
+	static int on = -1;
+	if (on < 0)
+		on = SDL_getenv("TYR3D_GRADE") == NULL || SDL_atoi(SDL_getenv("TYR3D_GRADE")) != 0;
+	if (!on || set < 1 || set > B3D_SETS)
+		return;
+	static struct { unsigned int made_for; float own, chroma; Uint32 from[256], to[256]; } made[B3D_SETS];
+	const int i = set - 1;
+	const bool same = made[i].made_for == b3d_map_generation + 1 && memcmp(made[i].from, page_colors, sizeof(made[i].from)) == 0;
+	if (ground_chroma < 0)
+		ground_chroma = same && made[i].own >= 0 ? made[i].own : (made[i].own = map_chroma(set, page_colors));
+	else
+		made[i].own = -1;
+	const float chroma = ground_chroma;
+	if (SDL_getenv("TYR3D_GRADE") != NULL && !same)
+		fprintf(stderr, "grade: map %d, the lowest's chroma %.3f\n", set, chroma);
+	if (chroma <= GRADE_CALM)
+	{
+		made[i].made_for = 0;
+		return;
+	}
+	if (!same || made[i].chroma != chroma)
+	{
+		const float strength = SDL_min(1.0f, (chroma - GRADE_CALM) / (GRADE_FULL - GRADE_CALM));
+		made[i].made_for = b3d_map_generation + 1;
+		made[i].chroma = chroma;
+		memcpy(made[i].from, page_colors, sizeof(made[i].from));
+		for (int c = 0; c < 256; ++c)
+		{
+			float lab[3];
+			to_oklab((const Uint8 *)&page_colors[c], lab);
+			// (What is grey keeps its light: only the glaring colours go down.)
+			const float own = SDL_min(1.0f, sqrtf(lab[1] * lab[1] + lab[2] * lab[2]) / GRADE_CALM);
+			const float k = SDL_min(1.0f, lab[0] / GRADE_LIGHTS), shade = (1 - k * k * k) * own * strength;
+			lab[0] *= 1 - GRADE_DARKER * shade;
+			lab[1] *= 1 - GRADE_GREYER * shade;
+			lab[2] *= 1 - GRADE_GREYER * shade;
+			made[i].to[c] = page_colors[c];
+			from_oklab(lab, (Uint8 *)&made[i].to[c]);
+		}
+	}
+	memcpy(page_colors, made[i].to, sizeof(made[i].to));
+}
+
 static Uint8 composed_index[COMPOSED_SIZE * COMPOSED_SIZE];
 static Uint8 composed_owner[COMPOSED_SIZE * COMPOSED_SIZE];
 static Uint8 composed_images[L3D_MAX_BACKGROUNDS][COMPOSED_SIZE * COMPOSED_SIZE];
@@ -1507,6 +1613,12 @@ void add_background_batches(const L3DFrame *frame, const bool *composed, const C
 			tint_set = b->set;
 	}
 
+	// (A background composed on the CPU keeps the palette's colours, and so do the tiles that go on beyond it.)
+	ground_chroma = -1;
+	for (int i = 0; i < frame->background_count; ++i)
+		if (composed[i])
+			ground_chroma = 0;
+
 	for (int i = 0; i < frame->background_count; ++i)
 	{
 		const L3DBackground *background = &frame->backgrounds[i];
@@ -1583,6 +1695,7 @@ void add_background_batches(const L3DFrame *frame, const bool *composed, const C
 			                     : colors[remap[c]];
 		if (under_lava(background) && !(background->set == 1 && tint_set != 0))
 			lava_colors(remap, colors, page_colors);
+		grade_ground(background->set, page_colors);
 		// The game clears the screen to colour 0 under background 1; a filter that recolours it
 		// shows there too (lava, ice), and so does a ground of terrain over stars with no holes for
 		// them (no black space, only dark specks: MINERS's lava), black as the empty space it is.
@@ -2693,14 +2806,33 @@ void add_deep_star_batch(const L3DFrame *frame, const Camera3D *camera, const fl
  * Deep space's nebula: a few patches of glowing gas far under the deepest stars, in two hues of the
  * level's own (by its background 1 map), drifting by slower still as the stars scroll. Like the stars
  * they show through what background 1 leaves empty, and only with the Effects setting. Faint: the
- * game's shots must read over them.
+ * game's shots must read over them. Where the game has a black void with no stars (L3DFrame hollow), the
+ * patches alone, fainter, in the ground's own colour, as if it lit a mist far below: it was a black hole.
  */
 #define NEBULA_DEPTH 900.0f  // game pixels below the game's stars
 
-void add_nebula_batch(const L3DFrame *frame, const Camera3D *camera, const float *heights,
-                             int *instance_count, int *batch_count)
+// The colour of the light a level's ground gives: its colours' mean, the strong and bright ones most, as bright as the
+// nebulae's hues.
+static void ground_light(const Uint32 colors[256], float light[3])
 {
-	if (!frame->space || !settings3d.effects || *batch_count >= MAX_BATCHES || stars_covered())
+	const Uint32 *pixels = b3d_map_colors(1);
+	double sum[3] = { 0, 0, 0 };
+	for (int c = 1; c < 256; ++c)
+	{
+		const Uint8 *rgb = (const Uint8 *)&colors[c];
+		const float most = SDL_max(rgb[0], SDL_max(rgb[1], rgb[2])) / 255.0f, least = SDL_min(rgb[0], SDL_min(rgb[1], rgb[2])) / 255.0f;
+		for (int k = 0; k < 3; ++k)
+			sum[k] += (double)pixels[c] * most * (0.1f + most - least) * srgb_to_linear(rgb[k]);
+	}
+	const double top = SDL_max(sum[0], SDL_max(sum[1], sum[2]));
+	for (int k = 0; k < 3; ++k)
+		light[k] = top > 0 ? (float)(0.55 * sum[k] / top) : 0.0f;
+}
+
+void add_nebula_batch(const L3DFrame *frame, const Uint32 colors[256], const Camera3D *camera, const float *heights,
+                      int *instance_count, int *batch_count)
+{
+	if (!(frame->space || frame->hollow) || !settings3d.effects || *batch_count >= MAX_BATCHES || stars_covered())
 		return;
 
 	static const float hues[][2][3] = {
@@ -2719,6 +2851,14 @@ void add_nebula_batch(const L3DFrame *frame, const Camera3D *camera, const float
 		level = (Uint32)map ^ (Uint32)(map >> 32);
 	}
 	const float (*hue)[3] = hues[hash32(level) % SDL_arraysize(hues)];
+	float glow[2][3];
+	if (frame->hollow)
+	{
+		ground_light(colors, glow[0]);
+		for (int k = 0; k < 3; ++k)
+			glow[1][k] = 0.7f * glow[0][k];
+		hue = (const float (*)[3])glow;
+	}
 
 	const float height = heights[frame->star_layer] - stars_below_layer() - NEBULA_DEPTH * rgpu_camera.height_scale;
 	float rect[4];
@@ -2728,6 +2868,12 @@ void add_nebula_batch(const L3DFrame *frame, const Camera3D *camera, const float
 	if (rect[0] > rect[2] || rect[1] >= rect[3])
 		return;
 	const float w = rect[2] - rect[0], h = rect[3] - rect[1];
+	static Uint32 scrolled_frame = 0;
+	if (frame->hollow && ahead == 0 && scrolled_frame != l3d_frame_number)
+	{
+		scrolled_frame = l3d_frame_number;
+		deep_star_scroll += 2.0f + starfield_speed;
+	}
 	// (They scroll as the deep stars do; deeper, they seem to drift slower.)
 	const float scroll = deep_star_scroll + (2.0f + starfield_speed) * ahead;
 
@@ -2937,10 +3083,19 @@ void add_weather_batch(const L3DFrame *frame, const Camera3D *camera, const floa
 			const float sway = sinf(t * (0.6f + 0.8f * r2) + r0 * 6.2832f) * (snow ? 5.0f : 3.0f);
 			const float x = rect[0] + fmodf(r0 * w + sway + w, w);
 			const float z = rect[1] + fmodf(r1 * h + drift, h);
-			const float size = snow ? 2.0f + 1.8f * r2 : 1.8f + 1.4f * r3;
+			const float size = snow ? 1.5f + 1.3f * r2 : 1.0f + 0.7f * r3;
 
 			Mat4 transform = mat4_identity();
 			transform.m[0] = transform.m[5] = transform.m[10] = size;
+			if (!snow)
+			{
+				// An ember is a short thread, drawn out up its way and leaning as it wavers. (Round, orange and as large as
+				// a shot they were taken for shots, sixty of them over THE CORE's lava: 2026-12-30.)
+				const float lean = 0.5f * cosf(t * (0.6f + 0.8f * r2) + r0 * 6.2832f), length = size * (2.4f + 1.4f * r1);
+				transform.m[0] = size * 0.6f;
+				transform.m[4] = lean * length;
+				transform.m[5] = length;
+			}
 			transform.m[12] = x;
 			transform.m[13] = height;
 			transform.m[14] = z;
@@ -2948,7 +3103,8 @@ void add_weather_batch(const L3DFrame *frame, const Camera3D *camera, const floa
 			write_instance_world(instance, &transform, 1.0f);
 			if (snow)
 			{
-				const float a = (0.6f + 0.35f * r3) * fade;
+				// (Fainter over the ships: near the camera a flake was a white disc the size of a shot.)
+				const float a = (0.6f + 0.35f * r3) * fade * (k > WEATHER_BANDS / 2 ? 0.55f : 1.0f);
 				instance[16] = 0.9f * a;
 				instance[17] = 0.94f * a;
 				instance[18] = 1.0f * a;
@@ -2957,10 +3113,10 @@ void add_weather_batch(const L3DFrame *frame, const Camera3D *camera, const floa
 			{
 				// Bright as they leave the lava, dimmer as they climb; flickering.
 				const float flicker = 0.7f + 0.3f * sinf(t * (9.0f + 7.0f * r1) + r0 * 6.2832f);
-				const float a = (0.55f + 0.3f * r0) * fade * (1.1f - 0.6f * (float)k / WEATHER_BANDS) * flicker;
-				instance[16] = 1.5f * a;
-				instance[17] = 0.6f * a;
-				instance[18] = 0.12f * a;
+				const float a = (0.5f + 0.3f * r0) * fade * (1.1f - 0.8f * (float)k / WEATHER_BANDS) * flicker;
+				instance[16] = 1.4f * a;
+				instance[17] = 0.42f * a;
+				instance[18] = 0.07f * a;
 			}
 			++*instance_count;
 		}
@@ -3373,6 +3529,8 @@ void add_bird_batch(const L3DFrame *frame, const Camera3D *camera, const float *
 
 // Appends the starfield outside the playfield (inside it, the captured layer has the stars).
 // A composed background 1 has the stars in it already.
+#define STAR_FAINTEST 72
+
 void add_star_batch(const L3DFrame *frame, const bool *composed, const Camera3D *camera,
                            const float *heights, const Uint32 colors[256], int *instance_count, int *batch_count)
 {
@@ -3406,6 +3564,10 @@ void add_star_batch(const L3DFrame *frame, const bool *composed, const Camera3D 
 	for (int s = 0; s < count; ++s)
 	{
 		Mat4 transform = mat4_identity();
+		// (A star the level's filter leaves all but black would be a dark speck on the nebula: DREAD-NOT.)
+		const Uint8 *shown = (const Uint8 *)&colors[stars[s].color];
+		if (SDL_max(shown[0], SDL_max(shown[1], shown[2])) < STAR_FAINTEST)
+			transform.m[0] = transform.m[10] = 0.0f;
 		transform.m[12] = stars[s].x;
 		transform.m[13] = height;
 		transform.m[14] = stars[s].z;

@@ -189,6 +189,9 @@ typedef struct
 	// In open space: the starfield is on, or was on earlier in the level and background 1 (star_layer
 	// then) is still mostly empty space (FLEET turns the game's stars off over the stars its map paints).
 	bool space;
+	// No stars all level, but background 1 (star_layer then) leaves a good part of the playfield empty: a black void
+	// (BUBBLES, STARGATE).
+	bool hollow;
 	L3DStar stars[L3D_MAX_STARS];
 
 	int glow_count;

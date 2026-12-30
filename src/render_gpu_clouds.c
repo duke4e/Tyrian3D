@@ -555,6 +555,20 @@ void forget_cloud_fog(void)
 	}
 }
 
+// The light on a cloud's heaps, over a wider reach than its edges' (from the upper left): how high it stands is how far in
+// from its edge it is (`wide`) and its billows. (Without it a big cloud was one white sheet, the brightest thing on
+// TYRIAN's screen, with the ship and the shots pale on it: 2026-12-30.)
+#define CLOUD_HEAP_REACH 7  // texels to each side
+static float cloud_heap_light(const float *wide, const float *billow, int w, int h, int x, int y)
+{
+	const int left = x >= CLOUD_HEAP_REACH ? x - CLOUD_HEAP_REACH : 0, right = x + CLOUD_HEAP_REACH < w ? x + CLOUD_HEAP_REACH : w - 1;
+	const int top = y >= CLOUD_HEAP_REACH ? y - CLOUD_HEAP_REACH : 0, bottom = y + CLOUD_HEAP_REACH < h ? y + CLOUD_HEAP_REACH : h - 1;
+	const int a = top * w + left, b = bottom * w + right;
+	const float rise = SDL_min(1.0f, wide[b]) - SDL_min(1.0f, wide[a]) + 0.9f * (billow[b] - billow[a]);
+	const float light = 0.86f + 0.42f * rise;
+	return light < 0.6f ? 0.6f : light > 1.06f ? 1.06f : light;
+}
+
 static void build_cloud_canvas(int c, int set, int layer, bool blended, float base)
 {
 	enum { N = CLOUD_TEXELS * CLOUD_TEXELS, Q = CLOUD_COARSE, QS = CLOUD_TEXELS / CLOUD_COARSE + 1, FW = CLOUD_TEXELS * CLOUD_FINE };
@@ -860,10 +874,11 @@ static void build_cloud_canvas(int c, int set, int layer, bool blended, float ba
 				const float value = ch == 0 ? red[i] : ch == 1 ? green[i] : blue[i];
 				puff->color[ch] = srgb_to_linear((Uint8)SDL_clamp(value + (255.0f - value) * 0.45f, 0.0f, 255.0f));
 			}
+			const float heap_light = cloud_heap_light(wide, field_b, w, h, tx, tz);
 			puff->alpha = SDL_clamp((thickness - 0.35f) * 2.0f, 0.0f, 1.0f) * (0.55f + 0.45f * heap) * (blended ? 0.5f : 0.7f);
 			// Lower puffs a little greyer: the clouds' undersides.
 			for (int ch = 0; ch < 3; ++ch)
-				puff->color[ch] *= 0.82f + 0.18f * SDL_min(1.0f, puff->rise / 12.0f);
+				puff->color[ch] *= (0.82f + 0.18f * SDL_min(1.0f, puff->rise / 12.0f)) * heap_light * heap_light;  // (in linear light)
 			puff->variant = (Uint8)(hash >> 24 & 15);
 			puff->canvas = (Uint8)c;
 		}
@@ -888,7 +903,8 @@ static void build_cloud_canvas(int c, int set, int layer, bool blended, float ba
 			const float towards = towards_row[x >= 3 ? x - 3 : 0], away = away_row[x + 3 < w ? x + 3 : w - 1];
 			float light = 1.0f + 1.8f * (away - towards);
 			light = light < 0.68f ? 0.68f : light > 1.25f ? 1.25f : light;
-			const float shade = light * (0.8f + 0.4f * billow);
+			const float heap_light = cloud_heap_light(wide, field_b, w, h, x, y);
+			const float shade = light * (0.8f + 0.4f * billow) * heap_light;
 			float t = (thickness * (0.55f + 0.9f * billow) - 0.06f) * (1 / 0.55f);
 			scratch[i] = t < 0 ? 0 : t > 1 ? 1 : t;
 			// Clouds whiter than the tiles.

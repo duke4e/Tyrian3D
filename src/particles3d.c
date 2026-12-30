@@ -276,17 +276,41 @@ static void embers(float x, float y, float height, int count, float speed)
 	}
 }
 
-// A shock wave: a ring racing out and fading.
-static void shock_ring(float x, float y, float height, float size, float life)
+// What a big blast drives before it, out to `reach`: on the ground its dust, rolling out low; in the air sparks, longer
+// and faster than the others. (Until 2026-12-30 a glowing ring: a drawn circle, over every big blast, that stood for a
+// shock wave and hid what flew there. A ring is left where it shows how far a thing reaches: the Nova's, the fields'.)
+static void blast_front(float x, float y, float height, float reach, bool ground)
 {
-	const float left = beside_others(P3D_RING, x, y, size * 0.6f);
-	P3DParticle *p = spawn(P3D_RING, x, y, height);
-	if (p == NULL)
-		return;
-	p->size = size * 0.3f;
-	p->grow = size / life;
-	p->life = life;
-	set_colors(p, 255, 200, 140, (Uint8)(150 * left), 255, 110, 40, 0);
+	const int count = ground ? 9 : 10;
+	const float turn = random_range(0, 2 * (float)M_PI);
+	for (int i = 0; i < count; ++i)
+	{
+		const float angle = turn + (i + random_range(-0.3f, 0.3f)) * 2 * (float)M_PI / count;
+		P3DParticle *p = spawn(ground ? P3D_SMOKE : P3D_GLOW, x + cosf(angle) * reach * 0.2f, y + sinf(angle) * reach * 0.2f, height);
+		if (p == NULL)
+			return;
+		p->drag = 0.86f;  // (it goes 1 / (1 - drag) of its first step in all)
+		const float s = reach * 0.8f * (1 - p->drag) * random_range(0.7f, 1.1f);
+		p->vx = cosf(angle) * s;
+		p->vy = sinf(angle) * s;
+		if (ground)
+		{
+			p->vheight = random_range(0.02f, 0.08f);
+			p->size = reach * random_range(0.22f, 0.34f);
+			p->grow = reach * 0.014f;
+			p->life = random_range(16, 24);
+			p->height = SDL_max(p->height, p->size * 0.4f);
+			const Uint8 grey = (Uint8)random_range(120, 150);
+			set_colors(p, grey, (Uint8)(grey * 0.92f), (Uint8)(grey * 0.8f), 80, grey, (Uint8)(grey * 0.94f), (Uint8)(grey * 0.86f), 0);
+		}
+		else
+		{
+			p->vheight = random_range(-0.4f, 0.4f);
+			p->size = random_range(1.6f, 2.4f);
+			p->life = random_range(9, 14);
+			set_colors(p, 255, 225, 160, 255, 255, 90, 20, 0);
+		}
+	}
 }
 
 void p3d_smoulder(float x, float y, float height, float scale, float strength)
@@ -325,16 +349,7 @@ void p3d_smoulder(float x, float y, float height, float scale, float strength)
 
 void p3d_pickup(float x, float y, float height)
 {
-	// Pale gold, unlike the explosions' fire.
-	P3DParticle *ring = spawn(P3D_RING, x, y, height);
-	if (ring != NULL)
-	{
-		ring->screen = true;
-		ring->size = 6;
-		ring->grow = 1.6f;
-		ring->life = 12;
-		set_colors(ring, 255, 240, 190, 200, 255, 200, 110, 0);
-	}
+	// Pale gold, unlike the explosions' fire: a glint and its sparks.
 	P3DParticle *glow = spawn(P3D_GLOW, x, y, height);
 	if (glow != NULL)
 	{
@@ -364,18 +379,14 @@ void p3d_pickup(float x, float y, float height)
 void p3d_nova(float x, float y, float height, float reach, int life)
 {
 	// White-violet, a shock rather than fire.
-	for (int k = 0; k < 2; ++k)
-	{
-		P3DParticle *ring = spawn(P3D_RING, x, y, height);
-		if (ring == NULL)
-			return;
-		ring->screen = true;
-		ring->size = 8;
-		ring->grow = (2 * reach - 8) / life;
-		ring->age = -3.0f * k;  // (a second ring close behind)
-		ring->life = (float)life;
-		set_colors(ring, 255, 245, 255, 255, 170, 110, 255, 0);
-	}
+	P3DParticle *ring = spawn(P3D_RING, x, y, height);  // (how far it reaches by now)
+	if (ring == NULL)
+		return;
+	ring->screen = true;
+	ring->size = 8;
+	ring->grow = (2 * reach - 8) / life;
+	ring->life = (float)life;
+	set_colors(ring, 255, 245, 255, 255, 170, 110, 255, 0);
 	P3DParticle *flash = spawn(P3D_GLOW, x, y, height);
 	if (flash != NULL)
 	{
@@ -404,13 +415,6 @@ void p3d_nova(float x, float y, float height, float reach, int life)
 
 void p3d_frost_blast(float x, float y, float height, float reach)
 {
-	P3DParticle *ring = spawn(P3D_RING, x, y, height);
-	if (ring == NULL)
-		return;
-	ring->size = 10;
-	ring->life = 14;
-	ring->grow = (2 * reach - 10) / ring->life;
-	set_colors(ring, 200, 245, 255, 210, 60, 150, 210, 0);
 	P3DParticle *flash = spawn(P3D_GLOW, x, y, height);
 	if (flash != NULL)
 	{
@@ -420,7 +424,7 @@ void p3d_frost_blast(float x, float y, float height, float reach)
 		set_colors(flash, 220, 250, 255, 190, 70, 160, 210, 0);
 	}
 	// (a cold cloud, puffs rolling out to its edge, and splinters flying past it)
-	for (int i = 0; i < 12; ++i)
+	for (int i = 0; i < 16; ++i)
 	{
 		const bool puff = i < 7;
 		P3DParticle *p = spawn(puff ? P3D_SMOKE : P3D_GLOW, x, y, height);
@@ -610,7 +614,7 @@ void p3d_ship_destroyed(float x, float y, float height)
 {
 	// (The game's own explosions burst round it for a second: its fire and light.)
 	p3d_add_shake(1.0f);
-	shock_ring(x, y, height, 130, 22);
+	blast_front(x, y, height, 65, false);
 	sparks(x, y, height, 20, 4.0f);
 	// Pieces of the hull: bronze plates and dark machinery, flung out, tumbling down to the ground.
 	for (int i = 0; i < 16; ++i)
@@ -676,7 +680,7 @@ bool p3d_explosion(int x, int y, int type)
 		if (type == 5)  // once, at the middle of the four
 		{
 			shake_near(cx - 6, cy - 7);
-			shock_ring(cx - 6, cy - 7, 2, 46, 14);
+			blast_front(cx - 6, cy - 7, 2, 34, true);
 			scorch(cx - 6, cy - 7, 36);
 		}
 		light(cx, cy, 12, 56, 5.5f, 12);
@@ -695,7 +699,7 @@ bool p3d_explosion(int x, int y, int type)
 		if (type == 10)
 		{
 			shake_near(cx - 6, cy - 7);
-			shock_ring(cx - 6, cy - 7, air, 42, 12);
+			blast_front(cx - 6, cy - 7, air, 34, false);
 		}
 		light(cx, cy, 24, 60, 5.5f, 12);
 		return true;

@@ -260,7 +260,7 @@ void l3d_frame_begin(L3DLayerType first_type)
 	l3d_frame.object_count = 0;
 	l3d_frame.background_count = 0;
 	l3d_frame.star_count = 0;
-	l3d_frame.space = false;
+	l3d_frame.space = l3d_frame.hollow = false;
 	l3d_frame.glow_count = 0;
 	l3d_frame.value_count = 0;
 	l3d_frame.filter_hue = -99;
@@ -406,8 +406,7 @@ static void note_space(void)
 	}
 	const bool held = was_space;
 	was_space = false;
-	if (stars_level != l3d_level_frame)
-		return;
+	const bool starless = stars_level != l3d_level_frame;
 	for (int b = 0; b < l3d_frame.background_count; ++b)
 	{
 		if (l3d_frame.backgrounds[b].set != 1)
@@ -421,9 +420,10 @@ static void note_space(void)
 				++all;
 				empty += !layer->cover[i] || layer->index[i] == 0;
 			}
-		if (empty * 2 > all || (held && empty * 5 > all))
+		if (starless ? empty * 20 > all : empty * 2 > all || (held && empty * 5 > all))
 		{
-			l3d_frame.space = was_space = true;
+			l3d_frame.hollow = starless;
+			l3d_frame.space = was_space = !starless;
 			l3d_frame.star_layer = l3d_frame.backgrounds[b].layer;
 		}
 		return;

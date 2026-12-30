@@ -688,7 +688,9 @@ bool capture_hidden(const L3DFrame *frame, const L3DBackground *background, bool
 {
 	return water_overlay(background) || (relief && background->set == 1) || terrain_background(frame, background) ||
 	       (b3d_terrain_ground && background->blend && !cloud_background(background, composed)) ||
-	       hd_tile_background(frame, background, composed) || iced_background(background);
+	       hd_tile_background(frame, background, composed) || iced_background(background) ||
+	       // (nothing but the game's stars, darkened by its filter: add_star_batch draws them all)
+	       (background->effect_count > 0 && !composed && frame->space && b3d_map_empty(background->set));
 }
 
 void build_layer_atlas(const L3DFrame *frame, const Uint32 colors[256], const bool *native,
@@ -2245,6 +2247,28 @@ static bool flame_models(void)
 #define SHIP_RIM_DARK 0.9f  // in the levels lit by its lamp alone, which shines ahead of it (ASSASSIN: a shadow in the dark)
 #define SHIP_OWN_LIGHT_DARK 0.4f
 
+// Outlines (add_outlines), drawn as copies of the model behind it. The player's ship: a thin cool light with a soft dark
+// edge outside it, whatever it flies over (its bronze was lost over SAVARA's islands and THE CORE's rock: the rim light
+// alone is in the ship's own colours). The enemies' shots: a soft dark edge, so an orange one is found over lava too.
+// Widths in pixels of a 1080-line window. TYR3D_OUTLINES=<light>,<edge>,<shots' edge> sets them (0,0,0: none).
+#define SHIP_LINE_LIGHT 1.5f
+#define SHIP_LINE_EDGE 2.2f
+#define SHIP_BACK 9.0f  // how far behind it, along the view, its copies lie: past its own thickness
+#define SHOT_EDGE 3.0f
+#define SHOT_EDGE_COVER 95
+#define SHOT_BACK 6.0f
+
+typedef struct
+{
+	const LoadedModel *model;
+	Mat4 world;
+	DrawGroup group;
+	Uint32 key;
+} CopiedModel;
+#define MAX_COPIED SHOTS_COPIED
+static CopiedModel copied_ships[2], copied_shots[SHOTS_COPIED];
+static int copied_ship_count = 0, copied_shot_count = 0;
+
 #define FROZEN_FILTER 0x09
 #define FROZEN_GLOW 0.45f  // how much of white shines from what is frozen: the rest is its own shading
 
@@ -2371,12 +2395,16 @@ static LoadedModel *drawn_model(int index)
 void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], bool ground, int *instance_count,
                                int *batch_count)
 {
-	const bool clip_log = clip_log_on();
+	static int boxes = -1;  // (TYR3D_LOG_OBJECTS: rgpu_object_box)
+	if (boxes < 0)
+		boxes = SDL_getenv("TYR3D_LOG_OBJECTS") != NULL;
+	const bool clip_log = clip_log_on() || boxes;
 	if (ground)
 	{
 		sync_model_cache();
 		memset(glowing_shot_batch, 0, sizeof(glowing_shot_batch));
 		memset(faint_object_batch, 0, sizeof(faint_object_batch));
+		copied_ship_count = copied_shot_count = 0;
 		if (clip_log)
 			memset(clip_drawn, 0, sizeof(clip_drawn));
 	}
@@ -2437,6 +2465,13 @@ void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], bool gr
 					motion_key_point(instances + *instance_count * 24, MOTION_OBJECT, object->key, centre);
 				}
 				++*instance_count;
+				if (loaded->gpu != NULL && !object->ghost && object->appear == 0 && shown_step(o) == SHOWN_STEPS)
+				{
+					if (player_ship(object) && copied_ship_count < (int)COUNTOF(copied_ships))
+						copied_ships[copied_ship_count++] = (CopiedModel){ loaded, world, group, object->key };
+					else if (object->key >> 16 == L3D_KEY_ENEMY_SHOT >> 16 && copied_shot_count < SHOTS_COPIED)
+						copied_shots[copied_shot_count++] = (CopiedModel){ loaded, world, group, object->key };
+				}
 				if (clip_log)  // (where it is drawn)
 				{
 					clip_transforms[o] = transform;
@@ -2599,6 +2634,136 @@ void add_object_batches(const L3DFrame *frame, const Uint32 colors[256], bool gr
 				                                  shown_step(f) < SHOWN_STEPS / 2 || object_covered[f];
 			}
 		}
+	}
+}
+
+// Where an object of the frame drawn last is in the window, as shares of it: left, top, right, bottom (TYR3D_LOG_OBJECTS).
+bool rgpu_object_box(int o, float box[4])
+{
+	if (o < 0 || o >= l3d_frame.object_count || !clip_drawn[o] || !shown_view.valid)
+		return false;
+	const LoadedModel *loaded = drawn_model(l3d_frame.objects[o].model);
+	if (loaded == NULL)
+		return false;
+	const Mat4 to_clip = mat4_mul(&shown_view.camera.view_projection, &clip_worlds[o]);
+	box[0] = box[1] = 1e9f;
+	box[2] = box[3] = -1e9f;
+	for (int c = 0; c < 8; ++c)
+	{
+		const float p[3] = { loaded->center[0] + ((c & 1) ? 1 : -1) * loaded->half[0],
+		                     loaded->center[1] + ((c & 2) ? 1 : -1) * loaded->half[1],
+		                     loaded->center[2] + ((c & 4) ? 1 : -1) * loaded->half[2] };
+		const float *m = to_clip.m;
+		const float w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+		if (w <= 0)
+			return false;
+		const float x = 0.5f + 0.5f * (m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w;
+		const float y = 0.5f - 0.5f * (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w;
+		box[0] = SDL_min(box[0], x);
+		box[1] = SDL_min(box[1], y);
+		box[2] = SDL_max(box[2], x);
+		box[3] = SDL_max(box[3], y);
+	}
+	return true;
+}
+
+// Copies of the listed models round each in one colour, behind it: each moved a little its own way across the view, from
+// inner to outer pixels of a 1080-line window off (the odd ones all the way, the even ones half: seen through, they thin
+// out over the width), and all of them back along it, so that the model covers them but for what stands out past its
+// silhouette. A batch for each model and draw group. Drawn with the see-through things, before the smoke and the fire.
+static void add_copies(const CopiedModel *list, int count, const Camera3D *camera, float wide, int copies, float inner, float outer,
+                       float behind, const Uint8 rgba[4], Uint32 pass, int *instance_count, int *batch_count)
+{
+	bool done[MAX_COPIED] = { false };
+	const float nx = fabsf(camera->ndc_scale[0]) * wide, ny = fabsf(camera->ndc_scale[1]);
+	for (int f = 0; f < count; ++f)
+	{
+		if (done[f] || *batch_count >= MAX_BATCHES)
+			continue;
+		const int first = *instance_count;
+		for (int n = f; n < count; ++n)
+		{
+			const CopiedModel *item = &list[n];
+			if (done[n] || item->model != list[f].model || item->group != list[f].group)
+				continue;
+			done[n] = true;
+			const float *c = item->model->center, *m = item->world.m;
+			float distance = 0;
+			for (int i = 0; i < 3; ++i)
+				distance += (m[i] * c[0] + m[4 + i] * c[1] + m[8 + i] * c[2] + m[12 + i] - camera->position[i]) * camera->forward[i];
+			if (distance <= 1.0f || *instance_count + copies > MAX_INSTANCES)
+				continue;
+			// (World units a 1080th of the window's height covers there, across the view and up it.)
+			const float pixel = 2.0f * distance / 1080.0f, back = 1.0f + behind / distance;
+			const float across = pixel * camera->tan_half[0] / (camera->sideways ? ny : nx);
+			const float up = pixel * camera->tan_half[1] / (camera->sideways ? nx : ny);
+			for (int k = 0; k < copies; ++k)
+			{
+				const float width = inner + (outer - inner) * ((k & 1) ? 1.0f : 0.5f), angle = 2.0f * (float)M_PI * k / copies;
+				const float dx = cosf(angle) * width * across, dy = sinf(angle) * width * up;
+				Mat4 world = item->world;
+				for (int i = 0; i < 3; ++i)
+				{
+					// (Back along the view: larger about the camera, so its picture stays as large.)
+					world.m[12 + i] += camera->right[i] * dx + camera->up[i] * dy;
+					world.m[12 + i] = camera->position[i] + (world.m[12 + i] - camera->position[i]) * back;
+					for (int a = 0; a < 3; ++a)
+						world.m[a * 4 + i] *= back;
+				}
+				float *instance = instances + *instance_count * 24;
+				write_instance_world(instance, &world, 1.0f);
+				const float *w = world.m;
+				const float centre[3] = { w[0] * c[0] + w[4] * c[1] + w[8] * c[2] + w[12],
+				                          w[1] * c[0] + w[5] * c[1] + w[9] * c[2] + w[13],
+				                          w[2] * c[0] + w[6] * c[1] + w[10] * c[2] + w[14] };
+				motion_key_point(instance, MOTION_COPY, item->key << 8 | pass << 5 | (Uint32)k, centre);
+				++*instance_count;
+			}
+		}
+		if (*instance_count == first)
+			continue;
+		BTBHGPUSceneGeometryBatch *b = &batches[(*batch_count)++];
+		init_batch(b);
+		b->kind = BTBH_GPU_SCENE_GEOMETRY_MODEL;
+		b->model = list[f].model->gpu;
+		set_draw_group(b, list[f].group);
+		b->first_instance = first;
+		b->instance_count = *instance_count - first;
+		b->albedo_texture = white_texture;
+		b->albedo_red = rgba[0];
+		b->albedo_green = rgba[1];
+		b->albedo_blue = rgba[2];
+		b->albedo_alpha = rgba[3];
+		b->unlit_enabled = 1;
+		b->transparency_enabled = 1;
+		b->cull_mode = BTBH_GPU_SCENE_CULL_BACK;
+	}
+}
+
+// What must be found at a glance, over any ground: the player's ship, and the shots that hurt it.
+void add_outlines(const Camera3D *camera, float window_w, float window_h, int *instance_count, int *batch_count)
+{
+	static float light = -1.0f, edge = SHIP_LINE_EDGE, shot = SHOT_EDGE;
+	if (light < 0.0f)
+	{
+		light = SHIP_LINE_LIGHT;
+		if (SDL_getenv("TYR3D_OUTLINES") != NULL)
+			(void)sscanf(SDL_getenv("TYR3D_OUTLINES"), "%f,%f,%f", &light, &edge, &shot);
+		light = SDL_clamp(light, 0.0f, 20.0f);
+	}
+	const float wide = window_w / window_h;
+	static const Uint8 shot_edge[4] = { 0, 0, 0, SHOT_EDGE_COVER }, ship_edge[4] = { 0, 0, 0, 70 };
+	static const Uint8 ship_light[2][4] = { { 135, 200, 255, 105 }, { 255, 205, 110, 105 } };  // (the second player's: gold)
+	if (shot > 0.0f)
+		add_copies(copied_shots, copied_shot_count, camera, wide, SHOT_COPIES, 0, shot, SHOT_BACK, shot_edge, 0, instance_count, batch_count);
+	for (int s = 0; s < copied_ship_count && light > 0.0f; ++s)
+	{
+		const CopiedModel *ship = &copied_ships[s];
+		if (edge > 0.0f)
+			add_copies(ship, 1, camera, wide, SHIP_EDGE_COPIES, light, light + edge, SHIP_BACK, ship_edge, 1, instance_count, batch_count);
+		// (Even all round: both rings of it at its width.)
+		add_copies(ship, 1, camera, wide, SHIP_LIGHT_COPIES, light, light, SHIP_BACK, ship_light[ship->key == L3D_KEY_PLAYER + 4], 2,
+		           instance_count, batch_count);
 	}
 }
 

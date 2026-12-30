@@ -143,6 +143,13 @@ static void build_spotlight(const Layout3D *layout, float window_w, float window
 // 2026-12-19).
 #define SHIP_COVER 0.5f
 #define SHIP_CLEAR 14.0f  // game pixels between the ship and a puff's edge at which the puff is clear of it
+#define SHIP_GLOW 0.6f  // the most the sparks and flashes over it add, in all
+
+// The sparks' streaks (P3D_GLOW): the speed (pixels a tick, across the view) from which they are drawn out, how many
+// ticks' way they are long, and at most so many times their size.
+#define SPARK_SLOW 0.25f
+#define SPARK_STREAK 2.6f
+#define SPARK_LONGEST 3.5f
 
 static float particle_cover(const P3DParticle *p, bool space)
 {
@@ -263,17 +270,27 @@ static void add_particle_batches(const L3DFrame *frame, bool space, int *instanc
 {
 	find_covered_enemies(frame, space);
 	// What of the fire's and the smoke's cover is left over each ship.
-	float ship_keep[2] = { 1, 1 };
+	// (ship_glow: of its sparks and flashes, which add their light: a heap of them was a white knot with a ship in it)
+	float ship_keep[2] = { 1, 1 }, ship_glow[2] = { 1, 1 };
 	for (int ship = 0; ship < (twoPlayerMode ? 2 : 1); ++ship)
 	{
 		if (!player[ship].is_alive)
 			continue;
-		float sum = 0;
+		float sum = 0, glow = 0;
 		for (int i = 0; i < p3d_particle_count; ++i)
-			if ((p3d_particles[i].kind == P3D_FIRE || p3d_particles[i].kind == P3D_SMOKE) && p3d_particles[i].age >= 0)
-				sum += over_ship(&p3d_particles[i], ship) * particle_cover(&p3d_particles[i], space);
+		{
+			const P3DParticle *p = &p3d_particles[i];
+			if (p->age < 0)
+				continue;
+			if (p->kind == P3D_FIRE || p->kind == P3D_SMOKE)
+				sum += over_ship(p, ship) * particle_cover(p, space);
+			else if (p->kind == P3D_GLOW)
+				glow += over_ship(p, ship) * particle_cover(p, false) * SDL_min(1.0f, p->size * p->size / (SHIP_CLEAR * SHIP_CLEAR));
+		}
 		if (sum > SHIP_COVER)
 			ship_keep[ship] = SHIP_COVER / sum;
+		if (glow > SHIP_GLOW)
+			ship_glow[ship] = SHIP_GLOW / glow;
 	}
 	for (int kind = 0; kind < P3D_KIND_COUNT && *batch_count < MAX_BATCHES; ++kind)
 	{
@@ -315,7 +332,30 @@ static void add_particle_batches(const L3DFrame *frame, bool space, int *instanc
 				transform.m[5] = 0;
 				transform.m[6] = p->size;
 			}
-			else if (kind != P3D_GLOW)
+			else if (kind == P3D_GLOW)
+			{
+				// A spark that flies: a streak along its way across the view, the longer the faster, as thin as it is
+				// small. (As round dots they looked like the enemies' shots: the orange specks of a blast among them.)
+				const Camera3D *view = &shown_view.camera;
+				const float way[3] = { p->vx, p->vheight * rgpu_camera.height_scale, p->vy };
+				float along = 0, up = 0;
+				for (int c = 0; c < 3; ++c)
+				{
+					along += way[c] * view->right[c];
+					up += way[c] * view->up[c];
+				}
+				const float speed = sqrtf(along * along + up * up);
+				if (!p->flash && speed > SPARK_SLOW)
+				{
+					const float length = p->size + SDL_min(speed * SPARK_STREAK, p->size * SPARK_LONGEST);
+					const float width = p->size * SDL_max(0.55f, 1 - 0.3f * (speed - SPARK_SLOW));
+					transform.m[0] = along / speed * length;
+					transform.m[1] = up / speed * length;
+					transform.m[4] = -up / speed * width;
+					transform.m[5] = along / speed * width;
+				}
+			}
+			else
 			{
 				// Puffs turned each their own way (their life is their own random number), slowly turning.
 				const float angle = p->life * 2.39996f + (p->age + ahead) * 0.02f;
@@ -362,6 +402,12 @@ static void add_particle_batches(const L3DFrame *frame, bool space, int *instanc
 					if (ship_keep[ship] < 1)
 						instance[19] *= 1 - over_ship(p, ship) * (1 - ship_keep[ship]);
 				instance[19] *= enemies_keep(p);
+			}
+			else if (kind == P3D_GLOW)
+			{
+				for (int ship = 0; ship < 2; ++ship)
+					if (ship_glow[ship] < 1)
+						instance[19] *= 1 - over_ship(p, ship) * (1 - ship_glow[ship]);
 			}
 			if (foam)
 			{
@@ -1641,7 +1687,7 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	// by the shaken one the span changed with every jolt, and the gulls, snow and stars leapt over half the screen, many
 	// times as far as the picture shook: the user, 2026-12-23.)
 	const Camera3D *steady = &shown_view.camera;
-	add_nebula_batch(frame, steady, heights, &instance_count, &batch_count);
+	add_nebula_batch(frame, tile_colors, steady, heights, &instance_count, &batch_count);
 	add_meteor_batch(frame, steady, heights, &instance_count, &batch_count);
 	add_deep_star_batch(frame, steady, heights, colors, &instance_count, &batch_count);
 	const int end_space_batch = batch_count;
@@ -1684,6 +1730,7 @@ void present_3d(const SDL_Surface *hud, const L3DFrame *frame, const SDL_Rect *d
 	const int first_particle_batch = batch_count;
 	if (settings3d.effects)
 	{
+		add_outlines(&camera, logical_w, logical_h, &instance_count, &batch_count);
 		add_particle_batches(frame, frame->space && !stars_covered(), &instance_count, &batch_count);
 		add_glow_batch(frame, colors, heights, &instance_count, &batch_count);
 	}

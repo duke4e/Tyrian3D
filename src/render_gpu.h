@@ -131,6 +131,7 @@ float rgpu_playfield_scale(void);
 // screen coordinates, and back. False before a 3D frame was shown (or above the horizon).
 bool rgpu_window_to_playfield(float wx, float wy, float *x, float *y);
 bool rgpu_playfield_to_window(float x, float y, float *wx, float *wy);
+bool rgpu_object_box(int o, float box[4]);
 
 // How many game rows above the screen the last view shown reaches, on the player's plane at the window's middle (every
 // layer is drawn aligned with it): to the window's top, or its right edge seen from the side; at most `most` (seen from

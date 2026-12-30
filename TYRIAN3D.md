@@ -338,7 +338,7 @@ Phoenix Cannon's 7th was weaker than its 6th, the Zica Flamer's first three did 
 strongest sidekicks, cost 9000 (now 30000).
 
 The blast of weapon 87 (option shape 33: the Banana Blast Rear's and the Banana Bomb's bombs, the Miscellaneous Option
-Weapons' third) is an effect in 3D, a cold ring, cloud and splinters (`particles3d.c` `p3d_frost_blast`); it was the
+Weapons' third) is an effect in 3D, a cold cloud and splinters (`particles3d.c` `p3d_frost_blast`); it was the
 sprite, a flat pixelled teal disc.
 
 **Overclock** (`player.h` `weapon_power_max`): in episode 6 and the rogue run, for one player, the guns' power goes on
@@ -1310,7 +1310,7 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_ERASE=0` | The maps' clean ground is left out: the objects, wrecks and palms painted into the map stay in the ground under their models, and no stand-ins are drawn |
 | `TYR3D_RAIL_FROM=<tick>` | A level flown on the rail starts at that tick of its flight (70 a second), the waves before it skipped (the boss at 7980, the checkpoint at 3920) |
 | `TYR3D_RAIL_DUMP=<dir>` | A level flown on the rail (`rail.c`): each chunk of its ground's texture as it is made, `chunk_<k>.bmp` |
-| `TYR3D_LOG_OBJECTS=1` | With frame dumps, print every 3D object of each dumped frame: its model, its look (sheet and sprite), where on the screen, its layer, the events that made it (time and link) and whether it is a stand-in. With a number over 1 also every so many of the ticks a level runs unseen (`TYR3D_SHOTS`, with `TYR3D_TURBO=32`: a level in under a minute), to find when it shows a model |
+| `TYR3D_LOG_OBJECTS=1` | With frame dumps, print every 3D object of each dumped frame: its model, its look (sheet and sprite), where on the screen, its layer, the events that made it (time and link), whether it is a stand-in, its key and its box in the picture (thousandths of the window). With a number over 1 also every so many of the ticks a level runs unseen (`TYR3D_SHOTS`, with `TYR3D_TURBO=32`: a level in under a minute), to find when it shows a model |
 | `TYR3D_LOG_STANDINS=1` | Every 30th frame, print the stand-ins shown on the screen (their look, placeholder or own model, where on the screen and on the map, as the `.std` has it, and the nearest enemy) and how many are covered by their enemies (with frame dumps, `dump:` lines say which 3D frame a dump is) |
 | `TYR3D_DARK_LIGHTING=0` | Spotlight levels show the game's lit cone as an overlay, instead of being dark and lit by the ship's lamp |
 | `TYR3D_RC=off\|low\|high` | The radiance cascades: light of what glows spreads over the playfield (default low, with Effects) |
@@ -1345,6 +1345,8 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_SHADOWS=0`, `TYR3D_EFFECTS=0` | No shadows, no particles and glows (override the 3D settings) |
 | `TYR3D_SHADOW_SOFTNESS=<n>` | The sun's apparent size for the shadows' penumbrae (default 1; 0 sharp, only the hardware's 2x2 filtering; for tuning) |
 | `TYR3D_SSAO=0\|1` | The ambient occlusion off or on for the run (default: the setting, 3D → Ambient Occlusion, `ssao` in `[tyrian3d]`) |
+| `TYR3D_OUTLINES=<light>,<edge>,<shots>` | How wide the light line and the dark edge round the ship and the dark edge round the enemies' shots are, in pixels of a 1080-line window (default 1.5,2.2,3; 0,0,0: none) |
+| `TYR3D_GRADE=0\|1` | 0: a glaring ground's colours as they are in the palette (default: calmed, `grade_ground`); 1: also prints how strong each map's colours are |
 | `TYR3D_SHAKE=0\|1\|2` | The view's shaking off or on for the run, or 2: as hard as it goes all the time (default: the setting, 3D → Screen Shake, `shake` in `[tyrian3d]`) |
 | `TYR3D_SSAO_TUNE=<radius>,<intensity>,<power>,<bias>` | Tune the ambient occlusion (defaults 14, 3.5, 1, 0.05; the radius and the bias in game pixels: how far round a point it looks for what hides it, how far over a surface a point must stand to count) |
 | `TYR3D_SSAO_DEBUG=1\|2` | 1: the scene shows the ambient occlusion alone, in grey (the see-through surfaces still drawn over it); 2: every other scene is drawn without it, to see before and after in one run (Destruct and the jukebox don't repeat frame for frame) |
@@ -1743,6 +1745,23 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
   of one orange, a big blast was a flat cloud with no middle. A jet's vapour trails are thin lines (`p3d_trail`
   `P3D_TRAIL_VAPOUR`: a puff every pixel of its way, 2.3-2.6 across): every pixel and a half, smaller, they were
   rows of dots (SAVARA V, SAVARA II).
+- **What must be found stands out, and nothing else shines (2026-12-30).** The player's ship has a thin cool line round it with a
+  soft dark edge outside (the second player's gold), and the enemies' shots a soft dark edge (`render_gpu_3d.c` `add_outlines`:
+  copies of the model in one colour, moved round it and back along the view, so the model covers all but the rim; no pass of
+  its own). The bronze ship was lost over brown rock and the orange shots over lava. `TYR3D_OUTLINES` sets the widths. A ground
+  in glaring colours is calmed (`render_gpu_maps.c` `grade_ground`): as the mean strength of its lowest map's colours is over
+  `GRADE_CALM`, its shades go darker and greyer while its lights stay, so THE CORE, CORE and LAVA RUN are a dark crust with
+  its cracks aglow, not a scarlet sheet; the grass of BONUS and WINDY changes a little, most levels not at all. The clouds have
+  light and shade over their whole heaps (`render_gpu_clouds.c` `cloud_heap_light`), not at their edges alone: TYRIAN's was a
+  white sheet, the brightest thing on the screen. Sparks are streaks along their way (`render_gpu_env.c` `SPARK_STREAK`)
+  and the lava's embers short thin threads, not round dots the size and colour of a shot. A ring stands only where it shows how
+  far a thing reaches (the Nova, the gravity fields); big blasts roll dust out over the ground or throw longer sparks
+  (`particles3d.c` `blast_front`), and the pickups' and the frost blast's rings are gone. A black void without stars
+  (`L3DFrame` `hollow`: BUBBLES, STARGATE, SAWBLADES) has a faint mist far below in its ground's own colour. DREAD-NOT has its
+  deep space, its nebula and its planet: the level's filter over an empty map laid a black sheet over them
+  (`background3d.c` `b3d_composed_backgrounds`), and stars it leaves all but black aren't drawn (`STAR_FAINTEST`). The sparks
+  and flashes over the ship thin out as the fire over it does (`render_gpu_env.c` `SHIP_GLOW`).
+  How much things stand out is measured by `tools/readability.py`.
 - **Both views side by side (2026-12-23).** Every level's two views were judged at the same ticks (`tools/two_views.py`,
   `.claude/agents/view-critic.md`), and what 3D showed otherwise was mended. Blasts are near their size in 2D (`particles3d.c`:
   fire, shock rings and plumes stood over twice the sprites' place, and hid enemies). Enemies the game freezes (the Ice Beam) are
@@ -2038,6 +2057,7 @@ before downloading).
 | `tools/gbc/recheck.py` | Whether each GBC type has the right PC enemy, judged on its own frames in the emulator: `looks`, `boards` for whoever judges, `misses` and `apply` for what `recheck_verdicts.jsonl` says (the user's own picks apart: they change on the user's word only); then `retype.py` |
 | `tools/gbc/messages.py` | Episode 7's messages with their voices ("Large mass detected ahead!") where the original episodes give them: before a boss, a surge and what comes from behind; run again after a level's enemies change |
 | `tools/perf.py` | How fast a level runs, here or on the Steam Machine (`--machine`: beside the player's game, in a folder and library entry of its own, `--remove` takes them away): `python tools/perf.py [--machine] <episode:section>[@<tick>] ... [--ticks N]` for the frames a second, how late they come and what the CPU takes; `--cost` for the GPU's time by part; `--sweep` for whole levels, their dearest stretch. A level counts as fast enough at 60.0 with the worst second over 59.5; `--turbo` sweeps read up to 40 % too high (the GPU's clocks fall between frames) |
+| `tools/readability.py` | How far the enemies' shots, the enemies and the ship stand out from the ground they are over, in every level: `run [<episode> \| <episode:section> ...] [--count 6] [--jobs 3] [--tree build/dev] [--out export/readability]` flies the levels (Steep camera, `TYR3D_LOG_OBJECTS`' boxes) and measures the distance in colour (OKLab), `report` lists the levels by their share of faint shots, `board --what shot\|enemy\|ship` cuts out the faintest |
 | `tools/pacing.py` | How a level plays, measured: `run [<episode> \| <episode:section> ...] [--difficulty 1,2,3] [--jobs] [--tree] [--out]` lets the autopilot fly each level fast and samples what stands on the screen (`TYR3D_LOG_BALANCE`'s `pace:` lines); `report` sets the levels beside the median and the worst tenth of episodes 1-5's (longest stretch with nothing to shoot, voids, idle time, foes at once, kills, shots in the air, damage taken, the boss's time; crashes and levels that never end) and lists what falls out, the worst first; `gaps` says where a level's empty stretches are, in ticks and clock. `export/critic/pacing/d<difficulty>`. All of episodes 6 and 7 take about a minute with 7 jobs |
 | `tools/critic_code.py` | The new content's data beside the originals': `levels [6 7 camanis2]` finds faults in the events (a sheet not loaded, an enemy without a record, links that nothing has, jumps past the end, spawns far off the sides, shots that kill at a hit) and compares the levels' make-up; `items` the new guns' and sidekicks' damage a second, energy and price at every power; `bench [--new]` what each gun really deals in a level, at powers 1, 6 and 11. `export/critic/code/*.md` |
 | `tools/content/fill.py` | Fills the empty stretches `pacing.py` found in episodes 6 and 7 with waves of the original levels (placements `kind: wave, fill: true` in the levels' files), so that about 3.5-5 enemies are up: `[6 \| 7 \| <episode:section> ...] [--target] [--samples] [--clear] [--dry]`; `--surge` gathers them into one to three strong moments a level, as the originals have (15 to 25 foes at once), instead of an even drizzle; `--climb a b` and `--most a b` have the foes wanted, and those of a strong moment, rise from the episode's first level to its last; build the episodes after it |
