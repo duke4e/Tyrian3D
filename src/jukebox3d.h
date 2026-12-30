@@ -47,6 +47,9 @@ typedef enum
 	J3D_UNTEXTURED,
 	J3D_TEXTURE_GAS_GIANT,  // bands of teal, slate and amber
 	J3D_TEXTURE_TERRAN,     // green continents in teal seas, under clouds
+	J3D_TEXTURE_MOON,       // grey, all craters
+	J3D_TEXTURE_ICE,        // a white crust, cracked
+	J3D_TEXTURE_EMBER,      // black rock, its cracks glowing
 	J3D_TEXTURES
 } J3DTexture;
 
@@ -96,5 +99,6 @@ const char *jukebox3d_look_name(int look);
 // J3D_SPHERE (the quads are the renderer's own).
 void jukebox3d_mesh(J3DShape shape, const float **vertices, int *vertex_count, const Uint32 **indices, int *index_count);
 const Uint32 *jukebox3d_planet_texture(J3DTexture texture, int *w, int *h);
+void jukebox3d_make_planets(void);  // begins making them, in the background
 
 #endif /* JUKEBOX3D_H */

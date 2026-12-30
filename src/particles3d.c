@@ -29,6 +29,9 @@ static float random_range(float low, float high)
 	return low + (high - low) * random_unit();
 }
 
+// How many frames later than now what is spawned appears (a large explosion's quarters, p3d_explosion).
+static float spawn_delay = 0;
+
 static P3DParticle *spawn(P3DKind kind, float x, float y, float height)
 {
 	if (p3d_particle_count == P3D_MAX_PARTICLES)
@@ -41,6 +44,7 @@ static P3DParticle *spawn(P3DKind kind, float x, float y, float height)
 	p->height = height;
 	p->air = height >= 20;
 	p->drag = 1.0f;
+	p->age = -spawn_delay;
 	return p;
 }
 
@@ -80,8 +84,9 @@ static void flash(float x, float y, float height, float size, float life)
 	set_colors(p, 255, 210, 120, (Uint8)(220 * left), 255, 90, 10, 0);
 }
 
-// Sparks thrown out in every direction, slowing down, cooling from yellow to red.
-static void sparks(float x, float y, float height, int count, float speed)
+// Sparks thrown out in every direction, slowing down, cooling from yellow to red. They start up to `scatter` along their
+// way, so they aren't the rays of a star in their first frames; (lean_x, lean_y): what each goes besides.
+static void sparks(float x, float y, float height, int count, float speed, float scatter, float lean_x, float lean_y)
 {
 	for (int i = 0; i < count; ++i)
 	{
@@ -89,8 +94,11 @@ static void sparks(float x, float y, float height, int count, float speed)
 		if (p == NULL)
 			return;
 		const float angle = random_range(0, 2 * (float)M_PI), s = random_range(0.4f, 1.0f) * speed;
-		p->vx = cosf(angle) * s;
-		p->vy = sinf(angle) * s;
+		const float start = random_range(0, scatter);
+		p->x += cosf(angle) * start;
+		p->y += sinf(angle) * start;
+		p->vx = cosf(angle) * s + lean_x;
+		p->vy = sinf(angle) * s + lean_y;
 		p->vheight = random_range(-0.3f, 1.0f) * s;
 		p->gravity = 0.06f;
 		p->drag = 0.9f;
@@ -150,7 +158,7 @@ static void scorch(float x, float y, float size)
 	if (p == NULL)
 		return;
 	p->size = size * random_range(0.85f, 1.15f);
-	p->age = -4;  // (under the fireball, once it has burst)
+	p->age -= 4;  // (under the fireball, once it has burst)
 	p->life = random_range(220, 280);
 	set_colors(p, 14, 10, 7, 255, 14, 10, 7, 0);
 }
@@ -231,7 +239,7 @@ static void fireball(float x, float y, float height, int count, float size, floa
 		p->drag = 0.92f;
 		p->size = size * random_range(0.55f, 0.9f);
 		p->grow = size * random_range(0.015f, 0.035f);
-		p->age = -random_range(0, 3);
+		p->age -= random_range(0, 3);
 		p->life = life * random_range(0.75f, 1.2f);
 		// A fireball has a body and a heart: the last puff, drawn over the others, thin, at the middle, pale yellow
 		// and soon gone; the puffs before it darker the earlier they are, burning out to a dark red. (All of one
@@ -532,7 +540,7 @@ static void plume(float x, float y, float height, int count, float size, Uint8 g
 		p->drag = 0.985f;
 		p->size = size * random_range(0.5f, 0.8f);
 		p->grow = size * 0.024f;
-		p->age = -random_range(4, 12);  // after the fire
+		p->age -= random_range(4, 12);  // after the fire
 		p->life = random_range(30, 46);  // (longer and thicker it hid the enemies that stood in it: DELI CORE's tanks)
 		p->height = SDL_max(p->height, p->size * 0.5f);
 		set_colors(p, grey, grey, grey, 90, grey / 2, grey / 2, grey / 2, 0);
@@ -615,7 +623,7 @@ void p3d_ship_destroyed(float x, float y, float height)
 	// (The game's own explosions burst round it for a second: its fire and light.)
 	p3d_add_shake(1.0f);
 	blast_front(x, y, height, 65, false);
-	sparks(x, y, height, 20, 4.0f);
+	sparks(x, y, height, 20, 4.0f, 5, 0, 0);
 	// Pieces of the hull: bronze plates and dark machinery, flung out, tumbling down to the ground.
 	for (int i = 0; i < 16; ++i)
 	{
@@ -655,28 +663,50 @@ static void shake_near(float x, float y)
 		p3d_add_shake(0.45f * (1 - d / 110));
 }
 
-bool p3d_explosion(int x, int y, int type)
+// Whether another large explosion went off in this frame close by: a big enemy, whose parts go together.
+static bool large_beside(float x, float y)
+{
+	for (int i = 0; i < p3d_light_count; ++i)
+		if (p3d_lights[i].age == 0 && p3d_lights[i].radius >= PLUME_RADIUS &&
+		    fabsf(p3d_lights[i].x - x) < 48 && fabsf(p3d_lights[i].y - y) < 48)
+			return true;
+	return false;
+}
+
+#define QUARTER_SCATTER 9.0f
+
+static bool explosion_effects(int x, int y, int type, float delay)
 {
 	// The explosion sprite's centre (they are 12x14).
 	const float cx = x + 6.0f, cy = y + 7.0f;
 	const float air = 30.0f + (l3d_enemies_over ? L3D_OVER_PLAYER : 0.0f);
+	// A large explosion is four of the game's, and a big enemy's several of those, all in one frame and in rows: drawn
+	// so it was a grid of equal stars, then of equal puffs. So a quarter burns a little beside its place, those beside
+	// the last some frames after it, its sparks go away from the middle of the four, and of several explosions side by
+	// side only the first starts at once (p3d_explosion's delay; their lights all do).
+	const bool ground = type >= 2 && type <= 5, large = ground || (type >= 7 && type <= 10);
+	const int quarter = ground ? type - 2 : type - 7;  // (left above, left below, right above, right below)
+	const float side_x = quarter < 2 ? -1.0f : 1.0f, side_y = quarter % 2 == 0 ? -1.0f : 1.0f;
+	const float px = cx + (large ? random_range(-3, 3) : 0), py = cy + (large ? random_range(-3, 3) : 0);
+	const float out_x = side_x * 0.7f, out_y = side_y * 0.7f;
+	spawn_delay = delay + (large && quarter < 3 ? random_range(0, 3) : 0);
 	switch (type)
 	{
 	case 0: case 1: case 11: case 12: case 13:  // hits
 		flash(cx, cy, air, 10, 5);
 		fireball(cx, cy, air, 3, 8, 14, 2);
-		sparks(cx, cy, air, 6, 2.4f);
+		sparks(cx, cy, air, 6, 2.4f, 2, 0, 0);
 		light(cx, cy, 24, 30, 2.5f, 6);
 		return true;
 	case 2: case 3: case 4: case 5:  // a quarter of a large explosion on the ground
 		// (One flash at the middle of the four: a flash each burned into a white rounded square.)
 		if (type == 5)
 			flash(cx - 6, cy - 7, 10, 34, 8);
-		fireball(cx, cy, 8, 6, 18, 28, 4);
-		sparks(cx, cy, 8, 6, 2.8f);
-		embers(cx, cy, 6, 5, 1.5f);
-		debris(cx, cy, 6, 5);
-		plume(cx, cy, 8, 2, 16, 40);
+		fireball(px, py, 8, 6, 18, 28, 4);
+		sparks(px, py, 8, 6, 2.6f, QUARTER_SCATTER, out_x, out_y);
+		embers(px, py, 6, 5, 1.5f);
+		debris(px, py, 6, 5);
+		plume(px, py, 8, 2, 16, 40);
 		if (type == 5)  // once, at the middle of the four
 		{
 			shake_near(cx - 6, cy - 7);
@@ -691,11 +721,11 @@ bool p3d_explosion(int x, int y, int type)
 	case 7: case 8: case 9: case 10:  // a quarter of a large explosion in the air
 		if (type == 10)
 			flash(cx - 6, cy - 7, air, 34, 8);
-		fireball(cx, cy, air, 6, 17, 24, 4);
-		sparks(cx, cy, air, 9, 3.2f);
-		embers(cx, cy, air, 4, 1.7f);
-		plume(cx, cy, air, 1, 14, 60);
-		shards(cx, cy, air, 2);
+		fireball(px, py, air, 6, 17, 24, 4);
+		sparks(px, py, air, 9, 2.9f, QUARTER_SCATTER, out_x, out_y);
+		embers(px, py, air, 4, 1.7f);
+		plume(px, py, air, 1, 14, 60);
+		shards(px, py, air, 2);
 		if (type == 10)
 		{
 			shake_near(cx - 6, cy - 7);
@@ -709,6 +739,16 @@ bool p3d_explosion(int x, int y, int type)
 	default:  // coin values, weapons' own hits: their sprites
 		return false;
 	}
+}
+
+bool p3d_explosion(int x, int y, int type)
+{
+	static float delay = 0;  // (the four quarters', from the first one on)
+	if (type == 2 || type == 7)
+		delay = large_beside(x + 12.0f, y + 14.0f) ? random_range(1, 5) : 0;
+	const bool shown = explosion_effects(x, y, type, (type >= 2 && type <= 5) || (type >= 7 && type <= 10) ? delay : 0);
+	spawn_delay = 0;
+	return shown;
 }
 
 float p3d_shake = 0;

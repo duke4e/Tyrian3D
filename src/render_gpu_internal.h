@@ -102,12 +102,18 @@ extern BTBHGPUTexture *tile_atlas;
 extern BTBHGPUTexture *white_texture;
 extern BTBHGPUTexture *particle_texture;
 extern BTBHGPUTexture *fire_texture;
+// The explosions' puffs from their first moment to their last, PUFF_STAGES pictures in PUFF_COLUMNS columns: fire and smoke.
+#define PUFF_STAGES 16
+#define PUFF_COLUMNS 4
+extern BTBHGPUTexture *burning_texture, *smoking_texture;
 extern BTBHGPUTexture *ring_texture;
+extern BTBHGPUTexture *star_texture;
 extern BTBHGPUTexture *nebula_texture;
 extern BTBHGPUTexture *leaf_texture;
 extern BTBHGPUTexture *gull_texture;
 extern BTBHGPUTexture *world_textures[J3D_TEXTURES];
-extern BTBHGPUCustomMesh *world_mesh;
+extern BTBHGPUCustomMesh *world_meshes[2];
+extern BTBHGPUTexture *world_ring_texture;
 extern BTBHGPUCustomMesh *billboard_mesh;
 // Filtered backgrounds composed on the CPU (background3d.h): a square slot per background.
 #define COMPOSED_SIZE 1024
@@ -498,7 +504,7 @@ enum
 // either way or not at all (B3D_ATLAS_CELLS covers the cells of all three backgrounds).
 // Terrain: rows of the three backgrounds' maps drawn at most.
 #define MAX_TERRAIN_ROW_DRAWS 192
-#define MAX_BATCHES (L3D_MAX_LAYERS + M3D_MAX_MODELS * 4 + L3D_MAX_OBJECTS + B3D_ATLAS_CELLS * 12 + 1 + L3D_MAX_BACKGROUNDS + P3D_KIND_COUNT + 1 + 1 + MAX_TERRAIN_ROW_DRAWS * 4 + 20 + 4 + SHOTS_COPIED)
+#define MAX_BATCHES (L3D_MAX_LAYERS + M3D_MAX_MODELS * 4 + L3D_MAX_OBJECTS + B3D_ATLAS_CELLS * 12 + 1 + L3D_MAX_BACKGROUNDS + P3D_KIND_COUNT + 2 * PUFF_STAGES + 1 + 1 + MAX_TERRAIN_ROW_DRAWS * 4 + 20 + 4 + SHOTS_COPIED)
 extern float instances[MAX_INSTANCES * 24];
 extern BTBHGPUSceneGeometryBatch batches[MAX_BATCHES];
 extern bool glowing_shot_batch[MAX_BATCHES];

@@ -1252,44 +1252,127 @@ static void put_rgb(Uint32 *pixel, const float c[3])
 	memcpy(pixel, rgba, 4);
 }
 
-static void gas_giant_texture(Uint32 *pixels, int W, int H);
-static void terran_texture(Uint32 *pixels, int W, int H);
+typedef void PlanetTexture(Uint32 *pixels, int W, int H, int y0, int y1);  // (the rows y0 to y1)
+static PlanetTexture gas_giant_texture, terran_texture, moon_texture, ice_texture, ember_texture;
+static void make_moon_craters(void);
 
-// The planets' textures (made the first time each is asked for).
-const Uint32 *jukebox3d_planet_texture(J3DTexture texture, int *w, int *h)
+// A strip of a planet's texture, made on a thread of its own.
+typedef struct
 {
-	enum { W = 512, H = 256 };
-	static Uint32 pixels[J3D_TEXTURES][W * H];
+	J3DTexture texture;
+	Uint32 *pixels;
+	int w, h, y0, y1;
+} PlanetStrip;
+
+static int SDLCALL planet_strip(void *data)
+{
+	const PlanetStrip *s = data;
+	static PlanetTexture *const makers[J3D_TEXTURES] = {
+		[J3D_TEXTURE_GAS_GIANT] = gas_giant_texture, [J3D_TEXTURE_TERRAN] = terran_texture, [J3D_TEXTURE_MOON] = moon_texture,
+		[J3D_TEXTURE_ICE] = ice_texture, [J3D_TEXTURE_EMBER] = ember_texture,
+	};
+	makers[s->texture](s->pixels, s->w, s->h, s->y0, s->y1);
+	return 0;
+}
+
+enum { PLANET_W = 1024, PLANET_H = 512 };
+static Uint32 planet_pixels[J3D_TEXTURES][PLANET_W * PLANET_H];
+
+static void make_planet_texture(J3DTexture texture)
+{
+	enum { W = PLANET_W, H = PLANET_H, STRIPS = 8 };
 	static bool made[J3D_TEXTURES];
-	if (texture <= J3D_UNTEXTURED || texture >= J3D_TEXTURES)
-		texture = J3D_TEXTURE_GAS_GIANT;
-	*w = W;
-	*h = H;
+	Uint32 *pixels = planet_pixels[texture];
 	if (!made[texture])
 	{
 		made[texture] = true;
-		if (texture == J3D_TEXTURE_TERRAN)
-			terran_texture(pixels[texture], W, H);
-		else
-			gas_giant_texture(pixels[texture], W, H);
+		if (texture == J3D_TEXTURE_MOON)
+			make_moon_craters();
+		PlanetStrip strips[STRIPS];
+		SDL_Thread *threads[STRIPS];
+		for (int i = 0; i < STRIPS; ++i)
+		{
+			strips[i] = (PlanetStrip){ texture, pixels, W, H, H * i / STRIPS, H * (i + 1) / STRIPS };
+			threads[i] = i > 0 ? SDL_CreateThread(planet_strip, "planet", &strips[i]) : NULL;
+		}
+		for (int i = 0; i < STRIPS; ++i)
+		{
+			if (threads[i] != NULL)
+				SDL_WaitThread(threads[i], NULL);
+			else
+				planet_strip(&strips[i]);
+		}
 	}
-	return pixels[texture];
+}
+
+static SDL_Thread *planets_thread = NULL;  // makes the textures ahead, until somebody has waited for it
+
+static int SDLCALL planets_ahead(void *data)
+{
+	(void)data;
+	for (int texture = J3D_UNTEXTURED + 1; texture < J3D_TEXTURES; ++texture)
+		make_planet_texture((J3DTexture)texture);
+	return 0;
+}
+
+// Begins making the planets' textures in the background, at the game's start: made as the first planet came into view,
+// the green one held the game up for a fifth of a second.
+void jukebox3d_make_planets(void)
+{
+	static bool begun = false;
+	if (!begun)
+		planets_thread = SDL_CreateThread(planets_ahead, "planets", NULL);
+	begun = true;
+}
+
+// The planets' textures (made here, if they weren't ahead).
+const Uint32 *jukebox3d_planet_texture(J3DTexture texture, int *w, int *h)
+{
+	if (texture <= J3D_UNTEXTURED || texture >= J3D_TEXTURES)
+		texture = J3D_TEXTURE_GAS_GIANT;
+	if (planets_thread != NULL)
+		SDL_WaitThread(planets_thread, NULL);
+	planets_thread = NULL;
+	make_planet_texture(texture);
+	*w = PLANET_W;
+	*h = PLANET_H;
+	return planet_pixels[texture];
+}
+
+// The cover of the green world's clouds at a place: drawn out along its winds and curled by eddies, torn at the edges,
+// thicker and thinner inside. (Until 2026-12-30 round heaps of one white, a stain over a quarter of the planet.)
+static float terran_clouds(float u, float v, float *thick)
+{
+	const float ex = fbm2(u * 6, v * 6, 6, 4, 77u) - 0.5f, ey = fbm2(u * 6, v * 6, 6, 4, 177u) - 0.5f;
+	const float belt = 0.5f + 0.5f * cosf(fabsf(v - 0.5f) * 2 * PI_F * 2.3f);  // (more over the equator and near the poles)
+	const float streaks = fbm2(u * 10 + ex * 3.2f, v * 13 + ey * 3.2f, 10, 6, 63u) + belt * 0.03f;
+	*thick = 0;
+	if (streaks < 0.55f - 0.21f)
+		return 0;
+	const float at = streaks + (fbm2(u * 40 + ex * 8, v * 40 + ey * 8, 40, 4, 163u) - 0.5f) * 0.42f;
+	float cover = clamp01((at - 0.55f) / 0.18f);
+	if (cover <= 0)
+		return 0;
+	cover = cover * cover * (3 - 2 * cover) * 0.85f;
+	const float thin = fbm2(u * 24 + ex * 5, v * 34 + ey * 5, 24, 4, 263u);
+	*thick = clamp01((at - 0.6f) / 0.16f);
+	return cover * (0.3f + 0.7f * clamp01((thin - 0.36f) / 0.26f));
 }
 
 // A green world: continents (lowlands, hills, a few mountains) in teal seas, shallower by the coasts, ice at
-// the poles, and wisps of cloud over it.
-static void terran_texture(Uint32 *pixels, int W, int H)
+// the poles, and weather over it.
+static void terran_texture(Uint32 *pixels, int W, int H, int y0, int y1)
 {
 	static const float deep[3] = { 10, 40, 62 }, shallow[3] = { 26, 98, 108 };
 	static const float low[3] = { 52, 128, 44 }, hill[3] = { 104, 140, 60 }, peak[3] = { 136, 128, 100 };
 	static const float ice[3] = { 222, 234, 236 }, cloud[3] = { 236, 242, 244 };
-	for (int y = 0; y < H; ++y)
+	for (int y = y0; y < y1; ++y)
 		for (int x = 0; x < W; ++x)
 		{
 			const float u = (float)x / W, v = (float)y / H;
 			// (The continents' outline warped a little, so the coasts wander.)
 			const float wu = (fbm2(u * 4, v * 2, 4, 3, 91u) - 0.5f) * 0.08f;
-			const float height = fbm2((u + wu) * 5, v * 2.5f, 5, 6, 41u);
+			const float height = fbm2((u + wu) * 5, v * 2.5f, 5, 7, 41u);
 			const float sea_level = 0.45f;  // (about half land)
 			float c[3];
 			if (height < sea_level)
@@ -1301,45 +1384,226 @@ static void terran_texture(Uint32 *pixels, int W, int H)
 			else
 			{
 				const float e = clamp01((height - sea_level) / 0.16f);
-				const float speckle = 0.9f + 0.2f * noise2(u * 160, v * 80, 160, 7u);
+				const float mottled = 0.72f + 0.56f * fbm2(u * 48, v * 24, 48, 4, 7u);
 				for (int k = 0; k < 3; ++k)
-					c[k] = (e < 0.5f ? lerpf(low[k], hill[k], e * 2) : lerpf(hill[k], peak[k], e * 2 - 1)) * speckle;
+					c[k] = (e < 0.5f ? lerpf(low[k], hill[k], e * 2) : lerpf(hill[k], peak[k], e * 2 - 1)) * mottled;
 			}
 			// Ice at the poles, its edge ragged.
 			const float lat = fabsf(v - 0.5f) * 2;
-			const float cap = clamp01((lat - 0.82f + (fbm2(u * 16, v * 8, 16, 4, 13u) - 0.5f) * 0.2f) / 0.04f);
+			if (lat > 0.7f)
+			{
+				const float cap = clamp01((lat - 0.84f + (fbm2(u * 16, v * 8, 16, 4, 13u) - 0.5f) * 0.2f) / 0.04f);
+				for (int k = 0; k < 3; ++k)
+					c[k] = lerpf(c[k], ice[k], cap);
+			}
+			// The clouds, and their shadow beside them (the light comes from the upper left; u grows leftward as seen).
+			float thick, unused;
+			const float cover = terran_clouds(u, v, &thick);
+			const float shadow = 1 - 0.35f * terran_clouds(u + 0.003f, v - 0.004f, &unused);
 			for (int k = 0; k < 3; ++k)
-				c[k] = lerpf(c[k], ice[k], cap);
-			// Clouds, in swirls (their noise warped by another).
-			const float swirl = (fbm2(u * 4, v * 2, 4, 3, 77u) - 0.5f) * 1.6f;
-			const float cl = fbm2(u * 8 + swirl, v * 5 + swirl * 0.5f, 8, 5, 63u);
-			const float cover = clamp01((cl - 0.53f) / 0.14f) * 0.8f;
+				c[k] = lerpf(c[k] * shadow, cloud[k] * (0.78f + 0.22f * thick), cover);
+			put_rgb(&pixels[y * W + x], c);
+		}
+}
+
+// Value noise in space, for the worlds without weather (no seam, no pole), in [0, 1).
+static float noise3(const float p[3], Uint32 seed)
+{
+	int c[3];
+	float f[3];
+	for (int k = 0; k < 3; ++k)
+	{
+		c[k] = (int)floorf(p[k]);
+		f[k] = p[k] - c[k];
+		f[k] = f[k] * f[k] * (3 - 2 * f[k]);
+	}
+	float v[8];
+	for (int k = 0; k < 8; ++k)
+		v[k] = hash01((Uint32)((c[0] + (k & 1)) * 7919 + (c[1] + (k >> 1 & 1)) * 104729 + (c[2] + (k >> 2)) * 1299709) ^ seed);
+	return lerpf(lerpf(lerpf(v[0], v[1], f[0]), lerpf(v[2], v[3], f[0]), f[1]),
+	             lerpf(lerpf(v[4], v[5], f[0]), lerpf(v[6], v[7], f[0]), f[1]), f[2]);
+}
+
+static float fbm3(const float n[3], float scale, int octaves, Uint32 seed)
+{
+	float sum = 0, amp = 1, total = 0;
+	for (int o = 0; o < octaves; ++o, scale *= 2.03f, amp *= 0.5f)
+	{
+		const float p[3] = { n[0] * scale + 40, n[1] * scale + 40, n[2] * scale + 40 };
+		sum += noise3(p, seed + (Uint32)o) * amp;
+		total += amp;
+	}
+	return sum / total;
+}
+
+// Where on the unit sphere a texel lies.
+static void texel_place(int x, int y, int W, int H, float n[3])
+{
+	const float lat = PI_F * (y + 0.5f) / H, lon = 2 * PI_F * (x + 0.5f) / W;
+	n[0] = sinf(lat) * cosf(lon);
+	n[1] = cosf(lat);
+	n[2] = sinf(lat) * sinf(lon);
+}
+
+// The moon's ground: how high (of its radius), and how bright the dust its younger craters threw out.
+static float moon_height[PLANET_H][PLANET_W], moon_dust[PLANET_H][PLANET_W];
+
+// Craters of all sizes, many small and few large ones, each a bowl (a large one a flat floor) in a raised rim; the last
+// ones the youngest, over the rest.
+static void make_moon_craters(void)
+{
+	enum { W = PLANET_W, H = PLANET_H, CRATERS = 2600 };
+	for (int i = 0; i < CRATERS; ++i)
+	{
+		const Uint32 seed = (Uint32)i * 5u + 9001u;
+		const float r = SDL_min(0.0075f / powf(1 - 0.9995f * hash01(seed), 0.52f), 0.2f);
+		const float cy = 1 - 2 * hash01(seed + 1), lon = 2 * PI_F * hash01(seed + 2), around = sqrtf(1 - cy * cy);
+		const float c[3] = { around * cosf(lon), cy, around * sinf(lon) };
+		const bool young = r > 0.02f && hash01(seed + 3) < 0.12f;
+		const float reach = r * (young ? 6.0f : 1.7f), lat = acosf(cy);
+		const int y0 = SDL_max(0, (int)((lat - reach) / PI_F * H)), y1 = SDL_min(H - 1, (int)((lat + reach) / PI_F * H));
+		for (int y = y0; y <= y1; ++y)
+		{
+			// (How far round the row the crater reaches: all of it by a pole.)
+			const float s = SDL_max(sinf(PI_F * (y + 0.5f) / H), 0.01f);
+			const int half = SDL_min((int)(reach / s / (2 * PI_F) * W * 1.1f) + 2, W / 2);
+			const int middle = (int)(lon / (2 * PI_F) * W);
+			for (int dx = -half; dx < half; ++dx)
+			{
+				const int x = ((middle + dx) % W + W) % W;
+				float n[3];
+				texel_place(x, y, W, H, n);
+				const float ex = n[0] - c[0], ey = n[1] - c[1], ez = n[2] - c[2];
+				const float d = sqrtf(ex * ex + ey * ey + ez * ez) / r;
+				if (d * r > reach)
+					continue;
+				const float rim = (d - 1) / 0.22f;
+				if (d < 1.7f)
+				{
+					const float floor_at = r > 0.05f ? 0.55f : 1.0f;
+					const float bowl = d < 1 ? -SDL_min(1 - d * d, floor_at) : 0;
+					// (A new crater wipes out what was in it.)
+					moon_height[y][x] = moon_height[y][x] * (d < 1 ? 0.35f : 1.0f) + (bowl * 0.34f + 0.16f * expf(-rim * rim)) * r;
+				}
+				if (young && d > 0.2f)
+				{
+					// (Rays: streaks of dust outward, uneven round the crater.)
+					const float at = atan2f(ex * -sinf(lon) + ez * cosf(lon), ey);
+					const float ray = noise2(at / (2 * PI_F) * 24 + 24, i * 7.0f, 24, seed);
+					const float out = SDL_max(0.0f, 1 - d / 6);
+					moon_dust[y][x] = SDL_max(moon_dust[y][x], out * out * clamp01(ray * 2.2f - 0.7f));
+				}
+			}
+		}
+	}
+}
+
+static void moon_texture(Uint32 *pixels, int W, int H, int y0, int y1)
+{
+	static const float dark[3] = { 74, 76, 84 }, light[3] = { 158, 154, 148 };
+	for (int y = y0; y < y1; ++y)
+		for (int x = 0; x < W; ++x)
+		{
+			float n[3];
+			texel_place(x, y, W, H, n);
+			// Its slopes towards the light, from the upper left (u grows leftward as the planet is seen).
+			const int up = SDL_max(y - 1, 0), down = SDL_min(y + 1, H - 1), a = (x + W - 1) % W, b = (x + 1) % W;
+			const float s = SDL_max(sinf(PI_F * (y + 0.5f) / H), 0.08f);
+			const float across = (moon_height[y][a] - moon_height[y][b]) / (2 * (2 * PI_F / W) * s);
+			const float along = (moon_height[down][x] - moon_height[up][x]) / (2 * PI_F / H);
+			const float slope = SDL_clamp((across + along) * 1.1f, -0.55f, 0.6f);
+			const float maria = clamp01((fbm3(n, 1.7f, 5, 501u) - 0.46f) / 0.1f);
+			const float grain = 0.86f + 0.28f * fbm3(n, 22, 4, 601u);
+			float c[3];
 			for (int k = 0; k < 3; ++k)
-				c[k] = lerpf(c[k], cloud[k], cover);
+			{
+				c[k] = lerpf(dark[k], light[k], maria) * grain;
+				c[k] = lerpf(c[k], 206, moon_dust[y][x] * 0.7f) * (1 + slope);
+			}
+			put_rgb(&pixels[y * W + x], c);
+		}
+}
+
+// A world of ice: a white crust, bluer where it is thin, crossed by long cracks filled from below.
+static void ice_texture(Uint32 *pixels, int W, int H, int y0, int y1)
+{
+	static const float thin[3] = { 104, 146, 176 }, thick[3] = { 206, 222, 230 }, crack[3] = { 62, 92, 124 };
+	enum { CRACKS = 46 };
+	for (int y = y0; y < y1; ++y)
+		for (int x = 0; x < W; ++x)
+		{
+			float n[3];
+			texel_place(x, y, W, H, n);
+			const float cover = clamp01((fbm3(n, 2.4f, 6, 701u) - 0.36f) / 0.26f);
+			const float fine = fbm3(n, 17, 5, 751u);
+			const float warp = fbm3(n, 5, 4, 801u) - 0.5f;
+			// (A crack runs along part of a great circle, wandering; the edges of a wide one are raised.)
+			float dark = 0, edge = 0;
+			for (int i = 0; i < CRACKS; ++i)
+			{
+				const Uint32 seed = (Uint32)i * 6u + 8501u;
+				const float py = 1 - 2 * hash01(seed), lon = 2 * PI_F * hash01(seed + 1), r = sqrtf(1 - py * py);
+				const float off = (hash01(seed + 2) - 0.5f) * 0.9f;
+				const float d = fabsf(n[0] * r * cosf(lon) + n[1] * py + n[2] * r * sinf(lon) - off + warp * 0.16f);
+				const float width = 0.0035f + 0.008f * hash01(seed + 3) * hash01(seed + 3);
+				if (d > width * 3)
+					continue;
+				// (Part of it: fading out by noise of its own.)
+				const float part = clamp01((fbm3(n, 1.3f, 2, seed + 900u) - 0.42f) / 0.1f);
+				dark = SDL_max(dark, clamp01(1.4f - d / width) * part);
+				edge = SDL_max(edge, clamp01(1 - fabsf(d - width * 1.9f) / width) * part);
+			}
+			float c[3];
+			for (int k = 0; k < 3; ++k)
+			{
+				c[k] = lerpf(thin[k], thick[k], cover) * (0.82f + 0.36f * fine);
+				c[k] = lerpf(c[k], crack[k], dark * 0.75f) * (1 + 0.14f * edge);
+			}
+			put_rgb(&pixels[y * W + x], c);
+		}
+}
+
+// A young world: a crust of black rock, broken into plates whose edges still glow here and there.
+static void ember_texture(Uint32 *pixels, int W, int H, int y0, int y1)
+{
+	static const float low[3] = { 30, 27, 32 }, high[3] = { 92, 78, 72 }, hot[3] = { 255, 150, 50 }, warm[3] = { 176, 38, 14 };
+	for (int y = y0; y < y1; ++y)
+		for (int x = 0; x < W; ++x)
+		{
+			float n[3];
+			texel_place(x, y, W, H, n);
+			const float rough = fbm3(n, 9, 6, 951u);
+			const float ground = clamp01((fbm3(n, 2.2f, 5, 901u) - 0.34f) / 0.32f);
+			// (The plates' edges: where a coarse noise crosses its middle.)
+			const float d = fabsf(fbm3(n, 3.4f, 5, 971u) - 0.5f);
+			const float alive = clamp01((fbm3(n, 1.6f, 3, 991u) - 0.45f) / 0.14f) * (1 - 0.6f * ground);
+			const float glow = clamp01(1 - d / 0.03f) * alive, core = clamp01(1 - d / 0.009f) * alive;
+			float c[3];
+			for (int k = 0; k < 3; ++k)
+			{
+				c[k] = lerpf(low[k], high[k], ground * 0.6f + rough * 0.4f) * (0.62f + 0.76f * rough);
+				c[k] = lerpf(c[k], warm[k], glow * 0.8f);
+				c[k] = lerpf(c[k], hot[k], core * 0.85f);
+			}
 			put_rgb(&pixels[y * W + x], c);
 		}
 }
 
 // A gas giant: bands of teal, slate and amber, turbulent, a storm in the south.
-static void gas_giant_texture(Uint32 *pixels, int W, int H)
+static void gas_giant_texture(Uint32 *pixels, int W, int H, int y0, int y1)
 {
 	static const float palette[5][3] = { { 22, 52, 70 }, { 46, 98, 112 }, { 150, 132, 96 }, { 196, 150, 86 }, { 70, 78, 96 } };
-	for (int y = 0; y < H; ++y)
+	for (int y = y0; y < y1; ++y)
 		for (int x = 0; x < W; ++x)
 		{
 			const float u = (float)x / W, v = (float)y / H;
-			float turb = 0, amp = 1, f = 1, total = 0;
-			for (int o = 0; o < 5; ++o)
-			{
-				turb += noise2(u * 8 * f, v * 16 * f, 8 * (int)f, 17u + o) * amp;
-				total += amp;
-				amp *= 0.5f;
-				f *= 2;
-			}
-			turb /= total;
-			const float lat = v + (turb - 0.5f) * 0.06f;
+			// (The bands' edges curl: eddies carried along by the winds, finer ones on them, and thin streaks within the bands.)
+			const float big = fbm2(u * 7, v * 16, 7, 4, 17u) - 0.5f;
+			const float eddy = fbm2(u * 18 + big * 3, v * 42 + big * 5, 18, 5, 117u) - 0.5f;
+			const float lat = v + big * 0.045f + eddy * 0.03f;
+			const float streak = fbm2(u * 5 + eddy, lat * 110, 5, 4, 217u) - 0.5f;
 			float band = 0.5f + 0.5f * sinf(lat * 38) * cosf(lat * 11 + 1.3f);
-			band = band * 0.75f + turb * 0.25f;
+			band = band * 0.72f + (big + eddy) * 0.3f + streak * 0.3f + 0.14f;
 			const float t = clamp01(band) * 4;
 			const int i = SDL_min((int)t, 3);
 			float c[3];

@@ -1248,19 +1248,112 @@ static struct
 	BTBHGPUCustomMesh *mesh;
 	BTBHGPUTexture *texture;
 } rail_slots[RAIL_SLOTS];
-static BTBHGPUTexture *rail_sky = NULL, *rail_haze = NULL;
+static BTBHGPUTexture *rail_sky = NULL, *rail_haze = NULL, *rail_clouds = NULL;
+static BTBHGPUCustomMesh *rail_cloud_mesh = NULL;
 
 void forget_rail_scene(void)
 {
 	// (The window's.)
 	memset(rail_slots, 0, sizeof(rail_slots));
-	rail_sky = rail_haze = NULL;
+	rail_sky = rail_haze = rail_clouds = NULL;
+	rail_cloud_mesh = NULL;
 }
 
 // sRGB to linear, for the instances' colours.
 static float rail_linear(float c)
 {
 	return c <= 0.04045f ? c / 12.92f : powf((c + 0.055f) / 1.055f, 2.4f);
+}
+
+/*
+ * The rail's clouds: a thin broken layer high over the ground, a sheet that goes along with the camera, its picture
+ * (which wraps round) moving under it, thinning out into the haze before the horizon. (The sky was one bare gradient.)
+ */
+#define RAIL_CLOUD_HEIGHT 640.0f   // over the camera's own height
+#define RAIL_CLOUD_PERIOD 3800.0f  // the picture's size
+#define RAIL_CLOUD_PACE 0.45f      // of the ground's: they seem that much further off
+#define RAIL_CLOUD_FAR 5600.0f     // where the last of them ends
+
+static BTBHGPUTexture *create_rail_clouds(void)
+{
+	enum { SIZE = 1024 };
+	static Uint32 pixels[SIZE * SIZE];
+	static float thick[SIZE][SIZE];
+	for (int y = 0; y < SIZE; ++y)
+		for (int x = 0; x < SIZE; ++x)
+		{
+			const float u = (x + 0.5f) / SIZE, v = (y + 0.5f) / SIZE;
+			const float ex = nebula_fbm(u * 5, v * 5, 5, 411u) - 0.5f, ey = nebula_fbm(u * 5, v * 5, 5, 431u) - 0.5f;
+			const float big = nebula_fbm(u * 5 + ex * 0.9f, v * 5 + ey * 0.9f, 5, 451u);
+			const float torn = nebula_fbm(u * 22 + ex * 5, v * 22 + ey * 5, 22, 471u) - 0.5f;
+			thick[y][x] = big + torn * 0.24f - 0.5f;
+		}
+	for (int y = 0; y < SIZE; ++y)
+		for (int x = 0; x < SIZE; ++x)
+		{
+			// Lit from ahead and above: a cloud's far side bright, its thick middle, seen from below, greyer.
+			const float t = thick[y][x], towards = thick[(y + SIZE - 14) % SIZE][x];
+			const float cover = SDL_clamp(t / 0.16f, 0.0f, 1.0f);
+			const float shade = SDL_clamp(1.0f - 0.9f * SDL_max(t - 0.03f, 0.0f) + (t - towards) * 1.1f, 0.76f, 1.0f);
+			const Uint8 rgba[4] = { (Uint8)(246 * shade), (Uint8)(249 * shade), (Uint8)SDL_min(255.0f, 255 * (0.12f + 0.88f * shade)),
+			                        (Uint8)(255 * 0.86f * cover * cover * (3 - 2 * cover)) };
+			memcpy(&pixels[y * SIZE + x], rgba, 4);
+		}
+	BTBHGPUTextureReport report;
+	return btbh_gpu_window_texture_create_rgba8_ex(window, (const uint8_t *)pixels, SIZE, SIZE, 1, BTBH_GPU_TEXTURE_FILTER_LINEAR,
+	                                               BTBH_GPU_TEXTURE_WRAP_REPEAT, BTBH_GPU_TEXTURE_COLOR_SPACE_SRGB, &report);
+}
+
+// The sheet round the camera, from a little behind it to where the clouds end, fading out with the distance.
+static BTBHGPUCustomMesh *create_rail_cloud_mesh(void)
+{
+	enum { ACROSS = 24, ALONG = 32, VERTICES = (ACROSS + 1) * (ALONG + 1) };
+	static float vertices[VERTICES * 24];
+	static uint32_t indices[ACROSS * ALONG * 6];
+	memset(vertices, 0, sizeof(vertices));
+	for (int j = 0; j <= ALONG; ++j)
+		for (int i = 0; i <= ACROSS; ++i)
+		{
+			const float x = (2.0f * i / ACROSS - 1) * RAIL_CLOUD_FAR, z = 400 - (RAIL_CLOUD_FAR + 400) * j / ALONG;
+			float *out = &vertices[(j * (ACROSS + 1) + i) * 24];
+			out[0] = x, out[2] = z;
+			out[4] = -1;
+			out[6] = x / RAIL_CLOUD_PERIOD, out[7] = z / RAIL_CLOUD_PERIOD;
+			out[8] = 1, out[11] = 1;
+			const float near_by = SDL_clamp((RAIL_CLOUD_FAR - sqrtf(x * x + z * z)) / (RAIL_CLOUD_FAR * 0.75f), 0.0f, 1.0f);
+			out[12] = out[13] = out[14] = 1;
+			out[15] = near_by * near_by * (3 - 2 * near_by);
+		}
+	int k = 0;
+	for (int j = 0; j < ALONG; ++j)
+		for (int i = 0; i < ACROSS; ++i)
+		{
+			const uint32_t a = (uint32_t)(j * (ACROSS + 1) + i), b = a + 1, c = a + ACROSS + 1, d = c + 1;
+			indices[k++] = a, indices[k++] = b, indices[k++] = c;
+			indices[k++] = b, indices[k++] = d, indices[k++] = c;
+		}
+	BTBHGPUCustomMeshReport report;
+	return btbh_gpu_window_custom_mesh_create(window, vertices, sizeof(vertices), VERTICES, indices, (uint32_t)k, &report);
+}
+
+static void add_rail_clouds(const RailView *v, int *instance_count, int *batch_count)
+{
+	if (rail_clouds == NULL)
+		rail_clouds = create_rail_clouds();
+	if (rail_cloud_mesh == NULL)
+		rail_cloud_mesh = create_rail_cloud_mesh();
+	const Mat4 m = mat4_translation(v->position[0], v->position[1] * 0.5f + RAIL_CLOUD_HEIGHT, v->position[2]);
+	BTBHGPUSceneGeometryBatch *b = rail_clouds != NULL ? destruct_batch(rail_cloud_mesh, &m, 1.0f, instance_count, batch_count) : NULL;
+	if (b == NULL)
+		return;
+	b->albedo_texture = rail_clouds;
+	b->uv_offset_x = fmodf(v->position[0] * RAIL_CLOUD_PACE / RAIL_CLOUD_PERIOD, 1.0f);
+	b->uv_offset_y = fmodf(v->position[2] * RAIL_CLOUD_PACE / RAIL_CLOUD_PERIOD, 1.0f);
+	b->unlit_enabled = 1;
+	b->transparency_enabled = 1;
+	b->blend_mode = BTBH_GPU_SCENE_BLEND_ALPHA;
+	b->cull_mode = BTBH_GPU_SCENE_CULL_NONE;
+	b->ssao_mode = BTBH_GPU_SCENE_SSAO_NONE;
 }
 
 // A model at a world point, turned (yaw, pitch, roll: degrees) and scaled: a piece of one object (keep_origin) at its
@@ -1372,6 +1465,7 @@ static bool present_rail(void)
 			b->ssao_mode = BTBH_GPU_SCENE_SSAO_NONE;
 		}
 	}
+	add_rail_clouds(v, &instance_count, &batch_count);
 	// Beyond the ground's mesh on either side (RAIL_GROUND_X), a floor of the haze's colour, a little below it: what
 	// shows past its sides far off is the haze.
 	const float haze[3] = { rail_linear(v->haze[0]), rail_linear(v->haze[1]), rail_linear(v->haze[2]) };
@@ -1561,16 +1655,22 @@ static bool present_rail(void)
 	{
 		const D3Particle *particles;
 		const int count = rail_particles(&particles);
-		for (int kind = 0; kind < D3P_KINDS && batch_count < MAX_BATCHES; ++kind)
+		// (Fire and smoke go through their pictures as they age, a batch for each, the ones nearest their end first; the
+		// fire covers what is behind it: added to the bright sky it was a white ball.)
+		for (int pass = 0; pass < D3P_KINDS * PUFF_STAGES && batch_count < MAX_BATCHES; ++pass)
 		{
+			const int kind = pass / PUFF_STAGES, stage = PUFF_STAGES - 1 - pass % PUFF_STAGES;
+			const bool puffs = kind == D3P_SMOKE || kind == D3P_FIRE;
+			if (!puffs && stage > 0)
+				continue;
 			const int first = instance_count;
 			for (int i = 0; i < count && instance_count < MAX_INSTANCES; ++i)
 			{
 				const D3Particle *p = &particles[i];
-				if (p->kind != kind)
-					continue;
 				const float f = SDL_clamp(p->age / SDL_max(p->life, 1.0f), 0.0f, 1.0f);
-				const float angle = kind == D3P_SMOKE || kind == D3P_FIRE ? p->life * 2.39996f + p->age * 0.03f : 0.0f;
+				if (p->kind != kind || (puffs && SDL_min((int)(f * PUFF_STAGES), PUFF_STAGES - 1) != stage))
+					continue;
+				const float angle = puffs ? p->life * 2.39996f + p->age * 0.03f : 0.0f;
 				Mat4 m = mat4_identity();
 				m.m[0] = cosf(angle) * p->size;
 				m.m[1] = sinf(angle) * p->size;
@@ -1594,11 +1694,19 @@ static bool present_rail(void)
 			b->custom_mesh = billboard_mesh;
 			b->first_instance = (uint32_t)first;
 			b->instance_count = (uint32_t)(instance_count - first);
-			b->albedo_texture = kind == D3P_SMOKE || kind == D3P_FIRE ? fire_texture : kind == D3P_RING ? ring_texture : particle_texture;
+			b->albedo_texture = kind == D3P_SMOKE ? smoking_texture : kind == D3P_FIRE ? burning_texture :
+			                    kind == D3P_RING ? ring_texture : particle_texture;
+			if (puffs)
+			{
+				b->uv_scale_x = 1.0f / PUFF_COLUMNS;
+				b->uv_scale_y = PUFF_COLUMNS / (float)PUFF_STAGES;
+				b->uv_offset_x = stage % PUFF_COLUMNS * b->uv_scale_x;
+				b->uv_offset_y = stage / PUFF_COLUMNS * b->uv_scale_y;
+			}
 			b->billboard_mode = BTBH_GPU_SCENE_BILLBOARD_FRONT;
 			b->unlit_enabled = 1;
 			b->transparency_enabled = 1;
-			b->blend_mode = kind == D3P_SMOKE || kind == D3P_DEBRIS ? BTBH_GPU_SCENE_BLEND_ALPHA : BTBH_GPU_SCENE_BLEND_ADDITIVE;
+			b->blend_mode = puffs || kind == D3P_DEBRIS ? BTBH_GPU_SCENE_BLEND_ALPHA : BTBH_GPU_SCENE_BLEND_ADDITIVE;
 		}
 	}
 

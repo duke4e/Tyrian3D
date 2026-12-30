@@ -1254,6 +1254,7 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_NO_MODELS=1` | Start with flat sprites (as after F4) |
 | `TYR3D_MODEL_CONFIG` | Appearance file in `assets/models` (default `models.cfg`; `models_kenney.cfg` has the PoC 2 models) |
 | `TYR3D_TILT`, `TYR3D_FOV`, `TYR3D_HEIGHT_SCALE` | Initial camera (defaults 20, 30, 1) |
+| `TYR3D_PLANET=<n>` | Which planet deep space shows (0-8: gas giant, rust, violet, with rings, green, arid, moon, ice, ember), whatever the level |
 | `TYR3D_GPU_BACKEND=vulkan` | Use Vulkan instead of Metal (macOS needs MoltenVK) |
 | `TYR3D_DEMO_IDLE_MS` | Title-screen idle time before the demo starts (default 30000) |
 | `TYR3D_DUMP_DIR`, `TYR3D_DUMP_EVERY`, `TYR3D_EXIT_AFTER`, `TYR3D_DUMP_LAYERS` | Frame dumps for automated checks (see `tools/capture_run.sh`) |
@@ -1485,9 +1486,10 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 - **Deep space** (`render_gpu.c` `add_deep_star_batch`, `add_nebula_batch`). While the game's starfield
   is on, more stars lie in layers far below the ground and scroll with the game's stars, the deeper
   ones slower; deeper still, a few patches of faint glowing gas (a nebula in two hues of the level's
-  own, by its background 1 map) drift by, and deepest a planet (`add_planet_batch`: one of the jukebox's
-  surfaces, gas giant or green world, tinted by the level's map, its axis along the screen, turning slowly,
-  sunlit with its shading baked into its mesh, a halo of atmosphere round it) drifts by at a tenth of the
+  own) drift by, and deepest a planet (`add_planet_batch`: one of nine, a gas giant in three colours or with
+  rings, a green world, an arid one, a cratered moon, a cracked ice world, a black one whose cracks glow; its axis
+  along the screen, turning slowly, sunlit with its shading baked into its mesh, a halo of atmosphere round it)
+  drifts by, both by the level's map, name and episode (`space_seed`; `TYR3D_PLANET` picks one), at a tenth of the
   stars' pace, coming round again after a long while; now and then a shooting star streaks across deep space
   (`add_meteor_batch`: a bright head and a fading tail, under a second, at uneven times). No shadow falls so deep, and smoke there thins out pale
   (dark, it showed as soot over the nebula and the planet). Both show through what background 1 leaves empty, and only
@@ -1762,6 +1764,19 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
   (`background3d.c` `b3d_composed_backgrounds`), and stars it leaves all but black aren't drawn (`STAR_FAINTEST`). The sparks
   and flashes over the ship thin out as the fire over it does (`render_gpu_env.c` `SHIP_GLOW`).
   How much things stand out is measured by `tools/readability.py`.
+- **Blasts and skies in finer detail (2026-12-30).** A puff of fire or smoke goes through sixteen pictures of itself as it ages
+  (`render_gpu.c` `create_stages_texture`, `render_gpu_env.c` `puff_stage`: a batch for each stage), burning away from its thin
+  places inward: a hot heart, then red shreds, where one soft picture only faded. A large explosion, which the game makes of
+  many small ones on a grid at the same tick, is no longer that grid in 3D: its parts start a few ticks apart, a little off
+  their places, and their sparks fly away from its middle (`particles3d.c` `large_beside`, `spawn_delay`; its random numbers are
+  its own, so the game plays the same). The stars are round lights, most near white, some blue or warm, the brightest with thin
+  rays (`star_light`, `star_batch`), not the game's pixels and crosses of one blue. The planets (`jukebox3d.c`) have weather in
+  streaks and eddies, curling bands, craters; their pictures are made in the background from the game's start
+  (`jukebox3d_make_planets`), as the green one took a fifth of a second. The gas giants are dimmer: the player's orange shots
+  were hard to see over their amber bands. Levels over empty space had one sky between them (SOH JIN, DREAD-NOT, GEM WAR);
+  each has its own now. STARFALL's sky has a broken layer of clouds (`render_gpu_scenes.c` `add_rail_clouds`).
+  Its fire and smoke go through the same sixteen pictures, and its fire covers what is behind it: added to the bright sky it
+  was a white ball.
 - **Both views side by side (2026-12-23).** Every level's two views were judged at the same ticks (`tools/two_views.py`,
   `.claude/agents/view-critic.md`), and what 3D showed otherwise was mended. Blasts are near their size in 2D (`particles3d.c`:
   fire, shock rings and plumes stood over twice the sprites' place, and hid enemies). Enemies the game freezes (the Ice Beam) are

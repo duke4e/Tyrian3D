@@ -876,7 +876,7 @@ static void explode(const float at[3], float s)
 			p->drag = 0.92f;
 			p->size = frange(0.5f, 0.95f) * s;
 			p->grow = s * 0.02f;
-			paint(p, 3.2f, 1.7f, 0.55f, 1, 0.7f, 0.14f, 0.02f, 0);
+			paint(p, 2.1f, 1.7f, 1.4f, 0.95f, 0.8f, 0.55f, 0.45f, 0.7f);  // (its picture has its colours: burning_texture)
 		}
 	}
 	for (int i = 0; i < (int)(s * 1.2f); ++i)

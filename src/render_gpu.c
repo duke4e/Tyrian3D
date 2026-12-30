@@ -29,13 +29,16 @@ BTBHGPUTexture *layer_atlas = NULL;     // 3D layers, 320 x ATLAS_H
 BTBHGPUTexture *tile_atlas = NULL;      // background map tiles (background3d.h)
 BTBHGPUTexture *white_texture = NULL;   // 1x1, for flat-coloured quads
 BTBHGPUTexture *particle_texture = NULL;  // a soft round dot
-BTBHGPUTexture *fire_texture = NULL;      // a billowing puff (fire and smoke particles)
+BTBHGPUTexture *fire_texture = NULL;      // a billowing puff (Destruct's and the rail's fire and smoke, scorch marks)
+BTBHGPUTexture *burning_texture = NULL, *smoking_texture = NULL;  // the explosions' puffs, stage by stage
 BTBHGPUTexture *ring_texture = NULL;      // a soft ring (shock waves)
+BTBHGPUTexture *star_texture = NULL;      // a star of space: a round light with fine rays
 BTBHGPUTexture *nebula_texture = NULL;    // a patch of nebula (add_nebula_batch)
 BTBHGPUTexture *leaf_texture = NULL;      // a leaf (add_weather_batch's leaves)
 BTBHGPUTexture *gull_texture = NULL;      // a gull seen from above (add_bird_batch)
 BTBHGPUTexture *world_textures[J3D_TEXTURES];  // the distant planets' surfaces, wrapping round (add_planet_batch)
-BTBHGPUCustomMesh *world_mesh = NULL;
+BTBHGPUCustomMesh *world_meshes[2] = { NULL, NULL };  // (standing up, and leaning as the one with the rings does)
+BTBHGPUTexture *world_ring_texture = NULL;
 BTBHGPUCustomMesh *billboard_mesh = NULL;  // unit quad in the XY plane, centred
 BTBHGPUTexture *composed_texture = NULL;
 BTBHGPUCustomMesh *quad_mesh = NULL;    // unit quad in the XZ plane
@@ -456,6 +459,64 @@ static BTBHGPUTexture *create_fire_texture(void)
 	return texture;
 }
 
+// A puff from its first moment to its last, PUFF_STAGES pictures: round and whole, then torn into shreds from its rim
+// and its thin places inwards, till a few wisps are left. Fire has its heat in it: pale yellow where it is thick, orange,
+// dark red where it is about to go. White-hot is 1; the instances colour it. (One picture that only grew faint was an
+// orange fog with straight sides where the quarters of a blast met, and a pink haze at its end.)
+static BTBHGPUTexture *create_stages_texture(bool fire)
+{
+	enum { CELL = 128, W = CELL * PUFF_COLUMNS, H = CELL * (PUFF_STAGES / PUFF_COLUMNS) };
+	static Uint32 pixels[W * H];
+	static float body[CELL * CELL], rim[CELL * CELL];
+	for (int y = 0; y < CELL; ++y)
+		for (int x = 0; x < CELL; ++x)
+		{
+			const float dx = (x + 0.5f) / CELL * 2 - 1, dy = (y + 0.5f) / CELL * 2 - 1, d = sqrtf(dx * dx + dy * dy);
+			// Round lumps: noise folded at its middle has soft tops and sharp creases between them.
+			float lumps = 0, total = 0;
+			for (int o = 0; o < 4; ++o)
+			{
+				// (each finer one turned against the last, so the noise's own grid doesn't show)
+				const float cell = 34.0f / (1 << o), amount = 1.0f / (1 << o), turn = 0.7f * o;
+				const float u = 400 + x * cosf(turn) - y * sinf(turn), v = 400 + x * sinf(turn) + y * cosf(turn);
+				lumps += amount * (1 - fabsf(2 * cloud_noise(u, v, cell, 41u + o) - 1));
+				total += amount;
+			}
+			lumps = SDL_clamp((lumps / total - 0.3f) / 0.65f, 0.0f, 1.0f);
+			const float window_ = SDL_clamp((1 - d) / 0.25f, 0.0f, 1.0f);
+			body[y * CELL + x] = (1 - d * d) * (fire ? 0.62f : 0.8f) + (lumps - 0.45f) * (fire ? 0.95f : 0.42f);
+			rim[y * CELL + x] = window_ * window_ * (3 - 2 * window_);
+		}
+	for (int stage = 0; stage < PUFF_STAGES; ++stage)
+	{
+		const float t = stage / (float)(PUFF_STAGES - 1);
+		// (smoke thins out rather than tears)
+		const float gone = fire ? 0.02f + 0.86f * t : 0.02f + 0.5f * t, soft = fire ? 0.4f - 0.2f * t : 0.6f;
+		const int ox = stage % PUFF_COLUMNS * CELL, oy = stage / PUFF_COLUMNS * CELL;
+		for (int i = 0; i < CELL * CELL; ++i)
+		{
+			const float left = body[i] - gone;
+			float a = SDL_clamp(left / soft, 0.0f, 1.0f);
+			a = a * a * (3 - 2 * a) * rim[i];
+			const float heat = SDL_clamp(left / 0.62f, 0.0f, 1.0f);
+			float rgb[3];
+			if (fire)
+			{
+				rgb[0] = 0.42f + 0.58f * SDL_min(1.0f, heat * 1.8f);
+				rgb[1] = 0.12f + 0.88f * powf(heat, 1.15f);
+				rgb[2] = 0.05f + 0.95f * heat * heat;
+			}
+			else
+				rgb[0] = rgb[1] = rgb[2] = 0.58f + 0.42f * heat;
+			const Uint8 rgba[4] = { (Uint8)(255 * rgb[0]), (Uint8)(255 * rgb[1]), (Uint8)(255 * rgb[2]), (Uint8)(255 * a) };
+			memcpy(&pixels[(oy + i / CELL) * W + ox + i % CELL], rgba, 4);
+		}
+	}
+	BTBHGPUTexture *texture = create_texture_filtered(W, H, BTBH_GPU_TEXTURE_COLOR_SPACE_LINEAR, BTBH_GPU_TEXTURE_FILTER_LINEAR);
+	btbh_gpu_texture_update_rgba8(texture, (const uint8_t *)pixels, 0, 0, W, H);
+	return texture;
+}
+
 // A soft ring, brightest at 85% of the radius.
 static BTBHGPUTexture *create_ring_texture(void)
 {
@@ -469,6 +530,26 @@ static BTBHGPUTexture *create_ring_texture(void)
 			const float t = (d - 0.85f) / (d < 0.85f ? 0.25f : 0.12f);
 			const float a = d > 1.0f ? 0.0f : expf(-t * t * 3.0f);
 			const Uint8 rgba[4] = { 255, 255, 255, (Uint8)(255 * a) };
+			memcpy(&pixels[y * SIZE + x], rgba, 4);
+		}
+	BTBHGPUTexture *texture = create_texture_filtered(SIZE, SIZE, BTBH_GPU_TEXTURE_COLOR_SPACE_LINEAR, BTBH_GPU_TEXTURE_FILTER_LINEAR);
+	btbh_gpu_texture_update_rgba8(texture, (const uint8_t *)pixels, 0, 0, SIZE, SIZE);
+	return texture;
+}
+
+// A star: a small round light with a faint glow round it and four thin rays (in a small star too fine to see).
+static BTBHGPUTexture *create_star_texture(void)
+{
+	enum { SIZE = 128 };
+	static Uint32 pixels[SIZE * SIZE];
+	for (int y = 0; y < SIZE; ++y)
+		for (int x = 0; x < SIZE; ++x)
+		{
+			const float dx = (x + 0.5f) / SIZE * 2 - 1, dy = (y + 0.5f) / SIZE * 2 - 1;
+			const float d = sqrtf(dx * dx + dy * dy), edge = SDL_max(0.0f, 1 - d);
+			const float core = expf(-d * d / (0.13f * 0.13f)), glow = 0.14f * edge * edge * edge * edge;
+			const float rays = 0.5f * (expf(-dx * dx / (0.022f * 0.022f)) + expf(-dy * dy / (0.022f * 0.022f))) * edge * edge * edge;
+			const Uint8 rgba[4] = { 255, 255, 255, (Uint8)(255 * SDL_min(1.0f, core + glow + rays)) };
 			memcpy(&pixels[y * SIZE + x], rgba, 4);
 		}
 	BTBHGPUTexture *texture = create_texture_filtered(SIZE, SIZE, BTBH_GPU_TEXTURE_COLOR_SPACE_LINEAR, BTBH_GPU_TEXTURE_FILTER_LINEAR);
@@ -674,8 +755,12 @@ SDL_Window *rgpu_init(const char *title, int width, int height)
 	billboard_mesh = create_billboard_mesh();
 	particle_texture = create_particle_texture();
 	fire_texture = create_fire_texture();
+	burning_texture = create_stages_texture(true);
+	smoking_texture = create_stages_texture(false);
 	ring_texture = create_ring_texture();
+	star_texture = create_star_texture();
 	nebula_texture = create_nebula_texture();
+	jukebox3d_make_planets();
 	leaf_texture = create_leaf_texture();
 	gull_texture = create_gull_texture();
 	fade_meshes[0] = create_quad_mesh(B3D_BEYOND_FADE, 1);
@@ -708,12 +793,15 @@ void rgpu_shutdown(void)
 	white_texture = NULL;
 	particle_texture = NULL;
 	fire_texture = NULL;
+	burning_texture = smoking_texture = NULL;
 	ring_texture = NULL;
+	star_texture = NULL;
 	nebula_texture = NULL;
 	leaf_texture = NULL;
 	gull_texture = NULL;
 	memset(world_textures, 0, sizeof(world_textures));
-	world_mesh = NULL;
+	memset(world_meshes, 0, sizeof(world_meshes));
+	world_ring_texture = NULL;
 	puff_texture = NULL;
 	billboard_mesh = NULL;
 	composed_texture = NULL;

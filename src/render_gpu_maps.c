@@ -2737,6 +2737,34 @@ float smooth_noise(float t, Uint32 seed)
 
 #define STARFIELD_RAMP 0x90  // the game's stars' palette ramp (STARFIELD_HUE)
 
+// A star's light from its colour in the game (all of one deep blue): as bright, most of them near white, some of them
+// bluer, one in six warm.
+static void star_light(const Uint8 rgb[3], Uint32 seed, float out[3])
+{
+	static const float tints[6][3] = { { 0.72f, 0.84f, 1.0f }, { 0.5f, 0.68f, 1.0f }, { 0.86f, 0.92f, 1.0f },
+	                                   { 0.42f, 0.6f, 1.0f }, { 1.0f, 0.82f, 0.6f }, { 0.64f, 0.8f, 1.0f } };
+	const float *tint = tints[hash32(seed) % 6];
+	const float bright = srgb_to_linear(SDL_max(rgb[0], SDL_max(rgb[1], rgb[2])));
+	for (int c = 0; c < 3; ++c)
+		out[c] = tint[c] * bright;
+}
+
+// A batch of stars: round lights facing the camera, added to what is behind them.
+static void star_batch(int first, int count, int *batch_count)
+{
+	BTBHGPUSceneGeometryBatch *b = &batches[(*batch_count)++];
+	init_batch(b);
+	b->kind = BTBH_GPU_SCENE_GEOMETRY_CUSTOM_MESH;
+	b->custom_mesh = billboard_mesh;
+	b->billboard_mode = BTBH_GPU_SCENE_BILLBOARD_FRONT;
+	b->first_instance = first;
+	b->instance_count = count;
+	b->albedo_texture = star_texture;
+	b->unlit_enabled = 1;
+	b->transparency_enabled = 1;
+	b->blend_mode = BTBH_GPU_SCENE_BLEND_ADDITIVE;
+}
+
 void add_deep_star_batch(const L3DFrame *frame, const Camera3D *camera, const float *heights,
                                 const Uint32 colors[256], int *instance_count, int *batch_count)
 {
@@ -2769,13 +2797,13 @@ void add_deep_star_batch(const L3DFrame *frame, const Camera3D *camera, const fl
 			const Uint32 seed = (Uint32)(k * 7919 + i) * 4u;
 			const float x = rect[0] + hash_unit(seed) * w;
 			const float z = rect[1] + fmodf(hash_unit(seed + 1) * h + scroll, h);
-			const float scale = size * (0.6f + 0.8f * hash_unit(seed + 2));
+			const float scale = 3.4f * size * (0.6f + 0.8f * hash_unit(seed + 2));  // (its light: a third of the picture)
 
 			Mat4 transform = mat4_identity();
-			transform.m[0] = transform.m[10] = scale;
-			transform.m[12] = x - scale / 2;
+			transform.m[0] = transform.m[5] = transform.m[10] = scale;
+			transform.m[12] = x;
 			transform.m[13] = height;
-			transform.m[14] = z - scale / 2;
+			transform.m[14] = z;
 			float *instance = instances + *instance_count * 24;
 			write_instance_world(instance, &transform, 1.0f);
 			motion_key(instance, MOTION_DEEP_STAR, (Uint32)k << 16 | (Uint32)i);
@@ -2783,23 +2811,16 @@ void add_deep_star_batch(const L3DFrame *frame, const Camera3D *camera, const fl
 			const float shade = SDL_clamp(deep_star_layers[k].brightness + 0.35f * (hash_unit(seed + 3) - 0.5f), 0.2f, 1.0f);
 			const float twinkle = 0.8f + 0.2f * sinf(twinkle_time * (1.5f + 3.0f * hash_unit(seed + 2)) + 6.28f * hash_unit(seed + 3));
 			const Uint8 *rgba = (const Uint8 *)&colors[STARFIELD_RAMP | (int)(shade * 15.0f + 0.5f)];
+			star_light(rgba, seed, &instance[16]);
 			for (int c = 0; c < 3; ++c)
-				instance[16 + c] = srgb_to_linear(rgba[c]) * twinkle;
+				instance[16 + c] *= twinkle;
 			++*instance_count;
 		}
 	}
 	if (*instance_count == first)
 		return;
 	hide_stars_over_planet(camera, first, *instance_count - first);
-
-	BTBHGPUSceneGeometryBatch *b = &batches[(*batch_count)++];
-	init_batch(b);
-	b->kind = BTBH_GPU_SCENE_GEOMETRY_CUSTOM_MESH;
-	b->custom_mesh = quad_mesh;
-	b->first_instance = first;
-	b->instance_count = *instance_count - first;
-	b->albedo_texture = white_texture;
-	b->unlit_enabled = 1;
+	star_batch(first, *instance_count - first, batch_count);
 }
 
 /*
@@ -2810,6 +2831,18 @@ void add_deep_star_batch(const L3DFrame *frame, const Camera3D *camera, const fl
  * patches alone, fainter, in the ground's own colour, as if it lit a mist far below: it was a black hole.
  */
 #define NEBULA_DEPTH 900.0f  // game pixels below the game's stars
+
+// What a level's deep space is made from: its background 1 map, its name and its episode. (By the map alone the levels
+// over empty space, whose maps are all the same, had one sky between them: SOH JIN, DREAD-NOT, GEM WAR, episode 7's
+// SPACE and FINALE.) A level's sections, which load the map again under the same name, go on under the same sky.
+static Uint32 space_seed(void)
+{
+	const Uint64 map = b3d_map_hash(1);
+	Uint32 seed = (Uint32)map ^ (Uint32)(map >> 32) ^ (Uint32)episodeNum * 2654435761u;
+	for (const char *c = levelName; *c != '\0'; ++c)
+		seed = hash32(seed ^ (Uint8)*c);
+	return seed;
+}
 
 // The colour of the light a level's ground gives: its colours' mean, the strong and bright ones most, as bright as the
 // nebulae's hues.
@@ -2847,8 +2880,7 @@ void add_nebula_batch(const L3DFrame *frame, const Uint32 colors[256], const Cam
 	if (seeded_for != b3d_map_generation + 1)
 	{
 		seeded_for = b3d_map_generation + 1;
-		const Uint64 map = b3d_map_hash(1);
-		level = (Uint32)map ^ (Uint32)(map >> 32);
+		level = space_seed();
 	}
 	const float (*hue)[3] = hues[hash32(level) % SDL_arraysize(hues)];
 	float glow[2][3];
@@ -3146,25 +3178,84 @@ void add_weather_batch(const L3DFrame *frame, const Camera3D *camera, const floa
  */
 #define WORLD_DEPTH 1700.0f  // game pixels below the game's stars
 #define WORLD_TILT 0.35f     // its axis leans this much towards the camera
+#define RINGED_TILT -0.15f   // that of a planet with rings: away from it, so its rings lie open under every tilt of the view
+#define RINGED_ROLL 0.42f    // and over to the side (radians)
+#define RING_INNER 1.28f     // its rings, of its radius
+#define RING_OUTER 2.25f
 
-static void world_axes(float x[3], float y[3], float z[3])
+static void world_axes(bool ringed, float x[3], float y[3], float z[3])
 {
 	// Local y (the poles) up the screen and a little towards the camera, local x along the screen's x.
-	const float len = sqrtf(1 + WORLD_TILT * WORLD_TILT);
-	x[0] = 1, x[1] = 0, x[2] = 0;
-	y[0] = 0, y[1] = WORLD_TILT / len, y[2] = -1 / len;
+	const float tilt = ringed ? RINGED_TILT : WORLD_TILT, len = sqrtf(1 + tilt * tilt);
+	const float roll = ringed ? RINGED_ROLL : 0, s = sinf(roll), c = cosf(roll);
+	x[0] = c, x[1] = 0, x[2] = s;
+	y[0] = s / len, y[1] = tilt / len, y[2] = -c / len;
 	z[0] = x[1] * y[2] - x[2] * y[1];
 	z[1] = x[2] * y[0] - x[0] * y[2];
 	z[2] = x[0] * y[1] - x[1] * y[0];
 }
 
-static BTBHGPUCustomMesh *create_world_mesh(void)
+// Smooth noise along a line, in [0, 1).
+static float bands(float x, Uint32 seed)
+{
+	const float at = floorf(x), f = x - at;
+	return hash_unit(seed + (Uint32)at) + (hash_unit(seed + (Uint32)at + 1) - hash_unit(seed + (Uint32)at)) * f * f * (3 - 2 * f);
+}
+
+// The rings, flat round the planet's middle: bands of ice and dust with gaps between, thin where they end, and the
+// planet's shadow over them behind it.
+static BTBHGPUTexture *create_world_ring_texture(void)
+{
+	enum { SIZE = 1024 };
+	static Uint32 pixels[SIZE * SIZE];
+	float ax[3], ay[3], az[3];
+	world_axes(true, ax, ay, az);
+	float light[3] = { -sun_direction[0], -sun_direction[1], -sun_direction[2] };
+	const float ll = sqrtf(light[0] * light[0] + light[1] * light[1] + light[2] * light[2]);
+	for (int c = 0; c < 3; ++c)
+		light[c] /= ll;
+	for (int y = 0; y < SIZE; ++y)
+		for (int x = 0; x < SIZE; ++x)
+		{
+			const float px = ((x + 0.5f) / SIZE * 2 - 1) * RING_OUTER, pz = ((y + 0.5f) / SIZE * 2 - 1) * RING_OUTER;
+			const float r = sqrtf(px * px + pz * pz), t = (r - RING_INNER) / (RING_OUTER - RING_INNER);
+			float alpha = 0, shade = 1;
+			if (t > 0 && t < 1)
+			{
+				const float broad = bands(t * 9, 3301u), fine = bands(t * 60, 3302u);
+				alpha = 0.12f + 0.75f * broad * (0.55f + 0.45f * fine);
+				alpha *= SDL_min(1.0f, t * 9) * SDL_min(1.0f, (1 - t) * 14);
+				const float gap = fabsf(t - 0.62f) / 0.028f;  // (one wide gap)
+				alpha *= gap < 1 ? 0.08f : SDL_min(1.0f, 0.08f + (gap - 1) * 1.5f);
+				shade = 0.62f + 0.5f * bands(t * 23, 3303u);
+				// In the planet's shadow: the way to the sun passes through the planet.
+				float p[3], along = 0, miss = 0;
+				for (int c = 0; c < 3; ++c)
+				{
+					p[c] = ax[c] * px + az[c] * pz;
+					along += p[c] * light[c];
+				}
+				for (int c = 0; c < 3; ++c)
+					miss += (p[c] - along * light[c]) * (p[c] - along * light[c]);
+				if (along < 0)
+					shade *= 0.24f + 0.76f * SDL_clamp((sqrtf(miss) - 0.82f) / 0.26f, 0.0f, 1.0f);
+			}
+			const Uint8 rgba[4] = { (Uint8)SDL_min(255.0f, 214 * shade), (Uint8)SDL_min(255.0f, 200 * shade),
+			                        (Uint8)SDL_min(255.0f, 176 * shade), (Uint8)(255 * alpha) };
+			memcpy(&pixels[y * SIZE + x], rgba, 4);
+		}
+	BTBHGPUTexture *texture = create_texture_filtered(SIZE, SIZE, BTBH_GPU_TEXTURE_COLOR_SPACE_SRGB, BTBH_GPU_TEXTURE_FILTER_LINEAR);
+	btbh_gpu_texture_update_rgba8(texture, (const uint8_t *)pixels, 0, 0, SIZE, SIZE);
+	return texture;
+}
+
+static BTBHGPUCustomMesh *create_world_mesh(bool ringed)
 {
 	enum { SLICES = 64, STACKS = 32, VERTICES = (SLICES + 1) * (STACKS + 1) };
 	static float vertices[VERTICES * 24];
 	static uint32_t indices[SLICES * STACKS * 6];
 	float ax[3], ay[3], az[3];
-	world_axes(ax, ay, az);
+	world_axes(ringed, ax, ay, az);
 	float light[3] = { -sun_direction[0], -sun_direction[1], -sun_direction[2] };
 	const float ll = sqrtf(light[0] * light[0] + light[1] * light[1] + light[2] * light[2]);
 	for (int c = 0; c < 3; ++c)
@@ -3207,6 +3298,37 @@ static BTBHGPUCustomMesh *create_world_mesh(void)
 	return mesh;
 }
 
+// The rings of the planet, if it has them: a flat sheet through its middle, which the planet itself cuts (it is drawn
+// first, and hides the part behind it).
+static void add_ring_batch(const Mat4 *planet, int *instance_count, int *batch_count)
+{
+	if (*batch_count >= MAX_BATCHES || *instance_count >= MAX_INSTANCES)
+		return;
+	Mat4 transform = *planet;
+	for (int c = 0; c < 3; ++c)
+	{
+		transform.m[c] *= 2 * RING_OUTER;
+		transform.m[8 + c] *= 2 * RING_OUTER;
+		transform.m[12 + c] -= (transform.m[c] + transform.m[8 + c]) / 2;  // (the quad's corner)
+	}
+	float *instance = instances + *instance_count * 24;
+	write_instance_world(instance, &transform, 1.0f);
+	motion_key(instance, MOTION_PLANET, 2);
+	for (int c = 0; c < 3; ++c)
+		instance[16 + c] = 0.55f;
+	BTBHGPUSceneGeometryBatch *b = &batches[(*batch_count)++];
+	init_batch(b);
+	b->kind = BTBH_GPU_SCENE_GEOMETRY_CUSTOM_MESH;
+	b->custom_mesh = quad_mesh;
+	b->first_instance = (*instance_count)++;
+	b->instance_count = 1;
+	b->albedo_texture = world_ring_texture;
+	b->unlit_enabled = 1;
+	b->transparency_enabled = 1;
+	b->blend_mode = BTBH_GPU_SCENE_BLEND_ALPHA;
+	b->cull_mode = BTBH_GPU_SCENE_CULL_NONE;
+}
+
 void add_planet_batch(const L3DFrame *frame, const Camera3D *camera, const float *heights,
                              int *instance_count, int *batch_count)
 {
@@ -3222,9 +3344,8 @@ void add_planet_batch(const L3DFrame *frame, const Camera3D *camera, const float
 	static float scroll_start = 0;
 	if (seeded_for != b3d_map_generation + 1)
 	{
-		const Uint64 map = b3d_map_hash(1);
 		const Uint32 was = level;
-		level = hash32((Uint32)map ^ (Uint32)(map >> 32) ^ 0x5bd1e995u);
+		level = hash32(space_seed() ^ 0x5bd1e995u);
 		if (level != was || seeded_for == 0)
 			scroll_start = deep_star_scroll;
 		seeded_for = b3d_map_generation + 1;
@@ -3233,15 +3354,26 @@ void add_planet_batch(const L3DFrame *frame, const Camera3D *camera, const float
 	{
 		J3DTexture texture;
 		float tint[3];
+		float air[3];  // its halo's light
+		bool ringed;
 	} kinds[] = {
-		{ J3D_TEXTURE_GAS_GIANT, { 1.0f, 1.0f, 1.0f } },
-		{ J3D_TEXTURE_GAS_GIANT, { 1.15f, 0.8f, 0.6f } },   // rust and cream
-		{ J3D_TEXTURE_GAS_GIANT, { 0.85f, 0.75f, 1.15f } }, // violet
-		{ J3D_TEXTURE_TERRAN, { 1.0f, 1.0f, 1.0f } },
-		{ J3D_TEXTURE_TERRAN, { 1.1f, 0.9f, 0.7f } },       // an arid world
+		// (The gas giants dimmer than their surface is painted: the player's shots, orange, were lost over amber bands.)
+		{ J3D_TEXTURE_GAS_GIANT, { 0.7f, 0.74f, 0.8f }, { 0.077f, 0.121f, 0.187f }, false },
+		{ J3D_TEXTURE_GAS_GIANT, { 0.78f, 0.56f, 0.46f }, { 0.12f, 0.08f, 0.07f }, false },  // rust and cream
+		{ J3D_TEXTURE_GAS_GIANT, { 0.6f, 0.56f, 0.95f }, { 0.07f, 0.09f, 0.2f }, false },    // violet
+		{ J3D_TEXTURE_GAS_GIANT, { 0.72f, 0.7f, 0.66f }, { 0.07f, 0.08f, 0.09f }, true },    // with rings
+		{ J3D_TEXTURE_TERRAN, { 1.0f, 1.0f, 1.0f }, { 0.077f, 0.121f, 0.187f }, false },
+		{ J3D_TEXTURE_TERRAN, { 1.35f, 0.82f, 0.45f }, { 0.13f, 0.09f, 0.06f }, false },         // an arid world
+		{ J3D_TEXTURE_MOON, { 0.85f, 0.85f, 0.9f }, { 0.012f, 0.013f, 0.016f }, false },
+		{ J3D_TEXTURE_ICE, { 0.78f, 0.86f, 0.95f }, { 0.06f, 0.1f, 0.15f }, false },
+		{ J3D_TEXTURE_EMBER, { 1.35f, 1.25f, 1.2f }, { 0.12f, 0.035f, 0.015f }, false },
 	};
-	const int kind = (int)(level % SDL_arraysize(kinds));
+	static int forced = -2;  // (TYR3D_PLANET)
+	if (forced == -2)
+		forced = SDL_getenv("TYR3D_PLANET") != NULL ? SDL_atoi(SDL_getenv("TYR3D_PLANET")) : -1;
+	const int kind = (int)((forced >= 0 ? (Uint32)forced : level) % SDL_arraysize(kinds));
 	const J3DTexture texture = kinds[kind].texture;
+	const bool ringed = kinds[kind].ringed;
 	if (world_textures[texture] == NULL)
 	{
 		int tw, th;
@@ -3251,9 +3383,11 @@ void add_planet_batch(const L3DFrame *frame, const Camera3D *camera, const float
 			window, (const uint8_t *)pixels, (uint32_t)tw, (uint32_t)th, 1, BTBH_GPU_TEXTURE_FILTER_LINEAR,
 			BTBH_GPU_TEXTURE_WRAP_REPEAT, BTBH_GPU_TEXTURE_COLOR_SPACE_SRGB, &report);
 	}
-	if (world_mesh == NULL)
-		world_mesh = create_world_mesh();
-	if (world_textures[texture] == NULL || world_mesh == NULL)
+	if (world_meshes[ringed] == NULL)
+		world_meshes[ringed] = create_world_mesh(ringed);
+	if (ringed && world_ring_texture == NULL)
+		world_ring_texture = create_world_ring_texture();
+	if (world_textures[texture] == NULL || world_meshes[ringed] == NULL)
 		return;
 
 	// Where: in the part of its plane the steady view shows (shown_view, not the shaken camera: the planet doesn't
@@ -3265,10 +3399,10 @@ void add_planet_batch(const L3DFrame *frame, const Camera3D *camera, const float
 	if (rect[0] > rect[2] || rect[1] >= rect[3])
 		return;
 	const float w = rect[2] - rect[0], h = rect[3] - rect[1];
-	const float radius = w * (0.11f + 0.08f * hash_unit(level + 1));
+	const float radius = w * (0.11f + 0.08f * hash_unit(level + 1)) * (ringed ? 0.72f : 1.0f);
 	// (Its halo reaches 1.25 radii round it, and standing up off its plane it shows beyond where the plane leaves the
 	// window, the further the slanter the view's rays: it comes round once that far out of sight.)
-	const float reach = 1.25f * radius / plane_grazing(&shown_view.camera);
+	const float reach = (ringed ? RING_OUTER : 1.25f) * radius / plane_grazing(&shown_view.camera);
 	// Down the screen at a tenth of the stars' pace, a long gap before it comes round; first seen up the view.
 	const float span = h + 2 * reach + h;
 	const float drift = (deep_star_scroll - scroll_start + (2.0f + starfield_speed) * ahead) * 0.1f;
@@ -3278,7 +3412,7 @@ void add_planet_batch(const L3DFrame *frame, const Camera3D *camera, const float
 		return;
 
 	float ax[3], ay[3], az[3];
-	world_axes(ax, ay, az);
+	world_axes(ringed, ax, ay, az);
 	if (l3d_sideways)
 	{
 		// Seen from the side the view is turned a quarter clockwise (the window's up is world -X, its right -Z): the
@@ -3316,7 +3450,7 @@ void add_planet_batch(const L3DFrame *frame, const Camera3D *camera, const float
 	BTBHGPUSceneGeometryBatch *b = &batches[(*batch_count)++];
 	init_batch(b);
 	b->kind = BTBH_GPU_SCENE_GEOMETRY_CUSTOM_MESH;
-	b->custom_mesh = world_mesh;
+	b->custom_mesh = world_meshes[ringed];
 	b->first_instance = first;
 	b->instance_count = 1;
 	b->albedo_texture = world_textures[texture];
@@ -3333,9 +3467,8 @@ void add_planet_batch(const L3DFrame *frame, const Camera3D *camera, const float
 	instance = instances + *instance_count * 24;
 	write_instance_world(instance, &halo, 1.0f);
 	motion_key(instance, MOTION_PLANET, 1);
-	const float glow[3] = { 0.35f, 0.55f, 0.85f };
 	for (int c = 0; c < 3; ++c)
-		instance[16 + c] = glow[c] * kinds[kind].tint[c] * 0.22f;
+		instance[16 + c] = kinds[kind].air[c];
 	instance[19] = 1;
 	b = &batches[(*batch_count)++];
 	init_batch(b);
@@ -3348,6 +3481,9 @@ void add_planet_batch(const L3DFrame *frame, const Camera3D *camera, const float
 	b->unlit_enabled = 1;
 	b->transparency_enabled = 1;
 	b->blend_mode = BTBH_GPU_SCENE_BLEND_ADDITIVE;
+
+	if (ringed)
+		add_ring_batch(&transform, instance_count, batch_count);
 }
 
 /*
@@ -3564,29 +3700,23 @@ void add_star_batch(const L3DFrame *frame, const bool *composed, const Camera3D 
 	for (int s = 0; s < count; ++s)
 	{
 		Mat4 transform = mat4_identity();
-		// (A star the level's filter leaves all but black would be a dark speck on the nebula: DREAD-NOT.)
-		const Uint8 *shown = (const Uint8 *)&colors[stars[s].color];
-		if (SDL_max(shown[0], SDL_max(shown[1], shown[2])) < STAR_FAINTEST)
-			transform.m[0] = transform.m[10] = 0.0f;
-		transform.m[12] = stars[s].x;
+		// The game's star is a pixel, a bright one a cross of five (id's low bits: which): in 3D one round light in the
+		// middle's place, larger the brighter it is, its rays seen in the brightest. (The crosses and squares of one blue
+		// were the one thing left of the game's pixels in space.) A star the level's filter leaves all but black isn't
+		// drawn (DREAD-NOT).
+		const Uint8 *rgba = (const Uint8 *)&colors[stars[s].color];
+		const Uint8 most = SDL_max(rgba[0], SDL_max(rgba[1], rgba[2]));
+		const float size = (stars[s].id & 7) != 0 || most < STAR_FAINTEST ? 0.0f : 2.6f + 6.0f * srgb_to_linear(most);
+		transform.m[0] = transform.m[5] = transform.m[10] = size;
+		transform.m[12] = stars[s].x + 0.5f;
 		transform.m[13] = height;
-		transform.m[14] = stars[s].z;
+		transform.m[14] = stars[s].z + 0.5f;
 		float *instance = instances + (*instance_count + s) * 24;
 		write_instance(instance, &transform, 1.0f);
 		motion_key(instance, MOTION_STAR, stars[s].id);
-		const Uint8 *rgba = (const Uint8 *)&colors[stars[s].color];
-		for (int c = 0; c < 3; ++c)
-			instance[16 + c] = srgb_to_linear(rgba[c]);
+		star_light(rgba, stars[s].id >> 9, &instance[16]);
 	}
-
-	BTBHGPUSceneGeometryBatch *b = &batches[(*batch_count)++];
-	init_batch(b);
-	b->kind = BTBH_GPU_SCENE_GEOMETRY_CUSTOM_MESH;
-	b->custom_mesh = quad_mesh;
-	b->first_instance = *instance_count;
-	b->instance_count = count;
-	b->albedo_texture = white_texture;
-	b->unlit_enabled = 1;
+	star_batch(*instance_count, count, batch_count);
 	star_instances_first = *instance_count;
 	star_instances_count = count;
 	*instance_count += count;

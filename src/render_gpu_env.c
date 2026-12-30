@@ -134,8 +134,8 @@ static void build_spotlight(const Layout3D *layout, float window_w, float window
 // The fire covers what is behind it, puff over puff, in its own colour (added up, the 24 puffs of a big explosion burned
 // white over a pale floor, and a chain of them hid everything): its brightness at birth and at its end, its cover.
 #define FIRE_HEAT 0.9f
-#define FIRE_COOL 0.6f
-#define FIRE_COVER 0.8f
+#define FIRE_COOL 0.45f
+#define FIRE_COVER 0.75f
 
 // The player's ship shows through the fire and smoke over it: all the puffs that lie over it cover it SHIP_COVER at
 // most together, each thinned the more of it lies over the ship. A boss's chain of blasts stood over the ship as a
@@ -266,6 +266,12 @@ static float over_ship(const P3DParticle *p, int ship)
 	return u * u * (3 - 2 * u);
 }
 
+// Which of its pictures a puff of fire or smoke shows now (burning_texture, smoking_texture).
+static int puff_stage(const P3DParticle *p, float ahead)
+{
+	return SDL_clamp((int)((p->age + ahead) / p->life * PUFF_STAGES), 0, PUFF_STAGES - 1);
+}
+
 static void add_particle_batches(const L3DFrame *frame, bool space, int *instance_count, int *batch_count)
 {
 	find_covered_enemies(frame, space);
@@ -296,157 +302,170 @@ static void add_particle_batches(const L3DFrame *frame, bool space, int *instanc
 	{
 		if (kind == P3D_DEBRIS)
 			continue;  // (lit chunks among the objects: add_debris_batch)
-		const int first = *instance_count;
-		for (int i = 0; i < p3d_particle_count && *instance_count < MAX_INSTANCES; ++i)
+		// (Fire and smoke: a batch for each stage of the puffs' pictures, the ones nearest their end first, under the rest.)
+		const bool puffs = kind == P3D_FIRE || kind == P3D_SMOKE;
+		for (int stage = puffs ? PUFF_STAGES - 1 : 0; stage >= 0 && *batch_count < MAX_BATCHES; --stage)
 		{
-			const P3DParticle *p = &p3d_particles[i];
-			if (p->kind != kind || p->age < 0)
-				continue;
-			float t = SDL_clamp(p->age / p->life, 0.0f, 1.0f);
-			if (kind == P3D_FIRE)
-				t *= t;  // fire stays hot, then cools quickly
-			Mat4 transform = mat4_identity();
-			transform.m[0] = transform.m[5] = transform.m[10] = p->size;
-			bool foam = false;  // a scorch mark on water: foam spreading where the blast hit it, soon gone
-			if (kind == P3D_SCORCH && space)
-				continue;  // (nothing to burn: it would hang over deep space)
-			if (kind == P3D_SCORCH)
+			const int first = *instance_count;
+			for (int i = 0; i < p3d_particle_count && *instance_count < MAX_INSTANCES; ++i)
 			{
-				// Lying on the ground, turned its own way (by its life).
-				foam = ground_water_at(p->x, p->y + explodeMove * ahead);
-				const float since = (p->age + ahead) / FOAM_FRAMES;
-				if (foam && (since >= 1))
+				const P3DParticle *p = &p3d_particles[i];
+				if (p->kind != kind || p->age < 0 || (puffs && puff_stage(p, ahead) != stage))
 					continue;
-				const float size = foam ? p->size * (0.7f + 0.7f * sqrtf(SDL_max(0.0f, since))) : p->size;
-				// (The quad's x and up along the ground.)
-				const float angle = p->life * 2.39996f;
-				transform.m[0] = cosf(angle) * size;
-				transform.m[2] = sinf(angle) * size;
-				transform.m[4] = -sinf(angle) * size;
-				transform.m[5] = 0;
-				transform.m[6] = cosf(angle) * size;
-			}
-			else if (kind == P3D_RING)
-			{
-				// Lying on the ground: the quad's up along the screen's down.
-				transform.m[5] = 0;
-				transform.m[6] = p->size;
-			}
-			else if (kind == P3D_GLOW)
-			{
-				// A spark that flies: a streak along its way across the view, the longer the faster, as thin as it is
-				// small. (As round dots they looked like the enemies' shots: the orange specks of a blast among them.)
-				const Camera3D *view = &shown_view.camera;
-				const float way[3] = { p->vx, p->vheight * rgpu_camera.height_scale, p->vy };
-				float along = 0, up = 0;
-				for (int c = 0; c < 3; ++c)
+				float t = SDL_clamp(p->age / p->life, 0.0f, 1.0f);
+				if (kind == P3D_FIRE)
+					t *= t;  // fire stays hot, then cools quickly
+				Mat4 transform = mat4_identity();
+				transform.m[0] = transform.m[5] = transform.m[10] = p->size;
+				bool foam = false;  // a scorch mark on water: foam spreading where the blast hit it, soon gone
+				if (kind == P3D_SCORCH && space)
+					continue;  // (nothing to burn: it would hang over deep space)
+				if (kind == P3D_SCORCH)
 				{
-					along += way[c] * view->right[c];
-					up += way[c] * view->up[c];
+					// Lying on the ground, turned its own way (by its life).
+					foam = ground_water_at(p->x, p->y + explodeMove * ahead);
+					const float since = (p->age + ahead) / FOAM_FRAMES;
+					if (foam && (since >= 1))
+						continue;
+					const float size = foam ? p->size * (0.7f + 0.7f * sqrtf(SDL_max(0.0f, since))) : p->size;
+					// (The quad's x and up along the ground.)
+					const float angle = p->life * 2.39996f;
+					transform.m[0] = cosf(angle) * size;
+					transform.m[2] = sinf(angle) * size;
+					transform.m[4] = -sinf(angle) * size;
+					transform.m[5] = 0;
+					transform.m[6] = cosf(angle) * size;
 				}
-				const float speed = sqrtf(along * along + up * up);
-				if (!p->flash && speed > SPARK_SLOW)
+				else if (kind == P3D_RING)
 				{
-					const float length = p->size + SDL_min(speed * SPARK_STREAK, p->size * SPARK_LONGEST);
-					const float width = p->size * SDL_max(0.55f, 1 - 0.3f * (speed - SPARK_SLOW));
-					transform.m[0] = along / speed * length;
-					transform.m[1] = up / speed * length;
-					transform.m[4] = -up / speed * width;
-					transform.m[5] = along / speed * width;
+					// Lying on the ground: the quad's up along the screen's down.
+					transform.m[5] = 0;
+					transform.m[6] = p->size;
 				}
-			}
-			else
-			{
-				// Puffs turned each their own way (their life is their own random number), slowly turning.
-				const float angle = p->life * 2.39996f + (p->age + ahead) * 0.02f;
-				transform.m[0] = cosf(angle) * p->size;
-				transform.m[1] = sinf(angle) * p->size;
-				transform.m[4] = -sinf(angle) * p->size;
-				transform.m[5] = cosf(angle) * p->size;
-			}
-			const float age = SDL_max(0.0f, SDL_min(ahead, p->age + ahead));  // not before it appears
-			transform.m[12] = p->x + p->vx * age;
-			transform.m[14] = p->y + (p->vy + (p->screen ? 0 : explodeMove)) * age;
-			const float height = SDL_max(0.0f, p->height + p->vheight * age) * rgpu_camera.height_scale;
-			transform.m[13] = height + (p->air ? l3d_terrain_headroom : stand_lift(transform.m[12], transform.m[14], height, NULL));
-			float *instance = instances + *instance_count * 24;
-			write_instance(instance, &transform, 1.0f);
-			{
-				// (FSR 3's motion: at its speed since the last present, or since it appeared)
-				const float since = SDL_min(motion_ticks, SDL_max(0.0f, p->age + ahead));
-				motion_shift(instance, &transform, p->vx * since, p->vheight * since * rgpu_camera.height_scale,
-				             (p->vy + (p->screen ? 0 : explodeMove)) * since);
-			}
-			for (int c = 0; c < 3; ++c)
-				instance[16 + c] = srgb_to_linear((Uint8)(p->color[c] + (p->end_color[c] - p->color[c]) * t));
-			instance[19] = (p->color[3] + (p->end_color[3] - p->color[3]) * t) / 255.0f;
-			if (kind == P3D_FIRE)
-			{
-				const float heat = FIRE_HEAT + (FIRE_COOL - FIRE_HEAT) * t;
+				else if (kind == P3D_GLOW)
+				{
+					// A spark that flies: a streak along its way across the view, the longer the faster, as thin as it is
+					// small. (As round dots they looked like the enemies' shots: the orange specks of a blast among them.)
+					const Camera3D *view = &shown_view.camera;
+					const float way[3] = { p->vx, p->vheight * rgpu_camera.height_scale, p->vy };
+					float along = 0, up = 0;
+					for (int c = 0; c < 3; ++c)
+					{
+						along += way[c] * view->right[c];
+						up += way[c] * view->up[c];
+					}
+					const float speed = sqrtf(along * along + up * up);
+					if (!p->flash && speed > SPARK_SLOW)
+					{
+						const float length = p->size + SDL_min(speed * SPARK_STREAK, p->size * SPARK_LONGEST);
+						const float width = p->size * SDL_max(0.55f, 1 - 0.3f * (speed - SPARK_SLOW));
+						transform.m[0] = along / speed * length;
+						transform.m[1] = up / speed * length;
+						transform.m[4] = -up / speed * width;
+						transform.m[5] = along / speed * width;
+					}
+				}
+				else
+				{
+					// Puffs turned each their own way (their life is their own random number), slowly turning.
+					const float angle = p->life * 2.39996f + (p->age + ahead) * 0.02f;
+					transform.m[0] = cosf(angle) * p->size;
+					transform.m[1] = sinf(angle) * p->size;
+					transform.m[4] = -sinf(angle) * p->size;
+					transform.m[5] = cosf(angle) * p->size;
+				}
+				const float age = SDL_max(0.0f, SDL_min(ahead, p->age + ahead));  // not before it appears
+				transform.m[12] = p->x + p->vx * age;
+				transform.m[14] = p->y + (p->vy + (p->screen ? 0 : explodeMove)) * age;
+				const float height = SDL_max(0.0f, p->height + p->vheight * age) * rgpu_camera.height_scale;
+				transform.m[13] = height + (p->air ? l3d_terrain_headroom : stand_lift(transform.m[12], transform.m[14], height, NULL));
+				float *instance = instances + *instance_count * 24;
+				write_instance(instance, &transform, 1.0f);
+				{
+					// (FSR 3's motion: at its speed since the last present, or since it appeared)
+					const float since = SDL_min(motion_ticks, SDL_max(0.0f, p->age + ahead));
+					motion_shift(instance, &transform, p->vx * since, p->vheight * since * rgpu_camera.height_scale,
+					             (p->vy + (p->screen ? 0 : explodeMove)) * since);
+				}
 				for (int c = 0; c < 3; ++c)
-					instance[16 + c] *= heat;
-				instance[19] *= FIRE_COVER;
+					instance[16 + c] = srgb_to_linear((Uint8)(p->color[c] + (p->end_color[c] - p->color[c]) * t));
+				instance[19] = (p->color[3] + (p->end_color[3] - p->color[3]) * t) / 255.0f;
+				if (kind == P3D_FIRE)
+				{
+					const float heat = FIRE_HEAT + (FIRE_COOL - FIRE_HEAT) * t;
+					for (int c = 0; c < 3; ++c)
+						instance[16 + c] *= heat;
+					instance[19] *= FIRE_COVER;
+				}
+				if (space && kind == P3D_SMOKE)
+				{
+					// In open space smoke thins out pale and blue-grey (dark, it shows as soot over the nebula and the
+					// planet far below).
+					static const float pale[3] = { 0.36f, 0.39f, 0.46f };
+					for (int c = 0; c < 3; ++c)
+						instance[16 + c] = instance[16 + c] * 0.25f + pale[c] * 0.75f;
+					instance[19] *= 0.4f;
+				}
+				if (kind == P3D_FIRE || kind == P3D_SMOKE)
+				{
+					for (int ship = 0; ship < 2; ++ship)
+						if (ship_keep[ship] < 1)
+							instance[19] *= 1 - over_ship(p, ship) * (1 - ship_keep[ship]);
+					instance[19] *= enemies_keep(p);
+				}
+				else if (kind == P3D_GLOW)
+				{
+					for (int ship = 0; ship < 2; ++ship)
+						if (ship_glow[ship] < 1)
+							instance[19] *= 1 - over_ship(p, ship) * (1 - ship_glow[ship]);
+				}
+				if (foam)
+				{
+					// White foam, fading as it spreads; on the water.
+					const float since = SDL_clamp((p->age + ahead) / FOAM_FRAMES, 0.0f, 1.0f);
+					instance[16] = 0.78f;
+					instance[17] = 0.86f;
+					instance[18] = 0.9f;
+					instance[19] = 0.6f * (1 - since) * (1 - since);
+					instance[13] += 0.8f;
+				}
+				else if (kind == P3D_SCORCH)
+				{
+					// Burnt in at once, holding, then fading in its last third; just above the ground.
+					instance[19] = p->color[3] / 255.0f * SDL_min(1.0f, (1 - t) / 0.35f);
+					instance[13] += 0.8f;
+				}
+				++*instance_count;
 			}
-			if (space && kind == P3D_SMOKE)
-			{
-				// In open space smoke thins out pale and blue-grey (dark, it shows as soot over the nebula and the
-				// planet far below).
-				static const float pale[3] = { 0.36f, 0.39f, 0.46f };
-				for (int c = 0; c < 3; ++c)
-					instance[16 + c] = instance[16 + c] * 0.25f + pale[c] * 0.75f;
-				instance[19] *= 0.4f;
-			}
-			if (kind == P3D_FIRE || kind == P3D_SMOKE)
-			{
-				for (int ship = 0; ship < 2; ++ship)
-					if (ship_keep[ship] < 1)
-						instance[19] *= 1 - over_ship(p, ship) * (1 - ship_keep[ship]);
-				instance[19] *= enemies_keep(p);
-			}
-			else if (kind == P3D_GLOW)
-			{
-				for (int ship = 0; ship < 2; ++ship)
-					if (ship_glow[ship] < 1)
-						instance[19] *= 1 - over_ship(p, ship) * (1 - ship_glow[ship]);
-			}
-			if (foam)
-			{
-				// White foam, fading as it spreads; on the water.
-				const float since = SDL_clamp((p->age + ahead) / FOAM_FRAMES, 0.0f, 1.0f);
-				instance[16] = 0.78f;
-				instance[17] = 0.86f;
-				instance[18] = 0.9f;
-				instance[19] = 0.6f * (1 - since) * (1 - since);
-				instance[13] += 0.8f;
-			}
-			else if (kind == P3D_SCORCH)
-			{
-				// Burnt in at once, holding, then fading in its last third; just above the ground.
-				instance[19] = p->color[3] / 255.0f * SDL_min(1.0f, (1 - t) / 0.35f);
-				instance[13] += 0.8f;
-			}
-			++*instance_count;
-		}
-		if (*instance_count == first)
-			continue;
+			if (*instance_count == first)
+				continue;
 
-		BTBHGPUSceneGeometryBatch *b = &batches[(*batch_count)++];
-		init_batch(b);
-		b->kind = BTBH_GPU_SCENE_GEOMETRY_CUSTOM_MESH;
-		b->custom_mesh = billboard_mesh;
-		b->first_instance = first;
-		b->instance_count = *instance_count - first;
-		b->albedo_texture = kind == P3D_RING ? ring_texture : kind == P3D_GLOW ? particle_texture : fire_texture;
-		b->billboard_mode = kind == P3D_RING || kind == P3D_SCORCH ? BTBH_GPU_SCENE_BILLBOARD_DISABLED
-		                                                           : BTBH_GPU_SCENE_BILLBOARD_FRONT;
-		b->unlit_enabled = 1;
-		b->transparency_enabled = 1;
-		const bool blended = kind == P3D_SMOKE || kind == P3D_SCORCH;
-		b->blend_mode = blended || kind == P3D_FIRE ? BTBH_GPU_SCENE_BLEND_ALPHA : BTBH_GPU_SCENE_BLEND_ADDITIVE;
-		// Fire and light aren't cut by the ground or the models they burst against (as the game
-		// draws explosions over everything); smoke and scorch marks are.
-		if (!blended)
-			b->depth_compare = BTBH_GPU_SCENE_DEPTH_ALWAYS;
+			BTBHGPUSceneGeometryBatch *b = &batches[(*batch_count)++];
+			init_batch(b);
+			b->kind = BTBH_GPU_SCENE_GEOMETRY_CUSTOM_MESH;
+			b->custom_mesh = billboard_mesh;
+			b->first_instance = first;
+			b->instance_count = *instance_count - first;
+			b->albedo_texture = kind == P3D_RING ? ring_texture : kind == P3D_GLOW ? particle_texture :
+			                    kind == P3D_FIRE ? burning_texture : kind == P3D_SMOKE ? smoking_texture : fire_texture;
+			if (puffs)
+			{
+				b->uv_scale_x = 1.0f / PUFF_COLUMNS;
+				b->uv_scale_y = PUFF_COLUMNS / (float)PUFF_STAGES;
+				b->uv_offset_x = stage % PUFF_COLUMNS * b->uv_scale_x;
+				b->uv_offset_y = stage / PUFF_COLUMNS * b->uv_scale_y;
+			}
+			b->billboard_mode = kind == P3D_RING || kind == P3D_SCORCH ? BTBH_GPU_SCENE_BILLBOARD_DISABLED
+			                                                           : BTBH_GPU_SCENE_BILLBOARD_FRONT;
+			b->unlit_enabled = 1;
+			b->transparency_enabled = 1;
+			const bool blended = kind == P3D_SMOKE || kind == P3D_SCORCH;
+			b->blend_mode = blended || kind == P3D_FIRE ? BTBH_GPU_SCENE_BLEND_ALPHA : BTBH_GPU_SCENE_BLEND_ADDITIVE;
+			// Fire and light aren't cut by the ground or the models they burst against (as the game
+			// draws explosions over everything); smoke and scorch marks are.
+			if (!blended)
+				b->depth_compare = BTBH_GPU_SCENE_DEPTH_ALWAYS;
+		}
 	}
 }
 
