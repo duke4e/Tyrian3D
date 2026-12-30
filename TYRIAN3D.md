@@ -97,6 +97,11 @@ trees are simpler far off and left out beside the view (fourteen million triangl
 enemies, of what they launch, leave and turn into, and of its shots are loaded before it starts (`tyrian2.c`
 `preload_level_models`, some 0.2 s): each loaded in the frame that first showed it cost that frame, 25 ms.
 
+STARFALL has a loop of its own (`rail.c`, 70 ticks a second) and drew each tick, so a 60 Hz TV skipped every seventh and all
+that moved fluttered. Since 2026-12-30 it too makes a frame for each refresh (`video_wait_refresh`), part of the way from the
+tick before the last to the last (`build_view`), a tick's time (14 ms) behind the flight. (A gamepad's bomb button is
+read as held, not as pressed: the press was lost when the loop saw it between two ticks.)
+
 FSR 3 accumulates the frames, so it must know where each surface was a frame ago: the camera stands still while each map
 scrolls at its own speed, so every instance of the level's scene says how far it moved in the world since the last
 present (`render_gpu_motion.c`). What lies on a map (the layers drawn from it, its tiles, terrain rows and plants, the
@@ -1357,6 +1362,7 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
 | `TYR3D_GLINTS=<scale>,<strength>,<sharpness>,<tilt>` | Tune the sun's glints on water (defaults 1, 0.5, 140, 3) |
 | `TYR3D_SMOOTH=0` | Show each of the game's frames once, as it renders them (no frames between ticks); `2`: with frames between them as until 2026-12-25 |
 | `TYR3D_PREPASS=0` | Without the depth prepass of the opaque surfaces, to compare |
+| `TYR3D_AHEAD_STEPS=<n>` | With dumps: n frames for each tick, evenly between it and the next, whatever the time, to check that nothing jumps (in STARFALL too, between it and the one before) |
 | `TYR3D_DUMP_AHEAD=1` | Frame dumps include the frames shown between ticks |
 | `TYR3D_SOFTWARE_POINTER=1` | Draw the mouse pointer into the screen as the original does, instead of the system pointer |
 | `TYR3D_HUD=modern\|classic` | The HUD over the playfield, or the original panel beside it |

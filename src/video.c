@@ -1091,6 +1091,25 @@ static void pace_cost(Uint64 took, Uint64 now)
 	}
 }
 
+bool video_frames_paced(void)
+{
+	return pace_frames();
+}
+
+Uint64 video_wait_refresh(void)
+{
+	static Uint64 due = 0;
+	const Uint64 period = refresh_period_ns();
+	Uint64 now = SDL_GetTicksNS();
+	if (now < due && due - now <= period)
+		SDL_DelayPrecise(due - now);
+	else if (now < due || now > due + period / 2)
+		due = now;  // (the first, or one that late: the count begins anew)
+	const Uint64 at = due;
+	due += period;
+	return at;
+}
+
 static void show_paced_frame(void)
 {
 	SDL_Rect dst_rect;

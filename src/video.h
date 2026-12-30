@@ -111,6 +111,12 @@ void video_wait_tick_3d(void);
 // Tyrian3D: the same for a screen of the modern UI that moves on its own (the jukebox's visuals):
 // shown again as often as the display refreshes while it is shown (rgpu_present_ui_again).
 void video_wait_tick_ui(void);
+
+// For a level that makes its frames itself (rail.c): whether they follow the display (not for dumps, videos and the
+// like: a frame a tick, as made), and the wait for the next one, a refresh after the last; the time it is for (ns), even
+// though it shows a little after it.
+bool video_frames_paced(void);
+Uint64 video_wait_refresh(void);
 // Tyrian3D: whole window points per screen pixel, for the pointer's size.
 int video_pointer_scale(void);
 

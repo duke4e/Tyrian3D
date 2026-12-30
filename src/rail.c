@@ -736,6 +736,7 @@ static struct
 {
 	float x, y, z;             // the camera, following the ship
 	float roll;
+	float shake_x, shake_y;    // shaken off its place
 } camera;
 
 // Where the mouse puts the ship (across, up), as the pointer puts it in the game: moved as far as the mouse moves (game
@@ -771,6 +772,23 @@ static struct
 	ulong cash;
 	int power, bombs, hits, kills, total, next_wave;
 } checkpoint;
+
+// What moves, as it was a tick before: the frames show the way between the two (build_view).
+static struct
+{
+	typeof(ship) ship;
+	typeof(camera) camera;
+	typeof(boss) boss;
+	Enemy enemies[MAX_ENEMIES];
+} before;
+
+static void keep_before(void)
+{
+	before.ship = ship;
+	before.camera = camera;
+	before.boss = boss;
+	memcpy(before.enemies, enemies, sizeof(enemies));
+}
 
 static float rail_x(float z)
 {
@@ -1466,7 +1484,7 @@ static Input read_input(void)
 		in.left |= joystick[j].direction[3];
 		in.right |= joystick[j].direction[1];
 		in.fire |= joystick[j].action[0];
-		in.bomb |= joystick[j].action_pressed[1];
+		in.bomb |= joystick[j].action[1];  // (held: ship_tick takes the press; the frame that saw it may run no tick)
 		in.brake |= joystick[j].action[2];
 		in.boost |= joystick[j].action[3];
 		if (joystick[j].action_pressed[4] || joystick[j].action_pressed[5])
@@ -2215,17 +2233,107 @@ static void arches_tick(float z_before)
 	}
 }
 
-static void build_view(void)
+// The camera: behind the ship and over it, following it softly, leaning into its turns.
+static void camera_tick(void)
 {
-	view.object_count = view.glow_count = view.shadow_count = 0;
-	// The camera: behind the ship and over it, following it softly, leaning into its turns.
-	const float shake_x = ship.shake > 0.05f ? frange(-ship.shake, ship.shake) : 0, shake_y = ship.shake > 0.05f ? frange(-1, 1) * ship.shake : 0;
+	camera.shake_x = ship.shake > 0.05f ? frange(-ship.shake, ship.shake) : 0;
+	camera.shake_y = ship.shake > 0.05f ? frange(-1, 1) * ship.shake : 0;
 	camera.x += (ship.x * 0.72f - camera.x) * 0.12f;
 	camera.y += (ship.y * 0.72f + 28 - camera.y) * 0.12f;
 	camera.roll += ((-ship.vx * 1.1f + rail_heading(ship.z) * -70.0f) - camera.roll) * 0.06f;
+}
+
+static float between(float from, float to, float part)
+{
+	return from + (to - from) * part;
+}
+
+// (degrees, the short way round; a turn made at once stays one)
+static float between_angles(float from, float to, float part)
+{
+	const float turn = remainderf(to - from, 360.0f);
+	return fabsf(turn) > 60 ? to : to - turn * (1 - part);
+}
+
+// What moves put `part` of the way (0-1) from where the tick before left it to where the last one did.
+static void move_between(float part)
+{
+	ship.x = between(before.ship.x, ship.x, part);
+	ship.y = between(before.ship.y, ship.y, part);
+	ship.z = between(before.ship.z, ship.z, part);
+	ship.speed = between(before.ship.speed, ship.speed, part);
+	ship.yaw = between_angles(before.ship.yaw, ship.yaw, part);
+	ship.pitch = between_angles(before.ship.pitch, ship.pitch, part);
+	ship.roll = between_angles(before.ship.roll, ship.roll, part);
+	camera.x = between(before.camera.x, camera.x, part);
+	camera.y = between(before.camera.y, camera.y, part);
+	camera.roll = between(before.camera.roll, camera.roll, part);
+	camera.shake_x = between(before.camera.shake_x, camera.shake_x, part);
+	camera.shake_y = between(before.camera.shake_y, camera.shake_y, part);
+	if (boss.on && before.boss.on)
+	{
+		boss.x = between(before.boss.x, boss.x, part);
+		boss.y = between(before.boss.y, boss.y, part);
+		boss.d = between(before.boss.d, boss.d, part);
+		boss.yaw = between_angles(before.boss.yaw, boss.yaw, part);
+		boss.pitch = between_angles(before.boss.pitch, boss.pitch, part);
+		boss.roll = between_angles(before.boss.roll, boss.roll, part);
+	}
+	for (int i = 0; i < MAX_ENEMIES; ++i)
+	{
+		Enemy *e = &enemies[i];
+		const Enemy *b = &before.enemies[i];
+		if (!e->alive || !b->alive || e->age != b->age + 1)
+			continue;  // (another one's place, taken since)
+		e->x = between(b->x, e->x, part);
+		e->y = between(b->y, e->y, part);
+		e->d = between(b->d, e->d, part);
+		e->yaw = between_angles(b->yaw, e->yaw, part);
+		e->pitch = between_angles(b->pitch, e->pitch, part);
+		e->roll = between_angles(b->roll, e->roll, part);
+	}
+}
+
+// The particles so: each back along its last step (step_particles).
+static D3Particle shown_particles[D3_MAX_PARTICLES];
+
+static void particles_between(float back)
+{
+	for (int i = 0; i < particle_count; ++i)
+	{
+		D3Particle *p = &shown_particles[i];
+		*p = particles[i];
+		if (p->drag > 0)
+		{
+			p->x -= p->vx / p->drag * back;
+			p->y -= (p->vy / p->drag + p->gravity) * back;
+			p->z -= p->vz / p->drag * back;
+		}
+		p->size = SDL_max(p->size - p->grow * back, 0.0f);
+		p->age = SDL_max(p->age - back, 0.0f);
+	}
+}
+
+/*
+ * What the frame shows: the flight `part` of the way (0-1) from the tick before the last to the last. The flight has
+ * HZ ticks a second and a display of 60 Hz showed six of seven: each seventh step was twice as long, a flutter in all
+ * that moved (2026-12-30). So a frame is made for each refresh, for its own time.
+ */
+static void build_view(float part)
+{
+	view.object_count = view.glow_count = view.shadow_count = 0;
+	const typeof(ship) last_ship = ship;
+	const typeof(camera) last_camera = camera;
+	const typeof(boss) last_boss = boss;
+	static Enemy last_enemies[MAX_ENEMIES];
+	memcpy(last_enemies, enemies, sizeof(enemies));
+	const float back = 1 - part, time = tick - back;
+	move_between(part);
+	particles_between(back);
+
 	const float cz = ship.z + CAMERA_BEHIND;
-	view.position[0] = rail_x(cz) + camera.x + shake_x;
-	view.position[1] = camera.y + CAMERA_ABOVE + shake_y;
+	view.position[0] = rail_x(cz) + camera.x + camera.shake_x;
+	view.position[1] = camera.y + CAMERA_ABOVE + camera.shake_y;
 	view.position[2] = cz;
 	// It looks at a point ahead of the ship.
 	float target[3];
@@ -2286,7 +2394,7 @@ static void build_view(void)
 		// The charge at the nose, growing; full, pulsing.
 		if (ship.charge > 8)
 		{
-			const float full = ship.charge >= CHARGE_TICKS ? 1.0f + 0.25f * sinf(tick * 0.5f) : 0.0f;
+			const float full = ship.charge >= CHARGE_TICKS ? 1.0f + 0.25f * sinf(time * 0.5f) : 0.0f;
 			const float grow = SDL_min(ship.charge - 8, CHARGE_TICKS - 8) / (float)(CHARGE_TICKS - 8);
 			float p[3];
 			world_of(ship.x + sinf(yaw) * 16, ship.y - 1 + sinf(pitch) * 16, cosf(yaw) * 16, p);
@@ -2310,7 +2418,7 @@ static void build_view(void)
 				world_of(boss.x, boss.y, boss.d, p);
 				size = kinds[K_BOSS].radius * 1.6f;
 			}
-			const float pulse = 1.0f + 0.12f * sinf(tick * 0.4f);
+			const float pulse = 1.0f + 0.12f * sinf(time * 0.4f);
 			add_glow(p, size * pulse, 3.4f, 0.5f, 0.3f, RAIL_GLOW_RING);
 			add_glow(p, size * 0.7f * pulse, 2.0f, 0.3f, 0.2f, RAIL_GLOW_RING);
 		}
@@ -2371,7 +2479,7 @@ static void build_view(void)
 				add_glow(pos, 16, 4, 1.6f, 0.6f, RAIL_GLOW_DOT);
 			}
 	}
-	// The shots: lasers as streaks, the enemies' as glowing balls.
+	// The shots: lasers as streaks, the enemies' as glowing balls (each back along its last step).
 	for (int i = 0; i < MAX_SHOTS; ++i)
 	{
 		const Shot *s = &shots[i];
@@ -2380,8 +2488,8 @@ static void build_view(void)
 		if (s->kind == 2)
 		{
 			// A charged shot: a ball of green light.
-			world_of(s->x, s->y, s->d, at);
-			const float pulse = 1.0f + 0.2f * sinf(s->life * 0.9f);
+			world_of(s->x - s->vx * back, s->y - s->vy * back, s->d - s->vd * back, at);
+			const float pulse = 1.0f + 0.2f * sinf((s->life + back) * 0.9f);
 			add_glow(at, 15 * pulse, 1.0f, 3.2f, 1.0f, RAIL_GLOW_DOT);
 			add_glow(at, 7, 4.0f, 5.0f, 4.0f, RAIL_GLOW_DOT);
 			add_glow(at, 22 * pulse, 0.5f, 1.8f, 0.5f, RAIL_GLOW_RING);
@@ -2391,7 +2499,8 @@ static void build_view(void)
 		for (int k = 0; k < 5; ++k)
 		{
 			const float f = 1.0f - k * 0.2f;
-			world_of(s->x - s->vx * k * 0.35f, s->y - s->vy * k * 0.35f, s->d - s->vd * k * 0.35f, at);
+			const float ago = back + k * 0.35f;
+			world_of(s->x - s->vx * ago, s->y - s->vy * ago, s->d - s->vd * ago, at);
 			if (s->kind == 1)
 				add_glow(at, 6 * f, 4 * f, 2.4f * f, 1 * f, RAIL_GLOW_DOT);
 			else
@@ -2404,7 +2513,7 @@ static void build_view(void)
 		const Shot *s = &enemy_shots[i];
 		if (!s->alive)
 			continue;
-		world_of(s->x, s->y, s->d, at);
+		world_of(s->x - s->vx * back, s->y - s->vy * back, s->d - (s->vd - (last_ship.speed - SPEED)) * back, at);
 		const float k = s->kind == 1 ? 1.4f : 1.0f;
 		add_glow(at, 9 * k, 4.5f, s->kind == 1 ? 1.8f : 0.8f, 0.4f, RAIL_GLOW_DOT);
 		add_glow(at, 4 * k, 5, 4, 3, RAIL_GLOW_DOT);
@@ -2415,10 +2524,11 @@ static void build_view(void)
 		const Item *it = &items[i];
 		if (!it->alive)
 			continue;
+		const float age = it->age - back;
 		at[0] = it->x;
-		at[1] = it->y + sinf(it->age * 0.08f) * 2;
+		at[1] = it->y + sinf(age * 0.08f) * 2;
 		at[2] = it->z;
-		const float pulse = 1.0f + 0.15f * sinf(it->age * 0.2f);
+		const float pulse = 1.0f + 0.15f * sinf(age * 0.2f);
 		switch (it->kind)
 		{
 		case D_SHIELD:
@@ -2444,7 +2554,12 @@ static void build_view(void)
 	memcpy(view.lights, flash_light, sizeof(flash_light[0]) * (size_t)flash_light_count);
 	plants_in(cz - FAR, cz + 80);
 	// The fade: in at the start, out at the end.
-	view.fade = ended != 0 ? clampf(1.0f - (end_ticks - HZ * 4) / (float)HZ, 0, 1) : clampf((tick - fade_from) / 40.0f, 0, 1);
+	view.fade = ended != 0 ? clampf(1.0f - (end_ticks - HZ * 4) / (float)HZ, 0, 1) : clampf((time - fade_from) / 40.0f, 0, 1);
+
+	ship = last_ship;
+	camera = last_camera;
+	boss = last_boss;
+	memcpy(enemies, last_enemies, sizeof(enemies));
 }
 
 static void publish_hud(void)
@@ -2533,6 +2648,7 @@ static void begin_level(void)
 	memcpy(view.haze, horizon, sizeof(horizon));
 	view.haze_near = 400;
 	view.haze_far = FAR;
+	keep_before();
 }
 
 // A ship lost past the checkpoint flies on from there: the enemies gone, the ship whole, the cash and the rest as they
@@ -2571,12 +2687,14 @@ static void back_to_checkpoint(void)
 	danger_said = false;
 	camera.x = 0;
 	camera.y = ship.y + 28;
+	keep_before();  // (there at once, not flown to)
 	say("Back at the checkpoint", HZ * 3);
 	printf("rail: back at the checkpoint (tick %d)\n", tick);
 }
 
 static void level_tick(const Input *in)
 {
+	keep_before();
 	++tick;
 	const float z_before = ship.z;
 	ship.z -= ship.speed;
@@ -2652,6 +2770,7 @@ static void level_tick(const Input *in)
 	}
 	if (ended != 0)
 		++end_ticks;
+	camera_tick();
 }
 
 bool rail_active(void)
@@ -2666,7 +2785,7 @@ const RailView *rail_view(void)
 
 int rail_particles(const D3Particle **out)
 {
-	*out = particles;
+	*out = shown_particles;
 	return particle_count;
 }
 
@@ -2691,11 +2810,17 @@ bool rail_play(void)
 	JE_clearKeyboard();
 	totalEnemy = enemyKilled = 0;
 	const Uint64 started = SDL_GetTicks();
-	const double tick_seconds = 1.0 / HZ;
-	Uint64 last = SDL_GetPerformanceCounter();
-	double behind = tick_seconds;
+	const double tick_ns = 1e9 / HZ;
+	const bool paced = video_frames_paced();
+	// (TYR3D_AHEAD_STEPS=n: n frames for each tick, evenly between it and the one before, whatever the time, to check them.)
+	const char *ahead_steps = SDL_getenv("TYR3D_AHEAD_STEPS");
+	const int steps = !paced && ahead_steps != NULL ? SDL_atoi(ahead_steps) : 1;
+	Uint64 last = SDL_GetTicksNS();
+	double behind = tick_ns;
 	for (;;)
 	{
+		// The time the frame is for: the display's next refresh.
+		const Uint64 now = paced ? video_wait_refresh() : SDL_GetTicksNS();
 		const Input in = read_input();
 		// Esc, P and the gamepad's menu and pause buttons open the options (opentyr.c), as over any level; the flight
 		// waits as it was. (Until 2026-12-23 a pause of its own, which only a key ended: with a gamepad it stood for good.)
@@ -2715,7 +2840,7 @@ bool rail_play(void)
 				ended = -1;
 				break;
 			}
-			last = SDL_GetPerformanceCounter();
+			last = SDL_GetTicksNS();
 			continue;
 		}
 		const char *said = debug_keys_tick();
@@ -2723,21 +2848,29 @@ bool rail_play(void)
 			say(said, HZ * 2);
 		// The game goes on at HZ ticks a second whatever the display's pace (a few ticks a frame at most), times the
 		// debug keys' speed.
-		const Uint64 now = SDL_GetPerformanceCounter();
 		const double pace = debug_keys_on() ? debug_speed() : 1.0;
-		behind = SDL_min(behind + (now - last) / (double)SDL_GetPerformanceFrequency() * pace, 4 * tick_seconds * SDL_max(pace, 1.0));
+		if (now > last)
+			behind = SDL_min(behind + (now - last) * pace, 4 * tick_ns * SDL_max(pace, 1.0));
 		last = now;
-		if (behind < tick_seconds)
+		if (steps > 1)
+			behind = tick_ns;
+		if (!paced && behind < tick_ns)
 		{
 			SDL_Delay(1);
 			continue;
 		}
-		while (behind >= tick_seconds)
+		while (behind >= tick_ns)
 		{
 			level_tick(&in);
-			behind -= tick_seconds;
+			behind -= tick_ns;
 		}
-		build_view();
+		for (int i = 1; i < steps; ++i)
+		{
+			build_view((float)i / steps);
+			publish_hud();
+			JE_showVGA();
+		}
+		build_view(paced ? (float)(behind / tick_ns) : 1.0f);
 		publish_hud();
 		JE_showVGA();
 		play_sounds();
