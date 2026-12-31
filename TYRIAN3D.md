@@ -4,7 +4,7 @@ A 2.5D/3D port of [OpenTyrian2000](https://github.com/KScl/opentyrian2000). The 
 logic runs unchanged. Only the presentation changes: the playfield is drawn under a tilted
 perspective camera, and selected sprites are replaced by 3D models.
 
-Rendering uses the BTBH renderer (`external/btbh-renderer`, branch `tyrian3d`), which runs on
+Rendering uses the BTBH renderer (`external/btbh-renderer`, 0.27.0 with one later fix, branch `tyrian3d/0.27.0-water-glints`), which runs on
 SDL3's SDL_GPU: Metal on macOS, Vulkan on Windows and Linux.
 
 ## Build (macOS)
@@ -1783,6 +1783,9 @@ from there: a crash. Placement now stops at the field's last column (`JE_placeme
   each has its own now. STARFALL's sky has a broken layer of clouds (`render_gpu_scenes.c` `add_rail_clouds`).
   Its fire and smoke go through the same sixteen pictures, and its fire covers what is behind it: added to the bright sky it
   was a white ball.
+- **The sun on the water (2026-12-31).** The procedural water's highlights lay on its chop's three waves, which cross in a
+  regular lattice, so SAVARA's sea had rows and columns of pale blocks. They lie on seven waves of their own now, bent by the
+  swell (`btbh_glint_chop` in the renderer's `production_model.frag.hlsl`; the fix of its 0.51.2, taken alone on 0.27.0).
 - **Both views side by side (2026-12-23).** Every level's two views were judged at the same ticks (`tools/two_views.py`,
   `.claude/agents/view-critic.md`), and what 3D showed otherwise was mended. Blasts are near their size in 2D (`particles3d.c`:
   fire, shock rings and plumes stood over twice the sprites' place, and hid enemies). Enemies the game freezes (the Ice Beam) are
